@@ -27,7 +27,7 @@ export function scheduleBatchFingerprint(state,projectId,ids){
 }
 export function previewScheduleBatch(state,projectId,ids,request,today=domainDate()){
   const project=state.projects.find(p=>p.id===projectId),changes=[],skipped=[],errors=[];
-  if(!project||project.isArchived||['paused','ended','cancelled'].includes(project.status))errors.push('请在可执行、未归档的项目内排期');
+  if(!project||project.isArchived||project.moduleRemoved||['paused','ended','cancelled'].includes(project.status))errors.push('请在可执行、未归档的项目内排期');
   if(!domainValidDate(request.fromDate)||request.fromDate<today)errors.push('生效日期必须是今天或以后');
   if(!['shift','fixed'].includes(request.mode)||request.mode==='shift'&&!Number.isInteger(Number(request.days)))errors.push('请选择有效的排期方式和整数天数');
   if(request.mode==='fixed'&&!domainValidDate(request.date))errors.push('请选择有效的新计划日期');

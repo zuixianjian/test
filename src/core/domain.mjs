@@ -77,7 +77,7 @@ export function projectProgress(project,nodes,records) {
 }
 export function scheduleDomain(state,today=domainDate()) {
   const result=[];const records=state.records||[];
-  for(const project of state.projects||[]){if(project.isArchived||['archived','cancelled','paused','ended'].includes(project.status))continue;
+  for(const project of state.projects||[]){if(project.isArchived||project.moduleRemoved||['archived','cancelled','paused','ended'].includes(project.status))continue;
     const nodes=state.nodesByProject?.[project.id]||[];
     for(const node of nodes){if(!node.isCheckinNode||node.status==='archived')continue;
       for(const date of occurrenceDates(node,project)){

@@ -957,7 +957,7 @@ ${executions || "\u5C1A\u65E0\u6267\u884C\u8BB0\u5F55"}
 var import_obsidian2 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.5.0 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.5.1 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -14635,7 +14635,7 @@ function bootPrototypeRuntime() {
     const result = [];
     const records = state.records || [];
     for (const project of state.projects || []) {
-      if (project.isArchived || ["archived", "cancelled", "paused", "ended"].includes(project.status))
+      if (project.isArchived || project.moduleRemoved || ["archived", "cancelled", "paused", "ended"].includes(project.status))
         continue;
       const nodes = state.nodesByProject?.[project.id] || [];
       for (const node of nodes) {
@@ -14914,6 +14914,47 @@ function bootPrototypeRuntime() {
   function portfolioMarkdown2(achievements, state = {}) {
     return "# \u6211\u7684\u6210\u957F\u6536\u85CF\n\n\u8FD9\u91CC\u4FDD\u5B58\u5DF2\u53D1\u751F\u7684\u7ECF\u5386\u548C\u672C\u4EBA\u5199\u4E0B\u7684\u7406\u89E3\uFF0C\u4E0D\u4F5C\u6392\u540D\u6216\u80FD\u529B\u8BC4\u5206\u3002\n\n" + portfolioEntries2(achievements, state).map((e) => "## " + e.date + " \xB7 " + e.title + "\n\n" + portfolioThemes2[e.theme].label + " \xB7 " + portfolioMoments2[e.moment] + " \xB7 " + (e.status === "passed" ? "\u6709\u5DF2\u9A8C\u6536\u6765\u6E90" : e.status === "attempted" ? "\u4E00\u6B21\u771F\u5B9E\u5C1D\u8BD5\uFF0C\u672A\u8FBE\u6807" : e.kind === "achievement" ? "\u5386\u53F2\u6210\u679C\u6863\u6848" : "\u672C\u4EBA\u6536\u85CF\u7684\u7ECF\u5386") + "\n\n" + e.description + "\n\n\u6211\u60F3\u8BB0\u4F4F\uFF1A" + (e.meaning || "\u672A\u586B\u5199") + "\n\n\u5174\u8DA3\uFF1A" + (e.interest || "\u672A\u6807\u8BB0") + "\n\n\u6765\u6E90\uFF1A" + JSON.stringify(e.sourceRef || { sourceRecordId: e.sourceRecordId, sourceProjectId: e.sourceProjectId, sourceNodeId: e.sourceNodeId }) + "\n\n" + e.reflections.map((r) => "### " + r.date + " \u540E\u6765\u7684\u53D1\u73B0\n\n" + r.noticed + "\n\n\u63A5\u4E0B\u6765\uFF1A" + r.next).join("\n\n") + "\n\n" + e.media.map((m) => m.path ? "![[" + m.path + "]]" : "").join("\n") + "\n\n<!-- portfolio-key: " + e.key + " -->").join("\n\n---\n\n");
   }
+  function customModuleImpact(state, topology, id) {
+    if (!id?.startsWith("custom-") || !Object.prototype.hasOwnProperty.call(topology, id))
+      throw Error("\u53EA\u80FD\u5220\u9664\u81EA\u5DF1\u65B0\u589E\u7684\u81EA\u5B9A\u4E49\u6A21\u5757");
+    const projects = (state.projects || []).filter((p) => p.pavilion === id), ids = new Set(projects.map((p) => p.id)), records = (state.records || []).filter((r) => r.pavilionId === id || ids.has(r.projectId));
+    return { id, name: topology[id].name, deleted: !!topology[id].isDeleted, projectIds: projects.map((p) => p.id), projects: projects.length, nodes: projects.reduce((n, p) => n + (state.nodesByProject?.[p.id]?.length || 0), 0), records: records.length, activeChallenges: (state.bounties || []).filter((b) => b.pavilionId === id && b.status === "accepted").length };
+  }
+  function customModuleFingerprint(state, topology, id) {
+    const impact = customModuleImpact(state, topology, id), ids = new Set(impact.projectIds);
+    return JSON.stringify({ meta: topology[id], projects: (state.projects || []).filter((p) => ids.has(p.id)), nodes: impact.projectIds.map((pid) => (state.nodesByProject?.[pid] || []).map((n) => ({ id: n.id, updatedAt: n.updatedAt }))), records: (state.records || []).filter((r) => r.pavilionId === id || ids.has(r.projectId)).map((r) => ({ id: r.id, validated: r.validated, outcome: r.outcome })), bounties: (state.bounties || []).filter((b) => b.pavilionId === id).map((b) => ({ id: b.id, status: b.status })) });
+  }
+  function reconcileModuleProjects(state, topology) {
+    for (const p of state.projects || []) {
+      if (p.pavilion?.startsWith("custom-") && topology[p.pavilion]?.isDeleted)
+        p.moduleRemoved = true;
+      else
+        delete p.moduleRemoved;
+    }
+  }
+  function removeCustomModule(state, topology, id, fingerprint, at = (/* @__PURE__ */ new Date()).toISOString()) {
+    const impact = customModuleImpact(state, topology, id), meta = topology[id];
+    if (meta.isDeleted)
+      throw Error("\u8FD9\u4E2A\u6A21\u5757\u5DF2\u7ECF\u5220\u9664");
+    if (fingerprint !== customModuleFingerprint(state, topology, id))
+      throw Error("\u6A21\u5757\u3001\u9879\u76EE\u6216\u8BB0\u5F55\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u67E5\u770B\u540E\u5220\u9664");
+    meta.isDeleted = true;
+    meta.deletedAt = at;
+    meta.removalOperationId = domainId2("module-removal");
+    meta.lifecycleHistory = [...meta.lifecycleHistory || [], { action: "deleted", at, projectIds: impact.projectIds }];
+    reconcileModuleProjects(state, topology);
+    return impact;
+  }
+  function restoreCustomModule(state, topology, id, at = (/* @__PURE__ */ new Date()).toISOString()) {
+    const impact = customModuleImpact(state, topology, id), meta = topology[id];
+    if (!meta.isDeleted)
+      throw Error("\u8FD9\u4E2A\u6A21\u5757\u5F53\u524D\u6CA1\u6709\u5220\u9664");
+    meta.isDeleted = false;
+    meta.restoredAt = at;
+    meta.lifecycleHistory = [...meta.lifecycleHistory || [], { action: "restored", at, projectIds: impact.projectIds }];
+    reconcileModuleProjects(state, topology);
+    return impact;
+  }
   function normalizeManagement(value = {}) {
     value = value || {};
     return { ...value, schemaVersion: 1, templates: Array.isArray(value.templates) ? value.templates : [], projectUndo: Array.isArray(value.projectUndo) ? value.projectUndo : [] };
@@ -14963,7 +15004,7 @@ function bootPrototypeRuntime() {
   }
   function previewScheduleBatch(state, projectId, ids, request, today = domainDate2()) {
     const project = state.projects.find((p) => p.id === projectId), changes = [], skipped = [], errors = [];
-    if (!project || project.isArchived || ["paused", "ended", "cancelled"].includes(project.status))
+    if (!project || project.isArchived || project.moduleRemoved || ["paused", "ended", "cancelled"].includes(project.status))
       errors.push("\u8BF7\u5728\u53EF\u6267\u884C\u3001\u672A\u5F52\u6863\u7684\u9879\u76EE\u5185\u6392\u671F");
     if (!domainValidDate2(request.fromDate) || request.fromDate < today)
       errors.push("\u751F\u6548\u65E5\u671F\u5FC5\u987B\u662F\u4ECA\u5929\u6216\u4EE5\u540E");
@@ -17454,7 +17495,7 @@ function bootPrototypeRuntime() {
     return record;
   };
   renderGanttChart = function() {
-    const state = getDomainState(), all = state.projects, labels = { "\u5F85\u89C4\u5212": "planned", "\u5F85\u6267\u884C": "pending", "\u8FDB\u884C\u4E2D": "exec", "\u5DF2\u5B8C\u6210": "done", "\u5DF2\u5F52\u6863": "archived" }, counts = { all: all.length, planned: 0, pending: 0, exec: 0, done: 0, archived: 0 };
+    const state = getDomainState(), all = state.projects.filter((p) => !p.moduleRemoved), labels = { "\u5F85\u89C4\u5212": "planned", "\u5F85\u6267\u884C": "pending", "\u8FDB\u884C\u4E2D": "exec", "\u5DF2\u5B8C\u6210": "done", "\u5DF2\u5F52\u6863": "archived" }, counts = { all: all.length, planned: 0, pending: 0, exec: 0, done: 0, archived: 0 };
     for (const p of all)
       counts[labels[computeProjectProgressAndStatus(p).status]]++;
     for (const [key, value] of Object.entries(counts)) {
@@ -17579,7 +17620,7 @@ function bootPrototypeRuntime() {
     const list = document.getElementById("island-goal-cards-list");
     if (!list)
       return;
-    const projects = getDomainState().projects.filter((p) => !p.isArchived);
+    const projects = getDomainState().projects.filter((p) => !p.isArchived && !p.moduleRemoved);
     list.innerHTML = projects.map((p) => {
       const progress = computeProjectProgressAndStatus(p);
       return `<div class="island-goal-item-card" onclick="enterTertiaryWorkspace('` + p.id + `')"><div class="goal-card-top-row"><span class="goal-card-pav-tag">` + escapeIslandText(PAVILION_META[p.pavilion]?.name || p.pavilion) + '</span><span class="goal-card-pct-badge">' + progress.progress + '%</span></div><div class="goal-card-title">' + escapeIslandText(p.title) + '</div><div class="goal-card-desc-text">\u8282\u70B9\u9A8C\u6536 ' + progress.completedNodesCount + "/" + progress.totalNodesCount + "</div></div>";
@@ -17686,7 +17727,7 @@ function bootPrototypeRuntime() {
     applyAvatarSettings();
     const grid = document.getElementById("island-pavilion-grid");
     for (const [key, meta] of Object.entries(PAVILION_META)) {
-      if (!key.startsWith("custom-") || !grid)
+      if (!key.startsWith("custom-") || meta.isDeleted || !grid)
         continue;
       let node = document.getElementById("node-" + key);
       if (!node) {
@@ -21403,13 +21444,13 @@ function bootPrototypeRuntime() {
   }
   function filteredBatchProjects() {
     const filter = batchProjectSession.filter;
-    return getDomainState().projects.filter((p) => (!filter.query || p.title.toLocaleLowerCase().includes(filter.query)) && (filter.status === "all" || (p.status || "active") === filter.status && !p.isArchived));
+    return getDomainState().projects.filter((p) => (!filter.query || p.title.toLocaleLowerCase().includes(filter.query)) && (filter.status === "all" || !p.moduleRemoved && (p.status || "active") === filter.status && !p.isArchived));
   }
   function renderBatchProjectRows() {
     const s = batchProjectSession;
     if (!s)
       return;
-    document.getElementById("batch-project-list").innerHTML = filteredBatchProjects().map((p) => batchSelectionLabel(p.id, "<strong>" + escapeIslandText(p.title) + "</strong><small>" + escapeIslandText(PAVILION_META[p.pavilion]?.name || p.pavilion) + " \xB7 " + (p.isArchived ? "\u5DF2\u5F52\u6863" : p.status === "paused" ? "\u5DF2\u6682\u505C" : p.status === "ended" ? "\u5DF2\u7ED3\u675F\u63A2\u7D22" : "\u53EF\u6267\u884C") + "</small>", "toggleBatchProject(" + JSON.stringify(p.id) + ",this.checked)", s.selected.has(p.id), "data-batch-project")).join("") || "<p>\u6CA1\u6709\u5339\u914D\u9879\u76EE\u3002</p>";
+    document.getElementById("batch-project-list").innerHTML = filteredBatchProjects().map((p) => batchSelectionLabel(p.id, "<strong>" + escapeIslandText(p.title) + "</strong><small>" + escapeIslandText(PAVILION_META[p.pavilion]?.name || p.pavilion) + " \xB7 " + (p.moduleRemoved ? "\u6240\u5C5E\u6A21\u5757\u5DF2\u5220\u9664" : p.isArchived ? "\u5DF2\u5F52\u6863" : p.status === "paused" ? "\u5DF2\u6682\u505C" : p.status === "ended" ? "\u5DF2\u7ED3\u675F\u63A2\u7D22" : "\u53EF\u6267\u884C") + "</small>", "toggleBatchProject(" + JSON.stringify(p.id) + ",this.checked)", s.selected.has(p.id), "data-batch-project")).join("") || "<p>\u6CA1\u6709\u5339\u914D\u9879\u76EE\u3002</p>";
     document.getElementById("batch-project-count").textContent = "\u5DF2\u9009" + s.selected.size + "\u9879";
   }
   function filterBatchProjects() {
@@ -21450,7 +21491,7 @@ function bootPrototypeRuntime() {
         continue;
       }
       const status = p.status || "active";
-      const reason = p.isArchived ? "\u5DF2\u5F52\u6863\uFF0C\u8BF7\u5355\u72EC\u5904\u7406" : status === "ended" || status === "cancelled" ? "\u5DF2\u7ED3\u675F\uFF0C\u8BF7\u5355\u72EC\u786E\u8BA4\u7EE7\u7EED\u63A2\u7D22" : action === "active" && status !== "paused" ? "\u5F53\u524D\u5E76\u672A\u6682\u505C" : action === "paused" && status === "paused" ? "\u5DF2\u7ECF\u6682\u505C" : "";
+      const reason = p.moduleRemoved ? "\u6240\u5C5E\u6A21\u5757\u5DF2\u5220\u9664\uFF0C\u8BF7\u5148\u6062\u590D\u6A21\u5757" : p.isArchived ? "\u5DF2\u5F52\u6863\uFF0C\u8BF7\u5355\u72EC\u5904\u7406" : status === "ended" || status === "cancelled" ? "\u5DF2\u7ED3\u675F\uFF0C\u8BF7\u5355\u72EC\u786E\u8BA4\u7EE7\u7EED\u63A2\u7D22" : action === "active" && status !== "paused" ? "\u5F53\u524D\u5E76\u672A\u6682\u505C" : action === "paused" && status === "paused" ? "\u5DF2\u7ECF\u6682\u505C" : "";
       if (reason)
         skipped.push({ title: p.title, reason });
       else
@@ -22332,6 +22373,196 @@ function bootPrototypeRuntime() {
     return result;
   };
   configurePortfolioMetadata();
+  let moduleManagerSession = null, moduleDeletePreview = null;
+  function installModuleManagement() {
+    const state = getDomainState();
+    reconcileModuleProjects(state, PAVILION_META);
+    const toolbar = document.getElementById("home-top-graph-toolbar");
+    if (toolbar && !document.getElementById("module-management-launcher")) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.id = "module-management-launcher";
+      button.className = "a-my-island-graph-tool";
+      button.innerHTML = '<span class="a-my-island-graph-tool-icon">\u2699\uFE0F</span><span class="a-my-island-graph-tool-label">\u7BA1\u7406\u6A21\u5757</span>';
+      button.onclick = () => openModuleManager("active");
+      const add = toolbar.querySelector('[onclick="openAddModuleModal()"]');
+      toolbar.insertBefore(button, add?.nextSibling || null);
+    }
+    for (const [id, meta] of Object.entries(PAVILION_META)) {
+      if (!id.startsWith("custom-"))
+        continue;
+      const node = document.getElementById("node-" + id);
+      if (meta.isDeleted) {
+        node?.remove();
+        if (window2.PAVILION_CARDS)
+          delete window2.PAVILION_CARDS[id];
+        for (const parentId of ["gantt-category-filters", "proj-category-picker"])
+          document.getElementById(parentId)?.querySelectorAll("[data-cat]").forEach((el) => {
+            if (el.dataset.cat === meta.cat)
+              el.remove();
+          });
+        continue;
+      }
+      window2.PAVILION_CARDS = window2.PAVILION_CARDS || {};
+      window2.PAVILION_CARDS[id] = { id, name: meta.name, icon: meta.icon, category: meta.cat, description: meta.description };
+      if (node) {
+        let button = node.querySelector("[data-module-delete]");
+        if (!button) {
+          button = document.createElement("button");
+          button.type = "button";
+          button.className = "custom-module-delete";
+          button.dataset.moduleDelete = id;
+          button.textContent = "\u{1F5D1}";
+          button.onpointerdown = (event) => event.stopPropagation();
+          button.onclick = (event) => {
+            event.stopPropagation();
+            openModuleDeleteDialog(id);
+          };
+          node.appendChild(button);
+        }
+        button.title = "\u5220\u9664\u6A21\u5757";
+        button.setAttribute("aria-label", "\u5220\u9664\u81EA\u5B9A\u4E49\u6A21\u5757\u300A" + meta.name + "\u300B");
+        button.hidden = currentGlobalView !== "plan";
+      }
+    }
+    queueCanvasNavigation("planning", true);
+  }
+  function openModuleManager(tab = "active") {
+    if (!planningWriteAllowed())
+      return false;
+    moduleManagerSession = { tab: tab === "deleted" ? "deleted" : "active", query: "" };
+    growthDialog("module-manager-dialog", "\u7BA1\u7406\u81EA\u5B9A\u4E49\u6A21\u5757", `<p>\u53EA\u7BA1\u7406\u81EA\u5DF1\u65B0\u589E\u7684\u6A21\u5757\u3002\u5220\u9664\u53EF\u6062\u590D\uFF0C\u9879\u76EE\u4E0E\u539F\u59CB\u8BB0\u5F55\u4F1A\u4FDD\u7559\u3002</p><div class="module-manager-tabs"><button type="button" class="growth-button is-secondary" data-module-tab="active" onclick="setModuleManagerTab('active')">\u4F7F\u7528\u4E2D</button><button type="button" class="growth-button is-secondary" data-module-tab="deleted" onclick="setModuleManagerTab('deleted')">\u5DF2\u5220\u9664</button></div><label class="growth-field">\u641C\u7D22\u6A21\u5757<input id="module-manager-search" type="search" oninput="filterManagedModules()" placeholder="\u8F93\u5165\u6A21\u5757\u540D\u79F0"></label><div id="module-manager-list"></div>`);
+    renderManagedModules();
+    return true;
+  }
+  function setModuleManagerTab(tab) {
+    moduleManagerSession.tab = tab;
+    renderManagedModules();
+  }
+  function filterManagedModules() {
+    moduleManagerSession.query = document.getElementById("module-manager-search").value.trim().toLocaleLowerCase();
+    renderManagedModules();
+  }
+  function renderManagedModules() {
+    const s = moduleManagerSession;
+    if (!s || !document.getElementById("module-manager-list"))
+      return;
+    document.querySelectorAll("[data-module-tab]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.moduleTab === s.tab)));
+    const entries = Object.entries(PAVILION_META).filter(([id, m]) => id.startsWith("custom-") && !!m.isDeleted === (s.tab === "deleted") && (!s.query || m.name.toLocaleLowerCase().includes(s.query)));
+    document.getElementById("module-manager-list").innerHTML = entries.map(([id, m]) => {
+      const impact = customModuleImpact(getDomainState(), PAVILION_META, id);
+      return '<article class="module-manager-row" data-module-id="' + escapeIslandText(id) + '"><div><h3>' + escapeIslandText(m.icon + " " + m.name) + "</h3><p>" + impact.projects + " \u4E2A\u9879\u76EE \xB7 " + impact.nodes + " \u4E2A\u8282\u70B9 \xB7 " + impact.records + " \u6761\u539F\u59CB\u8BB0\u5F55</p>" + (m.isDeleted ? "<small>\u5DF2\u4ECE\u5730\u56FE\u79FB\u9664\uFF0C\u8D44\u6599\u4ECD\u4FDD\u7559</small>" : "") + "</div>" + growthAction(m.isDeleted ? "\u6062\u590D\u6A21\u5757" : "\u5220\u9664\u6A21\u5757", m.isDeleted ? "restoreManagedModule(" + JSON.stringify(id) + ")" : "openModuleDeleteDialog(" + JSON.stringify(id) + ")", true) + "</article>";
+    }).join("") || "<p>" + (s.tab === "deleted" ? "\u6CA1\u6709\u5DF2\u5220\u9664\u7684\u81EA\u5B9A\u4E49\u6A21\u5757\u3002" : "\u6CA1\u6709\u5339\u914D\u7684\u81EA\u5B9A\u4E49\u6A21\u5757\u3002") + "</p>";
+  }
+  function openModuleDeleteDialog(id) {
+    if (!planningWriteAllowed())
+      return false;
+    let impact;
+    try {
+      impact = customModuleImpact(getDomainState(), PAVILION_META, id);
+    } catch (error) {
+      showIslandToast(error.message);
+      return false;
+    }
+    if (impact.deleted)
+      return false;
+    captureDomainLayout();
+    moduleDeletePreview = { id, fingerprint: customModuleFingerprint(getDomainState(), PAVILION_META, id) };
+    growthDialog("module-delete-dialog", "\u5220\u9664\u8FD9\u4E2A\u81EA\u5B9A\u4E49\u6A21\u5757\uFF1F", "<h3>" + escapeIslandText(impact.name) + "</h3><p>\u5C06\u4ECE\u89C4\u5212\u5730\u56FE\u79FB\u9664\u8FD9\u4E2A\u6A21\u5757\uFF1B" + impact.projects + " \u4E2A\u9879\u76EE\u3001" + impact.nodes + " \u4E2A\u8282\u70B9\u548C " + impact.records + " \u6761\u539F\u59CB\u8BB0\u5F55\u4ECD\u4F1A\u4FDD\u7559\uFF0C\u9879\u76EE\u505C\u6B62\u6D3E\u53D1\u4EFB\u52A1\u3002</p><p>\u539F\u6709\u7167\u7247\u3001\u5F55\u97F3\u3001\u6210\u679C\u548C\u968F\u8BB0\u4E0D\u5220\u9664\u3002\u4EE5\u540E\u53EF\u5728\u201C\u7BA1\u7406\u6A21\u5757 \u2192 \u5DF2\u5220\u9664\u201D\u6062\u590D\uFF1B\u539F\u672C\u6682\u505C\u6216\u7ED3\u675F\u7684\u9879\u76EE\u4ECD\u4FDD\u6301\u539F\u72B6\u6001\u3002</p>" + (impact.activeChallenges ? "<p>\u8FD8\u6709 " + impact.activeChallenges + " \u4E2A\u5DF2\u63ED\u699C\u7684\u72EC\u7ACB\u6311\u6218\uFF0C\u53EF\u4ECE\u9996\u9875\u201C\u8FDB\u884C\u4E2D\u7684\u6311\u6218\u201D\u7EE7\u7EED\u5904\u7406\uFF0C\u4E0D\u4F1A\u88AB\u5220\u9664\u3002</p>" : "") + '<p id="module-delete-error" role="alert"></p><div class="module-delete-actions">' + growthAction("\u53D6\u6D88", "closeGrowthDialog('module-delete-dialog')", true) + growthAction("\u5220\u9664\u6A21\u5757\uFF0C\u4FDD\u7559\u8D44\u6599", "confirmManagedModuleDeletion()") + "</div>");
+    return impact;
+  }
+  function confirmManagedModuleDeletion() {
+    const preview = moduleDeletePreview;
+    if (!preview || !document.getElementById("module-delete-dialog") || !planningWriteAllowed())
+      return false;
+    let impact;
+    if (customModuleImpact(getDomainState(), PAVILION_META, preview.id).projectIds.some((id) => mediaJobs.has("resource:" + id))) {
+      document.getElementById("module-delete-error").textContent = "\u6A21\u5757\u5185\u6709\u539F\u4EF6\u6B63\u5728\u4FDD\u5B58\uFF0C\u8BF7\u5B8C\u6210\u540E\u91CD\u65B0\u67E5\u770B\u518D\u5220\u9664\u3002";
+      return false;
+    }
+    try {
+      impact = removeCustomModule(getDomainState(), PAVILION_META, preview.id, preview.fingerprint);
+    } catch (error) {
+      document.getElementById("module-delete-error").textContent = error.message;
+      return false;
+    }
+    closeGrowthDialog("module-delete-dialog");
+    moduleDeletePreview = null;
+    installModuleManagement();
+    const current = getDomainState().projects.find((p) => p.id === window2.currentTertiaryProjId);
+    if (current?.pavilion === impact.id || currentWsPavilion === impact.id) {
+      saveCurrentProjectCanvasSnapshot();
+      window2.currentTertiaryProjId = null;
+      closeAddProjectModal();
+      switchMainSection("island");
+      switchHomeGlobalView("plan");
+    }
+    refreshDomainProjections();
+    renderGanttChart();
+    renderManagedModules();
+    domainEvent("pavilion.deleted", impact.id, "\u5220\u9664\u89C4\u5212\u6A21\u5757\u300A" + impact.name + "\u300B\uFF0C\u4FDD\u7559\u5168\u90E8\u8D44\u6599");
+    showIslandToast("\u6A21\u5757\u5DF2\u5220\u9664\uFF0C\u53EF\u5728\u201C\u7BA1\u7406\u6A21\u5757 \u2192 \u5DF2\u5220\u9664\u201D\u6062\u590D\u3002");
+    return true;
+  }
+  function restoreManagedModule(id) {
+    if (!planningWriteAllowed())
+      return false;
+    let impact;
+    try {
+      impact = restoreCustomModule(getDomainState(), PAVILION_META, id);
+    } catch (error) {
+      showIslandToast(error.message);
+      return false;
+    }
+    restoreBusinessViews();
+    refreshDomainProjections();
+    renderGanttChart();
+    renderManagedModules();
+    domainEvent("pavilion.restored", id, "\u6062\u590D\u89C4\u5212\u6A21\u5757\u300A" + impact.name + "\u300B");
+    showIslandToast("\u6A21\u5757\u5DF2\u6062\u590D\uFF0C\u539F\u9879\u76EE\u72B6\u6001\u4E0E\u5386\u53F2\u8BB0\u5F55\u4FDD\u6301\u3002");
+    return true;
+  }
+  const modulesRestoreViews = restoreBusinessViews;
+  restoreBusinessViews = function(...args) {
+    reconcileModuleProjects(getDomainState(), PAVILION_META);
+    const result = modulesRestoreViews(...args);
+    installModuleManagement();
+    return result;
+  };
+  const modulesSwitchHome = switchHomeGlobalView;
+  switchHomeGlobalView = function(...args) {
+    const result = modulesSwitchHome(...args);
+    installModuleManagement();
+    return result;
+  };
+  const modulesSecondary = enterSecondaryWorkspace, modulesTertiary = enterTertiaryWorkspace;
+  function deletedModuleNavigation(id) {
+    if (id?.startsWith("custom-") && PAVILION_META[id]?.isDeleted) {
+      showIslandToast("\u8FD9\u4E2A\u6A21\u5757\u5DF2\u5220\u9664\uFF0C\u6062\u590D\u540E\u53EF\u7EE7\u7EED\u89C4\u5212\uFF1B\u5386\u53F2\u8BB0\u5F55\u4ECD\u53EF\u67E5\u770B\u3002");
+      openModuleManager("deleted");
+      return true;
+    }
+    return false;
+  }
+  enterSecondaryWorkspace = function(id, ...args) {
+    if (deletedModuleNavigation(id))
+      return false;
+    return modulesSecondary(id, ...args);
+  };
+  enterTertiaryWorkspace = function(id, ...args) {
+    const p = getDomainState().projects.find((p2) => p2.id === id);
+    if (p && deletedModuleNavigation(p.pavilion))
+      return false;
+    return modulesTertiary(id, ...args);
+  };
+  const modulesConfirmProject = confirmAddNewProject;
+  confirmAddNewProject = function(...args) {
+    if (Object.values(PAVILION_META).some((m) => m.isDeleted && m.cat === selectedNewProjCategory)) {
+      showIslandToast("\u6240\u5C5E\u6A21\u5757\u5DF2\u5220\u9664\uFF0C\u8BF7\u5148\u6062\u590D\u6A21\u5757\u6216\u9009\u62E9\u5176\u4ED6\u5206\u7C7B\u3002");
+      return false;
+    }
+    return modulesConfirmProject(...args);
+  };
   if (typeof applyIslandTransform === "function")
     window2.applyIslandTransform = applyIslandTransform;
   if (typeof zoomIslandCanvas === "function")
@@ -23186,6 +23417,16 @@ function bootPrototypeRuntime() {
     window2.portfolioExportEntry = portfolioExportEntry;
   if (typeof portfolioMarkdown2 === "function")
     window2.portfolioMarkdown = portfolioMarkdown2;
+  if (typeof customModuleImpact === "function")
+    window2.customModuleImpact = customModuleImpact;
+  if (typeof customModuleFingerprint === "function")
+    window2.customModuleFingerprint = customModuleFingerprint;
+  if (typeof reconcileModuleProjects === "function")
+    window2.reconcileModuleProjects = reconcileModuleProjects;
+  if (typeof removeCustomModule === "function")
+    window2.removeCustomModule = removeCustomModule;
+  if (typeof restoreCustomModule === "function")
+    window2.restoreCustomModule = restoreCustomModule;
   if (typeof normalizeManagement === "function")
     window2.normalizeManagement = normalizeManagement;
   if (typeof reusableNodePlan === "function")
@@ -23788,6 +24029,24 @@ function bootPrototypeRuntime() {
     window2.installPortfolioModalKeys = installPortfolioModalKeys;
   if (typeof configurePortfolioMetadata === "function")
     window2.configurePortfolioMetadata = configurePortfolioMetadata;
+  if (typeof installModuleManagement === "function")
+    window2.installModuleManagement = installModuleManagement;
+  if (typeof openModuleManager === "function")
+    window2.openModuleManager = openModuleManager;
+  if (typeof setModuleManagerTab === "function")
+    window2.setModuleManagerTab = setModuleManagerTab;
+  if (typeof filterManagedModules === "function")
+    window2.filterManagedModules = filterManagedModules;
+  if (typeof renderManagedModules === "function")
+    window2.renderManagedModules = renderManagedModules;
+  if (typeof openModuleDeleteDialog === "function")
+    window2.openModuleDeleteDialog = openModuleDeleteDialog;
+  if (typeof confirmManagedModuleDeletion === "function")
+    window2.confirmManagedModuleDeletion = confirmManagedModuleDeletion;
+  if (typeof restoreManagedModule === "function")
+    window2.restoreManagedModule = restoreManagedModule;
+  if (typeof deletedModuleNavigation === "function")
+    window2.deletedModuleNavigation = deletedModuleNavigation;
   if (typeof USER_PROFILE_STATE !== "undefined")
     window2.USER_PROFILE_STATE = USER_PROFILE_STATE;
   if (typeof GANTT_PROJECTS !== "undefined")

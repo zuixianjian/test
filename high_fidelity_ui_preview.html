@@ -12768,11 +12768,26 @@ select.island-select-native { display:none!important; }
 @media(max-width:620px){.portfolio-hall{padding:8px 4px 28px}.portfolio-hero{align-items:flex-start;flex-direction:column;gap:16px;padding:20px}.portfolio-hero-actions{flex-direction:row;flex-wrap:wrap}.portfolio-hero h1{font-size:25px}.portfolio-grid{grid-template-columns:minmax(0,1fr)}.portfolio-search{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}.portfolio-search>.growth-field:first-child{grid-column:1/-1}.portfolio-favorite-filter{font-size:12px}.portfolio-themes{gap:6px}.portfolio-themes button{font-size:11px;padding:7px 10px}.portfolio-selection-tools>span{margin-left:0;width:100%}.portfolio-modal{padding:10px}.portfolio-modal-sheet{max-height:calc(100vh - 20px);border-radius:18px}.portfolio-modal-sheet>header,.portfolio-modal-sheet>footer{padding:14px 16px}.portfolio-modal-body{padding:16px}.portfolio-modal-sheet>footer{flex-wrap:wrap}.portfolio-modal-sheet>header h2{font-size:20px}.portfolio-interest>header{align-items:flex-start;flex-direction:column;gap:0}}
 @media(max-width:620px){.portfolio-themes{flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding-bottom:6px;margin-top:12px}.portfolio-themes button{flex-shrink:0}.portfolio-hero{padding:18px;gap:12px}.portfolio-hero small{font-size:10px}.portfolio-hero h1{margin:7px 0}.portfolio-views{margin-top:16px;margin-bottom:8px}.portfolio-search.portfolio-search-simple>.growth-field:first-child{grid-column:auto}.portfolio-search-simple .portfolio-favorite-filter{font-size:11px;padding:9px 10px}.portfolio-selection-tools>span{margin-left:auto;width:auto}.portfolio-selection-tools .growth-button{font-size:11px;padding:8px 10px}.is-portfolio #ws-unified-topbar .hud-profile-container,.is-portfolio #ws-unified-topbar .topbar-center-zone,.is-portfolio #ws-unified-topbar .topbar-stat-pill,.is-portfolio #ws-unified-topbar .top-tool-divider{display:none!important}.is-portfolio #ws-unified-topbar .topbar-left-zone{flex:1}.is-portfolio #ws-unified-topbar{gap:8px!important;padding:6px 10px!important}.is-portfolio #ws-unified-topbar .topbar-right-zone{flex-shrink:0}}
 
+.custom-module-delete { position:absolute; right:-12px; top:-16px; z-index:8; min-width:44px; min-height:44px; padding:8px; border:1px solid #d9bfab; border-radius:50%; background:#fffaf1; color:#8e5948; box-shadow:0 2px 6px #55332222; cursor:pointer; font-size:18px; touch-action:manipulation; }
+.custom-module-delete[hidden] { display:none; }
+.custom-module-delete:hover { background:#fceee6; border-color:#b97761; }
+.custom-module-delete:focus-visible { outline:3px solid #a6bd88; outline-offset:3px; }
+.module-manager-tabs,.module-delete-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.module-manager-tabs button[aria-pressed=true] { background:#e3edda; border-color:#84a570; font-weight:700; }
+.module-manager-row { display:flex; justify-content:space-between; align-items:center; gap:16px; border:1px solid #d9e0ce; border-radius:14px; background:#fffdf6; padding:14px; margin:12px 0; }
+.module-manager-row>div { min-width:0; overflow-wrap:anywhere; }
+.module-manager-row h3 { margin:0 0 6px; }
+.module-manager-row p { font-size:13px; margin:6px 0; color:#75826b; }
+.module-manager-row small { color:#8e7b66; }
+.module-manager-row>.growth-button { flex-shrink:0; }
+#module-delete-error { color:#9c4f38; }
+@media(max-width:540px){.module-manager-row{align-items:flex-start;gap:10px;padding:12px}.module-manager-row .growth-button{padding:9px 10px;font-size:12px}.module-manager-row p{font-size:12px}}
+
 /* PRODUCT_CSS_END */
 </style>
 </head>
 <body>
-<div class="global-header product-contract-banner" data-product-contract="3">1.5.0 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
+<div class="global-header product-contract-banner" data-product-contract="3">1.5.1 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
   <!-- 顶部主控导航栏 (设备控制与主模态切换) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -27406,7 +27421,7 @@ function projectProgress(project,nodes,records) {
 }
 function scheduleDomain(state,today=domainDate()) {
   const result=[];const records=state.records||[];
-  for(const project of state.projects||[]){if(project.isArchived||['archived','cancelled','paused','ended'].includes(project.status))continue;
+  for(const project of state.projects||[]){if(project.isArchived||project.moduleRemoved||['archived','cancelled','paused','ended'].includes(project.status))continue;
     const nodes=state.nodesByProject?.[project.id]||[];
     for(const node of nodes){if(!node.isCheckinNode||node.status==='archived')continue;
       for(const date of occurrenceDates(node,project)){
@@ -27592,6 +27607,32 @@ function portfolioMarkdown(achievements,state={}){
 
 
 
+function customModuleImpact(state,topology,id){
+  if(!id?.startsWith('custom-')||!Object.prototype.hasOwnProperty.call(topology,id))throw Error('只能删除自己新增的自定义模块');
+  const projects=(state.projects||[]).filter(p=>p.pavilion===id),ids=new Set(projects.map(p=>p.id)),records=(state.records||[]).filter(r=>r.pavilionId===id||ids.has(r.projectId));
+  return {id,name:topology[id].name,deleted:!!topology[id].isDeleted,projectIds:projects.map(p=>p.id),projects:projects.length,nodes:projects.reduce((n,p)=>n+(state.nodesByProject?.[p.id]?.length||0),0),records:records.length,activeChallenges:(state.bounties||[]).filter(b=>b.pavilionId===id&&b.status==='accepted').length};
+}
+function customModuleFingerprint(state,topology,id){
+  const impact=customModuleImpact(state,topology,id),ids=new Set(impact.projectIds);
+  return JSON.stringify({meta:topology[id],projects:(state.projects||[]).filter(p=>ids.has(p.id)),nodes:impact.projectIds.map(pid=>(state.nodesByProject?.[pid]||[]).map(n=>({id:n.id,updatedAt:n.updatedAt}))),records:(state.records||[]).filter(r=>r.pavilionId===id||ids.has(r.projectId)).map(r=>({id:r.id,validated:r.validated,outcome:r.outcome})),bounties:(state.bounties||[]).filter(b=>b.pavilionId===id).map(b=>({id:b.id,status:b.status}))});
+}
+function reconcileModuleProjects(state,topology){
+  for(const p of state.projects||[]){if(p.pavilion?.startsWith('custom-')&&topology[p.pavilion]?.isDeleted)p.moduleRemoved=true;else delete p.moduleRemoved;}
+}
+function removeCustomModule(state,topology,id,fingerprint,at=new Date().toISOString()){
+  const impact=customModuleImpact(state,topology,id),meta=topology[id];
+  if(meta.isDeleted)throw Error('这个模块已经删除');
+  if(fingerprint!==customModuleFingerprint(state,topology,id))throw Error('模块、项目或记录已变化，请重新查看后删除');
+  meta.isDeleted=true;meta.deletedAt=at;meta.removalOperationId=domainId('module-removal');meta.lifecycleHistory=[...(meta.lifecycleHistory||[]),{action:'deleted',at,projectIds:impact.projectIds}];
+  reconcileModuleProjects(state,topology);return impact;
+}
+function restoreCustomModule(state,topology,id,at=new Date().toISOString()){
+  const impact=customModuleImpact(state,topology,id),meta=topology[id];if(!meta.isDeleted)throw Error('这个模块当前没有删除');
+  meta.isDeleted=false;meta.restoredAt=at;meta.lifecycleHistory=[...(meta.lifecycleHistory||[]),{action:'restored',at,projectIds:impact.projectIds}];reconcileModuleProjects(state,topology);return impact;
+}
+
+
+
 
 function normalizeManagement(value={}){
   value=value||{};return {...value,schemaVersion:1,templates:Array.isArray(value.templates)?value.templates:[],projectUndo:Array.isArray(value.projectUndo)?value.projectUndo:[]};
@@ -27619,7 +27660,7 @@ function scheduleBatchFingerprint(state,projectId,ids){
 }
 function previewScheduleBatch(state,projectId,ids,request,today=domainDate()){
   const project=state.projects.find(p=>p.id===projectId),changes=[],skipped=[],errors=[];
-  if(!project||project.isArchived||['paused','ended','cancelled'].includes(project.status))errors.push('请在可执行、未归档的项目内排期');
+  if(!project||project.isArchived||project.moduleRemoved||['paused','ended','cancelled'].includes(project.status))errors.push('请在可执行、未归档的项目内排期');
   if(!domainValidDate(request.fromDate)||request.fromDate<today)errors.push('生效日期必须是今天或以后');
   if(!['shift','fixed'].includes(request.mode)||request.mode==='shift'&&!Number.isInteger(Number(request.days)))errors.push('请选择有效的排期方式和整数天数');
   if(request.mode==='fixed'&&!domainValidDate(request.date))errors.push('请选择有效的新计划日期');
@@ -28638,7 +28679,7 @@ openFamilyPactModal=function(){const modal=document.getElementById('family-pact-
 renderTreeSpecializedWorkspace=function(){const f=getDomainState().family;return '<div class="note-card-box"><h2>已共同确立的行为规范</h2><p>'+(f.signedAt?'公约版本 '+f.version+'，双方共同签署于 '+escapeIslandText(f.signedAt):'尚未共同确立家庭条款。经典资料可供讨论，不代表已签署。')+'</p><ol>'+f.clauses.map(c=>'<li>'+escapeIslandText(c.text)+'</li>').join('')+'</ol><button class="ui-btn" onclick="openFamilyPactModal()">公约全文与共同裁决</button><button class="ui-btn" onclick="openDaxuePhilosophyModal()">经典参考资料</button></div>';};
 submitPactViolationAdjudication=function(){const s=getDomainState(),f=s.family,reason=document.getElementById('pact-violation-reason')?.value.trim(),clauseId=document.getElementById('pact-violation-clause')?.value,clause=f.clauses.find(c=>c.id===clauseId);if(!f.signedAt||!clause||!reason||!document.getElementById('pact-violation-confirm-chk')?.checked){showIslandToast('请先共同确立条款，再核实事实并确认');return false;}const id=domainId('violation'),project={id:domainId('project'),title:'七日修身弥补 · '+clause.text.slice(0,12),pavilion:'cultivation',category:'修身立宪',desc:reason,startDate:domainDate(),endDate:domainShift(domainDate(),6),completedDays:[],isArchived:false,sourceViolationId:id};s.projects.push(project);const node=domainNode({title:'每日慎独践行与复盘',archetype:'habit',frequency:'daily',evidenceType:'text',checklistItems:['核验已约定条款：'+clause.text,'落实当天改善行动'],description:reason},project);s.nodesByProject[project.id]=[node];window.PROJECT_CANVAS_STORE[project.id]={nodes:[node],edges:[],cardsHtml:''};const record={id,date:domainDate(),time:new Date().toISOString(),clauseId,clause:clause.text,reason,familyVersion:f.version,remedyProjectId:project.id};window.USER_PROFILE_STATE.violationRecords.unshift(record);window.USER_PROFILE_STATE.violationCount=window.USER_PROFILE_STATE.violationRecords.length;domainEvent('pact.violation',id,'共同确认违约并派发七日补救：'+reason,{projectId:project.id});refreshDomainProjections();openFamilyPactModal();return record;};
 
-renderGanttChart=function(){const state=getDomainState(),all=state.projects,labels={'待规划':'planned','待执行':'pending','进行中':'exec','已完成':'done','已归档':'archived'},counts={all:all.length,planned:0,pending:0,exec:0,done:0,archived:0};for(const p of all)counts[labels[computeProjectProgressAndStatus(p).status]]++;for(const [key,value]of Object.entries(counts)){const el=document.getElementById('count-'+key);if(el)el.textContent=value;}
+renderGanttChart=function(){const state=getDomainState(),all=state.projects.filter(p=>!p.moduleRemoved),labels={'待规划':'planned','待执行':'pending','进行中':'exec','已完成':'done','已归档':'archived'},counts={all:all.length,planned:0,pending:0,exec:0,done:0,archived:0};for(const p of all)counts[labels[computeProjectProgressAndStatus(p).status]]++;for(const [key,value]of Object.entries(counts)){const el=document.getElementById('count-'+key);if(el)el.textContent=value;}
   const projects=all.filter(p=>(currentGanttCategory==='all'||p.category===currentGanttCategory)&&(currentGanttStatus==='all'||labels[computeProjectProgressAndStatus(p).status]===currentGanttStatus));
   const table=document.getElementById('gantt-table-rows'),header=document.getElementById('gantt-timeline-header'),rows=document.getElementById('gantt-timeline-rows');if(!table||!header||!rows)return;
   table.innerHTML=projects.map(p=>{const r=computeProjectProgressAndStatus(p);return '<div class="gantt-project-row"><div>'+escapeIslandText(p.category||PAVILION_META[p.pavilion]?.name||'规划')+'</div><div><strong>'+escapeIslandText(p.title)+'</strong><p>'+escapeIslandText(p.desc||p.description||'')+'</p></div><div>'+p.startDate+' ～ '+p.endDate+'<p>节点验收 '+r.progress+'%（'+r.completedNodesCount+'/'+r.totalNodesCount+'）</p></div><div>'+r.status+'</div><div><button class="gantt-op-btn" onclick="openEditProjectModal(\''+p.id+'\')">编辑</button><button class="gantt-op-btn" onclick="enterTertiaryWorkspace(\''+p.id+'\')">脑图</button><button class="gantt-op-btn" onclick="toggleProjectArchive(\''+p.id+'\')">'+(p.isArchived?'恢复':'归档')+'</button></div></div>';}).join('')||'<p>暂无项目</p>';
@@ -28666,7 +28707,7 @@ createTableDataPrompt=function(){return createTertiaryCustomPlanningCard({archet
 function acknowledgeDomainText(id){const node=getDomainNode(id);if(!node||node.nodeType!=='text')return;node.readCount++;node.lastReadTime=new Date().toISOString();domainEvent('text.read',id,'温习《'+node.title+'》',{projectId:node.projectId});renderDomainCanvas(node.projectId);saveCurrentProjectCanvasSnapshot();}
 updatePavilionBadges=function(){for(const [key,meta] of Object.entries(PAVILION_META)){const node=document.getElementById('node-'+key),badge=node?.querySelector('.pavilion-view-badge');if(badge)badge.textContent=getDomainState().projects.filter(p=>p.pavilion===key&&!p.isArchived).length+' 个规划项目';}};
 
-renderHomeSemesterGoalsBanner=function(){const list=document.getElementById('island-goal-cards-list');if(!list)return;const projects=getDomainState().projects.filter(p=>!p.isArchived);list.innerHTML=projects.map(p=>{const progress=computeProjectProgressAndStatus(p);return '<div class="island-goal-item-card" onclick="enterTertiaryWorkspace(\''+p.id+'\')"><div class="goal-card-top-row"><span class="goal-card-pav-tag">'+escapeIslandText(PAVILION_META[p.pavilion]?.name||p.pavilion)+'</span><span class="goal-card-pct-badge">'+progress.progress+'%</span></div><div class="goal-card-title">'+escapeIslandText(p.title)+'</div><div class="goal-card-desc-text">节点验收 '+progress.completedNodesCount+'/'+progress.totalNodesCount+'</div></div>';}).join('')||'<p>尚无规划项目，请进入场馆新建项目</p>';};
+renderHomeSemesterGoalsBanner=function(){const list=document.getElementById('island-goal-cards-list');if(!list)return;const projects=getDomainState().projects.filter(p=>!p.isArchived&&!p.moduleRemoved);list.innerHTML=projects.map(p=>{const progress=computeProjectProgressAndStatus(p);return '<div class="island-goal-item-card" onclick="enterTertiaryWorkspace(\''+p.id+'\')"><div class="goal-card-top-row"><span class="goal-card-pav-tag">'+escapeIslandText(PAVILION_META[p.pavilion]?.name||p.pavilion)+'</span><span class="goal-card-pct-badge">'+progress.progress+'%</span></div><div class="goal-card-title">'+escapeIslandText(p.title)+'</div><div class="goal-card-desc-text">节点验收 '+progress.completedNodesCount+'/'+progress.totalNodesCount+'</div></div>';}).join('')||'<p>尚无规划项目，请进入场馆新建项目</p>';};
 const domainOriginalInspector=inspectMonthDate;
 inspectMonthDate=function(y,m,d){
   domainOriginalInspector(y,m,d);const date=y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0'),tasks=domainCalendarTasks(getDomainState(),date);window.activeDomainInspectorDate=date;
@@ -28711,7 +28752,7 @@ const domainOriginalAchievementOpen=openAchievementDetailModal;
 openAchievementDetailModal=function(type,id){window.activeDomainAchievementId=id;domainOriginalAchievementOpen(type,id);};
 function captureDomainLayout(){for(const [key,meta] of Object.entries(PAVILION_META)){const node=document.getElementById('node-'+key);if(node)meta.position={left:node.style.left,top:node.style.top};}}
 const domainRestore=restoreBusinessViews;
-restoreBusinessViews=function(){domainRestore();applyAvatarSettings();const grid=document.getElementById('island-pavilion-grid');for(const [key,meta] of Object.entries(PAVILION_META)){if(!key.startsWith('custom-')||!grid)continue;let node=document.getElementById('node-'+key);if(!node){node=document.createElement('div');node.id='node-'+key;node.className='pavilion-node custom-module-node';node.innerHTML='<div class="pavilion-card-body"><div class="pavilion-3d-visual">'+escapeIslandText(meta.icon||'🎯')+'</div></div><div class="pavilion-card-label">'+escapeIslandText(meta.name)+'</div><div class="pavilion-view-badge"></div>';node.onclick=()=>handlePavilionClick(key);grid.appendChild(node);initNodeDragging(node);}node.style.left=meta.position?.left||'50%';node.style.top=meta.position?.top||'50%';for(const [container,cls,handler] of [['gantt-category-filters','gantt-filter-btn','filterGanttCategory'],['proj-category-picker','proj-cat-chip','selectProjCategory']]){const parent=document.getElementById(container);if(parent&&!Array.from(parent.children).some(el=>el.dataset.cat===meta.cat)){const button=document.createElement('button');button.className=cls;button.dataset.cat=meta.cat;button.textContent=meta.name;button.onclick=()=>handler==='filterGanttCategory'?filterGanttCategory(meta.cat):selectProjCategory(button,meta.cat);parent.appendChild(button);}}}updatePavilionBadges();
+restoreBusinessViews=function(){domainRestore();applyAvatarSettings();const grid=document.getElementById('island-pavilion-grid');for(const [key,meta] of Object.entries(PAVILION_META)){if(!key.startsWith('custom-')||meta.isDeleted||!grid)continue;let node=document.getElementById('node-'+key);if(!node){node=document.createElement('div');node.id='node-'+key;node.className='pavilion-node custom-module-node';node.innerHTML='<div class="pavilion-card-body"><div class="pavilion-3d-visual">'+escapeIslandText(meta.icon||'🎯')+'</div></div><div class="pavilion-card-label">'+escapeIslandText(meta.name)+'</div><div class="pavilion-view-badge"></div>';node.onclick=()=>handlePavilionClick(key);grid.appendChild(node);initNodeDragging(node);}node.style.left=meta.position?.left||'50%';node.style.top=meta.position?.top||'50%';for(const [container,cls,handler] of [['gantt-category-filters','gantt-filter-btn','filterGanttCategory'],['proj-category-picker','proj-cat-chip','selectProjCategory']]){const parent=document.getElementById(container);if(parent&&!Array.from(parent.children).some(el=>el.dataset.cat===meta.cat)){const button=document.createElement('button');button.className=cls;button.dataset.cat=meta.cat;button.textContent=meta.name;button.onclick=()=>handler==='filterGanttCategory'?filterGanttCategory(meta.cat):selectProjCategory(button,meta.cat);parent.appendChild(button);}}}updatePavilionBadges();
   const st=window.USER_PROFILE_STATE;st.streakFreezeAllowance=2;st.streakFreezeUsed=(st.freezeRecords||[]).filter(r=>r.date.slice(0,7)===domainDate().slice(0,7)).length;
   const unimplemented=['openCameraSettings','toggleChildDetails','toggleStatusFilterMenu','toggleOperationTools','openZoomScopeModal','openStudyMakeUpModal','openMoralTestModal','deriveEbbinghausDemo','incrementDojoReps','recordTreeTestDemo'];
   document.querySelectorAll('button[onclick]').forEach(button=>{const code=button.getAttribute('onclick')||'';if(unimplemented.some(name=>code.startsWith(name+'('))||(/^showIslandToast\(/.test(code)&&/已生成|已插入|已上传|打卡成功|已完成|证书/.test(code))){button.disabled=true;button.title='该历史原型工具未启用，不会产生业务记录';}});
@@ -30240,15 +30281,15 @@ function openBatchProjectManager(){
   batchProjectSession={selected:new Set(),preview:null,filter:{query:'',status:'all'}};
   growthDialog('batch-project-dialog','项目暂停与恢复','<p>暂停和恢复只改变后续任务派发。历史记录、附件和成果保留；结束探索、归档及验收仍按各自规则处理。</p><div class="growth-two-col"><label class="growth-field">搜索项目<input type="search" id="batch-project-search" oninput="filterBatchProjects()"></label><label class="growth-field">项目状态<select id="batch-project-filter" onchange="filterBatchProjects()"><option value="all">全部项目</option><option value="active">可执行项目</option><option value="paused">已暂停</option></select></label></div><div class="batch-select-tools">'+growthAction('选择当前筛选结果','selectAllBatchProjects(true)',true)+growthAction('取消选择','selectAllBatchProjects(false)',true)+'<span id="batch-project-count" aria-live="polite">已选0项</span></div><div id="batch-project-list" class="batch-object-list"></div><label class="growth-field">准备做什么？<select id="batch-project-action"><option value="paused">暂停这些项目</option><option value="active">恢复已暂停的项目</option></select></label>'+growthAction('预览项目变更','previewBatchProjects()')+growthAction('撤销最近一次项目批量操作','undoBatchProjects()',true)+'<div id="batch-project-preview" role="status"></div>');renderBatchProjectRows();return true;
 }
-function filteredBatchProjects(){const filter=batchProjectSession.filter;return getDomainState().projects.filter(p=>(!filter.query||p.title.toLocaleLowerCase().includes(filter.query))&&(filter.status==='all'||(p.status||'active')===filter.status&&!p.isArchived));}
-function renderBatchProjectRows(){const s=batchProjectSession;if(!s)return;document.getElementById('batch-project-list').innerHTML=filteredBatchProjects().map(p=>batchSelectionLabel(p.id,'<strong>'+escapeIslandText(p.title)+'</strong><small>'+escapeIslandText(PAVILION_META[p.pavilion]?.name||p.pavilion)+' · '+(p.isArchived?'已归档':p.status==='paused'?'已暂停':p.status==='ended'?'已结束探索':'可执行')+'</small>','toggleBatchProject('+JSON.stringify(p.id)+',this.checked)',s.selected.has(p.id),'data-batch-project')).join('')||'<p>没有匹配项目。</p>';document.getElementById('batch-project-count').textContent='已选'+s.selected.size+'项';}
+function filteredBatchProjects(){const filter=batchProjectSession.filter;return getDomainState().projects.filter(p=>(!filter.query||p.title.toLocaleLowerCase().includes(filter.query))&&(filter.status==='all'||!p.moduleRemoved&&(p.status||'active')===filter.status&&!p.isArchived));}
+function renderBatchProjectRows(){const s=batchProjectSession;if(!s)return;document.getElementById('batch-project-list').innerHTML=filteredBatchProjects().map(p=>batchSelectionLabel(p.id,'<strong>'+escapeIslandText(p.title)+'</strong><small>'+escapeIslandText(PAVILION_META[p.pavilion]?.name||p.pavilion)+' · '+(p.moduleRemoved?'所属模块已删除':p.isArchived?'已归档':p.status==='paused'?'已暂停':p.status==='ended'?'已结束探索':'可执行')+'</small>','toggleBatchProject('+JSON.stringify(p.id)+',this.checked)',s.selected.has(p.id),'data-batch-project')).join('')||'<p>没有匹配项目。</p>';document.getElementById('batch-project-count').textContent='已选'+s.selected.size+'项';}
 function filterBatchProjects(){const s=batchProjectSession;if(!s)return;s.filter={query:document.getElementById('batch-project-search').value.trim().toLocaleLowerCase(),status:document.getElementById('batch-project-filter').value};s.selected.clear();s.preview=null;document.getElementById('batch-project-preview').replaceChildren();renderBatchProjectRows();}
 function toggleBatchProject(id,checked){const s=batchProjectSession;if(!s)return;s.selected[checked?'add':'delete'](id);s.preview=null;document.getElementById('batch-project-count').textContent='已选'+s.selected.size+'项';document.getElementById('batch-project-preview').replaceChildren();}
 function selectAllBatchProjects(checked){for(const p of filteredBatchProjects())batchProjectSession.selected[checked?'add':'delete'](p.id);batchProjectSession.preview=null;document.getElementById('batch-project-preview').replaceChildren();renderBatchProjectRows();}
 function previewBatchProjects(){
   const s=batchProjectSession;if(!s)return false;const action=document.getElementById('batch-project-action').value,changes=[],skipped=[];
   for(const id of s.selected){const p=getDomainState().projects.find(p=>p.id===id);if(!p){skipped.push({title:id,reason:'项目不存在'});continue;}const status=p.status||'active';
-    const reason=p.isArchived?'已归档，请单独处理':status==='ended'||status==='cancelled'?'已结束，请单独确认继续探索':action==='active'&&status!=='paused'?'当前并未暂停':action==='paused'&&status==='paused'?'已经暂停':'';
+    const reason=p.moduleRemoved?'所属模块已删除，请先恢复模块':p.isArchived?'已归档，请单独处理':status==='ended'||status==='cancelled'?'已结束，请单独确认继续探索':action==='active'&&status!=='paused'?'当前并未暂停':action==='paused'&&status==='paused'?'已经暂停':'';
     if(reason)skipped.push({title:p.title,reason});else changes.push({projectId:id,title:p.title,beforeStatus:status,afterStatus:action,token:projectBatchToken(p)});
   }
   s.preview={changes,skipped};document.getElementById('batch-project-preview').innerHTML='<h3>将变更'+changes.length+'个项目，跳过'+skipped.length+'个</h3>'+changes.map(c=>'<p>'+escapeIslandText(c.title)+' → '+(c.afterStatus==='paused'?'暂停':'恢复执行')+'</p>').join('')+skipped.map(c=>'<p>'+escapeIslandText(c.title+'：'+c.reason)+'</p>').join('')+(changes.length?growthAction('确认这'+changes.length+'个项目的变更','applyBatchProjects()'):'');return s.preview;
@@ -30483,6 +30524,61 @@ const portfolioRestore=restoreBusinessViews;
 function configurePortfolioMetadata(){const meta=PAVILION_META.achieve;if(meta){meta.specializedTitle='我的成长收藏';meta.desc='学习、生活与兴趣探索的经历收藏和变化回看';}}
 restoreBusinessViews=function(...args){configurePortfolioMetadata();const result=portfolioRestore(...args);portfolioData();return result;};
 configurePortfolioMetadata();
+
+// Reversible deletion removes only the planning entry, keeping its stable data origin.
+let moduleManagerSession=null,moduleDeletePreview=null;
+function installModuleManagement(){
+  const state=getDomainState();reconcileModuleProjects(state,PAVILION_META);
+  const toolbar=document.getElementById('home-top-graph-toolbar');if(toolbar&&!document.getElementById('module-management-launcher')){const button=document.createElement('button');button.type='button';button.id='module-management-launcher';button.className='a-my-island-graph-tool';button.innerHTML='<span class="a-my-island-graph-tool-icon">⚙️</span><span class="a-my-island-graph-tool-label">管理模块</span>';button.onclick=()=>openModuleManager('active');const add=toolbar.querySelector('[onclick="openAddModuleModal()"]');toolbar.insertBefore(button,add?.nextSibling||null);}
+  for(const [id,meta]of Object.entries(PAVILION_META)){
+    if(!id.startsWith('custom-'))continue;
+    const node=document.getElementById('node-'+id);
+    if(meta.isDeleted){node?.remove();if(window.PAVILION_CARDS)delete window.PAVILION_CARDS[id];for(const parentId of ['gantt-category-filters','proj-category-picker'])document.getElementById(parentId)?.querySelectorAll('[data-cat]').forEach(el=>{if(el.dataset.cat===meta.cat)el.remove();});continue;}
+    window.PAVILION_CARDS=window.PAVILION_CARDS||{};window.PAVILION_CARDS[id]={id,name:meta.name,icon:meta.icon,category:meta.cat,description:meta.description};
+    if(node){let button=node.querySelector('[data-module-delete]');if(!button){button=document.createElement('button');button.type='button';button.className='custom-module-delete';button.dataset.moduleDelete=id;button.textContent='🗑';button.onpointerdown=event=>event.stopPropagation();button.onclick=event=>{event.stopPropagation();openModuleDeleteDialog(id);};node.appendChild(button);}button.title='删除模块';button.setAttribute('aria-label','删除自定义模块《'+meta.name+'》');button.hidden=currentGlobalView!=='plan';}
+  }
+  queueCanvasNavigation('planning',true);
+}
+function openModuleManager(tab='active'){
+  if(!planningWriteAllowed())return false;moduleManagerSession={tab:tab==='deleted'?'deleted':'active',query:''};
+  growthDialog('module-manager-dialog','管理自定义模块','<p>只管理自己新增的模块。删除可恢复，项目与原始记录会保留。</p><div class="module-manager-tabs"><button type="button" class="growth-button is-secondary" data-module-tab="active" onclick="setModuleManagerTab(\'active\')">使用中</button><button type="button" class="growth-button is-secondary" data-module-tab="deleted" onclick="setModuleManagerTab(\'deleted\')">已删除</button></div><label class="growth-field">搜索模块<input id="module-manager-search" type="search" oninput="filterManagedModules()" placeholder="输入模块名称"></label><div id="module-manager-list"></div>');renderManagedModules();return true;
+}
+function setModuleManagerTab(tab){moduleManagerSession.tab=tab;renderManagedModules();}
+function filterManagedModules(){moduleManagerSession.query=document.getElementById('module-manager-search').value.trim().toLocaleLowerCase();renderManagedModules();}
+function renderManagedModules(){
+  const s=moduleManagerSession;if(!s||!document.getElementById('module-manager-list'))return;
+  document.querySelectorAll('[data-module-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.moduleTab===s.tab)));
+  const entries=Object.entries(PAVILION_META).filter(([id,m])=>id.startsWith('custom-')&&!!m.isDeleted===(s.tab==='deleted')&&(!s.query||m.name.toLocaleLowerCase().includes(s.query)));
+  document.getElementById('module-manager-list').innerHTML=entries.map(([id,m])=>{const impact=customModuleImpact(getDomainState(),PAVILION_META,id);return '<article class="module-manager-row" data-module-id="'+escapeIslandText(id)+'"><div><h3>'+escapeIslandText(m.icon+' '+m.name)+'</h3><p>'+impact.projects+' 个项目 · '+impact.nodes+' 个节点 · '+impact.records+' 条原始记录</p>'+(m.isDeleted?'<small>已从地图移除，资料仍保留</small>':'')+'</div>'+growthAction(m.isDeleted?'恢复模块':'删除模块',m.isDeleted?'restoreManagedModule('+JSON.stringify(id)+')':'openModuleDeleteDialog('+JSON.stringify(id)+')',true)+'</article>';}).join('')||'<p>'+(s.tab==='deleted'?'没有已删除的自定义模块。':'没有匹配的自定义模块。')+'</p>';
+}
+function openModuleDeleteDialog(id){
+  if(!planningWriteAllowed())return false;let impact;try{impact=customModuleImpact(getDomainState(),PAVILION_META,id);}catch(error){showIslandToast(error.message);return false;}if(impact.deleted)return false;
+  captureDomainLayout();moduleDeletePreview={id,fingerprint:customModuleFingerprint(getDomainState(),PAVILION_META,id)};
+  growthDialog('module-delete-dialog','删除这个自定义模块？','<h3>'+escapeIslandText(impact.name)+'</h3><p>将从规划地图移除这个模块；'+impact.projects+' 个项目、'+impact.nodes+' 个节点和 '+impact.records+' 条原始记录仍会保留，项目停止派发任务。</p><p>原有照片、录音、成果和随记不删除。以后可在“管理模块 → 已删除”恢复；原本暂停或结束的项目仍保持原状态。</p>'+(impact.activeChallenges?'<p>还有 '+impact.activeChallenges+' 个已揭榜的独立挑战，可从首页“进行中的挑战”继续处理，不会被删除。</p>':'')+'<p id="module-delete-error" role="alert"></p><div class="module-delete-actions">'+growthAction('取消','closeGrowthDialog(\'module-delete-dialog\')',true)+growthAction('删除模块，保留资料','confirmManagedModuleDeletion()')+'</div>');return impact;
+}
+function confirmManagedModuleDeletion(){
+  const preview=moduleDeletePreview;if(!preview||!document.getElementById('module-delete-dialog')||!planningWriteAllowed())return false;let impact;
+  if(customModuleImpact(getDomainState(),PAVILION_META,preview.id).projectIds.some(id=>mediaJobs.has('resource:'+id))){document.getElementById('module-delete-error').textContent='模块内有原件正在保存，请完成后重新查看再删除。';return false;}
+  try{impact=removeCustomModule(getDomainState(),PAVILION_META,preview.id,preview.fingerprint);}catch(error){document.getElementById('module-delete-error').textContent=error.message;return false;}
+  closeGrowthDialog('module-delete-dialog');moduleDeletePreview=null;installModuleManagement();
+  const current=getDomainState().projects.find(p=>p.id===window.currentTertiaryProjId);if(current?.pavilion===impact.id||currentWsPavilion===impact.id){saveCurrentProjectCanvasSnapshot();window.currentTertiaryProjId=null;closeAddProjectModal();switchMainSection('island');switchHomeGlobalView('plan');}
+  refreshDomainProjections();renderGanttChart();renderManagedModules();domainEvent('pavilion.deleted',impact.id,'删除规划模块《'+impact.name+'》，保留全部资料');showIslandToast('模块已删除，可在“管理模块 → 已删除”恢复。');return true;
+}
+function restoreManagedModule(id){
+  if(!planningWriteAllowed())return false;
+  let impact;try{impact=restoreCustomModule(getDomainState(),PAVILION_META,id);}catch(error){showIslandToast(error.message);return false;}
+  restoreBusinessViews();refreshDomainProjections();renderGanttChart();renderManagedModules();domainEvent('pavilion.restored',id,'恢复规划模块《'+impact.name+'》');showIslandToast('模块已恢复，原项目状态与历史记录保持。');return true;
+}
+const modulesRestoreViews=restoreBusinessViews;
+restoreBusinessViews=function(...args){reconcileModuleProjects(getDomainState(),PAVILION_META);const result=modulesRestoreViews(...args);installModuleManagement();return result;};
+const modulesSwitchHome=switchHomeGlobalView;
+switchHomeGlobalView=function(...args){const result=modulesSwitchHome(...args);installModuleManagement();return result;};
+const modulesSecondary=enterSecondaryWorkspace,modulesTertiary=enterTertiaryWorkspace;
+function deletedModuleNavigation(id){if(id?.startsWith('custom-')&&PAVILION_META[id]?.isDeleted){showIslandToast('这个模块已删除，恢复后可继续规划；历史记录仍可查看。');openModuleManager('deleted');return true;}return false;}
+enterSecondaryWorkspace=function(id,...args){if(deletedModuleNavigation(id))return false;return modulesSecondary(id,...args);};
+enterTertiaryWorkspace=function(id,...args){const p=getDomainState().projects.find(p=>p.id===id);if(p&&deletedModuleNavigation(p.pavilion))return false;return modulesTertiary(id,...args);};
+const modulesConfirmProject=confirmAddNewProject;
+confirmAddNewProject=function(...args){if(Object.values(PAVILION_META).some(m=>m.isDeleted&&m.cat===selectedNewProjCategory)){showIslandToast('所属模块已删除，请先恢复模块或选择其他分类。');return false;}return modulesConfirmProject(...args);};
 
 // PRODUCT_RULES_END
 </script>

@@ -81,6 +81,7 @@ export interface ProjectEntity {
   tertiaryMindmapFile: string;
   createdAt: string;
   archivedAt?: string;
+  moduleRemoved?: boolean; // 可恢复模块删除的派发门槛；原项目状态保持
 }
 
 /**

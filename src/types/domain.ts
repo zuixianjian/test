@@ -96,3 +96,7 @@ export interface PortfolioState {
   lastRemoved?: {item: PortfolioCollection; note: PortfolioNote | null};
   lastBatch?: {keys: string[]; before: Array<{key: string; note: PortfolioNote | null}>; after: string};
 }
+export interface CustomModuleLifecycle {
+  isDeleted?: boolean; deletedAt?: string; restoredAt?: string; removalOperationId?: string;
+  lifecycleHistory?: Array<{action: "deleted" | "restored"; at: string; projectIds: string[]}>;
+}

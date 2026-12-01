@@ -3,6 +3,7 @@ import fs from 'node:fs';
 const suites=[['business','test_closed_loop_scenarios.js'],['design','test_design_scenario.js','--design'],...['canvas','navigation','node_cards','execution_queue','node_creator','phase_media','closure_audit','background'].flatMap(group=>[[group,`test_${group}_scenarios.mjs`],[group+'-design',`test_${group}_scenarios.mjs`,'--design']]),['mobile','test_mobile_scenarios.mjs']];
 suites.push(['growth','test_growth_scenarios.mjs'],['growth-design','test_growth_scenarios.mjs','--design']);
 suites.push(['batch','test_batch_scenarios.mjs'],['batch-design','test_batch_scenarios.mjs','--design']);
+suites.push(['modules','test_module_scenarios.mjs'],['modules-design','test_module_scenarios.mjs','--design']);
 suites.push(['portfolio','test_portfolio_scenarios.mjs'],['portfolio-design','test_portfolio_scenarios.mjs','--design']);
 suites.push(['polish','test_interaction_polish.mjs'],['polish-design','test_interaction_polish.mjs','--design']);
 for(const item of suites)if(item[1]==='test_closure_audit_scenarios.mjs')item[1]='test_closure_audit.mjs';

@@ -1,0 +1,14 @@
+.custom-module-delete { position:absolute; right:-12px; top:-16px; z-index:8; min-width:44px; min-height:44px; padding:8px; border:1px solid #d9bfab; border-radius:50%; background:#fffaf1; color:#8e5948; box-shadow:0 2px 6px #55332222; cursor:pointer; font-size:18px; touch-action:manipulation; }
+.custom-module-delete[hidden] { display:none; }
+.custom-module-delete:hover { background:#fceee6; border-color:#b97761; }
+.custom-module-delete:focus-visible { outline:3px solid #a6bd88; outline-offset:3px; }
+.module-manager-tabs,.module-delete-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.module-manager-tabs button[aria-pressed=true] { background:#e3edda; border-color:#84a570; font-weight:700; }
+.module-manager-row { display:flex; justify-content:space-between; align-items:center; gap:16px; border:1px solid #d9e0ce; border-radius:14px; background:#fffdf6; padding:14px; margin:12px 0; }
+.module-manager-row>div { min-width:0; overflow-wrap:anywhere; }
+.module-manager-row h3 { margin:0 0 6px; }
+.module-manager-row p { font-size:13px; margin:6px 0; color:#75826b; }
+.module-manager-row small { color:#8e7b66; }
+.module-manager-row>.growth-button { flex-shrink:0; }
+#module-delete-error { color:#9c4f38; }
+@media(max-width:540px){.module-manager-row{align-items:flex-start;gap:10px;padding:12px}.module-manager-row .growth-button{padding:9px 10px;font-size:12px}.module-manager-row p{font-size:12px}}

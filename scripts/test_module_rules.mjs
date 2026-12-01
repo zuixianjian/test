@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {domainNode,scheduleDomain,domainCalendarTasks} from '../src/core/domain.mjs';
+import {customModuleImpact,customModuleFingerprint,removeCustomModule,restoreCustomModule,reconcileModuleProjects} from '../src/core/modules.mjs';
+import {previewScheduleBatch} from '../src/core/batch.mjs';
+const today='2026-12-01',topology={study:{name:'校史馆'},'custom-a':{name:'兴趣拓展',cat:'custom-a',position:{left:'40%',top:'50%'}},'custom-b':{name:'兴趣拓展',cat:'custom-b'}};
+const a={id:'p',title:'保留的项目',pavilion:'custom-a',startDate:today,endDate:'2026-12-05'},paused={...a,id:'paused',status:'paused'},ended={...a,id:'ended',status:'ended'},archived={...a,id:'archived',isArchived:true};
+const node=domainNode({id:'n',title:'每天的记录',nodeType:'habit',frequency:'daily',evidenceType:'none'},a),record={id:'r',nodeId:'n',projectId:'p',pavilionId:'custom-a',date:today,scheduledDate:today,taskInstanceId:'n@'+today,validated:true,media:[{id:'m',path:'attachments/a.png'}]};
+const state={projects:[a,paused,ended,archived],nodesByProject:{p:[node]},records:[record],bounties:[]};const facts=JSON.stringify(state.records),nodes=JSON.stringify(state.nodesByProject),status=state.projects.map(p=>p.status);
+assert.equal(customModuleImpact(state,topology,'custom-a').projects,4);assert.equal(customModuleImpact(state,topology,'custom-a').records,1);assert.throws(()=>removeCustomModule(state,topology,'study',''));
+const stale=customModuleFingerprint(state,topology,'custom-a');a.title='后来改过的项目';assert.throws(()=>removeCustomModule(state,topology,'custom-a',stale));assert.equal(topology['custom-a'].isDeleted,undefined);
+assert.ok(scheduleDomain(state,today).some(t=>t.projectId==='p'&&t.date>today));
+removeCustomModule(state,topology,'custom-a',customModuleFingerprint(state,topology,'custom-a'));
+assert.equal(topology['custom-a'].isDeleted,true);assert.equal(topology['custom-b'].isDeleted,undefined);assert.equal(scheduleDomain(state,today).length,0);assert.equal(domainCalendarTasks(state,today,today)[0].recordId,'r');assert.equal(JSON.stringify(state.records),facts);assert.equal(JSON.stringify(state.nodesByProject),nodes);assert.deepEqual(state.projects.map(p=>p.status),status);
+assert.ok(previewScheduleBatch(state,'p',['n'],{mode:'shift',fromDate:today,days:1},today).errors.length);
+const restored=JSON.parse(JSON.stringify({state,topology}));restored.state.projects[0].moduleRemoved=false;reconcileModuleProjects(restored.state,restored.topology);assert.equal(restored.state.projects[0].moduleRemoved,true);
+restoreCustomModule(restored.state,restored.topology,'custom-a');assert.ok(scheduleDomain(restored.state,today).some(t=>t.projectId==='p'));assert.deepEqual(restored.state.projects.map(p=>p.status),status);assert.equal(restored.topology['custom-a'].position.left,'40%');assert.equal(restored.topology['custom-a'].lifecycleHistory.length,2);assert.throws(()=>restoreCustomModule(restored.state,restored.topology,'custom-a'));
+console.log('PASS: custom-only deletion, same-name isolation, stale preview rejection, preserved statuses/records/nodes/media, suspended dispatch, historical access and durable restoration');
