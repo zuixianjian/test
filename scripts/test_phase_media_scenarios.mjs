@@ -73,7 +73,7 @@ export default async function({evaluate,send,designMode}){
   await choose('[data-picker-context="journal"] [data-media-source="gallery"]',[png]);await settled();
   check(await evaluate(`window.NOTE_STATE.mediaList.some(m=>m.name==='camera-photo.png'&&m.path)`),'journal selection saves a real original into its own date');
   await evaluate(`window.openRegisterAccidentalAchievementModal()`);
-  check(await evaluate(`document.querySelectorAll('#register-accidental-achievement-modal .island-native-media-input').length===3`),'life highlight provides the same three media sources');
+  check(await evaluate(`document.querySelectorAll('#register-accidental-achievement-modal .island-native-media-input').length===5`),'life collection provides photo/video sources plus audio selection and recording');
   await evaluate(`window.__saveIslandAttachment=async f=>{await new Promise(r=>window.__releaseHighlightSave=r);return window.__realMediaSave(f);}`);
   await choose('#register-accidental-achievement-modal [data-media-source="video"]',[video]);
   check(await evaluate(`document.querySelector('#register-accidental-achievement-modal [onclick="submitRegisterAccidentalAchievement()"]').disabled&&window.submitRegisterAccidentalAchievement()===false`),'life highlight cannot be submitted while its selected original is still saving');

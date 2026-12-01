@@ -251,6 +251,41 @@ ${lines(item.sourceRefs, (r) => `- ${r.kind}\uFF1A${r.id}\uFF1B${r.date}`)}
 `;
 }
 
+// src/core/domain.mjs
+function domainDate(date = /* @__PURE__ */ new Date()) {
+  return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
+}
+function domainValidDate(key) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(key || "") && domainDate(/* @__PURE__ */ new Date(key + "T12:00:00")) === key;
+}
+
+// src/core/portfolio.mjs
+var portfolioThemes = { learning: { label: "\u5B66\u4E60\u4E0E\u65B9\u6CD5", icon: "\u{1F4DA}" }, life: { label: "\u751F\u6D3B\u4E0E\u81EA\u7ACB", icon: "\u{1F33F}" }, interest: { label: "\u5174\u8DA3\u4E0E\u521B\u9020", icon: "\u{1F3A8}" }, health: { label: "\u8FD0\u52A8\u4E0E\u5065\u5EB7", icon: "\u{1F6B2}" }, relationships: { label: "\u76F8\u5904\u4E0E\u8D23\u4EFB", icon: "\u{1F91D}" }, discovery: { label: "\u63A2\u7D22\u4E0E\u53D1\u73B0", icon: "\u{1F50E}" }, other: { label: "\u6682\u672A\u5206\u7C7B", icon: "\u{1F4CC}" } };
+var portfolioMoments = { achieved: "\u6211\u505A\u5230\u4E86", progress: "\u6211\u6709\u8FDB\u6B65", trying: "\u6211\u613F\u610F\u5C1D\u8BD5", discovered: "\u6211\u6709\u65B0\u53D1\u73B0", remember: "\u503C\u5F97\u8BB0\u4F4F" };
+function normalizePortfolio(value = {}) {
+  value = value || {};
+  return { ...value, schemaVersion: 1, items: Array.isArray(value.items) ? value.items : [], notes: value.notes && typeof value.notes === "object" && !Array.isArray(value.notes) ? value.notes : {} };
+}
+function portfolioDefaultTheme(item) {
+  const key = item.theme || item.category || item.projectType || item.pavilionId || "";
+  if (portfolioThemes[key])
+    return key;
+  return { study: "learning", academic: "learning", honor: "learning", dojo: "interest", art: "interest", arts: "interest", sport: "health", sports: "health", social: "relationships", cultivation: "relationships", cognition: "discovery", explore: "discovery", exploration: "discovery", science: "discovery", self: "life", world: "discovery", choice: "relationships" }[key] || "other";
+}
+function portfolioEntries(achievements, state = {}) {
+  const p = normalizePortfolio(achievements?.portfolio), records = state.records || [];
+  const row = (kind, item) => {
+    const key = kind + ":" + item.id, note = p.notes[key] || {}, source = kind === "collection" ? item.sourceSnapshot?.data : item;
+    const verified = kind === "achievement" ? records.some((r) => r.id === item.sourceRecordId && r.validated === true) : kind === "collection" && item.sourceRef?.kind === "record" && source?.validated === true;
+    const attempted = kind === "collection" && item.sourceRef?.kind === "record" && source?.outcome === "attempted" && !verified, unverified = kind === "collection" && item.sourceRef?.kind === "record" && !verified && !attempted;
+    return { key, id: item.id, kind, date: item.date, title: String(item.title || "\u4E00\u6B21\u6210\u957F\u8BB0\u5F55"), description: String(item.desc || item.description || ""), theme: portfolioThemes[note.theme] ? note.theme : portfolioDefaultTheme(item), moment: portfolioMoments[note.moment] ? note.moment : verified ? "achieved" : attempted ? "trying" : "remember", interest: String(note.interest || ""), meaning: String(note.meaning || ""), favorite: !!note.favorite, reflections: Array.isArray(note.reflections) ? note.reflections : [], versions: note.versions || [], media: item.media || [], metrics: item.metrics || source?.metrics || [], sourceRef: item.sourceRef || null, sourceRecordId: item.sourceRecordId || null, sourceProjectId: item.sourceProjectId || null, sourceNodeId: item.sourceNodeId || null, sourceSnapshot: item.sourceSnapshot || null, status: verified ? "passed" : attempted ? "attempted" : kind === "achievement" || unverified ? "legacy" : "recorded", raw: item, note };
+  };
+  return [...(achievements?.cultivationItems || []).map((a) => row("achievement", a)), ...(achievements?.accidentalItems || []).map((a) => row("highlight", a)), ...p.items.map((a) => row("collection", a))].filter((e) => e.id && domainValidDate(e.date)).sort((a, b) => b.date.localeCompare(a.date) || a.key.localeCompare(b.key));
+}
+function portfolioMarkdown(achievements, state = {}) {
+  return "# \u6211\u7684\u6210\u957F\u6536\u85CF\n\n\u8FD9\u91CC\u4FDD\u5B58\u5DF2\u53D1\u751F\u7684\u7ECF\u5386\u548C\u672C\u4EBA\u5199\u4E0B\u7684\u7406\u89E3\uFF0C\u4E0D\u4F5C\u6392\u540D\u6216\u80FD\u529B\u8BC4\u5206\u3002\n\n" + portfolioEntries(achievements, state).map((e) => "## " + e.date + " \xB7 " + e.title + "\n\n" + portfolioThemes[e.theme].label + " \xB7 " + portfolioMoments[e.moment] + " \xB7 " + (e.status === "passed" ? "\u6709\u5DF2\u9A8C\u6536\u6765\u6E90" : e.status === "attempted" ? "\u4E00\u6B21\u771F\u5B9E\u5C1D\u8BD5\uFF0C\u672A\u8FBE\u6807" : e.kind === "achievement" ? "\u5386\u53F2\u6210\u679C\u6863\u6848" : "\u672C\u4EBA\u6536\u85CF\u7684\u7ECF\u5386") + "\n\n" + e.description + "\n\n\u6211\u60F3\u8BB0\u4F4F\uFF1A" + (e.meaning || "\u672A\u586B\u5199") + "\n\n\u5174\u8DA3\uFF1A" + (e.interest || "\u672A\u6807\u8BB0") + "\n\n\u6765\u6E90\uFF1A" + JSON.stringify(e.sourceRef || { sourceRecordId: e.sourceRecordId, sourceProjectId: e.sourceProjectId, sourceNodeId: e.sourceNodeId }) + "\n\n" + e.reflections.map((r) => "### " + r.date + " \u540E\u6765\u7684\u53D1\u73B0\n\n" + r.noticed + "\n\n\u63A5\u4E0B\u6765\uFF1A" + r.next).join("\n\n") + "\n\n" + e.media.map((m) => m.path ? "![[" + m.path + "]]" : "").join("\n") + "\n\n<!-- portfolio-key: " + e.key + " -->").join("\n\n---\n\n");
+}
+
 // src/storage/VaultStorageAdapter.ts
 var PAVILIONS = {
   study: "01_School_\u6821\u53F2\u9986",
@@ -674,6 +709,8 @@ var VaultStorageAdapter = class {
       }
       await this.writeJson("05_Treasury_\u85CF\u91D1\u5C4B/ledger.json", state.TREASURY_STATE);
       await this.writeJson("06_Achievements_\u6210\u5C31\u9986/achievements.json", state.ACHIEVEMENT_STATE);
+      if (this.getSettings().autoSyncVaultMarkdown)
+        await this.writeText("06_Achievements_\u6210\u5C31\u9986/my_growth_collection.md", portfolioMarkdown(state.ACHIEVEMENT_STATE, state.DOMAIN_STATE));
       await this.writeJson("09_Bounties_\u60AC\u8D4F\u516C\u544A/bounties.json", { schemaVersion: 3, activeId: state.BOUNTY_STATE?.id || null, items: state.DOMAIN_STATE?.bounties || [] });
       await this.writeJson("04_Classics_\u4FEE\u8EAB\u9601/01_Inquiry_Pool/inquiries.json", state.INQUIRY_POOL_STATE);
       await this.writeJson("08_Daily_\u6BCF\u65E5\u968F\u8BB0/journal.json", state.NOTE_STATE);
@@ -920,7 +957,7 @@ ${executions || "\u5C1A\u65E0\u6267\u884C\u8BB0\u5F55"}
 var import_obsidian2 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.4.0 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.5.0 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -3705,89 +3742,18 @@ var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-pr
 <!-- \u590D\u76D8\u9986\u3010\u8584\u5F31\u653B\u514B\u3011\u5F39\u7A97 (#review-weakness-modal)                        -->
 <!-- \u667A\u80FD\u626B\u63CF\u5168\u57DF\u8584\u5F31\u70B9\uFF0C\u4E00\u952E\u5411\u5BF9\u5E94\u4E1A\u52A1\u6A21\u5757\u6D3E\u53D1\u9488\u5BF9\u6027\u590D\u76D8\u5361               -->
 <!-- ==================== \u8BB0\u5F55\u5076\u7136\u6210\u5C31\u6A21\u6001\u5F39\u7A97 (\u751F\u6D3B\u5B66\u4E60\u9AD8\u5149\u7559\u75D5 \xB7 \u9633\u5149\u6668\u66E6\u4E3B\u9898) ==================== -->
-<div id="register-accidental-achievement-modal" style="display:none; position:fixed; inset:0; z-index:20000; background:rgba(0,0,0,0.65); backdrop-filter:blur(6px); align-items:center; justify-content:center;">
-  <div style="background:#fffcf7; border:2.5px solid #f59e0b; border-radius:20px; width:92%; max-width:600px; box-shadow:0 24px 50px rgba(0,0,0,0.35); display:flex; flex-direction:column; overflow:hidden;">
-    
-    <!-- \u5F39\u7A97\u9876\u680F (\u6E29\u6696\u671D\u9633\u6E10\u53D8) -->
-    <div style="background:linear-gradient(135deg, #fbbf24 0%, #f59e0b 50%, #d97706 100%); padding:16px 20px; display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #fed7aa;">
-      <div style="display:flex; align-items:center; gap:10px;">
-        <span style="font-size:24px;">\u2728</span>
-        <div>
-          <strong style="color:#ffffff; font-size:16px; font-weight:900; letter-spacing:0.5px; text-shadow:0 1px 2px rgba(0,0,0,0.25);">\u8BB0\u5F55\u4E00\u9879\u751F\u6D3B/\u5B66\u4E60\u5076\u7136\u6210\u5C31</strong>
-          <div style="font-size:11px; color:#fffbeb; margin-top:2px;">\u6355\u6349\u751F\u6D3B\u81EA\u7ACB\u3001\u63A2\u7D22\u53D1\u73B0\u3001\u827A\u672F\u8868\u8FBE\u7B49\u95EA\u5149\u77AC\u95F4\uFF0C\u6C89\u6DC0\u5230\u5076\u7136\u6210\u5C31\u65F6\u95F4\u8F74</div>
-        </div>
-      </div>
-      <button type="button" onclick="closeRegisterAccidentalAchievementModal()" class="modal-close-chip" title="\u5173\u95ED\u5F39\u7A97">\u2715</button>
+<div id="register-accidental-achievement-modal" class="portfolio-modal" role="dialog" aria-modal="true" aria-labelledby="portfolio-highlight-title" style="display:none;">
+  <div class="portfolio-modal-sheet">
+    <header><div><small>\u6210\u5C31\u9986 \xB7 \u6211\u7684\u6210\u957F\u6536\u85CF</small><h2 id="portfolio-highlight-title">\u7559\u4F4F\u4E00\u4EF6\u5C0F\u4E8B</h2><p>\u5B66\u4F1A\u4E86\u3001\u8BD5\u8FC7\u4E86\u3001\u6709\u53D1\u73B0\uFF0C\u6216\u53EA\u662F\u60F3\u8BB0\u4F4F\u3002</p></div><button type="button" class="growth-button is-secondary" aria-label="\u5173\u95ED\u6536\u85CF\u5F55\u5165" onclick="closeRegisterAccidentalAchievementModal()">\u5173\u95ED</button></header>
+    <div class="portfolio-modal-body">
+      <label class="growth-field" for="achieve-acc-title">\u7ED9\u8FD9\u4EF6\u4E8B\u8D77\u4E2A\u540D\u5B57<input id="achieve-acc-title" maxlength="30" placeholder="\u8FD9\u4E00\u6B21\uFF0C\u4F60\u60F3\u7559\u4F4F\u4EC0\u4E48\uFF1F"></label>
+      <div class="growth-two-col"><label class="growth-field" for="achieve-acc-category">\u5B83\u5C5E\u4E8E\u54EA\u65B9\u9762\uFF1F<select id="achieve-acc-category"><option value="learning">\u5B66\u4E60\u4E0E\u65B9\u6CD5</option><option value="life">\u751F\u6D3B\u4E0E\u81EA\u7ACB</option><option value="interest">\u5174\u8DA3\u4E0E\u521B\u9020</option><option value="health">\u8FD0\u52A8\u4E0E\u5065\u5EB7</option><option value="relationships">\u76F8\u5904\u4E0E\u8D23\u4EFB</option><option value="discovery">\u63A2\u7D22\u4E0E\u53D1\u73B0</option></select></label><label class="growth-field" for="achieve-acc-date">\u53D1\u751F\u5728\u54EA\u4E00\u5929\uFF1F<input type="date" id="achieve-acc-date"></label></div>
+      <label class="growth-field" for="portfolio-highlight-moment">\u6211\u60F3\u8FD9\u6837\u8BB0\u4F4F\u5B83<select id="portfolio-highlight-moment"><option value="remember">\u503C\u5F97\u8BB0\u4F4F</option><option value="achieved">\u6211\u505A\u5230\u4E86</option><option value="progress">\u6211\u6709\u8FDB\u6B65</option><option value="trying">\u6211\u613F\u610F\u5C1D\u8BD5</option><option value="discovered">\u6211\u6709\u65B0\u53D1\u73B0</option></select></label>
+      <label class="growth-field" for="achieve-acc-desc">\u53D1\u751F\u4E86\u4EC0\u4E48\uFF1F<textarea id="achieve-acc-desc" rows="3" placeholder="\u4E00\u53E5\u8BDD\u4E5F\u53EF\u4EE5\uFF0C\u4E5F\u53EF\u4EE5\u653E\u7167\u7247\u3001\u89C6\u9891\u6216\u5F55\u97F3\u3002"></textarea></label>
+      <section><label>\u7167\u7247\u6216\u89C6\u9891\u7269\u8BC1</label><div><input type="file" id="accidental-image-file" accept="image/*,video/*" multiple onchange="handleAccidentalImageUpload(this)"></div><div id="achieve-acc-image-preview" style="display:none;"></div></section>
+      <details><summary>\u518D\u591A\u8BB0\u4E00\u70B9\uFF08\u9009\u586B\uFF09</summary><label class="growth-field">\u8FD9\u5BF9\u6211\u6709\u4EC0\u4E48\u610F\u4E49\uFF1F<textarea id="portfolio-highlight-meaning" maxlength="1000" rows="2"></textarea></label><label class="growth-field">\u548C\u54EA\u4E2A\u5174\u8DA3\u6709\u5173\uFF1F<input id="portfolio-highlight-interest" maxlength="24" placeholder="\u7528\u81EA\u5DF1\u7684\u540D\u5B57\uFF0C\u6BD4\u5982\u753B\u753B\u3001\u6606\u866B\u6216\u7BEE\u7403"></label><label class="growth-field">\u4E00\u8D77\u7ECF\u5386\u7684\u4EBA\u6216\u5730\u70B9<input id="achieve-acc-issuer" placeholder="\u53EF\u4EE5\u7559\u7A7A"></label></details>
     </div>
-
-    <!-- \u5FEB\u6377\u6837\u4F8B\u586B\u5145\u6761 -->
-    <div style="background:#fffbeb; border-bottom:1.5px solid #fde68a; padding:10px 18px; display:flex; align-items:center; gap:8px; font-size:11px; color:#78350f;">
-      <span style="font-weight:900;">\u26A1 \u5FEB\u901F\u4F53\u9A8C\u6837\u4F8B\uFF1A</span>
-      <button type="button" onclick="fillAccidentalSample(&apos;cook&apos;)" style="background:#fff; border:1.5px solid #f59e0b; border-radius:8px; padding:3px 10px; font-size:11px; font-weight:bold; color:#b45309; cursor:pointer; box-shadow:0 1px 3px rgba(245,158,11,0.15);">\u{1F373} \u72EC\u7ACB\u505A\u756A\u8304\u7092\u86CB</button>
-      <button type="button" onclick="fillAccidentalSample(&apos;astro&apos;)" style="background:#fff; border:1.5px solid #f59e0b; border-radius:8px; padding:3px 10px; font-size:11px; font-weight:bold; color:#b45309; cursor:pointer; box-shadow:0 1px 3px rgba(245,158,11,0.15);">\u{1F52D} \u5236\u4F5C\u671B\u8FDC\u955C\u770B\u6708\u5751</button>
-      <button type="button" onclick="fillAccidentalSample(&apos;art&apos;)" style="background:#fff; border:1.5px solid #f59e0b; border-radius:8px; padding:3px 10px; font-size:11px; font-weight:bold; color:#b45309; cursor:pointer; box-shadow:0 1px 3px rgba(245,158,11,0.15);">\u{1F3A8} \u6C34\u58A8\u753B\u521B\u4F5C\u83B7\u5956</button>
-    </div>
-
-    <div style="padding:18px 22px; max-height:72vh; overflow-y:auto; display:flex; flex-direction:column; gap:14px; background:#fffcf7;">
-      
-      <!-- 1. \u6210\u5C31\u7C7B\u522B \u4E0E \u8FBE\u6210\u65E5\u671F -->
-      <div style="display:grid; grid-template-columns:1.2fr 1fr; gap:12px;">
-        <div>
-          <label style="font-size:12px; font-weight:900; color:#78350f; display:block; margin-bottom:5px;">\u6210\u5C31\u6240\u5C5E\u7C7B\u522B *</label>
-          <select id="achieve-acc-category" style="width:100%; padding:8px 10px; border:1.5px solid #fed7aa; border-radius:8px; font-size:12px; font-weight:bold; background:#fff; color:#1e293b;">
-            <option value="life">\u{1F373} \u751F\u6D3B\u81EA\u7ACB (\u72EC\u7ACB\u505A\u996D/\u6574\u7406\u5BB6\u52A1/\u751F\u6D3B\u81EA\u7406)</option>
-            <option value="arts">\u{1F3A8} \u827A\u672F\u624D\u534E (\u4E66\u753B\u521B\u4F5C/\u4E50\u5668\u8003\u7EA7/\u624B\u4F5C\u624D\u827A)</option>
-            <option value="discovery">\u{1F52D} \u79D1\u5B66\u63A2\u7D22 (\u81EA\u7136\u89C2\u5BDF/\u521B\u5BA2\u5C0F\u53D1\u660E/\u79D1\u5B66\u5B9E\u9A8C)</option>
-            <option value="social">\u{1F91D} \u5584\u610F\u5173\u6000 (\u5C0A\u8001\u52A9\u4EBA/\u793E\u533A\u5FD7\u613F/\u5305\u5BB9\u53CB\u7231)</option>
-            <option value="honor">\u{1F3C6} \u610F\u5916\u8363\u8A89 (\u6821\u5916\u8D5B\u4E8B/\u7A81\u53D1\u8868\u5F70/\u4E34\u573A\u9006\u8F6C)</option>
-            <option value="other">\u2728 \u5176\u4ED6\u9AD8\u5149 (\u6210\u957F\u751F\u6D3B\u4E2D\u7684\u611F\u52A8\u4E0E\u7A81\u7834)</option>
-          </select>
-        </div>
-        <div>
-          <label style="font-size:12px; font-weight:900; color:#78350f; display:block; margin-bottom:5px;">\u8FBE\u6210\u65E5\u671F</label>
-          <input id="achieve-acc-date" type="date" style="width:100%; padding:7px 10px; border:1.5px solid #fed7aa; border-radius:8px; font-size:12px; box-sizing:border-box; background:#fff; color:#1e293b;">
-        </div>
-      </div>
-
-      <!-- 2. \u6210\u5C31\u5185\u5BB9 (\u5927\u5B57\u5B9A\u540D) -->
-      <div>
-        <label style="font-size:12px; font-weight:900; color:#78350f; display:block; margin-bottom:5px;">\u6210\u5C31\u5185\u5BB9\u5927\u5B57\u5B9A\u540D *</label>
-        <input id="achieve-acc-title" type="text" placeholder="\u5982\uFF1A\u7B2C\u4E00\u6B21\u72EC\u7ACB\u4E3A\u5168\u5BB6\u4EBA\u505A\u756A\u8304\u7092\u86CB\u665A\u9910 / \u72EC\u7ACB\u52A8\u624B\u5236\u4F5C\u6298\u5C04\u671B\u8FDC\u955C" style="width:100%; padding:9px 12px; border:1.5px solid #fed7aa; border-radius:8px; font-size:13px; font-weight:bold; box-sizing:border-box; background:#fff; color:#1e293b;">
-      </div>
-
-      <!-- 3. \u6210\u5C31\u56FE\u7247\u4E0A\u4F20\u4E0E\u9884\u89C8 -->
-      <div>
-        <label style="font-size:12px; font-weight:900; color:#78350f; display:block; margin-bottom:5px;">\u6210\u5C31\u56FE\u7247\u7269\u8BC1\u7559\u75D5 (\u5B9E\u62CD\u7167/\u5956\u72B6\u8BC1\u4E66/\u624B\u4F5C\u7167\u7247) *</label>
-        <div style="display:flex; align-items:center; gap:10px;">
-          <input type="file" id="accidental-image-file" accept="image/*" style="display:none;" onchange="handleAccidentalImageUpload(this)">
-          <button type="button" onclick="document.getElementById(&apos;accidental-image-file&apos;).click()" class="modal-3d-btn parchment" style="height:32px; padding:0 14px; font-size:11.5px;">\u{1F4F7} \u62CD\u7167 / \u4E0A\u4F20\u56FE\u7247</button>
-          <span style="font-size:11px; color:#64748b;">\u652F\u6301\u624B\u673A\u76F8\u673A\u5B9E\u62CD\u6216\u7535\u8111\u672C\u5730\u76F8\u7247\u9009\u53D6</span>
-        </div>
-        <div id="achieve-acc-image-preview" style="display:none; margin-top:8px; background:#f0fdf4; border:1.5px dashed #22c55e; border-radius:8px; padding:8px 12px; font-size:11.5px; color:#15803d; font-weight:bold; align-items:center; gap:8px;">
-          <!-- \u9884\u89C8\u5185\u5BB9\u901A\u8FC7 JS \u52A8\u6001\u586B\u5145 -->
-        </div>
-      </div>
-
-      <!-- 4. \u6210\u5C31\u63CF\u8FF0 (\u6DF1\u5EA6\u80CC\u666F\u3001\u514B\u670D\u7684\u56F0\u96BE\u3001\u81EA\u8C6A\u611F\u8A00) -->
-      <div>
-        <label style="font-size:12px; font-weight:900; color:#78350f; display:block; margin-bottom:5px;">\u6210\u5C31\u63CF\u8FF0 (\u80CC\u666F\u60C5\u5883\u3001\u514B\u670D\u5361\u70B9\u4E0E\u5FC3\u5F97\u611F\u609F) *</label>
-        <textarea id="achieve-acc-desc" rows="3" placeholder="\u8BE6\u7EC6\u53D9\u8FF0\u5F53\u65F6\u7684\u60C5\u5883\uFF1A\u9047\u5230\u4E86\u4EC0\u4E48\u56F0\u96BE\uFF1F\u4F60\u662F\u5982\u4F55\u72EC\u7ACB\u89E3\u51B3\u7684\uFF1F\u5185\u5FC3\u6709\u4EC0\u4E48\u81EA\u8C6A\u611F\u6216\u53CD\u601D\u4F53\u4F1A\uFF1F" style="width:100%; padding:9px 12px; border:1.5px solid #fed7aa; border-radius:8px; font-size:12px; line-height:1.5; box-sizing:border-box; resize:none; background:#fff; color:#1e293b;"></textarea>
-      </div>
-
-      <!-- 5. \u89C1\u8BC1\u4EBA / \u53D1\u751F\u5730\u70B9 -->
-      <div>
-        <label style="font-size:12px; font-weight:900; color:#78350f; display:block; margin-bottom:5px;">\u89C1\u8BC1\u4EBA / \u53D1\u751F\u5730\u70B9 (\u9009\u586B)</label>
-        <input id="achieve-acc-issuer" type="text" placeholder="\u5982\uFF1A\u7238\u7238\u5988\u5988\u89C1\u8BC1 \xB7 \u5BB6\u91CC\u53A8\u623F / \u793E\u533A\u5FD7\u613F\u8005\u670D\u52A1\u7AD9" style="width:100%; padding:8px 12px; border:1.5px solid #fed7aa; border-radius:8px; font-size:12px; box-sizing:border-box; background:#fff; color:#1e293b;">
-      </div>
-
-    </div>
-
-    <!-- \u5E95\u90E8\u6309\u94AE -->
-    <div style="background:#faf6ed; padding:14px 20px; border-top:1.5px solid #fed7aa; display:flex; justify-content:flex-end; gap:12px;">
-      <button type="button" class="modal-3d-btn parchment" onclick="closeRegisterAccidentalAchievementModal()">\u53D6\u6D88</button>
-      <button type="button" class="modal-3d-btn vermilion" style="background:linear-gradient(135deg, #10b981 0%, #059669 100%); border-color:#6ee7b7; color:#fff;" onclick="submitRegisterAccidentalAchievement()">\u{1F31F} \u954C\u523B\u5165\u9986 \xB7 \u4FDD\u5B58\u5076\u7136\u6210\u5C31</button>
-    </div>
-
+    <footer><span>\u7559\u4E0B\u4E00\u53E5\u8BDD\u6216\u4E00\u4EFD\u539F\u4EF6\u5C31\u53EF\u4EE5\u3002</span><button type="button" class="growth-button" onclick="submitRegisterAccidentalAchievement()">\u4FDD\u5B58\u5230\u6211\u7684\u6536\u85CF</button></footer>
   </div>
 </div>
 
@@ -4058,42 +4024,11 @@ var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-pr
 <!-- ===================================================================== -->
 <!-- \u6A21\u6001\u5F39\u7A97 4: \u{1F3C6} \u6210\u5C31\u5168\u606F\u6863\u6848\u4E0E\u5B9E\u6D4B\u7269\u8BC1\u5F39\u7A97 (#achievement-detail-modal)   -->
 <!-- ===================================================================== -->
-<div id="achievement-detail-modal" style="display:none; position:fixed; inset:0; z-index:20000; background:rgba(0,0,0,0.68); backdrop-filter:blur(6px); align-items:center; justify-content:center;">
-  <div style="background:#fffcf7; border:2.5px solid #f59e0b; border-radius:20px; width:94%; max-width:680px; box-shadow:0 24px 50px rgba(0,0,0,0.38); display:flex; flex-direction:column; overflow:hidden;">
-    
-    <!-- \u5F39\u7A97\u9876\u680F -->
-    <div style="background:linear-gradient(135deg, #fbbf24 0%, #f59e0b 50%, #d97706 100%); padding:16px 20px; display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #fed7aa;">
-      <div style="display:flex; align-items:center; gap:10px;">
-        <span style="font-size:24px;">\u{1F3C6}</span>
-        <div>
-          <strong style="color:#ffffff; font-size:16px; font-weight:900; letter-spacing:0.5px; text-shadow:0 1px 2px rgba(0,0,0,0.25);">\u6210\u5C31\u9986 \xB7 \u6210\u957F\u53F2\u8BD7\u9AD8\u5149\u6210\u679C\u6863\u6848</strong>
-          <div style="font-size:11px; color:#fffbeb; margin-top:2px;">\u5BA2\u89C2\u6307\u6807\u9A8C\u6536\u6838\u51C6 \uFF5C \u771F\u5B9E\u539F\u4EF6\u5B9E\u6D4B\u7559\u75D5 \uFF5C \u7EC8\u8EAB\u8363\u8A89\u8D44\u4EA7\u6C89\u6DC0</div>
-        </div>
-      </div>
-      <button type="button" onclick="closeAchievementDetailModal()" class="modal-close-chip" title="\u5173\u95ED\u6863\u6848">\u2715</button>
-    </div>
-
-    <!-- \u6B63\u6587\u5C55\u793A\u533A (\u52A8\u6001\u7531 JS \u586B\u5145) -->
-    <div id="achievement-detail-modal-body" style="padding:18px 22px; max-height:72vh; overflow-y:auto; display:flex; flex-direction:column; gap:14px; background:#fffcf7;">
-      <!-- \u5185\u5BB9\u52A8\u6001\u586B\u5145 -->
-    </div>
-
-    <!-- \u5F39\u7A97\u5E95\u680F -->
-    <div style="background:#faf6ed; padding:13px 20px; border-top:1.5px solid #fed7aa; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-      <div style="display:flex; align-items:center; gap:8px;">
-        <button type="button" class="modal-3d-btn cerulean" style="padding:6px 13px; font-size:11px; font-weight:850;" onclick="jumpFromAchieveToProjectWorkspace(&apos;review&apos;, &apos;\u56DB\u7EF4\u4F53\u68C0\u4E0E\u590D\u76D8&apos;)">
-          \u{1F4CA} \u8C03\u9605\u5E74\u5EA6\u751F\u547D\u590D\u76D8\u5168\u4E66 \u2794
-        </button>
-        <button type="button" class="modal-3d-btn jade" style="padding:6px 13px; font-size:11px; font-weight:850;" onclick="jumpFromAchieveToProjectWorkspace(&apos;note&apos;, &apos;\u6BCF\u65E5\u968F\u8BB0&apos;)">
-          \u{1F4DD} \u67E5\u770B\u5F53\u65E5\u65F6\u5E8F\u5FC3\u6D41\u968F\u8BB0 \u2794
-        </button>
-      </div>
-      <div style="display:flex; align-items:center; gap:10px;">
-        <button type="button" class="modal-3d-btn parchment" onclick="showIslandToast(&apos;\u{1F5A8}\uFE0F \u6210\u5C31\u7ED3\u4E1A\u8363\u8A89\u8BC1\u4E66\u5DF2\u751F\u6210\u6253\u5370\u957F\u5377\uFF01&apos;)">\u{1F5A8}\uFE0F \u5BFC\u51FA\u8363\u8A89\u8BC1\u4E66</button>
-        <button type="button" class="modal-3d-btn vermilion" onclick="closeAchievementDetailModal()">\u2715 \u6536\u5165\u8363\u8A89\u52CB\u7AE0\u518C</button>
-      </div>
-    </div>
-
+<div id="achievement-detail-modal" class="portfolio-modal" role="dialog" aria-modal="true" aria-labelledby="portfolio-detail-title" style="display:none;">
+  <div class="portfolio-modal-sheet">
+    <header><div><small>\u6210\u5C31\u9986 \xB7 \u6211\u7684\u6210\u957F\u6536\u85CF</small><h2 id="portfolio-detail-title">\u770B\u770B\u5F53\u65F6\u7684\u81EA\u5DF1</h2></div><button type="button" class="growth-button is-secondary" onclick="closeAchievementDetailModal()">\u5173\u95ED</button></header>
+    <div id="achievement-detail-modal-body" class="portfolio-modal-body"></div>
+    <footer><span>\u6BCF\u4E2A\u4EBA\u90FD\u6709\u81EA\u5DF1\u7684\u8282\u594F\u3002</span><button type="button" class="growth-button is-secondary" onclick="closeAchievementDetailModal()">\u8FD4\u56DE\u6536\u85CF</button></footer>
   </div>
 </div>`;
 
@@ -6009,7 +5944,7 @@ function bootPrototypeRuntime() {
       toast = document.createElement("div");
       toast.id = "island-quick-toast";
       toast.style.cssText = "position:fixed; top:70px; left:50%; transform:translateX(-50%); background:rgba(43,31,20,0.92); color:#fffdf2; border:1.5px solid #d4c5a9; border-radius:18px; padding:8px 18px; font-size:12px; font-weight:800; z-index:99999; box-shadow:0 8px 24px rgba(0,0,0,0.35); pointer-events:none; transition:opacity 0.3s ease;";
-      document.body.appendChild(toast);
+      (document.querySelector(".youth-island-plugin-root") || document.body).appendChild(toast);
     }
     toast.innerText = msg;
     toast.style.opacity = "1";
@@ -14573,23 +14508,23 @@ function bootPrototypeRuntime() {
     }
     return path.replace(/\/+$/g, "");
   }
-  function domainId(prefix = "id") {
+  function domainId2(prefix = "id") {
     return prefix + "-" + (globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + "-" + Math.random().toString(36).slice(2));
   }
-  function domainDate(date = /* @__PURE__ */ new Date()) {
+  function domainDate2(date = /* @__PURE__ */ new Date()) {
     return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0");
   }
   function domainShift(key, days) {
     const [y, m, d] = key.split("-").map(Number);
-    return domainDate(new Date(y, m - 1, d + days, 12));
+    return domainDate2(new Date(y, m - 1, d + days, 12));
   }
-  function domainValidDate(key) {
-    return /^\d{4}-\d{2}-\d{2}$/.test(key || "") && domainDate(/* @__PURE__ */ new Date(key + "T12:00:00")) === key;
+  function domainValidDate2(key) {
+    return /^\d{4}-\d{2}-\d{2}$/.test(key || "") && domainDate2(/* @__PURE__ */ new Date(key + "T12:00:00")) === key;
   }
-  function domainDefaultNodeDate(project, today = domainDate()) {
+  function domainDefaultNodeDate(project, today = domainDate2()) {
     return today < project.startDate ? project.startDate : today > project.endDate ? project.endDate : today;
   }
-  function domainExecutionQueue(tasks, today = domainDate()) {
+  function domainExecutionQueue(tasks, today = domainDate2()) {
     const rank = { ready: 0, blocked: 1, completed: 2 };
     return tasks.filter((t) => t.date === today).sort((a, b) => (rank[a.status] ?? 4) - (rank[b.status] ?? 4) || a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
   }
@@ -14603,7 +14538,7 @@ function bootPrototypeRuntime() {
     const map = { image: "photo", timer: "none", composite: "photo" };
     const now = (/* @__PURE__ */ new Date()).toISOString();
     return {
-      id: config.id || config.nodeId || domainId("node"),
+      id: config.id || config.nodeId || domainId2("node"),
       projectId: project.id,
       pavilionId: project.pavilion,
       title: String(config.title || "\u65B0\u8282\u70B9").trim(),
@@ -14624,9 +14559,9 @@ function bootPrototypeRuntime() {
         description: payload.description || config.description || config.formula || config.quote || config.cause || config.content || "",
         plannedMinutes: Number(payload.plannedMinutes ?? config.plannedMinutes ?? config.duration ?? (type === "drill" ? 20 : 0)),
         evidenceType: map[evidence2] || evidence2,
-        metrics: (payload.metrics || config.metrics || []).map((m) => ({ id: m.id || domainId("metric"), name: m.name || String(m), targetValue: m.targetValue ?? m.val ?? m.target ?? "", unit: m.unit || "" })),
-        checklist: (payload.checklist || config.checklistItems || []).map((c) => typeof c === "string" ? { id: domainId("item"), title: c, required: true } : c),
-        improvementList: (payload.improvementList || config.improvements || []).map((c) => typeof c === "string" ? { id: domainId("improvement"), actionItem: c, isChecked: true, derivedNodeId: null } : c),
+        metrics: (payload.metrics || config.metrics || []).map((m) => ({ id: m.id || domainId2("metric"), name: m.name || String(m), targetValue: m.targetValue ?? m.val ?? m.target ?? "", unit: m.unit || "" })),
+        checklist: (payload.checklist || config.checklistItems || []).map((c) => typeof c === "string" ? { id: domainId2("item"), title: c, required: true } : c),
+        improvementList: (payload.improvementList || config.improvements || []).map((c) => typeof c === "string" ? { id: domainId2("improvement"), actionItem: c, isChecked: true, derivedNodeId: null } : c),
         customFieldsSchema: (payload.customFieldsSchema || config.customFieldsSchema || config.fields || []).map((f, i) => ({ key: f.key || "field-" + i, label: f.label || f.key || "\u5B57\u6BB5", type: f.type || "text", required: f.required !== false, placeholder: f.placeholder || "", defaultValue: f.defaultValue ?? f.value ?? "" })),
         textContent: payload.textContent || config.content || "",
         acceptanceCriteria: payload.acceptanceCriteria || config.acceptance || "",
@@ -14641,7 +14576,7 @@ function bootPrototypeRuntime() {
   }
   function domainBaseOccurrenceDates(node, project, from, to) {
     const start = node.plannedDate || project.startDate;
-    if (!domainValidDate(start) || !domainValidDate(project.endDate))
+    if (!domainValidDate2(start) || !domainValidDate2(project.endDate))
       return [];
     if (node.frequency === "once")
       return start >= from && start <= to && start <= project.endDate ? [start] : [];
@@ -14658,11 +14593,11 @@ function bootPrototypeRuntime() {
     return result;
   }
   function domainScheduleAt(node, date) {
-    const versions = (node.scheduleVersions || []).filter((v) => domainValidDate(v.effectiveFrom) && domainValidDate(v.plannedDate)).sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
+    const versions = (node.scheduleVersions || []).filter((v) => domainValidDate2(v.effectiveFrom) && domainValidDate2(v.plannedDate)).sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
     return [...versions].reverse().find((v) => v.effectiveFrom <= date) || node;
   }
   function occurrenceDates(node, project, from = project.startDate, to = project.endDate) {
-    const versions = (node.scheduleVersions || []).filter((v) => domainValidDate(v.effectiveFrom) && domainValidDate(v.plannedDate)).sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
+    const versions = (node.scheduleVersions || []).filter((v) => domainValidDate2(v.effectiveFrom) && domainValidDate2(v.plannedDate)).sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
     if (!versions.length)
       return domainBaseOccurrenceDates(node, project, from, to);
     const dates = [];
@@ -14696,7 +14631,7 @@ function bootPrototypeRuntime() {
     const progress = weight ? Math.round(100 * fulfilled / weight) : 0;
     return { progress, completedNodesCount, totalNodesCount: required.length, completedInstances, totalInstances, complete: required.length > 0 && completedNodesCount === required.length };
   }
-  function scheduleDomain(state, today = domainDate()) {
+  function scheduleDomain(state, today = domainDate2()) {
     const result = [];
     const records = state.records || [];
     for (const project of state.projects || []) {
@@ -14757,7 +14692,7 @@ function bootPrototypeRuntime() {
       contract: !!record.bountyId || record.pavilionId === "cultivation"
     };
   }
-  function domainCalendarTasks(state, date, today = domainDate()) {
+  function domainCalendarTasks(state, date, today = domainDate2()) {
     const tasks = scheduleDomain(state, today).filter((t) => t.date === date), byId = new Map(tasks.map((t) => [t.id, t]));
     for (const record of state.records || []) {
       if ((record.scheduledDate || record.date) !== date)
@@ -14823,7 +14758,7 @@ function bootPrototypeRuntime() {
           errors.push(f.label + " \u5FC5\u987B\u662F\u6570\u5B57");
         if (!blank && f.type === "boolean" && typeof value !== "boolean")
           errors.push(f.label + " \u5FC5\u987B\u662F\u662F/\u5426\u7ED3\u679C");
-        if (value && f.type === "date" && !domainValidDate(value))
+        if (value && f.type === "date" && !domainValidDate2(value))
           errors.push(f.label + " \u5FC5\u987B\u662F\u6709\u6548\u65E5\u671F");
       }
     if (!media.length && !text && !(input.focusSeconds >= 60) && !Object.values(input.checklistResults || {}).some(Boolean) && !metrics.length && !Object.values(input.customFieldValues || {}).some((v) => v !== "" && v !== void 0))
@@ -14841,11 +14776,11 @@ function bootPrototypeRuntime() {
       draft: value.draft || null
     };
   }
-  function validateGrowthObservation(value, today = domainDate()) {
+  function validateGrowthObservation(value, today = domainDate2()) {
     const errors = [];
     if (!String(value.event || "").trim() && !(value.media || []).some((m) => m.path))
       errors.push("\u5199\u4E00\u53E5\u53D1\u751F\u7684\u4E8B\uFF0C\u6216\u7559\u4E0B\u4E00\u6BB5\u7167\u7247\u3001\u5F55\u97F3\u3002");
-    if (!domainValidDate(value.date) || value.date > today)
+    if (!domainValidDate2(value.date) || value.date > today)
       errors.push("\u8BF7\u9009\u62E9\u4ECA\u5929\u6216\u4EE5\u524D\u7684\u771F\u5B9E\u65E5\u671F\u3002");
     if (!["self", "world", "relationships", "choice"].includes(value.kind))
       errors.push("\u8BF7\u9009\u62E9\u8BB0\u5F55\u4E3B\u9898\u3002");
@@ -14853,12 +14788,12 @@ function bootPrototypeRuntime() {
       errors.push("\u8BF7\u9009\u62E9\u4FE1\u606F\u6765\u6E90\u3002");
     return errors;
   }
-  function growthWeekStart(date = domainDate()) {
+  function growthWeekStart(date = domainDate2()) {
     const weekday = (/* @__PURE__ */ new Date(date + "T12:00:00")).getDay();
     return domainShift(date, -((weekday + 6) % 7));
   }
-  function growthWeekSources(state, note, date = domainDate()) {
-    const from = growthWeekStart(date), within = (d) => domainValidDate(d) && d >= from && d <= date;
+  function growthWeekSources(state, note, date = domainDate2()) {
+    const from = growthWeekStart(date), within = (d) => domainValidDate2(d) && d >= from && d <= date;
     return [
       ...(state.growth?.observations || []).filter((o) => within(o.date)).map((o) => ({ kind: "observation", id: o.id, date: o.date, title: o.event || "\u4E00\u6BB5\u5F71\u50CF\u6216\u5F55\u97F3" })),
       ...(state.records || []).filter((r) => within(r.date) && (r.validated === true || r.outcome === "attempted")).map((r) => ({ kind: "record", id: r.id, date: r.date, title: r.title || "\u4E00\u6B21\u5C1D\u8BD5" })),
@@ -14869,6 +14804,115 @@ function bootPrototypeRuntime() {
     const project = (state.projects || []).find((p) => p.id === violation.remedyProjectId);
     const nodes = state.nodesByProject?.[project?.id] || [];
     return !!project && projectProgress(project, nodes, state.records || []).complete;
+  }
+  const portfolioThemes2 = { learning: { label: "\u5B66\u4E60\u4E0E\u65B9\u6CD5", icon: "\u{1F4DA}" }, life: { label: "\u751F\u6D3B\u4E0E\u81EA\u7ACB", icon: "\u{1F33F}" }, interest: { label: "\u5174\u8DA3\u4E0E\u521B\u9020", icon: "\u{1F3A8}" }, health: { label: "\u8FD0\u52A8\u4E0E\u5065\u5EB7", icon: "\u{1F6B2}" }, relationships: { label: "\u76F8\u5904\u4E0E\u8D23\u4EFB", icon: "\u{1F91D}" }, discovery: { label: "\u63A2\u7D22\u4E0E\u53D1\u73B0", icon: "\u{1F50E}" }, other: { label: "\u6682\u672A\u5206\u7C7B", icon: "\u{1F4CC}" } };
+  const portfolioMoments2 = { achieved: "\u6211\u505A\u5230\u4E86", progress: "\u6211\u6709\u8FDB\u6B65", trying: "\u6211\u613F\u610F\u5C1D\u8BD5", discovered: "\u6211\u6709\u65B0\u53D1\u73B0", remember: "\u503C\u5F97\u8BB0\u4F4F" };
+  function normalizePortfolio2(value = {}) {
+    value = value || {};
+    return { ...value, schemaVersion: 1, items: Array.isArray(value.items) ? value.items : [], notes: value.notes && typeof value.notes === "object" && !Array.isArray(value.notes) ? value.notes : {} };
+  }
+  function portfolioDefaultTheme2(item) {
+    const key = item.theme || item.category || item.projectType || item.pavilionId || "";
+    if (portfolioThemes2[key])
+      return key;
+    return { study: "learning", academic: "learning", honor: "learning", dojo: "interest", art: "interest", arts: "interest", sport: "health", sports: "health", social: "relationships", cultivation: "relationships", cognition: "discovery", explore: "discovery", exploration: "discovery", science: "discovery", self: "life", world: "discovery", choice: "relationships" }[key] || "other";
+  }
+  function portfolioEntries2(achievements, state = {}) {
+    const p = normalizePortfolio2(achievements?.portfolio), records = state.records || [];
+    const row = (kind, item) => {
+      const key = kind + ":" + item.id, note = p.notes[key] || {}, source = kind === "collection" ? item.sourceSnapshot?.data : item;
+      const verified = kind === "achievement" ? records.some((r) => r.id === item.sourceRecordId && r.validated === true) : kind === "collection" && item.sourceRef?.kind === "record" && source?.validated === true;
+      const attempted = kind === "collection" && item.sourceRef?.kind === "record" && source?.outcome === "attempted" && !verified, unverified = kind === "collection" && item.sourceRef?.kind === "record" && !verified && !attempted;
+      return { key, id: item.id, kind, date: item.date, title: String(item.title || "\u4E00\u6B21\u6210\u957F\u8BB0\u5F55"), description: String(item.desc || item.description || ""), theme: portfolioThemes2[note.theme] ? note.theme : portfolioDefaultTheme2(item), moment: portfolioMoments2[note.moment] ? note.moment : verified ? "achieved" : attempted ? "trying" : "remember", interest: String(note.interest || ""), meaning: String(note.meaning || ""), favorite: !!note.favorite, reflections: Array.isArray(note.reflections) ? note.reflections : [], versions: note.versions || [], media: item.media || [], metrics: item.metrics || source?.metrics || [], sourceRef: item.sourceRef || null, sourceRecordId: item.sourceRecordId || null, sourceProjectId: item.sourceProjectId || null, sourceNodeId: item.sourceNodeId || null, sourceSnapshot: item.sourceSnapshot || null, status: verified ? "passed" : attempted ? "attempted" : kind === "achievement" || unverified ? "legacy" : "recorded", raw: item, note };
+    };
+    return [...(achievements?.cultivationItems || []).map((a) => row("achievement", a)), ...(achievements?.accidentalItems || []).map((a) => row("highlight", a)), ...p.items.map((a) => row("collection", a))].filter((e) => e.id && domainValidDate2(e.date)).sort((a, b) => b.date.localeCompare(a.date) || a.key.localeCompare(b.key));
+  }
+  function filterPortfolio(entries, filter = {}) {
+    const q = String(filter.query || "").trim().toLocaleLowerCase();
+    return entries.filter((e) => (!filter.theme || filter.theme === "all" || e.theme === filter.theme) && (!filter.moment || filter.moment === "all" || e.moment === filter.moment) && (!filter.favorite || e.favorite) && (!filter.from || e.date >= filter.from) && (!filter.to || e.date <= filter.to) && (!q || [e.title, e.description, e.interest, e.meaning, ...e.reflections.flatMap((r) => [r.noticed, r.next])].join("\n").toLocaleLowerCase().includes(q)));
+  }
+  function collectPortfolioSource(achievements, entry, at = (/* @__PURE__ */ new Date()).toISOString()) {
+    if (!entry || !["observation", "record", "journal"].includes(entry.kind) || !entry.id || !domainValidDate2(entry.date) || entry.date > domainDate2())
+      throw Error("\u8BF7\u9009\u62E9\u5DF2\u7ECF\u4FDD\u5B58\u7684\u7ECF\u5386\u3001\u6267\u884C\u8BB0\u5F55\u6216\u968F\u8BB0");
+    const p = achievements.portfolio = normalizePortfolio2(achievements.portfolio), existing = p.items.find((i) => i.sourceRef?.kind === entry.kind && i.sourceRef?.id === entry.id);
+    if (existing)
+      return { item: existing, created: false };
+    const snapshot = JSON.parse(JSON.stringify(entry)), data = snapshot.data || {}, item = { id: domainId2("collection"), date: entry.date, title: String(entry.title || "\u4E00\u6B21\u6210\u957F\u8BB0\u5F55").slice(0, 90), desc: String(entry.body || ""), theme: portfolioDefaultTheme2({ pavilionId: entry.topic }), media: JSON.parse(JSON.stringify(data.media || [])), sourceRef: { kind: entry.kind, id: entry.id, date: entry.date }, sourceSnapshot: snapshot, createdAt: at };
+    p.items.unshift(item);
+    return { item, created: true };
+  }
+  function annotatePortfolio(achievements, state, keys, patch, at = (/* @__PURE__ */ new Date()).toISOString()) {
+    const p = normalizePortfolio2(achievements.portfolio), entries = portfolioEntries2(achievements, state), unique = [...new Set(keys)];
+    if (!unique.length || unique.some((key) => !entries.some((e) => e.key === key)))
+      throw Error("\u6536\u85CF\u5DF2\u53D8\u5316\uFF0C\u8BF7\u5237\u65B0\u540E\u91CD\u65B0\u9009\u62E9");
+    if (patch.theme !== void 0 && !portfolioThemes2[patch.theme])
+      throw Error("\u8BF7\u9009\u62E9\u6709\u6548\u4E3B\u9898");
+    if (patch.moment !== void 0 && !portfolioMoments2[patch.moment])
+      throw Error("\u8BF7\u9009\u62E9\u6536\u85CF\u7406\u7531");
+    if (patch.interest !== void 0 && String(patch.interest).trim().length > 24)
+      throw Error("\u5174\u8DA3\u540D\u79F0\u6700\u591A24\u5B57");
+    if (patch.meaning !== void 0 && String(patch.meaning).length > 1e3)
+      throw Error("\u81EA\u5DF1\u7684\u8BDD\u6700\u591A1000\u5B57");
+    const changes = {};
+    for (const field of ["theme", "moment", "favorite", "interest", "meaning"])
+      if (patch[field] !== void 0)
+        changes[field] = field === "favorite" ? !!patch[field] : String(patch[field]).trim();
+    achievements.portfolio = p;
+    for (const key of unique) {
+      const old = p.notes[key] || {}, versions = [...old.versions || []];
+      if (["theme", "moment", "interest", "meaning"].some((f) => changes[f] !== void 0 && changes[f] !== old[f]) && Object.keys(old).length)
+        versions.push({ theme: old.theme, moment: old.moment, interest: old.interest, meaning: old.meaning, savedAt: old.updatedAt });
+      p.notes[key] = { ...old, ...changes, versions, updatedAt: at };
+    }
+    return unique.length;
+  }
+  function appendPortfolioReflection(achievements, state, key, noticed, next, at = (/* @__PURE__ */ new Date()).toISOString()) {
+    noticed = String(noticed || "").trim();
+    next = String(next || "").trim();
+    if (!noticed && !next)
+      throw Error("\u7559\u4E0B\u4E00\u4E2A\u540E\u6765\u53D1\u73B0\uFF0C\u6216\u60F3\u7EE7\u7EED\u5C1D\u8BD5\u7684\u4E8B");
+    if (noticed.length > 1e3 || next.length > 500)
+      throw Error("\u540E\u6765\u53D1\u73B0\u6700\u591A1000\u5B57\uFF0C\u4E0B\u4E00\u6B65\u6700\u591A500\u5B57");
+    const entry = portfolioEntries2(achievements, state).find((e) => e.key === key);
+    if (!entry)
+      throw Error("\u8FD9\u6761\u6536\u85CF\u5DF2\u4E0D\u5B58\u5728");
+    const p = achievements.portfolio = normalizePortfolio2(achievements.portfolio), note = p.notes[key] || {};
+    const reflection = { id: domainId2("reflection"), date: domainDate2(), createdAt: at, noticed, next };
+    p.notes[key] = { ...note, updatedAt: at, reflections: [...note.reflections || [], reflection] };
+    return reflection;
+  }
+  function revisePortfolioMemory(achievements, id, patch, at = (/* @__PURE__ */ new Date()).toISOString()) {
+    const item = (achievements.accidentalItems || []).find((i) => i.id === id);
+    if (!item)
+      throw Error("\u53EA\u80FD\u4FEE\u6539\u81EA\u5DF1\u5F55\u5165\u7684\u751F\u6D3B\u6536\u85CF");
+    const title = String(patch.title || "").trim(), desc = String(patch.desc || "").trim(), date = patch.date;
+    if (item.title === title && String(item.desc || "") === desc && item.date === date)
+      return false;
+    if (!title || title.length > 30 || desc.length > 4e3 || !domainValidDate2(date) || date > domainDate2() || !desc && !item.media?.length)
+      throw Error("\u8BF7\u586B\u51991\uFF5E30\u5B57\u6807\u9898\u3001\u771F\u5B9E\u65E5\u671F\uFF0C\u5E76\u7559\u4E00\u53E5\u8BDD\u6216\u4E00\u4EFD\u539F\u4EF6\uFF08\u6B63\u6587\u6700\u591A4000\u5B57\uFF09");
+    const previous = { title: item.title, desc: item.desc, date: item.date, media: JSON.parse(JSON.stringify(item.media || [])), savedAt: item.updatedAt || null };
+    item.versions = [...item.versions || [], previous];
+    Object.assign(item, { title, desc, date, updatedAt: at });
+    return true;
+  }
+  function interestFootprints(entries) {
+    const groups = /* @__PURE__ */ new Map();
+    for (const e of entries.filter((e2) => e2.interest)) {
+      const name = e.interest;
+      if (!groups.has(name))
+        groups.set(name, []);
+      groups.get(name).push(e);
+    }
+    return [...groups].map(([name, items]) => ({ name, items: [...items].sort((a, b) => a.date.localeCompare(b.date) || a.key.localeCompare(b.key)) })).sort((a, b) => b.items.at(-1).date.localeCompare(a.items.at(-1).date) || a.name.localeCompare(b.name));
+  }
+  function portfolioExportEntry(entry) {
+    const data = { ...entry.raw, portfolioKey: entry.key, theme: entry.theme, themeLabel: portfolioThemes2[entry.theme].label, moment: entry.moment, momentLabel: portfolioMoments2[entry.moment], interest: entry.interest, meaning: entry.meaning, favorite: entry.favorite, reflections: entry.reflections, annotationVersions: entry.versions, status: entry.status, sourceSnapshot: entry.sourceSnapshot, sourceRefs: entry.sourceRef ? [entry.sourceRef] : void 0 };
+    if (entry.kind === "collection" && entry.sourceRef?.kind === "journal")
+      data.versions = entry.sourceSnapshot?.data?.versions || [];
+    return { key: entry.key, kind: entry.kind === "collection" ? "collection" : entry.kind, id: entry.id, date: entry.date, title: entry.title, topic: entry.theme, body: [entry.description, entry.meaning, ...entry.reflections.flatMap((r) => [r.noticed, r.next])].filter(Boolean).join("\n"), status: entry.status, data };
+  }
+  function portfolioMarkdown2(achievements, state = {}) {
+    return "# \u6211\u7684\u6210\u957F\u6536\u85CF\n\n\u8FD9\u91CC\u4FDD\u5B58\u5DF2\u53D1\u751F\u7684\u7ECF\u5386\u548C\u672C\u4EBA\u5199\u4E0B\u7684\u7406\u89E3\uFF0C\u4E0D\u4F5C\u6392\u540D\u6216\u80FD\u529B\u8BC4\u5206\u3002\n\n" + portfolioEntries2(achievements, state).map((e) => "## " + e.date + " \xB7 " + e.title + "\n\n" + portfolioThemes2[e.theme].label + " \xB7 " + portfolioMoments2[e.moment] + " \xB7 " + (e.status === "passed" ? "\u6709\u5DF2\u9A8C\u6536\u6765\u6E90" : e.status === "attempted" ? "\u4E00\u6B21\u771F\u5B9E\u5C1D\u8BD5\uFF0C\u672A\u8FBE\u6807" : e.kind === "achievement" ? "\u5386\u53F2\u6210\u679C\u6863\u6848" : "\u672C\u4EBA\u6536\u85CF\u7684\u7ECF\u5386") + "\n\n" + e.description + "\n\n\u6211\u60F3\u8BB0\u4F4F\uFF1A" + (e.meaning || "\u672A\u586B\u5199") + "\n\n\u5174\u8DA3\uFF1A" + (e.interest || "\u672A\u6807\u8BB0") + "\n\n\u6765\u6E90\uFF1A" + JSON.stringify(e.sourceRef || { sourceRecordId: e.sourceRecordId, sourceProjectId: e.sourceProjectId, sourceNodeId: e.sourceNodeId }) + "\n\n" + e.reflections.map((r) => "### " + r.date + " \u540E\u6765\u7684\u53D1\u73B0\n\n" + r.noticed + "\n\n\u63A5\u4E0B\u6765\uFF1A" + r.next).join("\n\n") + "\n\n" + e.media.map((m) => m.path ? "![[" + m.path + "]]" : "").join("\n") + "\n\n<!-- portfolio-key: " + e.key + " -->").join("\n\n---\n\n");
   }
   function normalizeManagement(value = {}) {
     value = value || {};
@@ -14901,31 +14945,31 @@ function bootPrototypeRuntime() {
     const p = reusableNodePlan(plan.nodeType, plan), date = source?.plannedDate;
     return {
       ...p,
-      id: domainId("node"),
+      id: domainId2("node"),
       title: "",
       settingsOpen: !!source?.settingsOpen,
       plannedDate: date && date >= project.startDate && date <= project.endDate ? date : domainDefaultNodeDate(project),
       targetDeadline: source?.targetDeadline || "",
       dependencies: source ? [...source.dependencies || []] : [],
-      metrics: p.metrics.map((m) => ({ ...m, id: domainId("metric") })),
-      checklist: p.checklist.map((c) => ({ ...c, id: domainId("item") })),
-      improvementList: p.improvementList.map((a) => ({ ...a, id: domainId("improvement") })),
-      customFieldsSchema: p.customFieldsSchema.map((f) => ({ ...f, key: domainId("field") }))
+      metrics: p.metrics.map((m) => ({ ...m, id: domainId2("metric") })),
+      checklist: p.checklist.map((c) => ({ ...c, id: domainId2("item") })),
+      improvementList: p.improvementList.map((a) => ({ ...a, id: domainId2("improvement") })),
+      customFieldsSchema: p.customFieldsSchema.map((f) => ({ ...f, key: domainId2("field") }))
     };
   }
   function scheduleBatchFingerprint(state, projectId, ids) {
     const p = state.projects.find((p2) => p2.id === projectId);
     return JSON.stringify({ ids: [...ids].sort(), project: p && { id: p.id, startDate: p.startDate, endDate: p.endDate, isArchived: p.isArchived, status: p.status }, nodes: (state.nodesByProject[projectId] || []).map((n) => ({ id: n.id, title: n.title, plannedDate: n.plannedDate, frequency: n.frequency, scheduleVersions: n.scheduleVersions, dependencies: n.dependencies, isCheckinNode: n.isCheckinNode, status: n.status, updatedAt: n.updatedAt })), records: (state.records || []).filter((r) => r.projectId === projectId).map((r) => ({ id: r.id, nodeId: r.nodeId, scheduledDate: r.scheduledDate, date: r.date, validated: r.validated, outcome: r.outcome })) });
   }
-  function previewScheduleBatch(state, projectId, ids, request, today = domainDate()) {
+  function previewScheduleBatch(state, projectId, ids, request, today = domainDate2()) {
     const project = state.projects.find((p) => p.id === projectId), changes = [], skipped = [], errors = [];
     if (!project || project.isArchived || ["paused", "ended", "cancelled"].includes(project.status))
       errors.push("\u8BF7\u5728\u53EF\u6267\u884C\u3001\u672A\u5F52\u6863\u7684\u9879\u76EE\u5185\u6392\u671F");
-    if (!domainValidDate(request.fromDate) || request.fromDate < today)
+    if (!domainValidDate2(request.fromDate) || request.fromDate < today)
       errors.push("\u751F\u6548\u65E5\u671F\u5FC5\u987B\u662F\u4ECA\u5929\u6216\u4EE5\u540E");
     if (!["shift", "fixed"].includes(request.mode) || request.mode === "shift" && !Number.isInteger(Number(request.days)))
       errors.push("\u8BF7\u9009\u62E9\u6709\u6548\u7684\u6392\u671F\u65B9\u5F0F\u548C\u6574\u6570\u5929\u6570");
-    if (request.mode === "fixed" && !domainValidDate(request.date))
+    if (request.mode === "fixed" && !domainValidDate2(request.date))
       errors.push("\u8BF7\u9009\u62E9\u6709\u6548\u7684\u65B0\u8BA1\u5212\u65E5\u671F");
     if (request.frequency && !["once", "daily", "weekly", "weekdays"].includes(request.frequency))
       errors.push("\u9891\u6B21\u65E0\u6548");
@@ -14945,7 +14989,7 @@ function bootPrototypeRuntime() {
         continue;
       }
       let effectiveFrom = request.fromDate;
-      const protectedDates = (state.records || []).filter((r) => r.projectId === projectId && r.nodeId === id).map((r) => r.scheduledDate || r.date).filter((d) => domainValidDate(d) && d >= effectiveFrom).sort();
+      const protectedDates = (state.records || []).filter((r) => r.projectId === projectId && r.nodeId === id).map((r) => r.scheduledDate || r.date).filter((d) => domainValidDate2(d) && d >= effectiveFrom).sort();
       if (protectedDates.length) {
         if (domainScheduleAt(node, effectiveFrom).frequency === "once") {
           skip("\u5355\u6B21\u4EFB\u52A1\u5DF2\u6709\u771F\u5B9E\u8BB0\u5F55\uFF0C\u4E0D\u6279\u91CF\u6539\u5199");
@@ -14995,9 +15039,8 @@ function bootPrototypeRuntime() {
       ...(state.records || []).map((r) => item("record", r, r.title, r.pavilionId, r.reflection, r.validated ? "passed" : r.outcome === "attempted" ? "attempted" : "legacy")),
       ...(note.historyEntries || []).filter((e) => e.text || e.media?.length || e.mood != null || e.energy != null).map((e) => item("journal", { ...e, id: e.id || "entry-" + e.date }, e.text?.slice(0, 90) || "\u5F71\u50CF\u6216\u611F\u53D7\u968F\u8BB0", "", e.text, e.draft ? "draft" : "recorded")),
       ...(state.growth?.weeklyReviews || []).map((w) => item("week", w, "\u8FD9\u4E00\u5468\u7684\u53D1\u73B0", "", [w.noticed, w.changed, w.next].filter(Boolean).join("\n"), "recorded")),
-      ...(achievements.accidentalItems || []).map((a) => item("highlight", a, a.title, a.category, a.desc, "recorded")),
-      ...(achievements.cultivationItems || []).map((a) => item("achievement", a, a.title, a.projectType, a.desc, "passed"))
-    ].filter((e) => domainValidDate(e.date)).sort((a, b) => b.date.localeCompare(a.date) || a.key.localeCompare(b.key));
+      ...portfolioEntries2(achievements, state).map(portfolioExportEntry)
+    ].filter((e) => domainValidDate2(e.date)).sort((a, b) => b.date.localeCompare(a.date) || a.key.localeCompare(b.key));
   }
   function filterHistoryEntries(entries, filter = {}) {
     const query = String(filter.query || "").trim().toLocaleLowerCase();
@@ -15089,7 +15132,7 @@ function bootPrototypeRuntime() {
     return output;
   }
   function collectionItemMarkdown(entry, mediaTargets = {}) {
-    const d = entry.data, parts = ["# " + entry.title, "\u65E5\u671F\uFF1A" + entry.date, "\u7C7B\u578B\uFF1A" + entry.kind + "\uFF1B\u6765\u6E90ID\uFF1A" + entry.id, "\u72B6\u6001\uFF1A" + entry.status];
+    const d = entry.data, parts = ["# " + entry.title, "\u65E5\u671F\uFF1A" + entry.date, "\u7C7B\u578B\uFF1A" + ({ collection: "\u6210\u957F\u6536\u85CF", achievement: "\u6210\u679C\u6863\u6848", highlight: "\u751F\u6D3B\u6536\u85CF" }[entry.kind] || entry.kind) + "\uFF1B\u6765\u6E90ID\uFF1A" + entry.id, "\u72B6\u6001\uFF1A" + entry.status];
     if (entry.kind === "observation") {
       for (const [key, label] of Object.entries({ event: "\u53D1\u751F\u7684\u4E8B", sourceKind: "\u4FE1\u606F\u6765\u6E90", feeling: "\u611F\u53D7", interpretation: "\u5F53\u65F6\u7684\u7406\u89E3", evidence: "\u4F9D\u636E", alternative: "\u5176\u4ED6\u89E3\u91CA", choice: "\u9009\u62E9\u4E0E\u5F71\u54CD", action: "\u60F3\u5C1D\u8BD5\u7684\u884C\u52A8" }))
         if (d[key])
@@ -15102,6 +15145,15 @@ function bootPrototypeRuntime() {
       parts.push("\u8BA1\u5212\u65E5\uFF1A" + (d.scheduledDate || d.date) + "\uFF1B\u5B9E\u9645\u63D0\u4EA4\uFF1A" + (d.completedAt || "\u5386\u53F2\u672A\u8BB0\u5F55"), "## \u5B9E\u9645\u7ED3\u679C\n```json\n" + JSON.stringify({ metrics: d.metrics, checklistResults: d.checklistResults, customFieldValues: d.customFieldValues, improvementList: d.improvementList, assessmentErrors: d.assessmentErrors }, null, 2) + "\n```", "## \u5F53\u65F6\u7684\u6807\u51C6\n```json\n" + JSON.stringify(d.sourceSnapshot || null, null, 2) + "\n```");
     if (entry.kind === "journal")
       parts.push("\u611F\u53D7\uFF1A" + (d.mood ?? "\u672A\u586B\u5199") + "\uFF1B\u7CBE\u529B\uFF1A" + (d.energy ?? "\u672A\u586B\u5199"));
+    if (d.portfolioKey) {
+      parts.push("## \u6211\u60F3\u8BB0\u4F4F\n" + (d.meaning || "\u672A\u586B\u5199"), "\u4E3B\u9898\uFF1A" + (d.themeLabel || d.theme) + "\uFF1B\u6536\u85CF\u7406\u7531\uFF1A" + (d.momentLabel || d.moment) + "\uFF1B\u5174\u8DA3\uFF1A" + (d.interest || "\u672A\u586B\u5199"));
+      for (const r of d.reflections || [])
+        parts.push("## " + r.date + " \u540E\u6765\u7684\u53D1\u73B0\n" + (r.noticed || "") + "\n\n\u63A5\u4E0B\u6765\uFF1A" + (r.next || "\u672A\u586B\u5199"));
+      if (d.annotationVersions?.length)
+        parts.push("## \u4E4B\u524D\u5199\u4E0B\u7684\u7406\u89E3\n```json\n" + JSON.stringify(d.annotationVersions, null, 2) + "\n```");
+      if (entry.kind === "collection")
+        parts.push("## \u6536\u85CF\u65F6\u7684\u539F\u59CB\u8BB0\u5F55\n```json\n" + JSON.stringify(d.sourceSnapshot, null, 2) + "\n```");
+    }
     if (d.sourceRefs)
       parts.push("## \u5F53\u65F6\u53C2\u8003\u7684\u6765\u6E90ID\n" + d.sourceRefs.map((r) => "- " + r.kind + "\uFF1A" + r.id + "\uFF1B" + r.date).join("\n") + "\n\u672A\u9009\u62E9\u7684\u6765\u6E90\u5185\u5BB9\u4E0D\u81EA\u52A8\u52A0\u5165\u672C\u5408\u96C6\u3002");
     if (d.metrics && entry.kind === "achievement")
@@ -16137,11 +16189,11 @@ function bootPrototypeRuntime() {
     if (window2.BOUNTY_STATE)
       window2.BOUNTY_STATE = state.bounties.find((b) => b.id === window2.BOUNTY_STATE.id) || null;
     for (const b of state.bounties) {
-      b.createdDate = b.createdDate || domainDate();
+      b.createdDate = b.createdDate || domainDate2();
       b.endDate = b.endDate || domainShift(b.createdDate, Math.max(0, (b.days || 7) - 1));
     }
     for (const record of state.records) {
-      record.id = record.id || domainId("record");
+      record.id = record.id || domainId2("record");
       if (record.validated === void 0) {
         record.validated = false;
         record.legacyUnverified = true;
@@ -16165,7 +16217,7 @@ function bootPrototypeRuntime() {
   }
   function domainEvent(kind, sourceId, text, extra = {}) {
     const state = getDomainState();
-    const event = { id: domainId("event"), kind, sourceId, date: domainDate(), timestamp: (/* @__PURE__ */ new Date()).toISOString(), text, ...extra };
+    const event = { id: domainId2("event"), kind, sourceId, date: domainDate2(), timestamp: (/* @__PURE__ */ new Date()).toISOString(), text, ...extra };
     state.events.push(event);
     window2.NOTE_STATE.todayAutoLogs.unshift({ id: event.id, time: (/* @__PURE__ */ new Date()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), text, sourceId, kind, projectId: extra.projectId || null, nodeId: extra.nodeId || null, recordId: extra.recordId || null });
     const entry = window2.NOTE_STATE.historyEntries?.find((e) => e.date === event.date);
@@ -16177,7 +16229,7 @@ function bootPrototypeRuntime() {
     return event;
   }
   ensureBusinessDate = function() {
-    const today = domainDate(), note = window2.NOTE_STATE, profile = window2.USER_PROFILE_STATE;
+    const today = domainDate2(), note = window2.NOTE_STATE, profile = window2.USER_PROFILE_STATE;
     profile.checkinRecords = profile.checkinRecords || [];
     profile.violationRecords = profile.violationRecords || [];
     note.historyEntries = note.historyEntries || [];
@@ -16303,7 +16355,7 @@ function bootPrototypeRuntime() {
       renderDomainCanvas(node.projectId);
       return;
     }
-    if (key === "plannedDate" && (!domainValidDate(value) || value < project.startDate || value > project.endDate)) {
+    if (key === "plannedDate" && (!domainValidDate2(value) || value < project.startDate || value > project.endDate)) {
       showIslandToast("\u8BA1\u5212\u65E5\u671F\u987B\u5728\u9879\u76EE\u5468\u671F\u5185");
       renderDomainCanvas(node.projectId);
       return;
@@ -16348,7 +16400,7 @@ function bootPrototypeRuntime() {
     node.dependencies = dependencies;
     const edges = (window2.TERTIARY_EDGES || []).filter((e) => e.targetId !== id || !["\u524D\u7F6E", "\u4F9D\u8D56", "\u963B\u585E"].includes(e.type));
     for (const sourceId of dependencies)
-      edges.push({ id: domainId("edge"), sourceId, targetId: id, type: "\u524D\u7F6E", label: "\u524D\u7F6E\u5B8C\u6210" });
+      edges.push({ id: domainId2("edge"), sourceId, targetId: id, type: "\u524D\u7F6E", label: "\u524D\u7F6E\u5B8C\u6210" });
     window2.TERTIARY_EDGES = edges;
     saveCurrentProjectCanvasSnapshot();
     renderTertiaryEdges();
@@ -16424,8 +16476,8 @@ function bootPrototypeRuntime() {
     const add = (item) => {
       const row = document.createElement("div");
       row.className = "domain-list-row";
-      row.dataset.id = item.id || domainId("item");
-      row.dataset.key = item.key || domainId("field");
+      row.dataset.id = item.id || domainId2("item");
+      row.dataset.key = item.key || domainId2("field");
       const flag = key === "improvementList" ? "isChecked" : "required";
       row.innerHTML = '<input class="domain-item-label" placeholder="\u540D\u79F0\u6216\u5177\u4F53\u884C\u52A8">' + (key === "metrics" ? '<input class="domain-item-target" placeholder="\u76EE\u6807\u503C\u6216\u6587\u5B57\u9A8C\u6536\u6807\u51C6">' : "") + (key === "customFieldsSchema" ? '<select class="domain-item-type"><option value="text">\u6587\u5B57</option><option value="number">\u6570\u5B57</option><option value="boolean">\u662F/\u5426</option><option value="date">\u65E5\u671F</option></select>' : "") + (key !== "metrics" ? '<label><input class="domain-item-required" type="checkbox">' + (key === "improvementList" ? "\u53C2\u4E0E\u540E\u7EED\u6D3E\u751F" : key === "customFieldsSchema" ? "\u5FC5\u586B" : "\u5FC5\u9700") + "</label>" : "") + '<button class="ui-btn">\u79FB\u9664</button>';
       row.querySelector(".domain-item-label").value = item.name || item.title || item.actionItem || item.label || "";
@@ -16513,7 +16565,7 @@ function bootPrototypeRuntime() {
     a.canvasPosition = { x: 80, y: 90 };
     b.canvasPosition = { x: 480, y: 90 };
     c.canvasPosition = { x: 880, y: 90 };
-    return { nodes: [a, b, c], edges: [{ id: domainId("edge"), sourceId: b.id, targetId: c.id, label: "\u524D\u7F6E\u5B8C\u6210", type: "\u524D\u7F6E" }], cardsHtml: "" };
+    return { nodes: [a, b, c], edges: [{ id: domainId2("edge"), sourceId: b.id, targetId: c.id, label: "\u524D\u7F6E\u5B8C\u6210", type: "\u524D\u7F6E" }], cardsHtml: "" };
   };
   handleTertiaryDeleteNode = function() {
     const world = document.getElementById("tertiary-canvas-world"), target = world?.querySelector(".tertiary-card.is-selected");
@@ -16542,7 +16594,7 @@ function bootPrototypeRuntime() {
   computeProjectProgressAndStatus = function(project) {
     const state = getDomainState();
     const result = projectProgress(project, state.nodesByProject[project.id] || [], state.records);
-    const today = domainDate();
+    const today = domainDate2();
     let status = project.isArchived ? "\u5DF2\u5F52\u6863" : result.complete ? "\u5DF2\u5B8C\u6210" : today < project.startDate ? diffGanttDays(today, project.startDate) > 5 ? "\u5F85\u89C4\u5212" : "\u5F85\u6267\u884C" : today > project.endDate ? "\u5F85\u6267\u884C" : "\u8FDB\u884C\u4E2D";
     Object.assign(project, { progressPercent: result.progress, completedNodesCount: result.completedNodesCount, totalNodesCount: result.totalNodesCount });
     return { ...result, status, totalDays: result.totalNodesCount, completedCount: result.completedNodesCount };
@@ -16550,13 +16602,13 @@ function bootPrototypeRuntime() {
   const domainOldOpenProject = openAddProjectModal;
   openAddProjectModal = function() {
     domainOldOpenProject();
-    document.getElementById("input-proj-end").value = domainShift(domainDate(), 13);
+    document.getElementById("input-proj-end").value = domainShift(domainDate2(), 13);
     handleProjDateChange();
   };
   const domainOldConfirmProject = confirmAddNewProject;
   confirmAddNewProject = function() {
     const title = document.getElementById("input-proj-title")?.value.trim(), start = document.getElementById("input-proj-start")?.value, end = document.getElementById("input-proj-end")?.value;
-    if (!title || title.length < 2 || title.length > 30 || !domainValidDate(start) || !domainValidDate(end) || end < start) {
+    if (!title || title.length < 2 || title.length > 30 || !domainValidDate2(start) || !domainValidDate2(end) || end < start) {
       showIslandToast("\u8BF7\u586B\u51992\uFF5E30\u5B57\u6807\u9898\u4E0E\u6709\u6548\u8D77\u6B62\u65E5\u671F");
       return false;
     }
@@ -16600,7 +16652,7 @@ function bootPrototypeRuntime() {
     state.instances = scheduleDomain(state);
     return state.instances;
   }
-  function domainTodayTasks(tasks = domainTasks(), today = domainDate()) {
+  function domainTodayTasks(tasks = domainTasks(), today = domainDate2()) {
     return tasks.filter((t) => t.date === today);
   }
   function resolveDomainTask(key) {
@@ -16621,7 +16673,7 @@ function bootPrototypeRuntime() {
       state.nodesByProject[project.id].push(node);
     }
     if (node)
-      state.taskAliases[cfg.id] = taskInstanceId(node.id, domainDate());
+      state.taskAliases[cfg.id] = taskInstanceId(node.id, domainDate2());
     refreshDomainProjections();
     notifyIslandStateChanged();
   };
@@ -16638,7 +16690,7 @@ function bootPrototypeRuntime() {
     for (let i = 0; i < 7; i++) {
       const d = new Date(monday);
       d.setDate(d.getDate() + i);
-      Object.assign(WEEK_BOARD_DATA[i], { dateKey: domainDate(d), dayIndex: i, dateStr: calPad2(d.getMonth() + 1) + "/" + calPad2(d.getDate()), isToday: domainDate(d) === domainDate(), dayName: CAL_WEEK_NAMES[i], tasks: getRecordsForDate(domainDate(d)) });
+      Object.assign(WEEK_BOARD_DATA[i], { dateKey: domainDate2(d), dayIndex: i, dateStr: calPad2(d.getMonth() + 1) + "/" + calPad2(d.getDate()), isToday: domainDate2(d) === domainDate2(), dayName: CAL_WEEK_NAMES[i], tasks: getRecordsForDate(domainDate2(d)) });
     }
   };
   function refreshDomainProjections() {
@@ -16724,7 +16776,7 @@ function bootPrototypeRuntime() {
     if (!node || node.nodeType !== "goal")
       return;
     saveExecutionDraft();
-    const task = { id: taskInstanceId(node.id, domainDate()), nodeId: node.id, projectId: node.projectId, pavilionId: node.pavilionId, nodeType: "goal", date: domainDate(), title: node.title, status: "ready", acceptance: true };
+    const task = { id: taskInstanceId(node.id, domainDate2()), nodeId: node.id, projectId: node.projectId, pavilionId: node.pavilionId, nodeType: "goal", date: domainDate2(), title: node.title, status: "ready", acceptance: true };
     const draft = getDomainState().drafts[task.id] || {};
     switchMainSection("island");
     switchHomeGlobalView("exec");
@@ -16769,7 +16821,7 @@ function bootPrototypeRuntime() {
     document.querySelectorAll(".domain-custom-value").forEach((el) => data.customFieldValues[el.dataset.key] = el.type === "checkbox" ? el.checked : el.value);
     const node = evidenceSession?.planningNode || getDomainNode(evidenceSession?.nodeId);
     const improvements = document.getElementById("domain-review-improvements")?.value.split("\n").map((x) => x.trim()).filter(Boolean) || [];
-    data.improvementList = improvements.map((text) => ({ ...node?.cardPayload.improvementList.find((x) => x.actionItem === text), actionItem: text, id: node?.cardPayload.improvementList.find((x) => x.actionItem === text)?.id || domainId("improvement"), isChecked: true }));
+    data.improvementList = improvements.map((text) => ({ ...node?.cardPayload.improvementList.find((x) => x.actionItem === text), actionItem: text, id: node?.cardPayload.improvementList.find((x) => x.actionItem === text)?.id || domainId2("improvement"), isChecked: true }));
     return data;
   }
   saveExecutionDraft = function() {
@@ -16815,7 +16867,7 @@ function bootPrototypeRuntime() {
     const state = getDomainState(), key = input?.taskInstanceId || input?.taskId || input?.taskKey;
     const nodeId = key?.split("@")[0];
     const node = getDomainNode(nodeId);
-    const task = resolveDomainTask(key) || (input?.acceptance && node?.nodeType === "goal" ? { id: key, nodeId: node.id, projectId: node.projectId, pavilionId: node.pavilionId, date: domainDate(), title: node.title, status: "ready" } : null);
+    const task = resolveDomainTask(key) || (input?.acceptance && node?.nodeType === "goal" ? { id: key, nodeId: node.id, projectId: node.projectId, pavilionId: node.pavilionId, date: domainDate2(), title: node.title, status: "ready" } : null);
     if (!task || !["ready", "overdue", "completed"].includes(task.status))
       return false;
     const existing = state.records.find((r) => r.taskInstanceId === task.id && r.validated === true);
@@ -16835,7 +16887,7 @@ function bootPrototypeRuntime() {
       domainEvent("bounty.evidence", b.id, "\u60AC\u8D4F\u7269\u8BC1\u5DF2\u4EA4\u4ED8\uFF0C\u7B49\u5F85\u5BB6\u957F\u6838\u9A8C");
       renderBountyModalAndBillboard();
       showIslandToast("\u7269\u8BC1\u5DF2\u4FDD\u5B58\uFF0C\u8BF7\u5BB6\u957F\u586B\u5199\u5BC4\u8BED\u5E76\u6838\u51C6\u5151\u73B0");
-      return { id: domainId("submission"), ...input, validated: false };
+      return { id: domainId2("submission"), ...input, validated: false };
     }
     const source = getDomainNode(task.nodeId);
     if (!source)
@@ -16849,7 +16901,7 @@ function bootPrototypeRuntime() {
       showIslandToast(validation.errors[0]);
       return false;
     }
-    const record = { ...input, id: domainId("record"), taskInstanceId: task.id, taskId: task.id, nodeId: source.id, projectId: source.projectId, pavilionId: source.pavilionId, title: source.title, sourceSnapshot: JSON.parse(JSON.stringify({ title: standard.title, nodeType: standard.nodeType, projectId: standard.projectId, cardPayload: standard.cardPayload })), sourceProjectSnapshot: { id: task.projectId, title: state.projects.find((p) => p.id === task.projectId)?.title || "", pavilionId: task.pavilionId }, date: domainDate(), scheduledDate: task.date, completedAt: (/* @__PURE__ */ new Date()).toISOString(), validated: true, outcome: "passed", metrics: validation.metrics, media: (input.media || []).map((m) => ({ ...m })), focusSeconds: Math.max(0, Math.floor(Number(input.focusSeconds) || 0)) };
+    const record = { ...input, id: domainId2("record"), taskInstanceId: task.id, taskId: task.id, nodeId: source.id, projectId: source.projectId, pavilionId: source.pavilionId, title: source.title, sourceSnapshot: JSON.parse(JSON.stringify({ title: standard.title, nodeType: standard.nodeType, projectId: standard.projectId, cardPayload: standard.cardPayload })), sourceProjectSnapshot: { id: task.projectId, title: state.projects.find((p) => p.id === task.projectId)?.title || "", pavilionId: task.pavilionId }, date: domainDate2(), scheduledDate: task.date, completedAt: (/* @__PURE__ */ new Date()).toISOString(), validated: true, outcome: "passed", metrics: validation.metrics, media: (input.media || []).map((m) => ({ ...m })), focusSeconds: Math.max(0, Math.floor(Number(input.focusSeconds) || 0)) };
     state.records.push(record);
     source.executionRecords.push(record.id);
     source.updatedAt = record.completedAt;
@@ -16862,7 +16914,7 @@ function bootPrototypeRuntime() {
     for (const media of record.media)
       if (!note.mediaList.some((m) => m.id === media.id))
         note.mediaList.push({ ...media, sourceRecordId: record.id });
-    note.todayFocusMinutes = state.records.filter((r) => r.date === domainDate() && r.validated === true).reduce((sum, r) => sum + r.focusSeconds, 0) / 60;
+    note.todayFocusMinutes = state.records.filter((r) => r.date === domainDate2() && r.validated === true).reduce((sum, r) => sum + r.focusSeconds, 0) / 60;
     saveCurrentProjectCanvasSnapshot();
     refreshDomainProjections();
     notifyIslandStateChanged();
@@ -16887,7 +16939,7 @@ function bootPrototypeRuntime() {
     const add = (key, config, records) => {
       if (!records.length || items.some((a) => a.milestoneKey === key))
         return;
-      const latest = records[records.length - 1], award = { id: domainId("achievement"), milestoneKey: key, date: domainDate(), sourceProjectId: latest.projectId || null, sourceNodeId: latest.nodeId || null, sourceRecordId: latest.id, sourceRecordIds: records.map((r) => r.id), projectType: latest.pavilionId || "cultivation", projectName: state.projects.find((p) => p.id === latest.projectId)?.title || "\u771F\u5B9E\u6267\u884C\u53F0\u8D26", icon: "\u{1F3C6}", media: latest.media || [], proof: "\u6765\u6E90\u6267\u884C\u8BB0\u5F55\uFF1A" + records.map((r) => r.id).join("\u3001"), ...config };
+      const latest = records[records.length - 1], award = { id: domainId2("achievement"), milestoneKey: key, date: domainDate2(), sourceProjectId: latest.projectId || null, sourceNodeId: latest.nodeId || null, sourceRecordId: latest.id, sourceRecordIds: records.map((r) => r.id), projectType: latest.pavilionId || "cultivation", projectName: state.projects.find((p) => p.id === latest.projectId)?.title || "\u771F\u5B9E\u6267\u884C\u53F0\u8D26", icon: "\u{1F3C6}", media: latest.media || [], proof: "\u6765\u6E90\u6267\u884C\u8BB0\u5F55\uFF1A" + records.map((r) => r.id).join("\u3001"), ...config };
       items.unshift(award);
       changed = true;
       domainEvent("achievement.created", award.id, "\u89E3\u9501\u771F\u5B9E\u91CC\u7A0B\u7891\u300A" + award.title + "\u300B", { projectId: award.sourceProjectId, recordId: latest.id });
@@ -16901,7 +16953,7 @@ function bootPrototypeRuntime() {
     const days = window2.USER_PROFILE_STATE.continuousDays;
     if (days >= 19) {
       const violationDates = /* @__PURE__ */ new Set(), validRecords = state.records.filter((r) => r.validated === true && !violationDates.has(r.date)), validDates = new Set(validRecords.map((r) => r.date)), protectedDates = new Set(window2.USER_PROFILE_STATE.approvedFreezeDays || []), chain = /* @__PURE__ */ new Set();
-      let cursor = domainDate();
+      let cursor = domainDate2();
       if (!validDates.has(cursor))
         cursor = domainShift(cursor, -1);
       for (let limit = 0; limit < 36600 && !violationDates.has(cursor) && (validDates.has(cursor) || protectedDates.has(cursor)); limit++, cursor = domainShift(cursor, -1))
@@ -16981,20 +17033,20 @@ function bootPrototypeRuntime() {
     }
     recordDomainHistory();
     const state = getDomainState(), project = state.projects.find((p) => p.id === node.projectId), nodes = state.nodesByProject[project.id];
-    node.groupId = node.groupId || domainId("group");
+    node.groupId = node.groupId || domainId2("group");
     node.groupRoot = node.id;
     let count = 0;
     for (const item of node.cardPayload.improvementList.filter((x) => x.isChecked !== false)) {
       if (item.derivedNodeId && nodes.some((n) => n.id === item.derivedNodeId))
         continue;
-      const plannedDate = project.startDate > domainDate() ? project.startDate : domainDate();
+      const plannedDate = project.startDate > domainDate2() ? project.startDate : domainDate2();
       if (project.endDate < plannedDate)
         project.endDate = plannedDate;
       const child = domainNode({ title: item.actionItem.slice(0, 30), archetype: "drill", duration: 20, evidenceType: "photo", plannedDate, groupId: node.groupId, groupRoot: node.id, description: item.actionItem }, project);
       child.canvasPosition = { x: node.canvasPosition.x + 400, y: node.canvasPosition.y + count * 400 };
       item.derivedNodeId = child.id;
       nodes.push(child);
-      window2.PROJECT_CANVAS_STORE[project.id].edges.push({ id: domainId("edge"), sourceId: node.id, targetId: child.id, type: "\u6D3E\u751F", label: "\u63D0\u5347\u884C\u52A8" });
+      window2.PROJECT_CANVAS_STORE[project.id].edges.push({ id: domainId2("edge"), sourceId: node.id, targetId: child.id, type: "\u6D3E\u751F", label: "\u63D0\u5347\u884C\u52A8" });
       count++;
     }
     renderDomainCanvas(project.id);
@@ -17021,7 +17073,7 @@ function bootPrototypeRuntime() {
       return true;
     }
     const project = state.projects.find((p) => p.id === node.projectId);
-    const award = { id: domainId("achievement"), date: record.date, title: node.title, projectType: project.pavilion, projectTypeLabel: PAVILION_META[project.pavilion]?.name || project.pavilion, projectName: project.title, sourceProjectId: project.id, sourceNodeId: node.id, sourceRecordId: record.id, icon: "\u{1F3C6}", metrics: record.metrics.map((m) => ({ name: m.name, target: m.targetValue, actual: m.actual })), media: record.media, proof: record.media.map((m) => m.path).join("\n") || record.reflection, issuer: state.family.guardianNames || "\u81EA\u4E3B\u5B9E\u6D4B\u8BB0\u5F55", desc: record.reflection };
+    const award = { id: domainId2("achievement"), date: record.date, title: node.title, projectType: project.pavilion, projectTypeLabel: PAVILION_META[project.pavilion]?.name || project.pavilion, projectName: project.title, sourceProjectId: project.id, sourceNodeId: node.id, sourceRecordId: record.id, icon: "\u{1F3C6}", metrics: record.metrics.map((m) => ({ name: m.name, target: m.targetValue, actual: m.actual })), media: record.media, proof: record.media.map((m) => m.path).join("\n") || record.reflection, issuer: state.family.guardianNames || "\u81EA\u4E3B\u5B9E\u6D4B\u8BB0\u5F55", desc: record.reflection };
     window2.ACHIEVEMENT_STATE.cultivationItems.unshift(award);
     node.achievementId = award.id;
     domainEvent("achievement.created", award.id, "\u6210\u679C\u5DF2\u5F52\u6863\u300A" + node.title + "\u300B", { projectId: project.id, nodeId: node.id, recordId: record.id });
@@ -17061,7 +17113,7 @@ function bootPrototypeRuntime() {
     if (file.size > 200 * 1024 * 1024)
       throw new Error("File exceeds 200 MB");
     const saved = await window2.__saveIslandAttachment(file);
-    const media = { id: domainId("media"), path: saved.path, name: file.name, type: file.type.split("/")[0], mime: file.type, size: file.size, uploadedAt: (/* @__PURE__ */ new Date()).toISOString() };
+    const media = { id: domainId2("media"), path: saved.path, name: file.name, type: file.type.split("/")[0], mime: file.type, size: file.size, uploadedAt: (/* @__PURE__ */ new Date()).toISOString() };
     if (media.type !== "image") {
       media.duration = await new Promise((resolve) => {
         const element = document.createElement(media.type);
@@ -17116,12 +17168,12 @@ function bootPrototypeRuntime() {
   };
   submitRegisterAccidentalAchievement = function() {
     const title = document.getElementById("achieve-acc-title").value.trim(), desc = document.getElementById("achieve-acc-desc").value.trim(), date = document.getElementById("achieve-acc-date").value;
-    if (title.length < 2 || title.length > 30 || desc.length < 20 || desc.length > 300 || !domainValidDate(date) || date > domainDate() || !window2.__accidentalDomainMedia || !["image", "video"].includes(window2.__accidentalDomainMedia.type)) {
+    if (title.length < 2 || title.length > 30 || desc.length < 20 || desc.length > 300 || !domainValidDate2(date) || date > domainDate2() || !window2.__accidentalDomainMedia || !["image", "video"].includes(window2.__accidentalDomainMedia.type)) {
       showIslandToast("\u8BF7\u586B\u51992\uFF5E30\u5B57\u6807\u9898\u300120\uFF5E300\u5B57\u63CF\u8FF0\u3001\u771F\u5B9E\u65E5\u671F\u5E76\u4E0A\u4F20\u7167\u7247\u6216\u89C6\u9891\u539F\u4EF6");
       return false;
     }
     const media = window2.__accidentalDomainMedia;
-    const item = { id: domainId("achievement"), date, title, desc, category: document.getElementById("achieve-acc-category").value, issuer: document.getElementById("achieve-acc-issuer").value.trim(), image: media.path, media: [media] };
+    const item = { id: domainId2("achievement"), date, title, desc, category: document.getElementById("achieve-acc-category").value, issuer: document.getElementById("achieve-acc-issuer").value.trim(), image: media.path, media: [media] };
     window2.ACHIEVEMENT_STATE.accidentalItems.unshift(item);
     window2.__accidentalDomainMedia = null;
     closeRegisterAccidentalAchievementModal();
@@ -17184,7 +17236,7 @@ function bootPrototypeRuntime() {
     treasury.totalBalance = Math.round(treasury.totalBalance * 100 + (type === "income" ? cents : -cents)) / 100;
     const field = type === "income" ? "totalIncome" : "totalExpense";
     treasury[field] = Math.round(treasury[field] * 100 + cents) / 100;
-    const record = { id: domainId("transaction"), time: (/* @__PURE__ */ new Date()).toISOString(), date: domainDate(), type, category: document.getElementById("treasury-tx-category-select")?.value || "\u5176\u4ED6", amount: type === "income" ? amount : -amount, balanceAfter: treasury.totalBalance, note, proof };
+    const record = { id: domainId2("transaction"), time: (/* @__PURE__ */ new Date()).toISOString(), date: domainDate2(), type, category: document.getElementById("treasury-tx-category-select")?.value || "\u5176\u4ED6", amount: type === "income" ? amount : -amount, balanceAfter: treasury.totalBalance, note, proof };
     treasury.ledger.unshift(record);
     amountEl.value = "";
     const desc = document.getElementById("treasury-tx-desc-input");
@@ -17203,7 +17255,7 @@ function bootPrototypeRuntime() {
     domainOldRenderBounty();
     const b = window2.BOUNTY_STATE;
     if (b) {
-      const days = Math.max(0, diffGanttDays(domainDate(), b.endDate || domainDate()));
+      const days = Math.max(0, diffGanttDays(domainDate2(), b.endDate || domainDate2()));
       const target = document.getElementById("home-bounty-timer");
       if (target)
         target.textContent = "\u5230\u671F " + b.endDate + " \xB7 \u5269\u4F59" + days + "\u5929";
@@ -17241,7 +17293,7 @@ function bootPrototypeRuntime() {
     }
     const label = document.getElementById("bounty-new-pavilion").value;
     const key = label.includes("\u6B66\u9053") ? "dojo" : label.includes("\u4FEE\u8EAB") ? "cultivation" : label.includes("\u601D\u8FA8") ? "cognition" : "study";
-    const bounty = { id: domainId("bounty"), title, reward, criteria, days, pavilionId: key, pavilionLabel: label, createdDate: domainDate(), createdAt: (/* @__PURE__ */ new Date()).toISOString(), endDate: domainShift(domainDate(), days - 1), status: "published", parentComment: "", evidence: [] };
+    const bounty = { id: domainId2("bounty"), title, reward, criteria, days, pavilionId: key, pavilionLabel: label, createdDate: domainDate2(), createdAt: (/* @__PURE__ */ new Date()).toISOString(), endDate: domainShift(domainDate2(), days - 1), status: "published", parentComment: "", evidence: [] };
     getDomainState().bounties.push(bounty);
     window2.BOUNTY_STATE = bounty;
     toggleBountyPublishForm();
@@ -17254,7 +17306,7 @@ function bootPrototypeRuntime() {
     if (!b || b.status !== "published")
       return false;
     b.status = "accepted";
-    b.acceptedDate = domainDate();
+    b.acceptedDate = domainDate2();
     b.acceptedAt = (/* @__PURE__ */ new Date()).toISOString();
     renderBountyModalAndBillboard();
     refreshDomainProjections();
@@ -17294,11 +17346,11 @@ function bootPrototypeRuntime() {
     b.status = "redeemed";
     b.parentComment = comment;
     b.verifiedAt = (/* @__PURE__ */ new Date()).toISOString();
-    b.verifiedDate = domainDate();
+    b.verifiedDate = domainDate2();
     b.verifiedBy = getDomainState().family.guardianNames || "\u4EB2\u5B50\u5171\u540C\u6838\u9A8C";
-    const id = domainId("record");
-    getDomainState().records.push({ id, taskInstanceId: "bounty-" + b.id + "@" + b.acceptedDate, taskId: b.id, nodeId: null, projectId: null, pavilionId: b.pavilionId, bountyId: b.id, scheduledDate: b.endDate, completedAt: b.verifiedAt, date: domainDate(), title: b.title, media: b.evidence, focusSeconds: 0, validated: true, kind: "bounty", reflection: comment });
-    const award = { id: domainId("achievement"), bountyId: b.id, sourceRecordId: id, title: "\u4EB2\u5B50\u5951\u7EA6 \xB7 " + b.title, date: domainDate(), projectType: b.pavilionId, projectName: b.title, projectTypeLabel: b.pavilionLabel, metrics: [{ name: "\u4EBA\u5DE5\u9A8C\u6536", target: b.criteria, actual: comment }], media: b.evidence, proof: b.evidence.map((m) => m.path).join("\n"), issuer: b.verifiedBy, desc: comment };
+    const id = domainId2("record");
+    getDomainState().records.push({ id, taskInstanceId: "bounty-" + b.id + "@" + b.acceptedDate, taskId: b.id, nodeId: null, projectId: null, pavilionId: b.pavilionId, bountyId: b.id, scheduledDate: b.endDate, completedAt: b.verifiedAt, date: domainDate2(), title: b.title, media: b.evidence, focusSeconds: 0, validated: true, kind: "bounty", reflection: comment });
+    const award = { id: domainId2("achievement"), bountyId: b.id, sourceRecordId: id, title: "\u4EB2\u5B50\u5951\u7EA6 \xB7 " + b.title, date: domainDate2(), projectType: b.pavilionId, projectName: b.title, projectTypeLabel: b.pavilionLabel, metrics: [{ name: "\u4EBA\u5DE5\u9A8C\u6536", target: b.criteria, actual: comment }], media: b.evidence, proof: b.evidence.map((m) => m.path).join("\n"), issuer: b.verifiedBy, desc: comment };
     window2.ACHIEVEMENT_STATE.cultivationItems.push(award);
     b.achievementId = award.id;
     syncDomainMilestones();
@@ -17317,7 +17369,7 @@ function bootPrototypeRuntime() {
       enterSecondaryWorkspace("cultivation", "gantt");
       return inquiry.linkedProjectId;
     }
-    const project = { id: domainId("project"), title: ("\u95EE\u9053\u7B03\u884C \xB7 " + inquiry.question).slice(0, 30), desc: inquiry.classicFull || quote || inquiry.classic, pavilion: "cultivation", category: "\u4FEE\u8EAB\u7ACB\u5BAA", startDate: domainDate(), endDate: domainShift(domainDate(), 6), sourceInquiryId: inquiry.id, completedDays: [], isArchived: false, createdAt: (/* @__PURE__ */ new Date()).toISOString() };
+    const project = { id: domainId2("project"), title: ("\u95EE\u9053\u7B03\u884C \xB7 " + inquiry.question).slice(0, 30), desc: inquiry.classicFull || quote || inquiry.classic, pavilion: "cultivation", category: "\u4FEE\u8EAB\u7ACB\u5BAA", startDate: domainDate2(), endDate: domainShift(domainDate2(), 6), sourceInquiryId: inquiry.id, completedDays: [], isArchived: false, createdAt: (/* @__PURE__ */ new Date()).toISOString() };
     state.projects.push(project);
     window2.PROJECT_CANVAS_STORE[project.id] = buildStarterCanvasForProject(project);
     state.nodesByProject[project.id] = window2.PROJECT_CANVAS_STORE[project.id].nodes;
@@ -17367,7 +17419,7 @@ function bootPrototypeRuntime() {
       return false;
     }
     const old = getDomainState().family;
-    getDomainState().family = { childName: child, guardianNames: guardians, version: (old.version || 0) + 1, signedAt: (/* @__PURE__ */ new Date()).toISOString(), clauses: clauses.map((text) => ({ id: old.clauses.find((c) => c.text === text)?.id || domainId("clause"), text })), versions: [...old.versions || [], ...old.signedAt ? [{ ...old, versions: void 0 }] : []] };
+    getDomainState().family = { childName: child, guardianNames: guardians, version: (old.version || 0) + 1, signedAt: (/* @__PURE__ */ new Date()).toISOString(), clauses: clauses.map((text) => ({ id: old.clauses.find((c) => c.text === text)?.id || domainId2("clause"), text })), versions: [...old.versions || [], ...old.signedAt ? [{ ...old, versions: void 0 }] : []] };
     document.getElementById("domain-family-editor").remove();
     openFamilyPactModal();
     domainEvent("family.signed", String(getDomainState().family.version), "\u4EB2\u5B50\u5171\u540C\u7B7E\u7F72\u516C\u7EA6\u7248\u672C " + getDomainState().family.version);
@@ -17388,12 +17440,12 @@ function bootPrototypeRuntime() {
       showIslandToast("\u8BF7\u5148\u5171\u540C\u786E\u7ACB\u6761\u6B3E\uFF0C\u518D\u6838\u5B9E\u4E8B\u5B9E\u5E76\u786E\u8BA4");
       return false;
     }
-    const id = domainId("violation"), project = { id: domainId("project"), title: "\u4E03\u65E5\u4FEE\u8EAB\u5F25\u8865 \xB7 " + clause.text.slice(0, 12), pavilion: "cultivation", category: "\u4FEE\u8EAB\u7ACB\u5BAA", desc: reason, startDate: domainDate(), endDate: domainShift(domainDate(), 6), completedDays: [], isArchived: false, sourceViolationId: id };
+    const id = domainId2("violation"), project = { id: domainId2("project"), title: "\u4E03\u65E5\u4FEE\u8EAB\u5F25\u8865 \xB7 " + clause.text.slice(0, 12), pavilion: "cultivation", category: "\u4FEE\u8EAB\u7ACB\u5BAA", desc: reason, startDate: domainDate2(), endDate: domainShift(domainDate2(), 6), completedDays: [], isArchived: false, sourceViolationId: id };
     s.projects.push(project);
     const node = domainNode({ title: "\u6BCF\u65E5\u614E\u72EC\u8DF5\u884C\u4E0E\u590D\u76D8", archetype: "habit", frequency: "daily", evidenceType: "text", checklistItems: ["\u6838\u9A8C\u5DF2\u7EA6\u5B9A\u6761\u6B3E\uFF1A" + clause.text, "\u843D\u5B9E\u5F53\u5929\u6539\u5584\u884C\u52A8"], description: reason }, project);
     s.nodesByProject[project.id] = [node];
     window2.PROJECT_CANVAS_STORE[project.id] = { nodes: [node], edges: [], cardsHtml: "" };
-    const record = { id, date: domainDate(), time: (/* @__PURE__ */ new Date()).toISOString(), clauseId, clause: clause.text, reason, familyVersion: f.version, remedyProjectId: project.id };
+    const record = { id, date: domainDate2(), time: (/* @__PURE__ */ new Date()).toISOString(), clauseId, clause: clause.text, reason, familyVersion: f.version, remedyProjectId: project.id };
     window2.USER_PROFILE_STATE.violationRecords.unshift(record);
     window2.USER_PROFILE_STATE.violationCount = window2.USER_PROFILE_STATE.violationRecords.length;
     domainEvent("pact.violation", id, "\u5171\u540C\u786E\u8BA4\u8FDD\u7EA6\u5E76\u6D3E\u53D1\u4E03\u65E5\u8865\u6551\uFF1A" + reason, { projectId: project.id });
@@ -17418,7 +17470,7 @@ function bootPrototypeRuntime() {
       const r = computeProjectProgressAndStatus(p);
       return '<div class="gantt-project-row"><div>' + escapeIslandText(p.category || PAVILION_META[p.pavilion]?.name || "\u89C4\u5212") + "</div><div><strong>" + escapeIslandText(p.title) + "</strong><p>" + escapeIslandText(p.desc || p.description || "") + "</p></div><div>" + p.startDate + " \uFF5E " + p.endDate + "<p>\u8282\u70B9\u9A8C\u6536 " + r.progress + "%\uFF08" + r.completedNodesCount + "/" + r.totalNodesCount + "\uFF09</p></div><div>" + r.status + `</div><div><button class="gantt-op-btn" onclick="openEditProjectModal('` + p.id + `')">\u7F16\u8F91</button><button class="gantt-op-btn" onclick="enterTertiaryWorkspace('` + p.id + `')">\u8111\u56FE</button><button class="gantt-op-btn" onclick="toggleProjectArchive('` + p.id + `')">` + (p.isArchived ? "\u6062\u590D" : "\u5F52\u6863") + "</button></div></div>";
     }).join("") || "<p>\u6682\u65E0\u9879\u76EE</p>";
-    const start = projects.reduce((date, p) => p.startDate < date ? p.startDate : date, domainDate()), end = projects.reduce((date, p) => p.endDate > date ? p.endDate : date, domainDate());
+    const start = projects.reduce((date, p) => p.startDate < date ? p.startDate : date, domainDate2()), end = projects.reduce((date, p) => p.endDate > date ? p.endDate : date, domainDate2());
     const count = Math.min(3660, diffGanttDays(start, end) + 1), width = count * 38;
     window2.domainGanttRangeStart = start;
     header.innerHTML = '<div class="gantt-timeline-inner" style="width:' + width + 'px"><div class="gantt-month-row">' + start + " \uFF5E " + end + '</div><div class="gantt-day-row">' + Array.from({ length: count }, (_, i) => '<div class="gantt-day-cell" style="width:38px">' + domainShift(start, i).slice(5) + "</div>").join("") + "</div></div>";
@@ -17436,7 +17488,7 @@ function bootPrototypeRuntime() {
     document.querySelectorAll(".gantt-toolbar-actions button").forEach((button) => {
       const action = button.getAttribute("onclick") || "";
       if (action.includes("scrollGanttToToday"))
-        button.textContent = "\u{1F4CD} \u56DE\u5230\u4ECA\u65E5 (" + domainDate().slice(5).replace("-", "/") + ")";
+        button.textContent = "\u{1F4CD} \u56DE\u5230\u4ECA\u65E5 (" + domainDate2().slice(5).replace("-", "/") + ")";
       if (action.includes("openInquiryModal"))
         button.textContent = "\u2753 \u95EE\u9053\u6C60 \xB7 " + (window2.INQUIRY_POOL_STATE || []).filter((i) => !i.linkedProjectId).length + "\u4E2A\u5F85\u89C4\u5212";
     });
@@ -17444,7 +17496,7 @@ function bootPrototypeRuntime() {
   scrollGanttToToday = function() {
     const col = document.getElementById("gantt-timeline-col");
     if (col)
-      col.scrollTo({ left: Math.max(0, diffGanttDays(window2.domainGanttRangeStart || domainDate(), domainDate()) * 38 - col.clientWidth / 2), behavior: "smooth" });
+      col.scrollTo({ left: Math.max(0, diffGanttDays(window2.domainGanttRangeStart || domainDate2(), domainDate2()) * 38 - col.clientWidth / 2), behavior: "smooth" });
   };
   function openDomainProjectDay(projectId, date) {
     const records = getDomainState().records.filter((r) => r.projectId === projectId && r.date === date);
@@ -17504,7 +17556,7 @@ function bootPrototypeRuntime() {
     openDomainEditor("\u65B0\u589E\u6587\u672C\u4FBF\u7B7E", "", (text) => createTertiaryCustomPlanningCard({ archetype: "text", title: text.slice(0, 25) || "\u6587\u672C\u4FBF\u7B7E", content: text }));
   };
   createTableDataPrompt = function() {
-    return createTertiaryCustomPlanningCard({ archetype: "text", title: "\u91CF\u5316\u89C2\u5BDF\u8BB0\u5F55\u8868", content: "| \u65E5\u671F | \u5B9E\u6D4B\u503C | \u89C2\u5BDF\u4E0E\u8BC1\u636E |\n| --- | --- | --- |\n| " + domainDate() + " | \u5F85\u5F55\u5165 | \u5F85\u8BB0\u5F55 |" });
+    return createTertiaryCustomPlanningCard({ archetype: "text", title: "\u91CF\u5316\u89C2\u5BDF\u8BB0\u5F55\u8868", content: "| \u65E5\u671F | \u5B9E\u6D4B\u503C | \u89C2\u5BDF\u4E0E\u8BC1\u636E |\n| --- | --- | --- |\n| " + domainDate2() + " | \u5F85\u5F55\u5165 | \u5F85\u8BB0\u5F55 |" });
   };
   function acknowledgeDomainText(id) {
     const node = getDomainNode(id);
@@ -17555,7 +17607,7 @@ function bootPrototypeRuntime() {
     domainOldMonth();
     const base = getCalendarBaseMonth();
     document.querySelectorAll("#month-calendar-grid .month-day-cell:not(.other-month)").forEach((cell, i) => {
-      const date = domainDate(new Date(base.getFullYear(), base.getMonth(), i + 1)), records = getDomainState().records.filter((r) => r.date === date && r.validated === true), violations = window2.USER_PROFILE_STATE.violationRecords.filter((r) => (r.date || r.time || "").slice(0, 10) === date);
+      const date = domainDate2(new Date(base.getFullYear(), base.getMonth(), i + 1)), records = getDomainState().records.filter((r) => r.date === date && r.validated === true), violations = window2.USER_PROFILE_STATE.violationRecords.filter((r) => (r.date || r.time || "").slice(0, 10) === date);
       const pips = cell.querySelector(".month-pips-row");
       if (!pips)
         return;
@@ -17570,10 +17622,10 @@ function bootPrototypeRuntime() {
     });
   };
   openEvidenceGalleryForDay = function() {
-    const date = window2.activeDomainInspectorDate || domainDate(), state = getDomainState();
+    const date = window2.activeDomainInspectorDate || domainDate2(), state = getDomainState();
     closeDayInspector();
     document.getElementById("domain-day-gallery")?.remove();
-    const media = [...state.records.filter((r) => r.date === date).flatMap((r) => r.media || []), ...window2.NOTE_STATE.historyEntries.filter((e) => e.date === date).flatMap((e) => e.media || []), ...date === domainDate() ? window2.NOTE_STATE.mediaList : []];
+    const media = [...state.records.filter((r) => r.date === date).flatMap((r) => r.media || []), ...window2.NOTE_STATE.historyEntries.filter((e) => e.date === date).flatMap((e) => e.media || []), ...date === domainDate2() ? window2.NOTE_STATE.mediaList : []];
     const unique = [...new Map(media.filter((m) => m.path).map((m) => [m.id, m])).values()], modal = document.createElement("div");
     modal.id = "domain-day-gallery";
     modal.className = "domain-modal";
@@ -17587,14 +17639,14 @@ function bootPrototypeRuntime() {
     modal.classList.add("domain-modal");
     modal.style.position = "fixed";
     const history = document.createElement("section");
-    history.innerHTML = "<h4>\u672C\u6708\u5DF2\u6279\u51C6\u4FDD\u62A4</h4>" + (window2.USER_PROFILE_STATE.freezeRecords || []).filter((r) => r.date.slice(0, 7) === domainDate().slice(0, 7)).map((r) => "<p>" + r.date + " \xB7 " + escapeIslandText(r.reason) + " \xB7 " + escapeIslandText(r.approvedAt) + "</p>").join("");
+    history.innerHTML = "<h4>\u672C\u6708\u5DF2\u6279\u51C6\u4FDD\u62A4</h4>" + (window2.USER_PROFILE_STATE.freezeRecords || []).filter((r) => r.date.slice(0, 7) === domainDate2().slice(0, 7)).map((r) => "<p>" + r.date + " \xB7 " + escapeIslandText(r.reason) + " \xB7 " + escapeIslandText(r.approvedAt) + "</p>").join("");
     modal.firstElementChild.appendChild(history);
   };
   submitStreakFreeze = function() {
     const date = document.getElementById("island-freeze-date")?.value, reason = document.getElementById("island-freeze-reason")?.value.trim(), confirmed = document.getElementById("island-freeze-confirm")?.checked, today = ensureBusinessDate(), profile = window2.USER_PROFILE_STATE;
     profile.freezeRecords = profile.freezeRecords || [];
     profile.approvedFreezeDays = profile.approvedFreezeDays || [];
-    if (!domainValidDate(date) || date >= today || date.slice(0, 7) !== today.slice(0, 7) || !reason || !confirmed) {
+    if (!domainValidDate2(date) || date >= today || date.slice(0, 7) !== today.slice(0, 7) || !reason || !confirmed) {
       showIslandToast("\u8BF7\u9009\u62E9\u672C\u6708\u5DF2\u8FC7\u53BB\u7684\u65E5\u671F\u3001\u586B\u5199\u539F\u56E0\u5E76\u7531\u5BB6\u957F\u6279\u51C6");
       return false;
     }
@@ -17606,7 +17658,7 @@ function bootPrototypeRuntime() {
       showIslandToast("\u672C\u6708\u4E24\u6B21\u4FDD\u62A4\u989D\u5EA6\u5DF2\u7528\u5B8C");
       return false;
     }
-    const record = { id: domainId("freeze"), date, reason, approvedAt: (/* @__PURE__ */ new Date()).toISOString() };
+    const record = { id: domainId2("freeze"), date, reason, approvedAt: (/* @__PURE__ */ new Date()).toISOString() };
     profile.freezeRecords.push(record);
     profile.approvedFreezeDays.push(date);
     profile.streakFreezeAllowance = 2;
@@ -17663,7 +17715,7 @@ function bootPrototypeRuntime() {
     updatePavilionBadges();
     const st = window2.USER_PROFILE_STATE;
     st.streakFreezeAllowance = 2;
-    st.streakFreezeUsed = (st.freezeRecords || []).filter((r) => r.date.slice(0, 7) === domainDate().slice(0, 7)).length;
+    st.streakFreezeUsed = (st.freezeRecords || []).filter((r) => r.date.slice(0, 7) === domainDate2().slice(0, 7)).length;
     const unimplemented = ["openCameraSettings", "toggleChildDetails", "toggleStatusFilterMenu", "toggleOperationTools", "openZoomScopeModal", "openStudyMakeUpModal", "openMoralTestModal", "deriveEbbinghausDemo", "incrementDojoReps", "recordTreeTestDemo"];
     document.querySelectorAll("button[onclick]").forEach((button) => {
       const code = button.getAttribute("onclick") || "";
@@ -17677,7 +17729,7 @@ function bootPrototypeRuntime() {
   renderNoteSpecializedWorkspace = function() {
     const text = domainOldRenderNote();
     const prompts = ["\u4ECA\u5929\u9047\u5230\u7684\u4E00\u4E2A\u96BE\u70B9\u662F\u4EC0\u4E48\uFF1F\u4F60\u91C7\u7528\u4E86\u4EC0\u4E48\u529E\u6CD5\uFF1F", "\u4ECA\u5929\u54EA\u4E00\u6B21\u7EC3\u4E60\u6700\u4E13\u6CE8\uFF1F\u8BB0\u5F55\u4E00\u4E2A\u5177\u4F53\u7EC6\u8282\u3002", "\u4ECA\u5929\u7684\u5584\u610F\u4E0E\u81EA\u5F8B\u4F53\u73B0\u5728\u54EA\u4EF6\u5C0F\u4E8B\u4E0A\uFF1F"];
-    const ordinal = Math.floor((/* @__PURE__ */ new Date(domainDate() + "T12:00:00")).getTime() / 864e5);
+    const ordinal = Math.floor((/* @__PURE__ */ new Date(domainDate2() + "T12:00:00")).getTime() / 864e5);
     return text.replace(/<button\b[^>]*onclick="addNoteDemoMedia[^"]*"[^>]*>[\s\S]*?<\/button>/g, "").replace("\u4ECA\u5929\u9762\u5BF9\u5361\u70B9\u6216\u75B2\u52B3\u65F6\uFF0C\u4F60\u662F\u5982\u4F55\u575A\u5B9A\u610F\u5FD7\u8DE8\u8FC7\u969C\u788D\u7684\uFF1F\u54EA\u4E00\u77AC\u95F4\u8BA9\u4F60\u6700\u6709\u6210\u5C31\u611F\uFF1F", prompts[ordinal % prompts.length]);
   };
   async function openDesignDatabase() {
@@ -17711,7 +17763,7 @@ function bootPrototypeRuntime() {
     document.body.inert = true;
     window2.__YOUTH_ISLAND_DESIGN_READY__ = false;
     window2.__saveIslandAttachment = async (file) => {
-      const path = "attachments/design/" + domainId("file") + "-" + file.name;
+      const path = "attachments/design/" + domainId2("file") + "-" + file.name;
       await designData(path, file);
       return { path };
     };
@@ -17963,7 +18015,7 @@ function bootPrototypeRuntime() {
       refreshDomainProjections();
   };
   function refreshHomeExecutionDate() {
-    if (document.visibilityState === "hidden" || homeExecutionDate === domainDate())
+    if (document.visibilityState === "hidden" || homeExecutionDate === domainDate2())
       return;
     refreshDomainProjections();
     notifyIslandStateChanged();
@@ -17975,16 +18027,16 @@ function bootPrototypeRuntime() {
   let nodeCreatorSession = null, nodeCreatorPreferredType = "drill", nodeCreatorReturnFocus = null;
   const nodeCreatorTypes = ["goal", "drill", "habit", "review", "custom", "text"];
   function freshNodeCreatorDraft(type, project) {
-    return { id: domainId("node"), title: "", description: "", plannedDate: domainDefaultNodeDate(project), frequency: type === "habit" ? "daily" : "once", isCheckinNode: !["goal", "text"].includes(type), evidenceType: type === "drill" ? "photo" : type === "review" ? "text" : "none", plannedMinutes: 20, acceptanceCriteria: "", targetDeadline: "", textContent: "", dependencies: [], metrics: [], checklist: [], improvementList: [], customFieldsSchema: [] };
+    return { id: domainId2("node"), title: "", description: "", plannedDate: domainDefaultNodeDate(project), frequency: type === "habit" ? "daily" : "once", isCheckinNode: !["goal", "text"].includes(type), evidenceType: type === "drill" ? "photo" : type === "review" ? "text" : "none", plannedMinutes: 20, acceptanceCriteria: "", targetDeadline: "", textContent: "", dependencies: [], metrics: [], checklist: [], improvementList: [], customFieldsSchema: [] };
   }
   function nodeCreatorRow(key) {
     if (key === "metrics")
-      return { id: domainId("metric"), name: "", targetValue: "" };
+      return { id: domainId2("metric"), name: "", targetValue: "" };
     if (key === "checklist")
-      return { id: domainId("item"), title: "", required: true };
+      return { id: domainId2("item"), title: "", required: true };
     if (key === "improvementList")
-      return { id: domainId("improvement"), actionItem: "", isChecked: true };
-    return { key: domainId("field"), label: "", type: "text", required: true };
+      return { id: domainId2("improvement"), actionItem: "", isChecked: true };
+    return { key: domainId2("field"), label: "", type: "text", required: true };
   }
   function nodeCreatorField(key, label, value, { type = "text", placeholder = "", area = false, extra = "" } = {}) {
     return '<label class="node-creator-field"><span>' + label + "</span>" + (area ? '<textarea data-creator-field="' + key + '" rows="3" placeholder="' + escapeIslandText(placeholder) + '">' + escapeIslandText(value || "") + "</textarea>" : '<input data-creator-field="' + key + '" type="' + type + '" value="' + escapeIslandText(value ?? "") + '" placeholder="' + escapeIslandText(placeholder) + '" ' + extra + ">") + "</label>";
@@ -18159,7 +18211,7 @@ function bootPrototypeRuntime() {
       return fail("\u9879\u76EE\u5DF2\u5207\u6362\uFF0C\u8BF7\u5173\u95ED\u540E\u91CD\u65B0\u65B0\u589E\u8282\u70B9\u3002");
     if (d.title.trim().length < 2 || d.title.trim().length > 30)
       return fail("\u8282\u70B9\u540D\u79F0\u987B\u4E3A 2\uFF5E30 \u5B57\u3002");
-    if (!domainValidDate(d.plannedDate) || d.plannedDate < project.startDate || d.plannedDate > project.endDate)
+    if (!domainValidDate2(d.plannedDate) || d.plannedDate < project.startDate || d.plannedDate > project.endDate)
       return fail("\u8BA1\u5212\u65E5\u671F\u987B\u5728\u9879\u76EE\u5468\u671F\u5185\u3002", '[data-creator-field="plannedDate"]');
     if (session.type === "drill" && (!Number.isFinite(Number(d.plannedMinutes)) || Number(d.plannedMinutes) < 0 || Number(d.plannedMinutes) > 120))
       return fail("\u4E13\u6CE8\u65F6\u957F\u987B\u4E3A 0\uFF5E120 \u5206\u949F\u3002", '[data-creator-field="plannedMinutes"]');
@@ -18279,18 +18331,18 @@ function bootPrototypeRuntime() {
     const project = state.projects.find((p) => p.id === source.projectId), nodes = state.nodesByProject[project.id];
     let count = 0;
     recordDomainHistory();
-    source.groupId = source.groupId || domainId("group");
+    source.groupId = source.groupId || domainId2("group");
     source.groupRoot = id;
     for (const action of record.improvementList.filter((i) => i.isChecked !== false && i.actionItem?.trim())) {
       if (nodes.some((n) => n.cardPayload.derivedFrom?.recordId === record.id && n.cardPayload.derivedFrom?.actionId === action.id))
         continue;
-      const date = project.startDate > domainDate() ? project.startDate : domainDate();
+      const date = project.startDate > domainDate2() ? project.startDate : domainDate2();
       if (project.endDate < date)
         project.endDate = date;
       const child = domainNode({ title: action.actionItem.slice(0, 30), nodeType: "drill", plannedDate: date, groupId: source.groupId, groupRoot: id, cardPayload: { description: action.actionItem, plannedMinutes: 20, evidenceType: "photo", derivedFrom: { nodeId: id, recordId: record.id, actionId: action.id } } }, project);
       child.canvasPosition = { x: source.canvasPosition.x + 400, y: source.canvasPosition.y + count * 400 };
       nodes.push(child);
-      window2.PROJECT_CANVAS_STORE[project.id].edges.push({ id: domainId("edge"), sourceId: id, targetId: child.id, type: "\u6D3E\u751F", label: "\u590D\u76D8\u540E\u7EED\u89C4\u5212" });
+      window2.PROJECT_CANVAS_STORE[project.id].edges.push({ id: domainId2("edge"), sourceId: id, targetId: child.id, type: "\u6D3E\u751F", label: "\u590D\u76D8\u540E\u7EED\u89C4\u5212" });
       count++;
     }
     renderDomainCanvas(project.id);
@@ -18334,7 +18386,7 @@ function bootPrototypeRuntime() {
     if (context === "bounty")
       return window2.BOUNTY_STATE?.id || "";
     if (context === "journal")
-      return typeof journalEditingDate !== "undefined" && journalEditingDate ? journalEditingDate : window2.NOTE_STATE.dateKey || domainDate();
+      return typeof journalEditingDate !== "undefined" && journalEditingDate ? journalEditingDate : window2.NOTE_STATE.dateKey || domainDate2();
     if (context === "observation")
       return getDomainState().growth?.draft?.id || "";
     if (context === "achievement")
@@ -18347,7 +18399,7 @@ function bootPrototypeRuntime() {
     const owner = mediaOwner(context), busy = mediaJobs.has(context + ":" + owner), off = disabled || busy || mediaClosing;
     const input = (source, label, types, capture = "") => '<label class="island-media-source" aria-disabled="' + off + '">' + label + '<input class="island-native-media-input" type="file" accept="' + types + '" ' + (capture ? 'capture="' + capture + '"' : "multiple") + ' data-media-context="' + context + '" data-media-owner="' + escapeIslandText(owner) + '" data-media-source="' + source + '" aria-label="' + label + '" onchange="handleNativeMediaFiles(this)"' + (off ? " disabled" : "") + "></label>";
     const audioOnly = context === "execution" && accept === "audio/*";
-    const sources = audioOnly ? input("audio", "\u{1F3B5} \u9009\u62E9\u5F55\u97F3", "audio/*") + input("recording", "\u{1F399} \u5F55\u5236\u97F3\u9891", "audio/*", "user") : input("gallery", "\u{1F5BC} \u9009\u62E9\u7167\u7247/\u89C6\u9891", accept.replace(",audio/*", "")) + input("photo", "\u{1F4F7} \u62CD\u6444\u7167\u7247", "image/*", "environment") + input("video", "\u{1F3A5} \u62CD\u6444\u89C6\u9891", "video/*", "environment") + (["execution", "journal", "observation"].includes(context) ? input("audio", "\u{1F399} \u9009\u62E9\u5F55\u97F3", "audio/*") + (["journal", "observation"].includes(context) ? input("recording", "\u{1F399} \u5F55\u5236\u97F3\u9891", "audio/*", "user") : "") : "");
+    const sources = audioOnly ? input("audio", "\u{1F3B5} \u9009\u62E9\u5F55\u97F3", "audio/*") + input("recording", "\u{1F399} \u5F55\u5236\u97F3\u9891", "audio/*", "user") : input("gallery", "\u{1F5BC} \u9009\u62E9\u7167\u7247/\u89C6\u9891", accept.replace(",audio/*", "")) + input("photo", "\u{1F4F7} \u62CD\u6444\u7167\u7247", "image/*", "environment") + input("video", "\u{1F3A5} \u62CD\u6444\u89C6\u9891", "video/*", "environment") + (["execution", "journal", "observation", "achievement"].includes(context) ? input("audio", "\u{1F399} \u9009\u62E9\u5F55\u97F3", "audio/*") + (["journal", "observation", "achievement"].includes(context) ? input("recording", "\u{1F399} \u5F55\u5236\u97F3\u9891", "audio/*", "user") : "") : "");
     return '<div class="island-media-picker" data-picker-context="' + context + '" aria-busy="' + busy + '">' + sources + '<span class="island-media-status" role="status">' + (busy ? "\u6B63\u5728\u4FDD\u5B58\u539F\u4EF6\u2026" : audioOnly ? "\u539F\u4EF6\u4FDD\u5B58\u5230\u5F53\u524D\u77E5\u8BC6\u5E93\uFF1B\u7CFB\u7EDF\u4E0D\u652F\u6301\u76F4\u63A5\u5F55\u5236\u65F6\uFF0C\u53EF\u5148\u5F55\u97F3\u518D\u9009\u62E9\u6587\u4EF6" : "\u539F\u4EF6\u4FDD\u5B58\u5230\u5F53\u524D\u77E5\u8BC6\u5E93") + "</span></div>";
   }
   function mediaFileWithType(file) {
@@ -18531,7 +18583,7 @@ function bootPrototypeRuntime() {
   const nativeMediaAchievementOpen = openRegisterAccidentalAchievementModal;
   openRegisterAccidentalAchievementModal = function() {
     nativeMediaAchievementOpen();
-    window2.__accidentalUploadToken = domainId("highlight");
+    window2.__accidentalUploadToken = domainId2("highlight");
     window2.__accidentalDomainMedia = null;
     window2.__accidentalDomainMediaList = [];
     const input = document.getElementById("accidental-image-file");
@@ -18728,7 +18780,7 @@ function bootPrototypeRuntime() {
       showIslandToast("\u573A\u9986\u540D\u79F0\u987B\u4E3A2\uFF5E30\u5B57");
       return false;
     }
-    const id = domainId("custom"), icon = String(selectedModuleIcon || "\u{1F3A8}");
+    const id = domainId2("custom"), icon = String(selectedModuleIcon || "\u{1F3A8}");
     PAVILION_META[id] = { name, icon, description, cat: id, specializedTitle: name + "\u89C4\u5212\u7A7A\u95F4", hasGantt: true, hasTertiary: true, position: { left: "50%", top: "50%" } };
     window2.PAVILION_CARDS = window2.PAVILION_CARDS || {};
     window2.PAVILION_CARDS[id] = { id, name, icon, category: id, description };
@@ -19607,7 +19659,7 @@ function bootPrototypeRuntime() {
     if (existing)
       return openEdgePopover(existing.id);
     recordDomainHistory();
-    const edge = canvasEdgeStyle({ id: domainId("edge"), sourceId, targetId: id, type: "\u5173\u8054", label: "\u5173\u8054" });
+    const edge = canvasEdgeStyle({ id: domainId2("edge"), sourceId, targetId: id, type: "\u5173\u8054", label: "\u5173\u8054" });
     window2.TERTIARY_EDGES.push(edge);
     saveCurrentProjectCanvasSnapshot();
     renderTertiaryEdges();
@@ -20488,7 +20540,7 @@ function bootPrototypeRuntime() {
     return state.growth;
   }
   function openGrowthObservation(kind = "self") {
-    const data = growthData(), draft = data.draft || { id: domainId("observation"), date: domainDate(), kind, event: "", sourceKind: "", media: [] };
+    const data = growthData(), draft = data.draft || { id: domainId2("observation"), date: domainDate2(), kind, event: "", sourceKind: "", media: [] };
     data.draft = draft;
     const mode = data.mode, visible = mode === "simple" ? [] : mode === "guided" ? ["feeling", "interpretation", "action"] : Object.keys(growthFields);
     const fields = (keys) => keys.map((key) => growthInput("growth-" + key, growthFields[key] + "\uFF08\u53EF\u8DF3\u8FC7\uFF09", draft[key] || "")).join("");
@@ -20500,7 +20552,7 @@ function bootPrototypeRuntime() {
     );
     modal.addEventListener("input", captureGrowthObservationDraft);
     modal.addEventListener("change", captureGrowthObservationDraft);
-    modal.querySelector("#growth-date").max = domainDate();
+    modal.querySelector("#growth-date").max = domainDate2();
     notifyIslandStateChanged();
     return true;
   }
@@ -20570,7 +20622,7 @@ function bootPrototypeRuntime() {
       document.getElementById("growth-followup-error").textContent = "\u7559\u4E0B\u4E00\u53E5\u8BDD\u5C31\u53EF\u4EE5\uFF0C\u4E5F\u53EF\u4EE5\u5148\u5173\u95ED\uFF0C\u4EE5\u540E\u518D\u60F3\u3002";
       return false;
     }
-    const followup = { id: domainId("followup"), date: domainDate(), createdAt: (/* @__PURE__ */ new Date()).toISOString(), result, understanding, nextAction };
+    const followup = { id: domainId2("followup"), date: domainDate2(), createdAt: (/* @__PURE__ */ new Date()).toISOString(), result, understanding, nextAction };
     item.followups = item.followups || [];
     item.followups.push(followup);
     closeGrowthDialog("growth-followup-dialog");
@@ -20591,7 +20643,7 @@ function bootPrototypeRuntime() {
       return false;
     }
     const data = growthData(), weekStart = growthWeekStart(), index = data.weeklyReviews.findIndex((r) => r.weekStart === weekStart), previous = data.weeklyReviews[index], sources = growthWeekSources(getDomainState(), window2.NOTE_STATE);
-    const item = { id: previous?.id || domainId("week-review"), weekStart, date: domainDate(), updatedAt: (/* @__PURE__ */ new Date()).toISOString(), ...values, sourceRefs: sources.map((s) => ({ kind: s.kind, id: s.id, date: s.date })), versions: [...previous?.versions || [], ...previous ? [{ ...previous, versions: void 0 }] : []] };
+    const item = { id: previous?.id || domainId2("week-review"), weekStart, date: domainDate2(), updatedAt: (/* @__PURE__ */ new Date()).toISOString(), ...values, sourceRefs: sources.map((s) => ({ kind: s.kind, id: s.id, date: s.date })), versions: [...previous?.versions || [], ...previous ? [{ ...previous, versions: void 0 }] : []] };
     if (index >= 0)
       data.weeklyReviews.splice(index, 1, item);
     else
@@ -20662,7 +20714,7 @@ function bootPrototypeRuntime() {
       showIslandToast("\u8FD9\u6B21\u5C1D\u8BD5\u5DF2\u7ECF\u8BB0\u5F55\u3002");
       return existing;
     }
-    const validation = validateDomainExecution(standard, input), record = { ...JSON.parse(JSON.stringify(input)), id: domainId("attempt"), taskInstanceId: session.taskId, nodeId: source.id, projectId: source.projectId, pavilionId: source.pavilionId, title: standard.title, date: domainDate(), scheduledDate: session.date, completedAt: (/* @__PURE__ */ new Date()).toISOString(), validated: false, outcome: "attempted", assessmentErrors: validation.errors, metrics: validation.metrics, submissionSignature: signature, sourceSnapshot: JSON.parse(JSON.stringify({ title: standard.title, nodeType: standard.nodeType, projectId: source.projectId, cardPayload: standard.cardPayload })), sourceProjectSnapshot: { id: source.projectId, title: state.projects.find((p) => p.id === source.projectId)?.title || "", pavilionId: source.pavilionId } };
+    const validation = validateDomainExecution(standard, input), record = { ...JSON.parse(JSON.stringify(input)), id: domainId2("attempt"), taskInstanceId: session.taskId, nodeId: source.id, projectId: source.projectId, pavilionId: source.pavilionId, title: standard.title, date: domainDate2(), scheduledDate: session.date, completedAt: (/* @__PURE__ */ new Date()).toISOString(), validated: false, outcome: "attempted", assessmentErrors: validation.errors, metrics: validation.metrics, submissionSignature: signature, sourceSnapshot: JSON.parse(JSON.stringify({ title: standard.title, nodeType: standard.nodeType, projectId: source.projectId, cardPayload: standard.cardPayload })), sourceProjectSnapshot: { id: source.projectId, title: state.projects.find((p) => p.id === source.projectId)?.title || "", pavilionId: source.pavilionId } };
     state.records.push(record);
     source.executionRecords.push(record.id);
     saveExecutionDraft();
@@ -20762,7 +20814,7 @@ function bootPrototypeRuntime() {
   let journalEditingDate = null;
   let growthJournalSubview = "today";
   const growthMoods = ["\u5F00\u5FC3", "\u5E73\u9759", "\u96BE\u8FC7", "\u751F\u6C14", "\u62C5\u5FC3", "\u597D\u5947", "\u6709\u70B9\u590D\u6742", "\u8FD8\u8BF4\u4E0D\u6E05", "\u6682\u65F6\u4E0D\u60F3\u8BF4"];
-  function growthJournalWorking(date = journalEditingDate || domainDate()) {
+  function growthJournalWorking(date = journalEditingDate || domainDate2()) {
     const note = window2.NOTE_STATE, draft = note.historyDrafts?.[date], entry = note.historyEntries.find((e) => e.date === date);
     if (draft)
       return draft;
@@ -20775,7 +20827,7 @@ function bootPrototypeRuntime() {
     if (!editor)
       return;
     const date = editor.dataset.journalDate;
-    if (!domainValidDate(date) || date > domainDate())
+    if (!domainValidDate2(date) || date > domainDate2())
       return;
     const note = window2.NOTE_STATE;
     if (date === note.dateKey)
@@ -20797,13 +20849,13 @@ function bootPrototypeRuntime() {
   }
   function refreshGrowthJournalDate() {
     const editor = document.getElementById("note-journal-textarea");
-    if (editor?.dataset.journalDate === domainDate()) {
-      journalEditingDate = domainDate();
+    if (editor?.dataset.journalDate === domainDate2()) {
+      journalEditingDate = domainDate2();
       refreshGrowthJournal();
     }
   }
   function openGrowthJournalDate(date) {
-    if (!domainValidDate(date) || date > domainDate())
+    if (!domainValidDate2(date) || date > domainDate2())
       return false;
     saveGrowthJournalDraft();
     journalEditingDate = date;
@@ -20816,12 +20868,12 @@ function bootPrototypeRuntime() {
     saveGrowthJournalDraft();
     growthJournalSubview = mode === "history" ? "history" : "today";
     if (growthJournalSubview === "today")
-      journalEditingDate = domainDate();
+      journalEditingDate = domainDate2();
     refreshGrowthJournal();
   };
   switchNoteMood = function(mood) {
     ensureBusinessDate();
-    const date = journalEditingDate || domainDate(), note = window2.NOTE_STATE;
+    const date = journalEditingDate || domainDate2(), note = window2.NOTE_STATE;
     if (date === note.dateKey)
       note.currentMood = mood || null;
     else {
@@ -20836,7 +20888,7 @@ function bootPrototypeRuntime() {
     const value = energy === "" ? null : Number(energy);
     if (value !== null && (!Number.isInteger(value) || value < 1 || value > 5))
       return false;
-    const date = journalEditingDate || domainDate(), note = window2.NOTE_STATE;
+    const date = journalEditingDate || domainDate2(), note = window2.NOTE_STATE;
     if (date === note.dateKey)
       note.currentEnergy = value;
     else {
@@ -20851,7 +20903,7 @@ function bootPrototypeRuntime() {
     ensureBusinessDate();
     saveGrowthJournalDraft();
     const note = window2.NOTE_STATE, editor = document.getElementById("note-journal-textarea"), date = editor?.dataset.journalDate || journalEditingDate || note.dateKey;
-    if (!domainValidDate(date) || date > domainDate())
+    if (!domainValidDate2(date) || date > domainDate2())
       return false;
     const working = growthJournalWorking(date), text = editor?.value ?? working.text ?? "";
     if (!draft && !text.trim() && !working.media?.length && working.mood == null && working.energy == null) {
@@ -20887,7 +20939,7 @@ function bootPrototypeRuntime() {
     showIslandToast("\u8FD9\u4E00\u5929\u7684\u968F\u8BB0\u5DF2\u8BB0\u5F55\u3002");
     return true;
   };
-  function renderGrowthJournalMedia(date = journalEditingDate || domainDate()) {
+  function renderGrowthJournalMedia(date = journalEditingDate || domainDate2()) {
     return (growthJournalWorking(date).media || []).map((m) => '<div class="growth-media-row">' + growthAction(m.name, "openDomainMedia(" + JSON.stringify(m.id) + ")", true) + growthAction("\u79FB\u51FA\u8FD9\u4EFD\u968F\u8BB0", "removeNoteMedia(" + JSON.stringify(m.id) + ")", true) + "</div>").join("");
   }
   renderNoteMediaGalleryHtml = renderGrowthJournalMedia;
@@ -20897,7 +20949,7 @@ function bootPrototypeRuntime() {
       gallery.innerHTML = renderGrowthJournalMedia();
   };
   removeNoteMedia = function(id) {
-    const note = window2.NOTE_STATE, date = journalEditingDate || domainDate();
+    const note = window2.NOTE_STATE, date = journalEditingDate || domainDate2();
     if (date === note.dateKey)
       note.mediaList = note.mediaList.filter((m) => m.id !== id);
     else {
@@ -20919,7 +20971,7 @@ function bootPrototypeRuntime() {
     journalEditingDate = date;
     const entry = growthJournalWorking(date), data = growthData(), history = growthJournalSubview === "history";
     const logs = (entry.autoLogs || []).map((log) => "<li>" + escapeIslandText(typeof log === "string" ? log : log.text) + (log.recordId ? growthAction("\u539F\u59CB\u8BB0\u5F55", "openDomainRecord(" + JSON.stringify(log.recordId) + ")", true) : log.observationId ? growthAction("\u67E5\u770B\u53D1\u73B0", "openGrowthObservationDetail(" + JSON.stringify(log.observationId) + ")", true) : "") + "</li>").join("");
-    return '<section id="growth-journal-root" class="growth-journal"><header class="growth-page-header"><div><h2>\u6211\u7684\u6BCF\u65E5\u968F\u8BB0</h2><p>\u8BB0\u5F55\u81EA\u5DF1\u7684\u7ECF\u5386\u548C\u611F\u53D7\u3002\u5199\u591A\u5199\u5C11\uFF0C\u90FD\u53EF\u4EE5\u3002</p></div><div>' + growthAction("\u4ECA\u5929\u7684\u968F\u8BB0", "switchNoteSubView('today')", true) + growthAction("\u4EE5\u524D\u7684\u968F\u8BB0", "switchNoteSubView('history')", true) + "</div></header>" + (history ? '<div id="note-history-list">' + renderNoteHistoryEntriesHtml() + "</div>" : '<div class="growth-journal-card"><div class="growth-two-col"><label class="growth-field">\u6B63\u5728\u8BB0\u5F55\u54EA\u4E00\u5929\uFF1F<input id="growth-journal-date" type="date" value="' + escapeIslandText(date) + '" max="' + domainDate() + '" onchange="openGrowthJournalDate(this.value)"></label><label class="growth-field">\u63D0\u95EE\u65B9\u5F0F<select id="growth-mode" onchange="setGrowthMode(this.value)">' + Object.entries(growthModes).map(([key, label]) => '<option value="' + key + '"' + (data.mode === key ? " selected" : "") + ">" + label + "</option>").join("") + '</select></label></div><p class="growth-prompt">' + escapeIslandText(data.mode === "simple" ? "\u4ECA\u5929\u60F3\u8BB0\u4F4F\u54EA\u4EF6\u5C0F\u4E8B\uFF1F" : data.mode === "reflective" ? "\u4ECA\u5929\u4F60\u89C2\u5BDF\u5230\u4EC0\u4E48\uFF1F\u54EA\u4E9B\u662F\u4E8B\u5B9E\uFF0C\u54EA\u4E9B\u8FD8\u53EA\u662F\u731C\u6D4B\uFF1F" : "\u4ECA\u5929\u53D1\u751F\u4E86\u4EC0\u4E48\uFF1F\u4F60\u5F53\u65F6\u6709\u4EC0\u4E48\u611F\u53D7\uFF1F") + '</p><label class="growth-field">\u6211\u7684\u968F\u8BB0<textarea id="note-journal-textarea" data-journal-date="' + escapeIslandText(date) + '" rows="5" oninput="updateNoteTextCounter()" placeholder="\u4E00\u53E5\u8BDD\u4E5F\u53EF\u4EE5\uFF0C\u6216\u8005\u52A0\u4E00\u6BB5\u5F55\u97F3\u3002">' + escapeIslandText(entry.text || "") + '</textarea></label><p id="note-text-counter" class="growth-muted">' + (entry.text || "").length + ' \u5B57 \xB7 \u4E00\u53E5\u8BDD\u4E5F\u80FD\u6B63\u5F0F\u4FDD\u5B58</p><fieldset class="growth-moods"><legend>\u6211\u73B0\u5728\u7684\u611F\u53D7\uFF08\u9009\u586B\uFF0C\u6CA1\u6709\u597D\u574F\u4E4B\u5206\uFF09</legend>' + growthMoods.map((m) => '<button type="button" aria-pressed="' + (entry.mood === m) + '" onclick="switchNoteMood(' + escapeIslandText(JSON.stringify(m)) + ')">' + escapeIslandText(m) + "</button>").join("") + growthAction("\u6682\u4E0D\u586B\u5199", "switchNoteMood('')", true) + '</fieldset><label class="growth-field">\u7CBE\u529B\u600E\u4E48\u6837\uFF1F\uFF08\u9009\u586B\uFF09<select id="growth-journal-energy" onchange="switchNoteEnergy(this.value)"><option value="">\u5C1A\u672A\u586B\u5199</option>' + [1, 2, 3, 4, 5].map((n) => '<option value="' + n + '"' + (entry.energy === n ? " selected" : "") + ">" + n + " / 5</option>").join("") + "</select></label><details><summary>\u52A0\u7167\u7247\u3001\u89C6\u9891\u6216\u5F55\u97F3\uFF08\u9009\u586B\uFF09</summary>" + mediaPickerControls("journal", "image/*,video/*,audio/*") + '<div id="note-media-gallery">' + renderGrowthJournalMedia(date) + '</div></details><div class="growth-form-footer">' + growthAction("\u4FDD\u5B58\u8FD9\u4E00\u5929\u7684\u968F\u8BB0", "saveNoteDailyEntry()") + growthAction("\u628A\u4E00\u4EF6\u4E8B\u63A5\u7740\u60F3\u4E00\u60F3", "openGrowthObservation('self')", true) + '</div></div><details class="growth-journal-card"><summary>\u7CFB\u7EDF\u5E2E\u6211\u8BB0\u4E0B\u7684\u6D3B\u52A8 \xB7 ' + (entry.autoLogs || []).length + ' \u6761</summary><ul class="growth-auto-logs">' + (logs || "<li>\u8FD8\u6CA1\u6709\u81EA\u52A8\u5F52\u96C6\u7684\u6D3B\u52A8\u3002</li>") + "</ul></details>") + "</section>";
+    return '<section id="growth-journal-root" class="growth-journal"><header class="growth-page-header"><div><h2>\u6211\u7684\u6BCF\u65E5\u968F\u8BB0</h2><p>\u8BB0\u5F55\u81EA\u5DF1\u7684\u7ECF\u5386\u548C\u611F\u53D7\u3002\u5199\u591A\u5199\u5C11\uFF0C\u90FD\u53EF\u4EE5\u3002</p></div><div>' + growthAction("\u4ECA\u5929\u7684\u968F\u8BB0", "switchNoteSubView('today')", true) + growthAction("\u4EE5\u524D\u7684\u968F\u8BB0", "switchNoteSubView('history')", true) + "</div></header>" + (history ? '<div id="note-history-list">' + renderNoteHistoryEntriesHtml() + "</div>" : '<div class="growth-journal-card"><div class="growth-two-col"><label class="growth-field">\u6B63\u5728\u8BB0\u5F55\u54EA\u4E00\u5929\uFF1F<input id="growth-journal-date" type="date" value="' + escapeIslandText(date) + '" max="' + domainDate2() + '" onchange="openGrowthJournalDate(this.value)"></label><label class="growth-field">\u63D0\u95EE\u65B9\u5F0F<select id="growth-mode" onchange="setGrowthMode(this.value)">' + Object.entries(growthModes).map(([key, label]) => '<option value="' + key + '"' + (data.mode === key ? " selected" : "") + ">" + label + "</option>").join("") + '</select></label></div><p class="growth-prompt">' + escapeIslandText(data.mode === "simple" ? "\u4ECA\u5929\u60F3\u8BB0\u4F4F\u54EA\u4EF6\u5C0F\u4E8B\uFF1F" : data.mode === "reflective" ? "\u4ECA\u5929\u4F60\u89C2\u5BDF\u5230\u4EC0\u4E48\uFF1F\u54EA\u4E9B\u662F\u4E8B\u5B9E\uFF0C\u54EA\u4E9B\u8FD8\u53EA\u662F\u731C\u6D4B\uFF1F" : "\u4ECA\u5929\u53D1\u751F\u4E86\u4EC0\u4E48\uFF1F\u4F60\u5F53\u65F6\u6709\u4EC0\u4E48\u611F\u53D7\uFF1F") + '</p><label class="growth-field">\u6211\u7684\u968F\u8BB0<textarea id="note-journal-textarea" data-journal-date="' + escapeIslandText(date) + '" rows="5" oninput="updateNoteTextCounter()" placeholder="\u4E00\u53E5\u8BDD\u4E5F\u53EF\u4EE5\uFF0C\u6216\u8005\u52A0\u4E00\u6BB5\u5F55\u97F3\u3002">' + escapeIslandText(entry.text || "") + '</textarea></label><p id="note-text-counter" class="growth-muted">' + (entry.text || "").length + ' \u5B57 \xB7 \u4E00\u53E5\u8BDD\u4E5F\u80FD\u6B63\u5F0F\u4FDD\u5B58</p><fieldset class="growth-moods"><legend>\u6211\u73B0\u5728\u7684\u611F\u53D7\uFF08\u9009\u586B\uFF0C\u6CA1\u6709\u597D\u574F\u4E4B\u5206\uFF09</legend>' + growthMoods.map((m) => '<button type="button" aria-pressed="' + (entry.mood === m) + '" onclick="switchNoteMood(' + escapeIslandText(JSON.stringify(m)) + ')">' + escapeIslandText(m) + "</button>").join("") + growthAction("\u6682\u4E0D\u586B\u5199", "switchNoteMood('')", true) + '</fieldset><label class="growth-field">\u7CBE\u529B\u600E\u4E48\u6837\uFF1F\uFF08\u9009\u586B\uFF09<select id="growth-journal-energy" onchange="switchNoteEnergy(this.value)"><option value="">\u5C1A\u672A\u586B\u5199</option>' + [1, 2, 3, 4, 5].map((n) => '<option value="' + n + '"' + (entry.energy === n ? " selected" : "") + ">" + n + " / 5</option>").join("") + "</select></label><details><summary>\u52A0\u7167\u7247\u3001\u89C6\u9891\u6216\u5F55\u97F3\uFF08\u9009\u586B\uFF09</summary>" + mediaPickerControls("journal", "image/*,video/*,audio/*") + '<div id="note-media-gallery">' + renderGrowthJournalMedia(date) + '</div></details><div class="growth-form-footer">' + growthAction("\u4FDD\u5B58\u8FD9\u4E00\u5929\u7684\u968F\u8BB0", "saveNoteDailyEntry()") + growthAction("\u628A\u4E00\u4EF6\u4E8B\u63A5\u7740\u60F3\u4E00\u60F3", "openGrowthObservation('self')", true) + '</div></div><details class="growth-journal-card"><summary>\u7CFB\u7EDF\u5E2E\u6211\u8BB0\u4E0B\u7684\u6D3B\u52A8 \xB7 ' + (entry.autoLogs || []).length + ' \u6761</summary><ul class="growth-auto-logs">' + (logs || "<li>\u8FD8\u6CA1\u6709\u81EA\u52A8\u5F52\u96C6\u7684\u6D3B\u52A8\u3002</li>") + "</ul></details>") + "</section>";
   };
   submitRegisterAccidentalAchievement = function() {
     if (mediaJobs.has("achievement:" + window2.__accidentalUploadToken)) {
@@ -20927,11 +20979,11 @@ function bootPrototypeRuntime() {
       return false;
     }
     const title = document.getElementById("achieve-acc-title").value.trim(), desc = document.getElementById("achieve-acc-desc").value.trim(), date = document.getElementById("achieve-acc-date").value, media = getHighlightDraftMedia();
-    if (!title || title.length > 30 || !desc && !media.length || !domainValidDate(date) || date > domainDate()) {
+    if (!title || title.length > 30 || !desc && !media.length || !domainValidDate2(date) || date > domainDate2()) {
       showIslandToast("\u5199\u4E2A\u6807\u9898\uFF0C\u7559\u4E00\u53E5\u8BDD\u6216\u4E00\u4EFD\u5F71\u50CF\uFF0C\u5E76\u9009\u62E9\u771F\u5B9E\u65E5\u671F\u3002");
       return false;
     }
-    const item = { id: domainId("achievement"), date, title, desc, category: document.getElementById("achieve-acc-category").value, issuer: document.getElementById("achieve-acc-issuer").value.trim(), image: media[0]?.path || "", media: media.map((m) => ({ ...m })) };
+    const item = { id: domainId2("achievement"), date, title, desc, category: document.getElementById("achieve-acc-category").value, issuer: document.getElementById("achieve-acc-issuer").value.trim(), image: media[0]?.path || "", media: media.map((m) => ({ ...m })) };
     window2.ACHIEVEMENT_STATE.accidentalItems.unshift(item);
     closeRegisterAccidentalAchievementModal();
     updateAchieveWorkspaceLiveDOM();
@@ -20990,7 +21042,7 @@ function bootPrototypeRuntime() {
       return false;
     }
     const guides = { "\u540C\u4F34\u4EA4\u5F80": "\u5148\u5206\u6E05\u53D1\u751F\u4E86\u4EC0\u4E48\u3001\u81EA\u5DF1\u7684\u611F\u53D7\u548C\u5E0C\u671B\u5B88\u4F4F\u7684\u8FB9\u754C\u3002\u4F60\u53EF\u4EE5\u6E29\u548C\u8868\u8FBE\u62D2\u7EDD\uFF0C\u9047\u5230\u53CD\u590D\u88AB\u4FB5\u72AF\u6216\u611F\u5230\u4E0D\u5B89\u5168\u65F6\uFF0C\u8BF7\u53EF\u4FE1\u4EFB\u7684\u5927\u4EBA\u5E2E\u52A9\u3002", "\u60C5\u7EEA\u81EA\u63A7": "\u611F\u53D7\u672C\u8EAB\u6CA1\u6709\u597D\u574F\u3002\u53EF\u4EE5\u5148\u4F11\u606F\uFF0C\u8BD5\u7740\u8BF4\u51FA\u611F\u53D7\u548C\u9700\u8981\uFF0C\u518D\u51B3\u5B9A\u8981\u4E0D\u8981\u884C\u52A8\u3002", "\u5B66\u4E1A\u6BC5\u529B": "\u5148\u770B\u770B\u56F0\u96BE\u51FA\u5728\u54EA\u4E00\u6B65\u3001\u65B9\u6CD5\u662F\u5426\u5408\u9002\uFF0C\u4E5F\u53EF\u4EE5\u8BF7\u6C42\u5E2E\u52A9\u6216\u4F11\u606F\u3002", "\u751F\u6D3B\u81EA\u5F8B": "\u770B\u770B\u8EAB\u4F53\u3001\u73AF\u5883\u548C\u5DF2\u6709\u7EA6\u5B9A\uFF0C\u548C\u5BB6\u4EBA\u5546\u91CF\u4E00\u4E2A\u613F\u610F\u5C1D\u8BD5\u7684\u5C0F\u6539\u53D8\u3002", "\u89C2\u5BDF\u4E16\u754C": "\u54EA\u4E9B\u662F\u4F60\u4EB2\u773C\u89C2\u5BDF\u5230\u7684\uFF0C\u54EA\u4E9B\u662F\u731C\u6D4B\uFF1F\u8FD8\u53EF\u4EE5\u600E\u6837\u89C2\u5BDF\u6216\u67E5\u8BC1\uFF1F", "\u8FA8\u522B\u4FE1\u606F": "\u8C01\u8BF4\u7684\uFF1F\u6709\u4EC0\u4E48\u4F9D\u636E\uFF1F\u80FD\u627E\u5230\u53E6\u4E00\u4E2A\u53EF\u9760\u6765\u6E90\u5417\uFF1F\u6682\u65F6\u4E0D\u786E\u5B9A\u4E5F\u53EF\u4EE5\u3002", "\u9009\u62E9\u4E0E\u8D23\u4EFB": "\u6709\u54EA\u4E9B\u9009\u62E9\uFF1F\u4F1A\u5F71\u54CD\u8C01\uFF1F\u4F60\u6700\u5728\u610F\u4EC0\u4E48\uFF1F\u522B\u4EBA\u53EF\u80FD\u6709\u600E\u6837\u7684\u9700\u8981\uFF1F" };
-    const inquiry = { id: domainId("inquiry"), date: domainDate(), createdAt: (/* @__PURE__ */ new Date()).toISOString(), cat: category, question: text, guide: guides[category] || guides["\u89C2\u5BDF\u4E16\u754C"], classic: "", classicFull: "", converted: false, resolutionStatus: "pending", followups: [] };
+    const inquiry = { id: domainId2("inquiry"), date: domainDate2(), createdAt: (/* @__PURE__ */ new Date()).toISOString(), cat: category, question: text, guide: guides[category] || guides["\u89C2\u5BDF\u4E16\u754C"], classic: "", classicFull: "", converted: false, resolutionStatus: "pending", followups: [] };
     window2.INQUIRY_POOL_STATE.unshift(inquiry);
     document.getElementById("inquiry-new-text").value = "";
     domainEvent("inquiry.created", inquiry.id, "\u8BB0\u4E0B\u4E00\u4E2A\u60F3\u7EE7\u7EED\u4E86\u89E3\u7684\u95EE\u9898");
@@ -21023,8 +21075,8 @@ function bootPrototypeRuntime() {
       return inquiry.linkedProjectId;
     }
     const action = document.getElementById("growth-inquiry-action-" + inquiry.id)?.value.trim() || "\u5148\u89C2\u5BDF\u4E00\u4EF6\u76F8\u5173\u7684\u5C0F\u4E8B";
-    const project = { id: domainId("project"), title: ("\u8BD5\u4E00\u8BD5 \xB7 " + inquiry.question).slice(0, 30), desc: "\u6765\u81EA\u81EA\u5DF1\u7684\u95EE\u9898\uFF1A" + inquiry.question, pavilion: "cultivation", category: "\u4FEE\u8EAB\u7ACB\u5BAA", startDate: domainDate(), endDate: domainShift(domainDate(), 6), sourceInquiryId: inquiry.id, completedDays: [], isArchived: false, createdAt: (/* @__PURE__ */ new Date()).toISOString() };
-    const node = domainNode({ title: action.slice(0, 30), nodeType: "custom", plannedDate: domainDate(), evidenceType: "none", description: action, customFieldsSchema: [{ key: "observation", label: "\u6211\u5B9E\u9645\u8BD5\u4E86\u4EC0\u4E48\u6216\u89C2\u5BDF\u5230\u4E86\u4EC0\u4E48", type: "text", required: true }] }, project);
+    const project = { id: domainId2("project"), title: ("\u8BD5\u4E00\u8BD5 \xB7 " + inquiry.question).slice(0, 30), desc: "\u6765\u81EA\u81EA\u5DF1\u7684\u95EE\u9898\uFF1A" + inquiry.question, pavilion: "cultivation", category: "\u4FEE\u8EAB\u7ACB\u5BAA", startDate: domainDate2(), endDate: domainShift(domainDate2(), 6), sourceInquiryId: inquiry.id, completedDays: [], isArchived: false, createdAt: (/* @__PURE__ */ new Date()).toISOString() };
+    const node = domainNode({ title: action.slice(0, 30), nodeType: "custom", plannedDate: domainDate2(), evidenceType: "none", description: action, customFieldsSchema: [{ key: "observation", label: "\u6211\u5B9E\u9645\u8BD5\u4E86\u4EC0\u4E48\u6216\u89C2\u5BDF\u5230\u4E86\u4EC0\u4E48", type: "text", required: true }] }, project);
     state.projects.push(project);
     state.nodesByProject[project.id] = [node];
     window2.PROJECT_CANVAS_STORE[project.id] = { nodes: [node], edges: [], cardsHtml: "" };
@@ -21044,7 +21096,7 @@ function bootPrototypeRuntime() {
       showIslandToast("\u8BF7\u9009\u62E9\u81EA\u5DF1\u7684\u611F\u53D7\uFF0C\u4E5F\u53EF\u4EE5\u4EE5\u540E\u518D\u7B54\u3002");
       return false;
     }
-    const item = { id: domainId("inquiry-feedback"), date: domainDate(), createdAt: (/* @__PURE__ */ new Date()).toISOString(), status, text };
+    const item = { id: domainId2("inquiry-feedback"), date: domainDate2(), createdAt: (/* @__PURE__ */ new Date()).toISOString(), status, text };
     inquiry.followups = inquiry.followups || [];
     inquiry.followups.push(item);
     inquiry.resolutionStatus = status;
@@ -21065,7 +21117,7 @@ function bootPrototypeRuntime() {
     }
     const old = getDomainState().family, clauses = lines2.map((line) => {
       const match = line.match(/^(孩子|家长|一起)[:：]\s*(.+)$/), actor = match ? { \u5B69\u5B50: "child", \u5BB6\u957F: "guardian", \u4E00\u8D77: "together" }[match[1]] : "child", text = match ? match[2] : line;
-      return { id: old.clauses.find((c) => c.text === text && (c.actor || "child") === actor)?.id || domainId("clause"), text, actor };
+      return { id: old.clauses.find((c) => c.text === text && (c.actor || "child") === actor)?.id || domainId2("clause"), text, actor };
     });
     getDomainState().family = { childName: child, guardianNames: guardians, version: (old.version || 0) + 1, signedAt: (/* @__PURE__ */ new Date()).toISOString(), clauses, versions: [...old.versions || [], ...old.signedAt ? [{ ...old, versions: void 0 }] : []] };
     closeGrowthDialog("domain-family-editor");
@@ -21091,12 +21143,12 @@ function bootPrototypeRuntime() {
       showIslandToast("\u8BF7\u5171\u540C\u786E\u8BA4\u4E8B\u5B9E\u3001\u5177\u4F53\u6539\u5584\u884C\u52A8\u548C1\uFF5E30\u5929\u7684\u5B89\u6392\u3002");
       return false;
     }
-    const id = domainId("repair"), project = { id: domainId("project"), title: ("\u4E00\u8D77\u6539\u5584 \xB7 " + action).slice(0, 30), pavilion: "cultivation", category: "\u4FEE\u8EAB\u7ACB\u5BAA", desc: reason, startDate: domainDate(), endDate: domainShift(domainDate(), days - 1), completedDays: [], isArchived: false, sourceViolationId: id };
+    const id = domainId2("repair"), project = { id: domainId2("project"), title: ("\u4E00\u8D77\u6539\u5584 \xB7 " + action).slice(0, 30), pavilion: "cultivation", category: "\u4FEE\u8EAB\u7ACB\u5BAA", desc: reason, startDate: domainDate2(), endDate: domainShift(domainDate2(), days - 1), completedDays: [], isArchived: false, sourceViolationId: id };
     const node = domainNode({ title: action.slice(0, 30), nodeType: "habit", frequency: days === 1 ? "once" : "daily", evidenceType: "none", description: "\u8D23\u4EFB\u4E3B\u4F53\uFF1A" + (clauseActorNames[clause.actor] || "\u5B69\u5B50") + "\u3002" + reason, checklistItems: [action] }, project);
     state.projects.push(project);
     state.nodesByProject[project.id] = [node];
     window2.PROJECT_CANVAS_STORE[project.id] = { nodes: [node], edges: [], cardsHtml: "" };
-    const record = { id, date: domainDate(), time: (/* @__PURE__ */ new Date()).toISOString(), clauseId: clause.id, clause: clause.text, actor: clause.actor || "child", reason, familyVersion: f.version, remedyProjectId: project.id, repairStatus: "planned" };
+    const record = { id, date: domainDate2(), time: (/* @__PURE__ */ new Date()).toISOString(), clauseId: clause.id, clause: clause.text, actor: clause.actor || "child", reason, familyVersion: f.version, remedyProjectId: project.id, repairStatus: "planned" };
     window2.USER_PROFILE_STATE.violationRecords.unshift(record);
     window2.USER_PROFILE_STATE.violationCount = window2.USER_PROFILE_STATE.violationRecords.length;
     domainEvent("family.repair-planned", id, "\u5171\u540C\u7EA6\u5B9A\u4E86\u4E00\u4E2A\u6539\u5584\u884C\u52A8", { projectId: project.id });
@@ -21204,7 +21256,7 @@ function bootPrototypeRuntime() {
     } catch (error) {
       return fail(error.message);
     }
-    const template = { id: domainId("template"), name, createdAt: (/* @__PURE__ */ new Date()).toISOString(), plan };
+    const template = { id: domainId2("template"), name, createdAt: (/* @__PURE__ */ new Date()).toISOString(), plan };
     data.templates.push(template);
     closeGrowthDialog("node-template-save-dialog");
     domainEvent("template.saved", template.id, "\u4FDD\u5B58\u89C4\u5212\u6A21\u677F\u300A" + name + "\u300B");
@@ -21278,8 +21330,8 @@ function bootPrototypeRuntime() {
       return false;
     batchScheduleSession = { projectId: project.id, selected: /* @__PURE__ */ new Set(), preview: null };
     const nodes = (getDomainState().nodesByProject[project.id] || []).filter((n) => n.isCheckinNode && n.status !== "archived");
-    growthDialog("batch-schedule-dialog", "\u6279\u91CF\u8C03\u6574\u672A\u6765\u8BA1\u5212", "<p>" + escapeIslandText(project.title) + " \xB7 " + project.startDate + " \uFF5E " + project.endDate + '</p><p>\u5148\u9009\u62E9\u8282\u70B9\uFF0C\u518D\u9884\u89C8\u5F71\u54CD\u3002\u5DF2\u6709\u771F\u5B9E\u8BB0\u5F55\u7684\u65E5\u671F\u4FDD\u7559\u539F\u8BA1\u5212\uFF0C\u4E0D\u80FD\u6279\u91CF\u6807\u4E3A\u5DF2\u5B8C\u6210\u3002</p><div class="batch-select-tools">' + growthAction("\u9009\u62E9\u4E0B\u5217\u5168\u90E8\u8282\u70B9", "selectAllBatchSchedule(true)", true) + growthAction("\u53D6\u6D88\u9009\u62E9", "selectAllBatchSchedule(false)", true) + '<span id="batch-schedule-count" aria-live="polite">\u5DF2\u90090\u9879</span></div><div class="batch-object-list">' + nodes.map((n) => batchSelectionLabel(n.id, "<strong>" + escapeIslandText(n.title) + "</strong><small>" + escapeIslandText(n.plannedDate) + " \xB7 " + escapeIslandText(n.frequency) + "</small>", "toggleBatchScheduleNode(" + JSON.stringify(n.id) + ",this.checked)", false, "data-batch-node")).join("") + '</div><div class="growth-two-col">' + growthInput("batch-schedule-from", "\u4ECE\u54EA\u4E00\u5929\u5F00\u59CB\u751F\u6548", domainDate(), "date") + '<label class="growth-field">\u672A\u6765\u6267\u884C\u9891\u6B21<select id="batch-schedule-frequency"><option value="">\u4FDD\u6301\u5404\u81EA\u7684\u9891\u6B21</option><option value="once">\u4E00\u6B21\u6027</option><option value="daily">\u6BCF\u65E5</option><option value="weekdays">\u5DE5\u4F5C\u65E5</option><option value="weekly">\u6BCF\u5468</option></select></label></div><label class="growth-field">\u8C03\u6574\u65B9\u5F0F<select id="batch-schedule-mode"><option value="shift">\u6309\u5929\u6570\u6574\u4F53\u79FB\u52A8</option><option value="fixed">\u7EDF\u4E00\u8BBE\u7F6E\u4E0B\u4E00\u6B21\u8BA1\u5212\u65E5</option></select></label><div class="growth-two-col">' + growthInput("batch-schedule-days", "\u79FB\u52A8\u5929\u6570\uFF08\u6B63\u6570\u540E\u79FB\uFF0C\u8D1F\u6570\u63D0\u524D\uFF09", 1, "number") + growthInput("batch-schedule-date", "\u7EDF\u4E00\u7684\u65B0\u8BA1\u5212\u65E5", domainDate(), "date") + "</div>" + growthAction("\u9884\u89C8\u8C03\u6574", "previewBatchSchedule()") + '<div id="batch-schedule-preview" role="status"></div>');
-    document.getElementById("batch-schedule-from").min = domainDate();
+    growthDialog("batch-schedule-dialog", "\u6279\u91CF\u8C03\u6574\u672A\u6765\u8BA1\u5212", "<p>" + escapeIslandText(project.title) + " \xB7 " + project.startDate + " \uFF5E " + project.endDate + '</p><p>\u5148\u9009\u62E9\u8282\u70B9\uFF0C\u518D\u9884\u89C8\u5F71\u54CD\u3002\u5DF2\u6709\u771F\u5B9E\u8BB0\u5F55\u7684\u65E5\u671F\u4FDD\u7559\u539F\u8BA1\u5212\uFF0C\u4E0D\u80FD\u6279\u91CF\u6807\u4E3A\u5DF2\u5B8C\u6210\u3002</p><div class="batch-select-tools">' + growthAction("\u9009\u62E9\u4E0B\u5217\u5168\u90E8\u8282\u70B9", "selectAllBatchSchedule(true)", true) + growthAction("\u53D6\u6D88\u9009\u62E9", "selectAllBatchSchedule(false)", true) + '<span id="batch-schedule-count" aria-live="polite">\u5DF2\u90090\u9879</span></div><div class="batch-object-list">' + nodes.map((n) => batchSelectionLabel(n.id, "<strong>" + escapeIslandText(n.title) + "</strong><small>" + escapeIslandText(n.plannedDate) + " \xB7 " + escapeIslandText(n.frequency) + "</small>", "toggleBatchScheduleNode(" + JSON.stringify(n.id) + ",this.checked)", false, "data-batch-node")).join("") + '</div><div class="growth-two-col">' + growthInput("batch-schedule-from", "\u4ECE\u54EA\u4E00\u5929\u5F00\u59CB\u751F\u6548", domainDate2(), "date") + '<label class="growth-field">\u672A\u6765\u6267\u884C\u9891\u6B21<select id="batch-schedule-frequency"><option value="">\u4FDD\u6301\u5404\u81EA\u7684\u9891\u6B21</option><option value="once">\u4E00\u6B21\u6027</option><option value="daily">\u6BCF\u65E5</option><option value="weekdays">\u5DE5\u4F5C\u65E5</option><option value="weekly">\u6BCF\u5468</option></select></label></div><label class="growth-field">\u8C03\u6574\u65B9\u5F0F<select id="batch-schedule-mode"><option value="shift">\u6309\u5929\u6570\u6574\u4F53\u79FB\u52A8</option><option value="fixed">\u7EDF\u4E00\u8BBE\u7F6E\u4E0B\u4E00\u6B21\u8BA1\u5212\u65E5</option></select></label><div class="growth-two-col">' + growthInput("batch-schedule-days", "\u79FB\u52A8\u5929\u6570\uFF08\u6B63\u6570\u540E\u79FB\uFF0C\u8D1F\u6570\u63D0\u524D\uFF09", 1, "number") + growthInput("batch-schedule-date", "\u7EDF\u4E00\u7684\u65B0\u8BA1\u5212\u65E5", domainDate2(), "date") + "</div>" + growthAction("\u9884\u89C8\u8C03\u6574", "previewBatchSchedule()") + '<div id="batch-schedule-preview" role="status"></div>');
+    document.getElementById("batch-schedule-from").min = domainDate2();
     return true;
   }
   function invalidateBatchSchedulePreview(event) {
@@ -21334,7 +21386,7 @@ function bootPrototypeRuntime() {
     refreshDomainProjections();
     closeGrowthDialog("batch-schedule-dialog");
     batchScheduleSession = null;
-    domainEvent("planning.batch-scheduled", domainId("batch"), "\u6279\u91CF\u8C03\u6574 " + p.changes.length + " \u4E2A\u8282\u70B9\u7684\u672A\u6765\u8BA1\u5212", { projectId: s.projectId, nodeIds: p.changes.map((c) => c.nodeId) });
+    domainEvent("planning.batch-scheduled", domainId2("batch"), "\u6279\u91CF\u8C03\u6574 " + p.changes.length + " \u4E2A\u8282\u70B9\u7684\u672A\u6765\u8BA1\u5212", { projectId: s.projectId, nodeIds: p.changes.map((c) => c.nodeId) });
     showIslandToast("\u5DF2\u8C03\u6574\u672A\u6765\u8BA1\u5212\uFF0C\u53EF\u7528\u753B\u5E03\u64A4\u9500\u4E00\u6B21\u6062\u590D\u6574\u6279\u3002");
     return true;
   }
@@ -21416,12 +21468,12 @@ function bootPrototypeRuntime() {
       document.getElementById("batch-project-preview").textContent = "\u9879\u76EE\u72B6\u6001\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u9884\u89C8\u3002";
       return false;
     }
-    const operation = { id: domainId("project-batch"), at: (/* @__PURE__ */ new Date()).toISOString(), changes: [] };
+    const operation = { id: domainId2("project-batch"), at: (/* @__PURE__ */ new Date()).toISOString(), changes: [] };
     for (const c of preview.changes) {
       const p = state.projects.find((p2) => p2.id === c.projectId);
       p.status = c.afterStatus;
       p.lifecycleUpdatedAt = operation.at;
-      p.managementMutationId = domainId("mutation");
+      p.managementMutationId = domainId2("mutation");
       p.lifecycleHistory = p.lifecycleHistory || [];
       p.lifecycleHistory.push({ status: p.status, at: operation.at, operationId: operation.id });
       operation.changes.push({ ...c, afterToken: projectBatchToken(p) });
@@ -21453,7 +21505,7 @@ function bootPrototypeRuntime() {
       const p = state.projects.find((p2) => p2.id === c.projectId);
       p.status = c.beforeStatus;
       p.lifecycleUpdatedAt = at;
-      p.managementMutationId = domainId("mutation");
+      p.managementMutationId = domainId2("mutation");
       p.lifecycleHistory.push({ status: p.status, at, undoOf: operation.id });
     }
     stack.pop();
@@ -21470,7 +21522,7 @@ function bootPrototypeRuntime() {
     if (result) {
       const p = getDomainState().projects.find((p2) => p2.id === args[0]);
       if (p)
-        p.managementMutationId = domainId("mutation");
+        p.managementMutationId = domainId2("mutation");
       notifyIslandStateChanged();
     }
     return result;
@@ -21515,7 +21567,7 @@ function bootPrototypeRuntime() {
       return managementUpdateNode(id, key, value);
     if (!planningWriteAllowed())
       return false;
-    const request = { mode: key === "plannedDate" ? "fixed" : "shift", date: value, days: 0, fromDate: domainDate(), frequency: key === "frequency" ? value : "" };
+    const request = { mode: key === "plannedDate" ? "fixed" : "shift", date: value, days: 0, fromDate: domainDate2(), frequency: key === "frequency" ? value : "" };
     const preview = previewScheduleBatch(getDomainState(), node.projectId, [id], request);
     if (preview.errors.length || !preview.changes.length) {
       showIslandToast(preview.errors[0] || preview.skipped[0]?.reason || "\u6CA1\u6709\u5F85\u8C03\u6574\u7684\u672A\u6765\u8BA1\u5212");
@@ -21550,7 +21602,7 @@ function bootPrototypeRuntime() {
     return result;
   };
   let historyManagementSession = null;
-  const historyKindNames = { observation: "\u89C2\u5BDF\u4E0E\u53D1\u73B0", record: "\u6267\u884C\u4E0E\u5C1D\u8BD5", journal: "\u6BCF\u65E5\u968F\u8BB0", week: "\u6BCF\u5468\u56DE\u770B", highlight: "\u751F\u6D3B\u9AD8\u5149", achievement: "\u5DF2\u9A8C\u6536\u6210\u679C" };
+  const historyKindNames = { observation: "\u89C2\u5BDF\u4E0E\u53D1\u73B0", record: "\u6267\u884C\u4E0E\u5C1D\u8BD5", journal: "\u6BCF\u65E5\u968F\u8BB0", week: "\u6BCF\u5468\u56DE\u770B", highlight: "\u751F\u6D3B\u6536\u85CF", achievement: "\u6210\u679C\u6863\u6848", collection: "\u4ECE\u8BB0\u5F55\u6536\u85CF" };
   const historyStatusNames = { passed: "\u5DF2\u9A8C\u6536\u901A\u8FC7", attempted: "\u771F\u5B9E\u5C1D\u8BD5", legacy: "\u5386\u53F2\u672A\u6838\u9A8C", draft: "\u8349\u7A3F", recorded: "\u5DF2\u8BB0\u5F55" };
   function currentHistoryEntries() {
     return historyEntries(getDomainState(), window2.NOTE_STATE, window2.ACHIEVEMENT_STATE);
@@ -21558,7 +21610,7 @@ function bootPrototypeRuntime() {
   openGrowthHistory = function() {
     historyManagementSession = { entries: currentHistoryEntries(), filter: { query: "", from: "", to: "", kind: "all", topic: "all", status: "all" }, selected: /* @__PURE__ */ new Set(), selecting: false, page: 0, pageSize: 20, exporting: false, exportSnapshot: null };
     const topics = [...new Set(historyManagementSession.entries.map((e) => e.topic).filter(Boolean))];
-    growthDialog("growth-history-dialog", "\u6211\u7684\u6210\u957F\u8BB0\u5F55", '<p>\u6309\u65E5\u671F\u3001\u4E3B\u9898\u548C\u7C7B\u578B\u627E\u56DE\u7ECF\u5386\u3002\u7B5B\u9009\u53D8\u5316\u4F1A\u6E05\u7A7A\u9009\u62E9\uFF0C\u7FFB\u9875\u4F1A\u4FDD\u7559\u5F53\u524D\u7B5B\u9009\u5185\u7684\u9009\u62E9\u3002</p><div class="history-filters"><label class="growth-field">\u641C\u7D22\u6587\u5B57<input type="search" id="history-search" placeholder="\u6807\u9898\u3001\u5185\u5BB9\u6216\u540E\u6765\u7684\u53D1\u73B0" oninput="applyHistoryFilters()"></label><label class="growth-field">\u8BB0\u5F55\u7C7B\u578B<select id="history-kind" onchange="applyHistoryFilters()"><option value="all">\u5168\u90E8\u7C7B\u578B</option>' + Object.entries(historyKindNames).map(([key, label]) => '<option value="' + key + '">' + label + "</option>").join("") + '</select></label><label class="growth-field">\u4E3B\u9898\uFF0F\u573A\u9986<select id="history-topic" onchange="applyHistoryFilters()"><option value="all">\u5168\u90E8\u4E3B\u9898</option>' + topics.map((topic) => '<option value="' + escapeIslandText(topic) + '">' + escapeIslandText(growthTopics[topic] || PAVILION_META[topic]?.name || topic) + "</option>").join("") + '</select></label><label class="growth-field">\u8BB0\u5F55\u72B6\u6001<select id="history-status" onchange="applyHistoryFilters()"><option value="all">\u5168\u90E8\u72B6\u6001</option>' + Object.entries(historyStatusNames).map(([key, label]) => '<option value="' + key + '">' + label + "</option>").join("") + "</select></label>" + growthInput("history-from", "\u4ECE\u54EA\u4E00\u5929", "", "date") + growthInput("history-to", "\u5230\u54EA\u4E00\u5929", "", "date") + '</div><p id="history-filter-error" role="alert"></p><div class="history-selection-toolbar">' + growthAction("\u5168\u9009\u5F53\u524D\u9875", "selectHistoryPage()", true) + growthAction("\u9009\u62E9\u5168\u90E8\u7B5B\u9009\u7ED3\u679C", "selectFilteredHistory()", true) + growthAction("\u53D6\u6D88\u9009\u62E9", "clearHistorySelection()", true) + growthAction("\u5BFC\u51FA\u6240\u9009\u8BB0\u5F55", "previewHistoryExport()") + '<span id="history-selection-count" role="status"></span></div><div id="history-results"></div><div id="history-pagination" class="batch-pagination"></div>');
+    growthDialog("growth-history-dialog", "\u6211\u7684\u6210\u957F\u8BB0\u5F55", '<p>\u6309\u65E5\u671F\u3001\u4E3B\u9898\u548C\u7C7B\u578B\u627E\u56DE\u7ECF\u5386\u3002\u7B5B\u9009\u53D8\u5316\u4F1A\u6E05\u7A7A\u9009\u62E9\uFF0C\u7FFB\u9875\u4F1A\u4FDD\u7559\u5F53\u524D\u7B5B\u9009\u5185\u7684\u9009\u62E9\u3002</p><div class="history-filters"><label class="growth-field">\u641C\u7D22\u6587\u5B57<input type="search" id="history-search" placeholder="\u6807\u9898\u3001\u5185\u5BB9\u6216\u540E\u6765\u7684\u53D1\u73B0" oninput="applyHistoryFilters()"></label><label class="growth-field">\u8BB0\u5F55\u7C7B\u578B<select id="history-kind" onchange="applyHistoryFilters()"><option value="all">\u5168\u90E8\u7C7B\u578B</option>' + Object.entries(historyKindNames).map(([key, label]) => '<option value="' + key + '">' + label + "</option>").join("") + '</select></label><label class="growth-field">\u4E3B\u9898\uFF0F\u573A\u9986<select id="history-topic" onchange="applyHistoryFilters()"><option value="all">\u5168\u90E8\u4E3B\u9898</option>' + topics.map((topic) => '<option value="' + escapeIslandText(topic) + '">' + escapeIslandText(growthTopics[topic] || portfolioThemes2[topic]?.label || PAVILION_META[topic]?.name || topic) + "</option>").join("") + '</select></label><label class="growth-field">\u8BB0\u5F55\u72B6\u6001<select id="history-status" onchange="applyHistoryFilters()"><option value="all">\u5168\u90E8\u72B6\u6001</option>' + Object.entries(historyStatusNames).map(([key, label]) => '<option value="' + key + '">' + label + "</option>").join("") + "</select></label>" + growthInput("history-from", "\u4ECE\u54EA\u4E00\u5929", "", "date") + growthInput("history-to", "\u5230\u54EA\u4E00\u5929", "", "date") + '</div><p id="history-filter-error" role="alert"></p><div class="history-selection-toolbar">' + growthAction("\u5168\u9009\u5F53\u524D\u9875", "selectHistoryPage()", true) + growthAction("\u9009\u62E9\u5168\u90E8\u7B5B\u9009\u7ED3\u679C", "selectFilteredHistory()", true) + growthAction("\u53D6\u6D88\u9009\u62E9", "clearHistorySelection()", true) + growthAction("\u5BFC\u51FA\u6240\u9009\u8BB0\u5F55", "previewHistoryExport()") + '<span id="history-selection-count" role="status"></span></div><div id="history-results"></div><div id="history-pagination" class="batch-pagination"></div>');
     const filters = document.querySelector("#growth-history-dialog .history-filters"), more = document.createElement("details"), summary = document.createElement("summary"), extra = document.createElement("div");
     more.className = "history-more-filters";
     summary.textContent = "\u66F4\u591A\u7B5B\u9009\uFF1A\u65E5\u671F\u3001\u4E3B\u9898\u548C\u72B6\u6001";
@@ -21664,6 +21716,8 @@ function bootPrototypeRuntime() {
     const entry = currentHistoryEntries().find((e) => e.key === key);
     if (!entry)
       return false;
+    if (entry.kind === "collection")
+      return openPortfolioItem(entry.key);
     if (entry.kind === "record")
       return openDomainRecord(entry.id);
     if (entry.kind === "observation")
@@ -21732,7 +21786,7 @@ function bootPrototypeRuntime() {
           status.textContent = "\u6B63\u5728\u8BFB\u53D6\u539F\u4EF6 " + (i + 1) + " / " + media.length;
       }
     }
-    const generatedAt = (/* @__PURE__ */ new Date()).toISOString(), exportId = domainId("collection"), index = [];
+    const generatedAt = (/* @__PURE__ */ new Date()).toISOString(), exportId = domainId2("collection"), index = [];
     for (let i = 0; i < entries.length; i++) {
       const e = entries[i], name = "items/" + String(i + 1).padStart(4, "0") + "-" + e.kind + ".md";
       files.push({ name, data: collectionItemMarkdown(e, targets) });
@@ -21741,7 +21795,7 @@ function bootPrototypeRuntime() {
     const manifest = { schemaVersion: 1, exportId, generatedAt, includeOriginals: includeMedia, filters: snapshot.filter, selection: entries.map((e) => ({ kind: e.kind, id: e.id, date: e.date })), media: media.map((m) => ({ id: m.id, name: m.name, sourcePath: m.path, archivePath: targets[m.path] || null })), items: entries.map((e) => ({ kind: e.kind, id: e.id, date: e.date, data: e.data })) };
     files.push({ name: "index.md", data: "# \u6210\u957F\u8BB0\u5F55\u5408\u96C6\n\n\u751F\u6210\u4E8E\uFF1A" + generatedAt + "\n\n" + (includeMedia ? "\u5305\u542B\u6240\u9009\u8BB0\u5F55\u53EF\u8BFB\u53D6\u7684\u539F\u4EF6\u3002" : "\u672C\u5305\u4EC5\u542B\u6587\u6863\u4E0E\u539F\u59CB\u6570\u636E\uFF0C\u539F\u4EF6\u672A\u968F\u5305\u5BFC\u51FA\u3002") + "\n\u672A\u9009\u62E9\u7684\u6765\u6E90\u5185\u5BB9\u4E0D\u4F1A\u81EA\u52A8\u52A0\u5165\u3002\n\n" + index.join("\n") + "\n" });
     files.push({ name: "sources.json", data: JSON.stringify(manifest, null, 2) });
-    const bytes = buildStoredZip(files), fileName = "growth-" + domainDate() + "-" + exportId + ".zip";
+    const bytes = buildStoredZip(files), fileName = "growth-" + domainDate2() + "-" + exportId + ".zip";
     if (window2.__exportIslandArchive) {
       const path = await window2.__exportIslandArchive("exports/" + fileName, bytes);
       return { path, fileName, items: entries.length, bytes: bytes.length, includeMedia };
@@ -21787,6 +21841,497 @@ function bootPrototypeRuntime() {
     }
     return managementCloseDialog(id);
   };
+  let portfolioSession = null, portfolioSourceSession = null, portfolioBatchPreview = null;
+  function portfolioData() {
+    const s = window2.ACHIEVEMENT_STATE;
+    if (!s.portfolio || s.portfolio.schemaVersion !== 1 || !Array.isArray(s.portfolio.items) || !s.portfolio.notes || typeof s.portfolio.notes !== "object" || Array.isArray(s.portfolio.notes))
+      s.portfolio = normalizePortfolio2(s.portfolio);
+    return s.portfolio;
+  }
+  function currentPortfolioEntries() {
+    portfolioData();
+    return portfolioEntries2(window2.ACHIEVEMENT_STATE, getDomainState());
+  }
+  function portfolioStatusText(entry) {
+    return entry.status === "passed" ? "\u6709\u5DF2\u9A8C\u6536\u6765\u6E90" : entry.status === "attempted" ? "\u771F\u5B9E\u5C1D\u8BD5 \xB7 \u5C1A\u672A\u8FBE\u6807" : entry.kind === "achievement" ? "\u5386\u53F2\u6210\u679C\u6863\u6848" : entry.status === "legacy" ? "\u5386\u53F2\u8BB0\u5F55 \xB7 \u672A\u6838\u9A8C" : entry.kind === "collection" ? "\u4ECE\u5DF2\u6709\u8BB0\u5F55\u6536\u85CF" : "\u81EA\u5DF1\u7559\u4E0B\u7684\u7ECF\u5386";
+  }
+  function portfolioSelect(id, label, options, value) {
+    return '<label class="growth-field" for="' + id + '">' + label + '<select id="' + id + '">' + Object.entries(options).map(([key, name]) => '<option value="' + key + '"' + (key === value ? " selected" : "") + ">" + escapeIslandText(name) + "</option>").join("") + "</select></label>";
+  }
+  function portfolioCard(entry) {
+    const s = portfolioSession, meta = portfolioThemes2[entry.theme], cover = entry.media.find((m) => m.type === "image" && m.path), url = cover && window2.__islandAttachmentUrl?.(cover.path);
+    return '<article class="portfolio-card" data-portfolio-key="' + escapeIslandText(entry.key) + '" data-theme="' + entry.theme + '"><div class="portfolio-card-top">' + (s.selecting ? '<label class="portfolio-check"><input type="checkbox" data-portfolio-select="' + escapeIslandText(entry.key) + '" aria-label="\u9009\u62E9' + escapeIslandText(entry.title) + '"' + (s.selected.has(entry.key) ? " checked" : "") + ' onchange="togglePortfolioSelection(' + escapeIslandText(JSON.stringify(entry.key)) + ',this.checked)">\u9009\u62E9</label>' : '<span class="portfolio-theme-label">' + meta.icon + " " + meta.label + "</span>") + '<button type="button" class="portfolio-star" aria-label="' + (entry.favorite ? "\u53D6\u6D88\u5E38\u770B" : "\u8BBE\u4E3A\u5E38\u770B") + "\uFF1A" + escapeIslandText(entry.title) + '" aria-pressed="' + entry.favorite + '" onclick="favoritePortfolioItem(' + escapeIslandText(JSON.stringify(entry.key)) + ')">' + (entry.favorite ? "\u2665" : "\u2661") + "</button></div>" + (url ? '<img class="portfolio-cover" src="' + escapeIslandText(url) + '" alt="' + escapeIslandText(cover.name) + '" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><div class="portfolio-card-symbol" aria-hidden="true" hidden>' + meta.icon + "</div>" : '<div class="portfolio-card-symbol" aria-hidden="true">' + meta.icon + "</div>") + '<div class="portfolio-card-content"><small>' + escapeIslandText(entry.date) + " \xB7 " + escapeIslandText(portfolioMoments2[entry.moment]) + "</small><h3>" + escapeIslandText(entry.title) + "</h3><p>" + escapeIslandText((entry.meaning || entry.description || "\u8FD9\u6BB5\u7ECF\u5386\uFF0C\u503C\u5F97\u4E3A\u81EA\u5DF1\u7559\u4E00\u9875\u3002").slice(0, 140)) + '</p><div class="portfolio-tags"><span>' + escapeIslandText(portfolioStatusText(entry)) + "</span>" + (entry.interest ? "<span>\u4E0E " + escapeIslandText(entry.interest) + " \u6709\u5173</span>" : "") + (entry.reflections.length ? "<span>" + entry.reflections.length + " \u6B21\u540E\u6765\u53D1\u73B0</span>" : "") + "</div>" + growthAction("\u6253\u5F00\u8FD9\u9875\u6536\u85CF", "openPortfolioItem(" + JSON.stringify(entry.key) + ")", true) + "</div></article>";
+  }
+  renderAchieveSpecializedWorkspace = function() {
+    portfolioData();
+    if (!portfolioSession)
+      portfolioSession = { view: "all", filter: { query: "", theme: "all", moment: "all", favorite: false, from: "", to: "" }, selecting: false, selected: /* @__PURE__ */ new Set(), page: 0 };
+    const s = portfolioSession, entries = currentPortfolioEntries(), themes = Object.entries(portfolioThemes2).filter(([key]) => key !== "other" || entries.some((e) => e.theme === "other"));
+    return '<section class="portfolio-hall" id="portfolio-hall"><header class="portfolio-hero"><div><small>\u6210\u5C31\u9986 \xB7 \u6BCF\u4E2A\u4EBA\u90FD\u6709\u81EA\u5DF1\u7684\u8282\u594F</small><h1>\u6211\u7684\u6210\u957F\u6536\u85CF</h1><p>\u6536\u85CF\u5B66\u4F1A\u7684\u672C\u9886\u3001\u52C7\u6562\u7684\u5C1D\u8BD5\uFF0C\u548C\u4F60\u559C\u6B22\u7684\u6BCF\u4E00\u70B9\u53D8\u5316\u3002</p></div><div class="portfolio-hero-actions">' + growthAction("\uFF0B \u7559\u4F4F\u4E00\u4EF6\u5C0F\u4E8B", "openRegisterAccidentalAchievementModal()") + growthAction("\u4ECE\u5DF2\u6709\u8BB0\u5F55\u6536\u85CF", "openPortfolioSourcePicker()", true) + '</div></header><nav class="portfolio-views" aria-label="\u6536\u85CF\u89C6\u56FE">' + [["all", "\u6211\u7684\u6536\u85CF"], ["interests", "\u5174\u8DA3\u8DB3\u8FF9"], ["changes", "\u540E\u6765\u7684\u53D1\u73B0"]].map(([key, label]) => '<button type="button" aria-pressed="' + (s.view === key) + `" onclick="setPortfolioView('` + key + `')">` + label + "</button>").join("") + '</nav><div class="portfolio-themes" aria-label="\u6309\u751F\u6D3B\u4E3B\u9898\u627E\u6536\u85CF"><button type="button" aria-pressed="' + (s.filter.theme === "all") + `" onclick="setPortfolioTheme('all')">\u5168\u90E8\u4E3B\u9898</button>` + themes.map(([key, meta]) => '<button type="button" aria-pressed="' + (s.filter.theme === key) + `" onclick="setPortfolioTheme('` + key + `')">` + meta.icon + " " + meta.label + "</button>").join("") + '</div><div class="portfolio-search"><label class="growth-field">\u627E\u4E00\u4EF6\u4E8B<input type="search" id="portfolio-query" value="' + escapeIslandText(s.filter.query) + '" placeholder="\u540D\u5B57\u3001\u5174\u8DA3\u6216\u81EA\u5DF1\u5199\u4E0B\u7684\u8BDD" oninput="applyPortfolioFilters()"></label>' + portfolioSelect("portfolio-moment", "\u6536\u85CF\u7406\u7531", { all: "\u5168\u90E8\u7406\u7531", ...portfolioMoments2 }, s.filter.moment).replace('<select id="portfolio-moment">', '<select id="portfolio-moment" onchange="applyPortfolioFilters()">') + '<button type="button" class="portfolio-favorite-filter" id="portfolio-favorites" aria-pressed="' + s.filter.favorite + '" onclick="togglePortfolioFavoriteFilter()">\u2661 \u53EA\u770B\u5E38\u770B</button></div><details class="portfolio-date-filter"><summary>\u6309\u65F6\u95F4\u627E</summary><div class="growth-two-col">' + growthInput("portfolio-from", "\u4ECE\u54EA\u4E00\u5929", s.filter.from, "date").replace("<input ", '<input onchange="applyPortfolioFilters()" ') + growthInput("portfolio-to", "\u5230\u54EA\u4E00\u5929", s.filter.to, "date").replace("<input ", '<input onchange="applyPortfolioFilters()" ') + '</div></details><p id="portfolio-filter-error" role="alert"></p><div id="portfolio-selection-tools" class="portfolio-selection-tools"></div><div id="portfolio-results">' + portfolioResultsHtml() + '</div><div id="portfolio-page" class="batch-pagination"></div></section>';
+  };
+  function portfolioMatches() {
+    const s = portfolioSession;
+    if (s.filter.from && s.filter.to && s.filter.from > s.filter.to)
+      return [];
+    return filterPortfolio(currentPortfolioEntries(), s.filter).filter((e) => s.view !== "changes" || e.reflections.length);
+  }
+  function portfolioResultsHtml() {
+    const matches = portfolioMatches(), s = portfolioSession;
+    const pages = Math.max(1, Math.ceil(matches.length / 12));
+    s.page = Math.min(s.page, pages - 1);
+    const items = matches.slice(s.page * 12, (s.page + 1) * 12);
+    if (s.view === "interests") {
+      const groups = interestFootprints(items);
+      return groups.length ? '<p class="portfolio-explain">\u8FD9\u4E9B\u540D\u5B57\u7531\u4F60\u81EA\u5DF1\u586B\u5199\u3002\u559C\u6B22\u53EF\u4EE5\u53D8\u5316\uFF0C\u4E5F\u53EF\u4EE5\u505C\u4E00\u505C\u3001\u6362\u4E2A\u65B9\u5411\u3002</p>' + groups.map((g) => '<section class="portfolio-interest"><header><h2>' + escapeIslandText(g.name) + "</h2><span>" + g.items.length + ' \u9875\u81EA\u5DF1\u7684\u7ECF\u5386</span></header><div class="portfolio-grid">' + g.items.map(portfolioCard).join("") + "</div></section>").join("") : '<div class="portfolio-empty"><span>\u{1F3A8}</span><h2>\u4F60\u6700\u8FD1\u559C\u6B22\u4EC0\u4E48\uFF1F</h2><p>\u6253\u5F00\u4E00\u6761\u6536\u85CF\uFF0C\u5728\u201C\u7528\u81EA\u5DF1\u7684\u8BDD\u8BB0\u4F4F\u201D\u91CC\u586B\u4E0A\u5174\u8DA3\u540D\u5B57\uFF0C\u5C31\u80FD\u770B\u5230\u8FD9\u4EF6\u4E8B\u4E00\u8DEF\u7559\u4E0B\u7684\u8DB3\u8FF9\u3002</p>' + growthAction("\u770B\u770B\u6211\u7684\u6536\u85CF", "setPortfolioView('all')", true) + "</div>";
+    }
+    return items.length ? '<div class="portfolio-grid">' + items.map(portfolioCard).join("") + "</div>" : '<div class="portfolio-empty"><span>\u{1F331}</span><h2>' + (s.view === "changes" ? "\u8FC7\u4E9B\u65F6\u5019\uFF0C\u518D\u770B\u770B\u5F53\u65F6\u7684\u81EA\u5DF1" : "\u6BCF\u4E00\u4EF6\u5C0F\u4E8B\uFF0C\u90FD\u53EF\u4EE5\u6709\u5B83\u7684\u4E00\u9875") + "</h2><p>" + (s.view === "changes" ? "\u6253\u5F00\u6536\u85CF\uFF0C\u5199\u4E0B\u201C\u540E\u6765\u7684\u53D1\u73B0\u201D\uFF0C\u8FD9\u91CC\u4F1A\u4FDD\u7559\u60F3\u6CD5\u53D8\u5316\u3002" : "\u53EF\u4EE5\u7559\u4E00\u53E5\u8BDD\u3001\u653E\u4E00\u5F20\u7167\u7247\uFF0C\u4E5F\u53EF\u4EE5\u4ECE\u5DF2\u6709\u8BB0\u5F55\u4E2D\u9009\u4E00\u4EF6\u3002\u6CA1\u6709\u7B26\u5408\u7B5B\u9009\u7684\u6536\u85CF\u65F6\uFF0C\u8BD5\u7740\u6362\u4E2A\u6761\u4EF6\u3002") + "</p>" + growthAction("\u7559\u4F4F\u4E00\u4EF6\u5C0F\u4E8B", "openRegisterAccidentalAchievementModal()", true) + growthAction("\u4ECE\u5DF2\u6709\u8BB0\u5F55\u6536\u85CF", "openPortfolioSourcePicker()", true) + "</div>";
+  }
+  function renderPortfolioResults() {
+    if (!document.getElementById("portfolio-results"))
+      return;
+    const s = portfolioSession, matches = portfolioMatches();
+    document.getElementById("portfolio-results").innerHTML = portfolioResultsHtml();
+    document.getElementById("portfolio-filter-error").textContent = s.filter.from && s.filter.to && s.filter.from > s.filter.to ? "\u8D77\u59CB\u65E5\u671F\u4E0D\u80FD\u665A\u4E8E\u7ED3\u675F\u65E5\u671F\u3002" : "";
+    const tools = document.getElementById("portfolio-selection-tools");
+    tools.innerHTML = (s.selecting ? growthAction("\u5168\u9009\u5F53\u524D\u9875", "selectPortfolioPage()", true) + growthAction("\u6E05\u7A7A\u9009\u62E9", "clearPortfolioSelection()", true) + growthAction("\u6279\u91CF\u6574\u7406", "previewPortfolioBatch()", true) + growthAction("\u5BFC\u51FA\u6240\u9009", "exportPortfolioSelection()", true) + growthAction("\u9000\u51FA\u9009\u62E9", "exitPortfolioSelection()", true) : growthAction("\u9009\u62E9\u4E0E\u6574\u7406", "enterPortfolioSelection()", true)) + '<span role="status">' + (s.selecting ? "\u5DF2\u9009 " + s.selected.size + " \u9879 \xB7 \u6700\u591A500\u9879" : "\u627E\u5230 " + matches.length + " \u9875\u6536\u85CF") + "</span>" + (portfolioData().lastBatch ? growthAction("\u64A4\u9500\u6700\u8FD1\u6574\u7406", "undoPortfolioBatch()", true) : "") + (portfolioData().lastRemoved ? growthAction("\u64A4\u9500\u79FB\u51FA\u6536\u85CF", "undoPortfolioRemoval()", true) : "");
+    document.getElementById("portfolio-page").innerHTML = growthAction("\u4E0A\u4E00\u9875", "setPortfolioPage(-1)", true) + "<span>\u7B2C " + (s.page + 1) + " / " + Math.max(1, Math.ceil(matches.length / 12)) + " \u9875</span>" + growthAction("\u4E0B\u4E00\u9875", "setPortfolioPage(1)", true);
+  }
+  const portfolioUpdateWorkspace = updateAchieveWorkspaceLiveDOM;
+  updateAchieveWorkspaceLiveDOM = function() {
+    portfolioUpdateWorkspace();
+    installPortfolioChrome();
+    renderPortfolioResults();
+  };
+  const portfolioRenderWorkspace = renderWorkspaceContent;
+  renderWorkspaceContent = function(...args) {
+    const result = portfolioRenderWorkspace(...args);
+    installPortfolioChrome();
+    renderPortfolioResults();
+    return result;
+  };
+  function installPortfolioChrome() {
+    const page = document.getElementById("secondary-workspace-view");
+    page?.classList.toggle("is-portfolio", currentWsPavilion === "achieve");
+    if (currentWsPavilion !== "achieve")
+      return;
+    const action = document.getElementById("ws-top-action-btn");
+    if (action) {
+      action.title = "\u7559\u4F4F\u4E00\u4EF6\u5B66\u4E60\u3001\u751F\u6D3B\u6216\u5174\u8DA3\u63A2\u7D22\u7684\u5C0F\u4E8B";
+      const label = action.querySelector(".a-my-island-graph-tool-label");
+      if (label)
+        label.textContent = "\u7559\u4E00\u9875\u6536\u85CF";
+    }
+    const leaf = document.getElementById("ws-crumb-view-leaf");
+    if (leaf)
+      leaf.textContent = "\u6211\u7684\u6210\u957F\u6536\u85CF";
+    const more = document.querySelector("#portfolio-hall .portfolio-date-filter"), moment = document.getElementById("portfolio-moment")?.closest("label");
+    if (more && moment && !more.contains(moment)) {
+      more.querySelector("summary").textContent = "\u66F4\u591A\u7B5B\u9009\uFF1A\u7406\u7531\u548C\u65E5\u671F";
+      more.querySelector(".growth-two-col").prepend(moment);
+      document.querySelector("#portfolio-hall .portfolio-search").classList.add("portfolio-search-simple");
+    }
+  }
+  function setPortfolioView(view) {
+    if (!["all", "interests", "changes"].includes(view))
+      return;
+    portfolioSession.view = view;
+    portfolioSession.page = 0;
+    portfolioSession.selected.clear();
+    updateAchieveWorkspaceLiveDOM();
+  }
+  function setPortfolioTheme(theme) {
+    portfolioSession.filter.theme = theme;
+    portfolioSession.page = 0;
+    portfolioSession.selected.clear();
+    updateAchieveWorkspaceLiveDOM();
+  }
+  function applyPortfolioFilters() {
+    const s = portfolioSession;
+    s.filter = { ...s.filter, query: document.getElementById("portfolio-query").value, moment: document.getElementById("portfolio-moment").value, from: document.getElementById("portfolio-from").value, to: document.getElementById("portfolio-to").value };
+    s.page = 0;
+    s.selected.clear();
+    renderPortfolioResults();
+  }
+  function togglePortfolioFavoriteFilter() {
+    portfolioSession.filter.favorite = !portfolioSession.filter.favorite;
+    portfolioSession.page = 0;
+    portfolioSession.selected.clear();
+    document.getElementById("portfolio-favorites").setAttribute("aria-pressed", String(portfolioSession.filter.favorite));
+    renderPortfolioResults();
+  }
+  function setPortfolioPage(delta) {
+    const s = portfolioSession;
+    s.page = Math.max(0, Math.min(s.page + delta, Math.ceil(portfolioMatches().length / 12) - 1));
+    renderPortfolioResults();
+    document.querySelector("#portfolio-results button")?.focus();
+  }
+  function favoritePortfolioItem(key) {
+    const entry = currentPortfolioEntries().find((e) => e.key === key);
+    if (!entry)
+      return;
+    annotatePortfolio(window2.ACHIEVEMENT_STATE, getDomainState(), [key], { favorite: !entry.favorite });
+    notifyIslandStateChanged();
+    renderPortfolioResults();
+  }
+  function portfolioDetailHtml(entry) {
+    return '<article class="portfolio-detail"><p class="portfolio-detail-meta">' + escapeIslandText(entry.date + " \xB7 " + portfolioThemes2[entry.theme].label + " \xB7 " + portfolioMoments2[entry.moment]) + "</p><h2>" + escapeIslandText(entry.title) + '</h2><p class="portfolio-source-state">' + escapeIslandText(portfolioStatusText(entry)) + '</p><p class="portfolio-story">' + escapeIslandText(entry.description || "\u8FD9\u6B21\u7559\u4F4F\u4E86\u5F71\u50CF\u3002") + "</p>" + (entry.meaning ? '<section><h3>\u6211\u60F3\u8BB0\u4F4F</h3><p class="portfolio-story">' + escapeIslandText(entry.meaning) + "</p></section>" : "") + (entry.interest ? "<p>\u548C\u6211\u7684\u5174\u8DA3\u201C" + escapeIslandText(entry.interest) + "\u201D\u6709\u5173</p>" : "") + (entry.metrics.length ? "<details><summary>\u5F53\u65F6\u8BB0\u5F55\u7684\u6307\u6807\u4E0E\u7ED3\u679C</summary>" + entry.metrics.map((m) => "<p>" + escapeIslandText(m.name) + "\uFF1A\u76EE\u6807 " + escapeIslandText(m.target ?? m.targetValue ?? "\u672A\u8BB0\u5F55") + "\uFF1B\u5B9E\u9645 " + escapeIslandText(m.actual ?? "\u672A\u8BB0\u5F55") + "</p>").join("") + "</details>" : "") + '<div class="portfolio-detail-media">' + entry.media.map((m) => growthAction(m.name, "openDomainMedia(" + JSON.stringify(m.id) + ")", true)).join("") + '</div><div class="portfolio-detail-actions">' + growthAction("\u7528\u81EA\u5DF1\u7684\u8BDD\u8BB0\u4F4F", "openPortfolioMeaning(" + JSON.stringify(entry.key) + ")") + growthAction("\u5199\u4E0B\u540E\u6765\u7684\u53D1\u73B0", "openPortfolioReflection(" + JSON.stringify(entry.key) + ")", true) + (entry.sourceRef ? growthAction("\u67E5\u770B\u539F\u59CB\u8BB0\u5F55", "openPortfolioOriginal(" + JSON.stringify(entry.key) + ")", true) : entry.sourceRecordId ? growthAction("\u67E5\u770B\u5F53\u65F6\u7684\u6267\u884C\u8BB0\u5F55", "openDomainRecord(" + JSON.stringify(entry.sourceRecordId) + ")", true) : "") + (entry.sourceProjectId ? growthAction("\u56DE\u5230\u6E90\u9879\u76EE", "jumpFromAchieveToProjectWorkspace(" + JSON.stringify(entry.raw.projectType) + "," + JSON.stringify(entry.id) + ")", true) : "") + growthAction("\u5BFC\u51FA\u8FD9\u9875\u6536\u85CF", "exportPortfolioKeys(" + JSON.stringify([entry.key]) + ")", true) + (entry.kind === "collection" ? growthAction("\u79FB\u51FA\u6536\u85CF", "confirmPortfolioRemoval(" + JSON.stringify(entry.key) + ")", true) : "") + "</div>" + (entry.reflections.length ? "<section><h3>\u540E\u6765\u7684\u53D1\u73B0</h3>" + entry.reflections.map((r) => '<article class="portfolio-reflection"><small>' + escapeIslandText(r.date) + '</small><p class="portfolio-story">' + escapeIslandText(r.noticed) + "</p>" + (r.next ? "<p>\u63A5\u4E0B\u6765\u60F3\u8BD5\uFF1A" + escapeIslandText(r.next) + "</p>" : "") + "</article>").join("") + "</section>" : "") + (entry.sourceSnapshot ? "<details><summary>\u6536\u85CF\u65F6\u7684\u6765\u6E90\u4E0E\u5185\u5BB9</summary><p>\u539F\u8BB0\u5F55\u4E4B\u540E\u53D8\u5316\u6216\u88AB\u79FB\u8D70\uFF0C\u4E5F\u4FDD\u7559\u8FD9\u6B21\u6536\u85CF\u7684\u5185\u5BB9\u3002</p><pre>" + escapeIslandText(JSON.stringify(entry.sourceSnapshot, null, 2)) + "</pre></details>" : "") + "</article>";
+  }
+  renderAchievementModalBody = function(type, item) {
+    const entry = currentPortfolioEntries().find((e) => e.key === (type === "cultivation" ? "achievement:" : "highlight:") + item.id);
+    return entry ? portfolioDetailHtml(entry) : "<p>\u8FD9\u6761\u5386\u53F2\u6536\u85CF\u6682\u65F6\u65E0\u6CD5\u8BFB\u53D6\u3002</p>";
+  };
+  function openPortfolioItem(key) {
+    const entry = currentPortfolioEntries().find((e) => e.key === key);
+    if (!entry)
+      return false;
+    if (entry.kind === "achievement" || entry.kind === "highlight") {
+      openAchievementDetailModal(entry.kind === "achievement" ? "cultivation" : "accidental", entry.id);
+      return true;
+    }
+    growthDialog("portfolio-entry-dialog", "\u770B\u770B\u5F53\u65F6\u7684\u81EA\u5DF1", portfolioDetailHtml(entry));
+    return true;
+  }
+  function openPortfolioOriginal(key) {
+    const e = currentPortfolioEntries().find((e2) => e2.key === key), ref = e?.sourceRef;
+    if (!ref)
+      return false;
+    const source = currentHistoryEntries().find((i) => i.kind === ref.kind && i.id === ref.id);
+    if (!source) {
+      showIslandToast("\u539F\u8BB0\u5F55\u76EE\u524D\u4E0D\u5B58\u5728\uFF1B\u8FD9\u9875\u4ECD\u4FDD\u7559\u6536\u85CF\u65F6\u7684\u5185\u5BB9\u3002");
+      return false;
+    }
+    closeGrowthDialog("portfolio-entry-dialog");
+    closeAchievementDetailModal();
+    return openManagedHistoryItem(source.key);
+  }
+  function openPortfolioMeaning(key) {
+    const e = currentPortfolioEntries().find((e2) => e2.key === key);
+    if (!e)
+      return;
+    growthDialog("portfolio-meaning-dialog", "\u7528\u81EA\u5DF1\u7684\u8BDD\u8BB0\u4F4F", "<p>" + escapeIslandText(e.title) + "</p>" + portfolioSelect("portfolio-edit-theme", "\u751F\u6D3B\u4E3B\u9898", Object.fromEntries(Object.entries(portfolioThemes2).map(([k, v]) => [k, v.label])), e.theme) + portfolioSelect("portfolio-edit-moment", "\u6536\u85CF\u7406\u7531", portfolioMoments2, e.moment) + growthInput("portfolio-edit-meaning", "\u8FD9\u5BF9\u6211\u6709\u4EC0\u4E48\u610F\u4E49\uFF1F\uFF08\u9009\u586B\uFF09", e.meaning) + growthInput("portfolio-edit-interest", "\u548C\u54EA\u4E2A\u5174\u8DA3\u6709\u5173\uFF1F\uFF08\u9009\u586B\uFF0C\u6700\u591A24\u5B57\uFF09", e.interest, "text") + (e.kind === "highlight" ? "<details><summary>\u4FEE\u6539\u6211\u5F55\u5165\u7684\u8FD9\u4EF6\u4E8B\uFF08\u4FDD\u7559\u4E4B\u524D\u7248\u672C\uFF09</summary>" + growthInput("portfolio-edit-title", "\u540D\u79F0", e.title, "text") + growthInput("portfolio-edit-date", "\u53D1\u751F\u65E5\u671F", e.date, "date") + growthInput("portfolio-edit-description", "\u53D1\u751F\u4E86\u4EC0\u4E48", e.description) + "</details>" : "") + '<p id="portfolio-meaning-error" role="alert"></p>' + growthAction("\u4FDD\u5B58\u81EA\u5DF1\u7684\u7406\u89E3", "savePortfolioMeaning(" + JSON.stringify(key) + ")"));
+  }
+  function savePortfolioMeaning(key) {
+    try {
+      const entry = currentPortfolioEntries().find((e) => e.key === key);
+      if (entry?.kind === "highlight") {
+        const patch = { title: document.getElementById("portfolio-edit-title").value, date: document.getElementById("portfolio-edit-date").value, desc: document.getElementById("portfolio-edit-description").value }, validation = JSON.parse(JSON.stringify(window2.ACHIEVEMENT_STATE));
+        revisePortfolioMemory(validation, entry.id, patch);
+        annotatePortfolio(validation, getDomainState(), [key], { theme: document.getElementById("portfolio-edit-theme").value, moment: document.getElementById("portfolio-edit-moment").value, meaning: document.getElementById("portfolio-edit-meaning").value, interest: document.getElementById("portfolio-edit-interest").value });
+        revisePortfolioMemory(window2.ACHIEVEMENT_STATE, entry.id, patch);
+      }
+      annotatePortfolio(window2.ACHIEVEMENT_STATE, getDomainState(), [key], { theme: document.getElementById("portfolio-edit-theme").value, moment: document.getElementById("portfolio-edit-moment").value, meaning: document.getElementById("portfolio-edit-meaning").value, interest: document.getElementById("portfolio-edit-interest").value });
+    } catch (error) {
+      document.getElementById("portfolio-meaning-error").textContent = error.message;
+      return false;
+    }
+    closeGrowthDialog("portfolio-meaning-dialog");
+    notifyIslandStateChanged();
+    updateAchieveWorkspaceLiveDOM();
+    refreshOpenPortfolioItem(key);
+    return true;
+  }
+  function openPortfolioReflection(key) {
+    const e = currentPortfolioEntries().find((e2) => e2.key === key);
+    if (!e)
+      return;
+    growthDialog("portfolio-reflection-dialog", "\u540E\u6765\uFF0C\u4F60\u53D1\u73B0\u4E86\u4EC0\u4E48\uFF1F", "<p>\u56DE\u770B " + escapeIslandText(e.date + " \xB7 " + e.title) + "</p>" + growthInput("portfolio-reflection-noticed", "\u548C\u90A3\u65F6\u76F8\u6BD4\uFF0C\u6211\u73B0\u5728\u6709\u4E86\u4EC0\u4E48\u53D1\u73B0\uFF1F") + growthInput("portfolio-reflection-next", "\u63A5\u4E0B\u6765\u60F3\u8BD5\u4EC0\u4E48\uFF0C\u4E5F\u53EF\u4EE5\u5148\u505C\u4E00\u505C\uFF08\u9009\u586B\uFF09") + '<p id="portfolio-reflection-error" role="alert"></p>' + growthAction("\u7559\u4E0B\u8FD9\u6B21\u53D1\u73B0", "savePortfolioReflection(" + JSON.stringify(key) + ")"));
+  }
+  function savePortfolioReflection(key) {
+    try {
+      appendPortfolioReflection(window2.ACHIEVEMENT_STATE, getDomainState(), key, document.getElementById("portfolio-reflection-noticed").value, document.getElementById("portfolio-reflection-next").value);
+    } catch (error) {
+      document.getElementById("portfolio-reflection-error").textContent = error.message;
+      return false;
+    }
+    closeGrowthDialog("portfolio-reflection-dialog");
+    domainEvent("portfolio.reflected", key, "\u4E3A\u4E00\u9875\u6536\u85CF\u7559\u4E0B\u540E\u6765\u7684\u53D1\u73B0");
+    updateAchieveWorkspaceLiveDOM();
+    refreshOpenPortfolioItem(key);
+    return true;
+  }
+  function refreshOpenPortfolioItem(key) {
+    const e = currentPortfolioEntries().find((e2) => e2.key === key);
+    if (!e)
+      return;
+    const body = document.getElementById("achievement-detail-modal-body");
+    if (document.getElementById("achievement-detail-modal")?.style.display === "flex" && window2.activeDomainAchievementId === e.id)
+      body.innerHTML = portfolioDetailHtml(e);
+    const own = document.querySelector("#portfolio-entry-dialog .growth-sheet-body");
+    if (own)
+      own.innerHTML = portfolioDetailHtml(e);
+  }
+  function openPortfolioSourcePicker() {
+    portfolioSourceSession = { query: "", kind: "all", page: 0, preview: null };
+    growthDialog("portfolio-source-dialog", "\u4ECE\u5DF2\u6709\u8BB0\u5F55\u91CC\uFF0C\u6311\u4E00\u4EF6\u60F3\u7559\u4E0B\u7684\u4E8B", '<p>\u6536\u85CF\u4FDD\u7559\u6765\u6E90\u548C\u5F53\u65F6\u5185\u5BB9\u3002\u4E00\u6B21\u5C1D\u8BD5\u4E5F\u53EF\u4EE5\u6536\u85CF\uFF0C\u4E0D\u4F1A\u53D8\u6210\u9A8C\u6536\u901A\u8FC7\u3002</p><div class="growth-two-col"><label class="growth-field">\u641C\u7D22\u8BB0\u5F55<input id="portfolio-source-query" type="search" oninput="filterPortfolioSources()"></label>' + portfolioSelect("portfolio-source-kind", "\u8BB0\u5F55\u7C7B\u578B", { all: "\u5168\u90E8\u8BB0\u5F55", observation: "\u89C2\u5BDF\u4E0E\u53D1\u73B0", record: "\u6267\u884C\u4E0E\u5C1D\u8BD5", journal: "\u6BCF\u65E5\u968F\u8BB0" }, "all").replace('<select id="portfolio-source-kind">', '<select id="portfolio-source-kind" onchange="filterPortfolioSources()">') + '</div><div id="portfolio-source-results"></div><div id="portfolio-source-pages" class="batch-pagination"></div>');
+    renderPortfolioSources();
+  }
+  function portfolioSources() {
+    const s = portfolioSourceSession;
+    return filterHistoryEntries(currentHistoryEntries().filter((e) => ["observation", "record", "journal"].includes(e.kind)), { query: s.query, kind: s.kind });
+  }
+  function filterPortfolioSources() {
+    Object.assign(portfolioSourceSession, { query: document.getElementById("portfolio-source-query").value, kind: document.getElementById("portfolio-source-kind").value, page: 0 });
+    renderPortfolioSources();
+  }
+  function renderPortfolioSources() {
+    const matches = portfolioSources(), s = portfolioSourceSession;
+    s.page = Math.max(0, Math.min(s.page, Math.ceil(matches.length / 12) - 1));
+    document.getElementById("portfolio-source-results").innerHTML = matches.slice(s.page * 12, (s.page + 1) * 12).map((e) => '<article class="portfolio-source-card"><small>' + escapeIslandText(e.date + " \xB7 " + historyKindNames[e.kind] + " \xB7 " + historyStatusNames[e.status]) + "</small><h3>" + escapeIslandText(e.title) + "</h3><p>" + escapeIslandText(e.body.slice(0, 140)) + "</p>" + growthAction("\u770B\u770B\u5E76\u6536\u85CF", "previewPortfolioSource(" + JSON.stringify(e.key) + ")", true) + "</article>").join("") || "<p>\u8FD9\u91CC\u8FD8\u6CA1\u6709\u8BB0\u5F55\u3002\u53EF\u4EE5\u5148\u7559\u4F4F\u4E00\u4EF6\u5C0F\u4E8B\uFF0C\u6216\u5230\u9996\u9875\u8BB0\u4E00\u4EF6\u4E8B\u3002</p>";
+    document.getElementById("portfolio-source-pages").innerHTML = growthAction("\u4E0A\u4E00\u9875", "setPortfolioSourcePage(-1)", true) + "<span>\u7B2C " + (s.page + 1) + " / " + Math.max(1, Math.ceil(matches.length / 12)) + " \u9875</span>" + growthAction("\u4E0B\u4E00\u9875", "setPortfolioSourcePage(1)", true);
+  }
+  function setPortfolioSourcePage(delta) {
+    portfolioSourceSession.page += delta;
+    renderPortfolioSources();
+  }
+  function previewPortfolioSource(key) {
+    const e = currentHistoryEntries().find((e2) => e2.key === key);
+    if (!e)
+      return false;
+    portfolioSourceSession.preview = { key, fingerprint: JSON.stringify(e.data) };
+    growthDialog("portfolio-source-preview", "\u8FD9\u4EF6\u4E8B\uFF0C\u60F3\u7559\u4E0B\u5417\uFF1F", "<p>" + escapeIslandText(e.date + " \xB7 " + historyStatusNames[e.status]) + "</p><h3>" + escapeIslandText(e.title) + '</h3><p class="portfolio-story">' + escapeIslandText(e.body || "\u4FDD\u5B58\u4E86\u5F71\u50CF\u6216\u611F\u53D7\u3002") + '</p><p>\u4FDD\u7559\u5F53\u65F6\u5185\u5BB9\u548C\u6765\u6E90\uFF0C\u4E0D\u4FEE\u6539\u539F\u8BB0\u5F55\u6216\u5B8C\u6210\u8FDB\u5EA6\u3002</p><p id="portfolio-source-error" role="alert"></p>' + growthAction("\u6536\u85CF\u8FD9\u6761\u7ECF\u5386", "savePortfolioSource()"));
+    return e;
+  }
+  function savePortfolioSource() {
+    const preview = portfolioSourceSession?.preview, e = currentHistoryEntries().find((e2) => e2.key === preview?.key);
+    if (!e || JSON.stringify(e.data) !== preview.fingerprint) {
+      document.getElementById("portfolio-source-error").textContent = "\u539F\u8BB0\u5F55\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u67E5\u770B\u540E\u518D\u6536\u85CF\u3002";
+      return false;
+    }
+    const result = collectPortfolioSource(window2.ACHIEVEMENT_STATE, e);
+    closeGrowthDialog("portfolio-source-preview");
+    closeGrowthDialog("portfolio-source-dialog");
+    if (result.created)
+      domainEvent("portfolio.collected", result.item.id, "\u6536\u85CF\u4E00\u6BB5\u5DF2\u6709\u7684\u6210\u957F\u7ECF\u5386");
+    updateAchieveWorkspaceLiveDOM();
+    openPortfolioItem("collection:" + result.item.id);
+    return result.item;
+  }
+  function enterPortfolioSelection() {
+    portfolioSession.selecting = true;
+    renderPortfolioResults();
+  }
+  function exitPortfolioSelection() {
+    portfolioSession.selecting = false;
+    portfolioSession.selected.clear();
+    renderPortfolioResults();
+  }
+  function clearPortfolioSelection() {
+    portfolioSession.selected.clear();
+    renderPortfolioResults();
+  }
+  function togglePortfolioSelection(key, checked) {
+    const s = portfolioSession;
+    if (checked && s.selected.size >= 500) {
+      showIslandToast("\u4E00\u6B21\u6700\u591A\u9009\u62E9500\u9879\uFF0C\u8BF7\u5206\u6279\u6574\u7406\u3002");
+      renderPortfolioResults();
+      return;
+    }
+    s.selected[checked ? "add" : "delete"](key);
+    renderPortfolioResults();
+  }
+  function selectPortfolioPage() {
+    const s = portfolioSession, matches = portfolioMatches(), items = matches.slice(s.page * 12, (s.page + 1) * 12);
+    if ((/* @__PURE__ */ new Set([...s.selected, ...items.map((e) => e.key)])).size > 500) {
+      showIslandToast("\u4E00\u6B21\u6700\u591A500\u9879\uFF0C\u8BF7\u7F29\u5C0F\u7B5B\u9009\u8303\u56F4\u3002");
+      return false;
+    }
+    items.forEach((e) => s.selected.add(e.key));
+    renderPortfolioResults();
+    return true;
+  }
+  function portfolioNotesFingerprint(keys) {
+    const p = portfolioData();
+    return JSON.stringify(keys.map((key) => ({ key, note: p.notes[key] || null, raw: currentPortfolioEntries().find((e) => e.key === key)?.raw || null })));
+  }
+  function previewPortfolioBatch() {
+    const keys = [...portfolioSession.selected], entries = currentPortfolioEntries().filter((e) => keys.includes(e.key));
+    if (!entries.length) {
+      showIslandToast("\u5148\u9009\u62E9\u60F3\u6574\u7406\u7684\u6536\u85CF\u3002");
+      return false;
+    }
+    portfolioBatchPreview = { keys, fingerprint: portfolioNotesFingerprint(keys) };
+    growthDialog("portfolio-batch-dialog", "\u6574\u7406\u8FD9\u4E9B\u6536\u85CF", "<p>\u5C06\u5904\u7406 " + entries.length + ' \u9875\u6536\u85CF\uFF0C\u4E0D\u6539\u53D8\u539F\u59CB\u8BB0\u5F55\u3001\u771F\u5B9E\u7ED3\u679C\u6216\u5A92\u4F53\u3002</p><div class="batch-object-list">' + entries.map((e) => "<p>" + escapeIslandText(e.title) + "</p>").join("") + "</div>" + portfolioSelect("portfolio-batch-theme", "\u7EDF\u4E00\u4E3B\u9898", { "": "\u4E0D\u4FEE\u6539\u4E3B\u9898", ...Object.fromEntries(Object.entries(portfolioThemes2).map(([k, v]) => [k, v.label])) }, "") + portfolioSelect("portfolio-batch-favorite", "\u5E38\u770B\u8BBE\u7F6E", { "": "\u4E0D\u4FEE\u6539\u5E38\u770B", yes: "\u90FD\u8BBE\u4E3A\u5E38\u770B", no: "\u90FD\u53D6\u6D88\u5E38\u770B" }, "") + '<p id="portfolio-batch-error" role="alert"></p>' + growthAction("\u786E\u8BA4\u6574\u7406", "applyPortfolioBatch()"));
+    return true;
+  }
+  function applyPortfolioBatch() {
+    const preview = portfolioBatchPreview, error = document.getElementById("portfolio-batch-error");
+    if (!preview || preview.fingerprint !== portfolioNotesFingerprint(preview.keys)) {
+      if (error)
+        error.textContent = "\u6536\u85CF\u5185\u5BB9\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u9884\u89C8\u3002";
+      return false;
+    }
+    const theme = document.getElementById("portfolio-batch-theme").value, favorite = document.getElementById("portfolio-batch-favorite").value, patch = {};
+    if (theme)
+      patch.theme = theme;
+    if (favorite)
+      patch.favorite = favorite === "yes";
+    if (!Object.keys(patch).length) {
+      error.textContent = "\u8BF7\u9009\u62E9\u8981\u8C03\u6574\u7684\u4E3B\u9898\u6216\u5E38\u770B\u8BBE\u7F6E\u3002";
+      return false;
+    }
+    const p = portfolioData(), before = preview.keys.map((key) => ({ key, note: p.notes[key] ? JSON.parse(JSON.stringify(p.notes[key])) : null }));
+    annotatePortfolio(window2.ACHIEVEMENT_STATE, getDomainState(), preview.keys, patch);
+    portfolioData().lastBatch = { keys: preview.keys, before, after: portfolioNotesFingerprint(preview.keys) };
+    closeGrowthDialog("portfolio-batch-dialog");
+    portfolioBatchPreview = null;
+    notifyIslandStateChanged();
+    renderPortfolioResults();
+    return true;
+  }
+  function undoPortfolioBatch() {
+    const p = portfolioData(), batch = p.lastBatch;
+    if (!batch)
+      return false;
+    if (portfolioNotesFingerprint(batch.keys) !== batch.after) {
+      showIslandToast("\u5176\u4E2D\u7684\u6536\u85CF\u540E\u6765\u6709\u4FEE\u6539\uFF0C\u4E0D\u80FD\u8986\u76D6\u8FD9\u4E9B\u4FEE\u6539\u3002");
+      return false;
+    }
+    for (const item of batch.before) {
+      if (item.note)
+        p.notes[item.key] = item.note;
+      else
+        delete p.notes[item.key];
+    }
+    delete p.lastBatch;
+    notifyIslandStateChanged();
+    renderPortfolioResults();
+    return true;
+  }
+  function exportPortfolioSelection() {
+    return exportPortfolioKeys([...portfolioSession.selected]);
+  }
+  function exportPortfolioKeys(keys) {
+    if (!keys.length) {
+      showIslandToast("\u5148\u9009\u62E9\u8981\u5BFC\u51FA\u7684\u6536\u85CF\u3002");
+      return false;
+    }
+    historyManagementSession = { selected: new Set(keys), filter: { source: "portfolio" }, exporting: false, exportSnapshot: null };
+    return previewHistoryExport();
+  }
+  function confirmPortfolioRemoval(key) {
+    const e = currentPortfolioEntries().find((e2) => e2.key === key);
+    if (e?.kind !== "collection")
+      return false;
+    growthDialog("portfolio-remove-dialog", "\u79FB\u51FA\u8FD9\u9875\u6536\u85CF\uFF1F", "<p>" + escapeIslandText(e.title) + "</p><p>\u53EA\u79FB\u51FA\u8FD9\u9875\u6536\u85CF\uFF0C\u539F\u59CB\u8BB0\u5F55\u4E0E\u539F\u4EF6\u4FDD\u7559\u3002\u53EF\u64A4\u9500\u6700\u8FD1\u4E00\u6B21\u79FB\u51FA\u3002</p>" + growthAction("\u786E\u8BA4\u79FB\u51FA\u6536\u85CF", "removePortfolioItem(" + JSON.stringify(key) + ")"));
+    return true;
+  }
+  function removePortfolioItem(key) {
+    const p = portfolioData(), item = p.items.find((i) => "collection:" + i.id === key);
+    if (!item)
+      return false;
+    p.lastRemoved = { item: JSON.parse(JSON.stringify(item)), note: p.notes[key] ? JSON.parse(JSON.stringify(p.notes[key])) : null };
+    p.items = p.items.filter((i) => i.id !== item.id);
+    delete p.notes[key];
+    closeGrowthDialog("portfolio-remove-dialog");
+    closeGrowthDialog("portfolio-entry-dialog");
+    portfolioSession?.selected.delete(key);
+    notifyIslandStateChanged();
+    updateAchieveWorkspaceLiveDOM();
+    return true;
+  }
+  function undoPortfolioRemoval() {
+    const p = portfolioData(), removed = p.lastRemoved;
+    if (!removed)
+      return false;
+    if (p.items.some((i) => i.id === removed.item.id || i.sourceRef?.kind === removed.item.sourceRef?.kind && i.sourceRef?.id === removed.item.sourceRef?.id)) {
+      showIslandToast("\u8FD9\u6BB5\u7ECF\u5386\u5DF2\u7ECF\u91CD\u65B0\u6536\u85CF\uFF0C\u672A\u91CD\u590D\u6062\u590D\u3002");
+      return false;
+    }
+    p.items.unshift(removed.item);
+    if (removed.note)
+      p.notes["collection:" + removed.item.id] = removed.note;
+    delete p.lastRemoved;
+    notifyIslandStateChanged();
+    updateAchieveWorkspaceLiveDOM();
+    return true;
+  }
+  const portfolioOpenHighlight = openRegisterAccidentalAchievementModal;
+  openRegisterAccidentalAchievementModal = function() {
+    portfolioOpenHighlight();
+    const date = document.getElementById("achieve-acc-date");
+    date.max = domainDate2();
+    if (portfolioSession?.filter.theme && portfolioSession.filter.theme !== "all" && portfolioSession.filter.theme !== "other")
+      document.getElementById("achieve-acc-category").value = portfolioSession.filter.theme;
+    document.getElementById("portfolio-highlight-moment").value = "remember";
+    document.getElementById("portfolio-highlight-meaning").value = "";
+    document.getElementById("portfolio-highlight-interest").value = "";
+    document.querySelector("#register-accidental-achievement-modal section>label").textContent = "\u7167\u7247\u3001\u89C6\u9891\u6216\u5F55\u97F3\uFF08\u9009\u586B\uFF09";
+    installPortfolioModalKeys("register-accidental-achievement-modal", closeRegisterAccidentalAchievementModal);
+    document.getElementById("achieve-acc-title").focus();
+  };
+  const portfolioSubmitHighlight = submitRegisterAccidentalAchievement;
+  submitRegisterAccidentalAchievement = function() {
+    const values = { theme: document.getElementById("achieve-acc-category").value, moment: document.getElementById("portfolio-highlight-moment").value, meaning: document.getElementById("portfolio-highlight-meaning").value, interest: document.getElementById("portfolio-highlight-interest").value };
+    if (!portfolioThemes2[values.theme] || !portfolioMoments2[values.moment] || values.meaning.length > 1e3 || values.interest.trim().length > 24) {
+      showIslandToast("\u8BF7\u68C0\u67E5\u4E3B\u9898\u3001\u6536\u85CF\u7406\u7531\u548C\u9009\u586B\u6587\u5B57\u957F\u5EA6\u3002");
+      return false;
+    }
+    const item = portfolioSubmitHighlight();
+    if (item) {
+      annotatePortfolio(window2.ACHIEVEMENT_STATE, getDomainState(), ["highlight:" + item.id], values);
+      notifyIslandStateChanged();
+      updateAchieveWorkspaceLiveDOM();
+    }
+    return item;
+  };
+  function installPortfolioModalKeys(id, close) {
+    const modal = document.getElementById(id);
+    modal.__returnFocus = document.activeElement;
+    modal.onkeydown = (event) => {
+      event.stopPropagation();
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close();
+        return;
+      }
+      if (event.key === "Tab") {
+        const controls = Array.from(modal.querySelectorAll("button,input,select,textarea,summary")).filter((e) => !e.disabled && e.getClientRects().length), first = controls[0], last = controls.at(-1);
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }
+    };
+  }
+  const portfolioOpenDetail = openAchievementDetailModal;
+  openAchievementDetailModal = function(...args) {
+    portfolioOpenDetail(...args);
+    installPortfolioModalKeys("achievement-detail-modal", closeAchievementDetailModal);
+    document.querySelector("#achievement-detail-modal button")?.focus();
+  };
+  const portfolioCloseDetail = closeAchievementDetailModal, portfolioCloseHighlight = closeRegisterAccidentalAchievementModal;
+  closeAchievementDetailModal = function() {
+    const focus = document.getElementById("achievement-detail-modal")?.__returnFocus;
+    portfolioCloseDetail();
+    focus?.isConnected && focus.focus();
+  };
+  closeRegisterAccidentalAchievementModal = function() {
+    const focus = document.getElementById("register-accidental-achievement-modal")?.__returnFocus;
+    portfolioCloseHighlight();
+    focus?.isConnected && focus.focus();
+  };
+  const portfolioAllMedia = allDomainMedia;
+  allDomainMedia = function() {
+    return [...portfolioAllMedia(), ...portfolioData().items.flatMap((i) => [...i.media || [], ...(i.sourceSnapshot?.data?.versions || []).flatMap((v) => v.media || [])])];
+  };
+  const portfolioRestore = restoreBusinessViews;
+  function configurePortfolioMetadata() {
+    const meta = PAVILION_META.achieve;
+    if (meta) {
+      meta.specializedTitle = "\u6211\u7684\u6210\u957F\u6536\u85CF";
+      meta.desc = "\u5B66\u4E60\u3001\u751F\u6D3B\u4E0E\u5174\u8DA3\u63A2\u7D22\u7684\u7ECF\u5386\u6536\u85CF\u548C\u53D8\u5316\u56DE\u770B";
+    }
+  }
+  restoreBusinessViews = function(...args) {
+    configurePortfolioMetadata();
+    const result = portfolioRestore(...args);
+    portfolioData();
+    return result;
+  };
+  configurePortfolioMetadata();
   if (typeof applyIslandTransform === "function")
     window2.applyIslandTransform = applyIslandTransform;
   if (typeof zoomIslandCanvas === "function")
@@ -22571,14 +23116,14 @@ function bootPrototypeRuntime() {
     window2.safeFileStem = safeFileStem2;
   if (typeof validateVaultRoot2 === "function")
     window2.validateVaultRoot = validateVaultRoot2;
-  if (typeof domainId === "function")
-    window2.domainId = domainId;
-  if (typeof domainDate === "function")
-    window2.domainDate = domainDate;
+  if (typeof domainId2 === "function")
+    window2.domainId = domainId2;
+  if (typeof domainDate2 === "function")
+    window2.domainDate = domainDate2;
   if (typeof domainShift === "function")
     window2.domainShift = domainShift;
-  if (typeof domainValidDate === "function")
-    window2.domainValidDate = domainValidDate;
+  if (typeof domainValidDate2 === "function")
+    window2.domainValidDate = domainValidDate2;
   if (typeof domainDefaultNodeDate === "function")
     window2.domainDefaultNodeDate = domainDefaultNodeDate;
   if (typeof domainExecutionQueue === "function")
@@ -22619,6 +23164,28 @@ function bootPrototypeRuntime() {
     window2.growthWeekSources = growthWeekSources;
   if (typeof repairCanClose === "function")
     window2.repairCanClose = repairCanClose;
+  if (typeof normalizePortfolio2 === "function")
+    window2.normalizePortfolio = normalizePortfolio2;
+  if (typeof portfolioDefaultTheme2 === "function")
+    window2.portfolioDefaultTheme = portfolioDefaultTheme2;
+  if (typeof portfolioEntries2 === "function")
+    window2.portfolioEntries = portfolioEntries2;
+  if (typeof filterPortfolio === "function")
+    window2.filterPortfolio = filterPortfolio;
+  if (typeof collectPortfolioSource === "function")
+    window2.collectPortfolioSource = collectPortfolioSource;
+  if (typeof annotatePortfolio === "function")
+    window2.annotatePortfolio = annotatePortfolio;
+  if (typeof appendPortfolioReflection === "function")
+    window2.appendPortfolioReflection = appendPortfolioReflection;
+  if (typeof revisePortfolioMemory === "function")
+    window2.revisePortfolioMemory = revisePortfolioMemory;
+  if (typeof interestFootprints === "function")
+    window2.interestFootprints = interestFootprints;
+  if (typeof portfolioExportEntry === "function")
+    window2.portfolioExportEntry = portfolioExportEntry;
+  if (typeof portfolioMarkdown2 === "function")
+    window2.portfolioMarkdown = portfolioMarkdown2;
   if (typeof normalizeManagement === "function")
     window2.normalizeManagement = normalizeManagement;
   if (typeof reusableNodePlan === "function")
@@ -23129,6 +23696,98 @@ function bootPrototypeRuntime() {
     window2.performSelectedHistoryExport = performSelectedHistoryExport;
   if (typeof exportSelectedHistory === "function")
     window2.exportSelectedHistory = exportSelectedHistory;
+  if (typeof portfolioData === "function")
+    window2.portfolioData = portfolioData;
+  if (typeof currentPortfolioEntries === "function")
+    window2.currentPortfolioEntries = currentPortfolioEntries;
+  if (typeof portfolioStatusText === "function")
+    window2.portfolioStatusText = portfolioStatusText;
+  if (typeof portfolioSelect === "function")
+    window2.portfolioSelect = portfolioSelect;
+  if (typeof portfolioCard === "function")
+    window2.portfolioCard = portfolioCard;
+  if (typeof portfolioMatches === "function")
+    window2.portfolioMatches = portfolioMatches;
+  if (typeof portfolioResultsHtml === "function")
+    window2.portfolioResultsHtml = portfolioResultsHtml;
+  if (typeof renderPortfolioResults === "function")
+    window2.renderPortfolioResults = renderPortfolioResults;
+  if (typeof installPortfolioChrome === "function")
+    window2.installPortfolioChrome = installPortfolioChrome;
+  if (typeof setPortfolioView === "function")
+    window2.setPortfolioView = setPortfolioView;
+  if (typeof setPortfolioTheme === "function")
+    window2.setPortfolioTheme = setPortfolioTheme;
+  if (typeof applyPortfolioFilters === "function")
+    window2.applyPortfolioFilters = applyPortfolioFilters;
+  if (typeof togglePortfolioFavoriteFilter === "function")
+    window2.togglePortfolioFavoriteFilter = togglePortfolioFavoriteFilter;
+  if (typeof setPortfolioPage === "function")
+    window2.setPortfolioPage = setPortfolioPage;
+  if (typeof favoritePortfolioItem === "function")
+    window2.favoritePortfolioItem = favoritePortfolioItem;
+  if (typeof portfolioDetailHtml === "function")
+    window2.portfolioDetailHtml = portfolioDetailHtml;
+  if (typeof openPortfolioItem === "function")
+    window2.openPortfolioItem = openPortfolioItem;
+  if (typeof openPortfolioOriginal === "function")
+    window2.openPortfolioOriginal = openPortfolioOriginal;
+  if (typeof openPortfolioMeaning === "function")
+    window2.openPortfolioMeaning = openPortfolioMeaning;
+  if (typeof savePortfolioMeaning === "function")
+    window2.savePortfolioMeaning = savePortfolioMeaning;
+  if (typeof openPortfolioReflection === "function")
+    window2.openPortfolioReflection = openPortfolioReflection;
+  if (typeof savePortfolioReflection === "function")
+    window2.savePortfolioReflection = savePortfolioReflection;
+  if (typeof refreshOpenPortfolioItem === "function")
+    window2.refreshOpenPortfolioItem = refreshOpenPortfolioItem;
+  if (typeof openPortfolioSourcePicker === "function")
+    window2.openPortfolioSourcePicker = openPortfolioSourcePicker;
+  if (typeof portfolioSources === "function")
+    window2.portfolioSources = portfolioSources;
+  if (typeof filterPortfolioSources === "function")
+    window2.filterPortfolioSources = filterPortfolioSources;
+  if (typeof renderPortfolioSources === "function")
+    window2.renderPortfolioSources = renderPortfolioSources;
+  if (typeof setPortfolioSourcePage === "function")
+    window2.setPortfolioSourcePage = setPortfolioSourcePage;
+  if (typeof previewPortfolioSource === "function")
+    window2.previewPortfolioSource = previewPortfolioSource;
+  if (typeof savePortfolioSource === "function")
+    window2.savePortfolioSource = savePortfolioSource;
+  if (typeof enterPortfolioSelection === "function")
+    window2.enterPortfolioSelection = enterPortfolioSelection;
+  if (typeof exitPortfolioSelection === "function")
+    window2.exitPortfolioSelection = exitPortfolioSelection;
+  if (typeof clearPortfolioSelection === "function")
+    window2.clearPortfolioSelection = clearPortfolioSelection;
+  if (typeof togglePortfolioSelection === "function")
+    window2.togglePortfolioSelection = togglePortfolioSelection;
+  if (typeof selectPortfolioPage === "function")
+    window2.selectPortfolioPage = selectPortfolioPage;
+  if (typeof portfolioNotesFingerprint === "function")
+    window2.portfolioNotesFingerprint = portfolioNotesFingerprint;
+  if (typeof previewPortfolioBatch === "function")
+    window2.previewPortfolioBatch = previewPortfolioBatch;
+  if (typeof applyPortfolioBatch === "function")
+    window2.applyPortfolioBatch = applyPortfolioBatch;
+  if (typeof undoPortfolioBatch === "function")
+    window2.undoPortfolioBatch = undoPortfolioBatch;
+  if (typeof exportPortfolioSelection === "function")
+    window2.exportPortfolioSelection = exportPortfolioSelection;
+  if (typeof exportPortfolioKeys === "function")
+    window2.exportPortfolioKeys = exportPortfolioKeys;
+  if (typeof confirmPortfolioRemoval === "function")
+    window2.confirmPortfolioRemoval = confirmPortfolioRemoval;
+  if (typeof removePortfolioItem === "function")
+    window2.removePortfolioItem = removePortfolioItem;
+  if (typeof undoPortfolioRemoval === "function")
+    window2.undoPortfolioRemoval = undoPortfolioRemoval;
+  if (typeof installPortfolioModalKeys === "function")
+    window2.installPortfolioModalKeys = installPortfolioModalKeys;
+  if (typeof configurePortfolioMetadata === "function")
+    window2.configurePortfolioMetadata = configurePortfolioMetadata;
   if (typeof USER_PROFILE_STATE !== "undefined")
     window2.USER_PROFILE_STATE = USER_PROFILE_STATE;
   if (typeof GANTT_PROJECTS !== "undefined")

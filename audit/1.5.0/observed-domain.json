@@ -1,0 +1,3323 @@
+{
+  "schemaVersion": 3,
+  "revision": 13,
+  "storageRevision": 1796132013589,
+  "projects": [
+    {
+      "id": "closure-project",
+      "pavilion": "study",
+      "category": "学业攻坚",
+      "title": "闭环字段审查",
+      "desc": "完整标准及来源",
+      "startDate": "2026-12-01",
+      "endDate": "2026-12-01",
+      "completedDays": [
+        "2026-12-01"
+      ],
+      "isArchived": false,
+      "progressPercent": 83,
+      "completedNodesCount": 5,
+      "totalNodesCount": 6
+    }
+  ],
+  "nodesByProject": {
+    "closure-project": [
+      {
+        "id": "closure-goal",
+        "projectId": "closure-project",
+        "pavilionId": "study",
+        "title": "目标验收",
+        "nodeType": "goal",
+        "isCheckinNode": true,
+        "status": "completed",
+        "weight": 1,
+        "plannedDate": "2026-12-01",
+        "frequency": "once",
+        "dependencies": [],
+        "canvasPosition": {
+          "x": 80,
+          "y": 80
+        },
+        "groupId": null,
+        "groupRoot": null,
+        "createdAt": "2026-12-01T13:33:31.591Z",
+        "updatedAt": "2026-12-01T13:33:32.930Z",
+        "cardPayload": {
+          "description": "",
+          "plannedMinutes": 0,
+          "evidenceType": "text",
+          "metrics": [
+            {
+              "id": "metric-accuracy",
+              "name": "正确率",
+              "targetValue": "≥90%",
+              "unit": "%"
+            }
+          ],
+          "checklist": [],
+          "improvementList": [],
+          "customFieldsSchema": [],
+          "textContent": "",
+          "acceptanceCriteria": "对照实际指标验收",
+          "targetDeadline": null
+        },
+        "scheduleVersions": [],
+        "executionRecords": [
+          "record-2da26c26-8d6a-4903-a049-42cf401ce6ed"
+        ],
+        "readCount": 0,
+        "lastReadTime": null,
+        "achievementId": null
+      },
+      {
+        "id": "closure-drill",
+        "projectId": "closure-project",
+        "pavilionId": "study",
+        "title": "实训要领",
+        "nodeType": "drill",
+        "isCheckinNode": true,
+        "status": "completed",
+        "weight": 1,
+        "plannedDate": "2026-12-01",
+        "frequency": "once",
+        "dependencies": [],
+        "canvasPosition": {
+          "x": 480,
+          "y": 80
+        },
+        "groupId": null,
+        "groupRoot": null,
+        "createdAt": "2026-12-01T13:33:31.591Z",
+        "updatedAt": "2026-12-01T13:33:32.903Z",
+        "cardPayload": {
+          "description": "",
+          "plannedMinutes": 1,
+          "evidenceType": "none",
+          "metrics": [],
+          "checklist": [],
+          "improvementList": [],
+          "customFieldsSchema": [],
+          "textContent": "",
+          "acceptanceCriteria": "",
+          "targetDeadline": null
+        },
+        "scheduleVersions": [],
+        "executionRecords": [
+          "record-aab29ed0-0b9b-43ee-b08f-2b289ff8b22a"
+        ],
+        "readCount": 0,
+        "lastReadTime": null,
+        "achievementId": null
+      },
+      {
+        "id": "closure-habit",
+        "projectId": "closure-project",
+        "pavilionId": "study",
+        "title": "防守清单",
+        "nodeType": "habit",
+        "isCheckinNode": true,
+        "status": "completed",
+        "weight": 1,
+        "plannedDate": "2026-12-01",
+        "frequency": "once",
+        "dependencies": [],
+        "canvasPosition": {
+          "x": 880,
+          "y": 80
+        },
+        "groupId": null,
+        "groupRoot": null,
+        "createdAt": "2026-12-01T13:33:31.591Z",
+        "updatedAt": "2026-12-01T13:33:32.912Z",
+        "cardPayload": {
+          "checklist": [
+            {
+              "id": "must",
+              "title": "必需行动",
+              "required": true
+            },
+            {
+              "id": "optional",
+              "title": "选填行动",
+              "required": false
+            }
+          ],
+          "description": "",
+          "plannedMinutes": 0,
+          "evidenceType": "none",
+          "metrics": [],
+          "improvementList": [],
+          "customFieldsSchema": [],
+          "textContent": "",
+          "acceptanceCriteria": "",
+          "targetDeadline": null
+        },
+        "scheduleVersions": [],
+        "executionRecords": [
+          "record-229c1761-96d2-4c40-a70c-a5f253d51883"
+        ],
+        "readCount": 0,
+        "lastReadTime": null,
+        "achievementId": null
+      },
+      {
+        "id": "closure-review",
+        "projectId": "closure-project",
+        "pavilionId": "study",
+        "title": "行动复盘",
+        "nodeType": "review",
+        "isCheckinNode": true,
+        "status": "completed",
+        "weight": 1,
+        "plannedDate": "2026-12-01",
+        "frequency": "once",
+        "dependencies": [],
+        "canvasPosition": {
+          "x": 1280,
+          "y": 80
+        },
+        "groupId": "group-0cf162db-b0ee-4d8c-8483-ccf9c063fc9b",
+        "groupRoot": "closure-review",
+        "createdAt": "2026-12-01T13:33:31.592Z",
+        "updatedAt": "2026-12-01T13:33:32.917Z",
+        "cardPayload": {
+          "improvementList": [
+            {
+              "id": "selected",
+              "actionItem": "参与后续派生",
+              "isChecked": true
+            },
+            {
+              "id": "not-selected",
+              "actionItem": "保留但不派生",
+              "isChecked": false
+            }
+          ],
+          "description": "",
+          "plannedMinutes": 0,
+          "evidenceType": "text",
+          "metrics": [],
+          "checklist": [],
+          "customFieldsSchema": [],
+          "textContent": "",
+          "acceptanceCriteria": "",
+          "targetDeadline": null
+        },
+        "scheduleVersions": [],
+        "executionRecords": [
+          "record-76df2f18-dfd9-4a56-a66b-fcba8df1f620"
+        ],
+        "readCount": 0,
+        "lastReadTime": null,
+        "achievementId": null
+      },
+      {
+        "id": "closure-custom",
+        "projectId": "closure-project",
+        "pavilionId": "study",
+        "title": "实际字段",
+        "nodeType": "custom",
+        "isCheckinNode": true,
+        "status": "completed",
+        "weight": 1,
+        "plannedDate": "2026-12-01",
+        "frequency": "once",
+        "dependencies": [],
+        "canvasPosition": {
+          "x": 1680,
+          "y": 80
+        },
+        "groupId": null,
+        "groupRoot": null,
+        "createdAt": "2026-12-01T13:33:31.592Z",
+        "updatedAt": "2026-12-01T13:33:32.923Z",
+        "cardPayload": {
+          "description": "",
+          "plannedMinutes": 0,
+          "evidenceType": "none",
+          "metrics": [],
+          "checklist": [],
+          "improvementList": [],
+          "customFieldsSchema": [
+            {
+              "key": "text",
+              "label": "实际观察",
+              "type": "text",
+              "required": true,
+              "placeholder": "",
+              "defaultValue": ""
+            },
+            {
+              "key": "number",
+              "label": "完成次数",
+              "type": "number",
+              "required": true,
+              "placeholder": "",
+              "defaultValue": ""
+            },
+            {
+              "key": "boolean",
+              "label": "是否尝试",
+              "type": "boolean",
+              "required": true,
+              "placeholder": "",
+              "defaultValue": ""
+            },
+            {
+              "key": "date",
+              "label": "观察日期",
+              "type": "date",
+              "required": true,
+              "placeholder": "",
+              "defaultValue": ""
+            }
+          ],
+          "textContent": "",
+          "acceptanceCriteria": "",
+          "targetDeadline": null
+        },
+        "scheduleVersions": [],
+        "executionRecords": [
+          "record-f40b3bc2-e171-451a-ab0a-109b65b4a07f"
+        ],
+        "readCount": 0,
+        "lastReadTime": null,
+        "achievementId": null
+      },
+      {
+        "id": "closure-text",
+        "projectId": "closure-project",
+        "pavilionId": "study",
+        "title": "资料便签",
+        "nodeType": "text",
+        "isCheckinNode": false,
+        "status": "pending",
+        "weight": 1,
+        "plannedDate": "2026-12-01",
+        "frequency": "once",
+        "dependencies": [],
+        "canvasPosition": {
+          "x": 2080,
+          "y": 80
+        },
+        "groupId": null,
+        "groupRoot": null,
+        "createdAt": "2026-12-01T13:33:31.592Z",
+        "updatedAt": "2026-12-01T13:33:31.592Z",
+        "cardPayload": {
+          "description": "仅规划记录，不计为实际执行。",
+          "plannedMinutes": 0,
+          "evidenceType": "none",
+          "metrics": [],
+          "checklist": [],
+          "improvementList": [],
+          "customFieldsSchema": [],
+          "textContent": "仅规划记录，不计为实际执行。",
+          "acceptanceCriteria": "",
+          "targetDeadline": null
+        },
+        "scheduleVersions": [],
+        "executionRecords": [],
+        "readCount": 0,
+        "lastReadTime": null,
+        "achievementId": null
+      },
+      {
+        "id": "node-129d062b-fdeb-4813-8c9f-973271d1af56",
+        "projectId": "closure-project",
+        "pavilionId": "study",
+        "title": "本次实际产生的后续行动",
+        "nodeType": "drill",
+        "isCheckinNode": true,
+        "status": "pending",
+        "weight": 1,
+        "plannedDate": "2026-12-01",
+        "frequency": "once",
+        "dependencies": [],
+        "canvasPosition": {
+          "x": 880,
+          "y": 598
+        },
+        "groupId": "group-0cf162db-b0ee-4d8c-8483-ccf9c063fc9b",
+        "groupRoot": "closure-review",
+        "createdAt": "2026-12-01T13:33:33.043Z",
+        "updatedAt": "2026-12-01T13:33:33.043Z",
+        "cardPayload": {
+          "description": "本次实际产生的后续行动",
+          "plannedMinutes": 20,
+          "evidenceType": "photo",
+          "derivedFrom": {
+            "nodeId": "closure-review",
+            "recordId": "record-76df2f18-dfd9-4a56-a66b-fcba8df1f620",
+            "actionId": "actual-action"
+          },
+          "metrics": [],
+          "checklist": [],
+          "improvementList": [],
+          "customFieldsSchema": [],
+          "textContent": "",
+          "acceptanceCriteria": "",
+          "targetDeadline": null
+        },
+        "scheduleVersions": [],
+        "executionRecords": [],
+        "readCount": 0,
+        "lastReadTime": null,
+        "achievementId": null
+      }
+    ]
+  },
+  "records": [
+    {
+      "taskInstanceId": "closure-drill@2026-12-01",
+      "focusSeconds": 60,
+      "media": [],
+      "reflection": "按规划完成真实练习。",
+      "id": "record-aab29ed0-0b9b-43ee-b08f-2b289ff8b22a",
+      "taskId": "closure-drill@2026-12-01",
+      "nodeId": "closure-drill",
+      "projectId": "closure-project",
+      "pavilionId": "study",
+      "title": "实训要领",
+      "sourceSnapshot": {
+        "title": "实训要领",
+        "nodeType": "drill",
+        "projectId": "closure-project",
+        "cardPayload": {
+          "description": "",
+          "plannedMinutes": 1,
+          "evidenceType": "none",
+          "metrics": [],
+          "checklist": [],
+          "improvementList": [],
+          "customFieldsSchema": [],
+          "textContent": "",
+          "acceptanceCriteria": "",
+          "targetDeadline": null
+        }
+      },
+      "sourceProjectSnapshot": {
+        "id": "closure-project",
+        "title": "闭环字段审查",
+        "pavilionId": "study"
+      },
+      "date": "2026-12-01",
+      "scheduledDate": "2026-12-01",
+      "completedAt": "2026-12-01T13:33:32.903Z",
+      "validated": true,
+      "outcome": "passed",
+      "metrics": []
+    },
+    {
+      "taskInstanceId": "closure-habit@2026-12-01",
+      "focusSeconds": 0,
+      "media": [],
+      "checklistResults": {
+        "must": true,
+        "optional": false
+      },
+      "reflection": "必需行动已履行，选填项本次没有执行。",
+      "id": "record-229c1761-96d2-4c40-a70c-a5f253d51883",
+      "taskId": "closure-habit@2026-12-01",
+      "nodeId": "closure-habit",
+      "projectId": "closure-project",
+      "pavilionId": "study",
+      "title": "防守清单",
+      "sourceSnapshot": {
+        "title": "防守清单",
+        "nodeType": "habit",
+        "projectId": "closure-project",
+        "cardPayload": {
+          "checklist": [
+            {
+              "id": "must",
+              "title": "必需行动",
+              "required": true
+            },
+            {
+              "id": "optional",
+              "title": "选填行动",
+              "required": false
+            }
+          ],
+          "description": "",
+          "plannedMinutes": 0,
+          "evidenceType": "none",
+          "metrics": [],
+          "improvementList": [],
+          "customFieldsSchema": [],
+          "textContent": "",
+          "acceptanceCriteria": "",
+          "targetDeadline": null
+        }
+      },
+      "sourceProjectSnapshot": {
+        "id": "closure-project",
+        "title": "闭环字段审查",
+        "pavilionId": "study"
+      },
+      "date": "2026-12-01",
+      "scheduledDate": "2026-12-01",
+      "completedAt": "2026-12-01T13:33:32.912Z",
+      "validated": true,
+      "outcome": "passed",
+      "metrics": []
+    },
+    {
+      "taskInstanceId": "closure-review@2026-12-01",
+      "focusSeconds": 0,
+      "media": [],
+      "reflection": "对照本次实际过程总结具体问题，安排下一步可落实的行动。",
+      "improvementList": [
+        {
+          "id": "actual-action",
+          "actionItem": "本次实际产生的后续行动",
+          "isChecked": true
+        }
+      ],
+      "id": "record-76df2f18-dfd9-4a56-a66b-fcba8df1f620",
+      "taskId": "closure-review@2026-12-01",
+      "nodeId": "closure-review",
+      "projectId": "closure-project",
+      "pavilionId": "study",
+      "title": "行动复盘",
+      "sourceSnapshot": {
+        "title": "行动复盘",
+        "nodeType": "review",
+        "projectId": "closure-project",
+        "cardPayload": {
+          "improvementList": [
+            {
+              "id": "selected",
+              "actionItem": "参与后续派生",
+              "isChecked": true
+            },
+            {
+              "id": "not-selected",
+              "actionItem": "保留但不派生",
+              "isChecked": false
+            }
+          ],
+          "description": "",
+          "plannedMinutes": 0,
+          "evidenceType": "text",
+          "metrics": [],
+          "checklist": [],
+          "customFieldsSchema": [],
+          "textContent": "",
+          "acceptanceCriteria": "",
+          "targetDeadline": null
+        }
+      },
+      "sourceProjectSnapshot": {
+        "id": "closure-project",
+        "title": "闭环字段审查",
+        "pavilionId": "study"
+      },
+      "date": "2026-12-01",
+      "scheduledDate": "2026-12-01",
+      "completedAt": "2026-12-01T13:33:32.917Z",
+      "validated": true,
+      "outcome": "passed",
+      "metrics": []
+    },
+    {
+      "taskInstanceId": "closure-custom@2026-12-01",
+      "focusSeconds": 0,
+      "media": [],
+      "customFieldValues": {
+        "text": "真实观察",
+        "number": 0,
+        "boolean": false,
+        "date": "2026-12-01"
+      },
+      "id": "record-f40b3bc2-e171-451a-ab0a-109b65b4a07f",
+      "taskId": "closure-custom@2026-12-01",
+      "nodeId": "closure-custom",
+      "projectId": "closure-project",
+      "pavilionId": "study",
+      "title": "实际字段",
+      "sourceSnapshot": {
+        "title": "实际字段",
+        "nodeType": "custom",
+        "projectId": "closure-project",
+        "cardPayload": {
+          "description": "",
+          "plannedMinutes": 0,
+          "evidenceType": "none",
+          "metrics": [],
+          "checklist": [],
+          "improvementList": [],
+          "customFieldsSchema": [
+            {
+              "key": "text",
+              "label": "实际观察",
+              "type": "text",
+              "required": true
+            },
+            {
+              "key": "number",
+              "label": "完成次数",
+              "type": "number",
+              "required": true
+            },
+            {
+              "key": "boolean",
+              "label": "是否尝试",
+              "type": "boolean",
+              "required": true
+            },
+            {
+              "key": "date",
+              "label": "观察日期",
+              "type": "date",
+              "required": true
+            }
+          ],
+          "textContent": "",
+          "acceptanceCriteria": "",
+          "targetDeadline": null
+        }
+      },
+      "sourceProjectSnapshot": {
+        "id": "closure-project",
+        "title": "闭环字段审查",
+        "pavilionId": "study"
+      },
+      "date": "2026-12-01",
+      "scheduledDate": "2026-12-01",
+      "completedAt": "2026-12-01T13:33:32.923Z",
+      "validated": true,
+      "outcome": "passed",
+      "metrics": []
+    },
+    {
+      "taskInstanceId": "closure-goal@2026-12-01",
+      "focusSeconds": 0,
+      "media": [],
+      "metricValues": {
+        "metric-accuracy": "95%"
+      },
+      "reflection": "已对照原始指标检查本次实测结果，满足规划标准。",
+      "id": "record-2da26c26-8d6a-4903-a049-42cf401ce6ed",
+      "taskId": "closure-goal@2026-12-01",
+      "nodeId": "closure-goal",
+      "projectId": "closure-project",
+      "pavilionId": "study",
+      "title": "目标验收",
+      "sourceSnapshot": {
+        "title": "目标验收",
+        "nodeType": "goal",
+        "projectId": "closure-project",
+        "cardPayload": {
+          "description": "",
+          "plannedMinutes": 0,
+          "evidenceType": "text",
+          "metrics": [
+            {
+              "id": "metric-accuracy",
+              "name": "正确率",
+              "targetValue": "≥90%",
+              "unit": "%"
+            }
+          ],
+          "checklist": [],
+          "improvementList": [],
+          "customFieldsSchema": [],
+          "textContent": "",
+          "acceptanceCriteria": "对照实际指标验收",
+          "targetDeadline": null
+        }
+      },
+      "sourceProjectSnapshot": {
+        "id": "closure-project",
+        "title": "闭环字段审查",
+        "pavilionId": "study"
+      },
+      "date": "2026-12-01",
+      "scheduledDate": "2026-12-01",
+      "completedAt": "2026-12-01T13:33:32.930Z",
+      "validated": true,
+      "outcome": "passed",
+      "metrics": [
+        {
+          "id": "metric-accuracy",
+          "name": "正确率",
+          "targetValue": "≥90%",
+          "unit": "%",
+          "passed": true,
+          "actual": "95%",
+          "manual": false
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "id": "event-8c193676-c557-4d25-b73a-659b976804b1",
+      "kind": "checkin.completed",
+      "sourceId": "record-aab29ed0-0b9b-43ee-b08f-2b289ff8b22a",
+      "date": "2026-12-01",
+      "timestamp": "2026-12-01T13:33:32.903Z",
+      "text": "完成《实训要领》：实际专注 1 分钟，物证 0 项",
+      "projectId": "closure-project",
+      "nodeId": "closure-drill",
+      "recordId": "record-aab29ed0-0b9b-43ee-b08f-2b289ff8b22a"
+    },
+    {
+      "id": "event-40f762e7-8796-417a-aebe-c9cb10a49c4f",
+      "kind": "checkin.completed",
+      "sourceId": "record-229c1761-96d2-4c40-a70c-a5f253d51883",
+      "date": "2026-12-01",
+      "timestamp": "2026-12-01T13:33:32.912Z",
+      "text": "完成《防守清单》：实际专注 0 分钟，物证 0 项",
+      "projectId": "closure-project",
+      "nodeId": "closure-habit",
+      "recordId": "record-229c1761-96d2-4c40-a70c-a5f253d51883"
+    },
+    {
+      "id": "event-97e3515b-4294-469f-a1b9-acc54f1698b3",
+      "kind": "checkin.completed",
+      "sourceId": "record-76df2f18-dfd9-4a56-a66b-fcba8df1f620",
+      "date": "2026-12-01",
+      "timestamp": "2026-12-01T13:33:32.917Z",
+      "text": "完成《行动复盘》：实际专注 0 分钟，物证 0 项",
+      "projectId": "closure-project",
+      "nodeId": "closure-review",
+      "recordId": "record-76df2f18-dfd9-4a56-a66b-fcba8df1f620"
+    },
+    {
+      "id": "event-206e726f-ad82-4534-b3cc-69c4bb2974ff",
+      "kind": "checkin.completed",
+      "sourceId": "record-f40b3bc2-e171-451a-ab0a-109b65b4a07f",
+      "date": "2026-12-01",
+      "timestamp": "2026-12-01T13:33:32.923Z",
+      "text": "完成《实际字段》：实际专注 0 分钟，物证 0 项",
+      "projectId": "closure-project",
+      "nodeId": "closure-custom",
+      "recordId": "record-f40b3bc2-e171-451a-ab0a-109b65b4a07f"
+    },
+    {
+      "id": "event-be320e82-44c0-4861-92de-ce1e61e8c4a2",
+      "kind": "checkin.completed",
+      "sourceId": "record-2da26c26-8d6a-4903-a049-42cf401ce6ed",
+      "date": "2026-12-01",
+      "timestamp": "2026-12-01T13:33:32.930Z",
+      "text": "完成《目标验收》：实际专注 0 分钟，物证 0 项",
+      "projectId": "closure-project",
+      "nodeId": "closure-goal",
+      "recordId": "record-2da26c26-8d6a-4903-a049-42cf401ce6ed"
+    },
+    {
+      "id": "event-a925c79a-924c-434b-8c3e-217717d42cc6",
+      "kind": "achievement.created",
+      "sourceId": "achievement-09384674-712c-4872-b974-5b397af37684",
+      "date": "2026-12-01",
+      "timestamp": "2026-12-01T13:33:32.937Z",
+      "text": "解锁真实里程碑《闭环字段审查 · 项目结业》",
+      "projectId": "closure-project",
+      "recordId": "record-2da26c26-8d6a-4903-a049-42cf401ce6ed"
+    },
+    {
+      "id": "event-469ce27b-b49f-4746-affb-9797599a0d36",
+      "kind": "review.derived",
+      "sourceId": "closure-review",
+      "date": "2026-12-01",
+      "timestamp": "2026-12-01T13:33:33.065Z",
+      "text": "基于已保存复盘创建 1 项后续规划",
+      "projectId": "closure-project",
+      "recordId": "record-76df2f18-dfd9-4a56-a66b-fcba8df1f620"
+    },
+    {
+      "id": "event-1f4f3cde-646f-463c-8bab-bb2987fbd3bc",
+      "kind": "pavilion.created",
+      "sourceId": "custom-2205f20f-3dc8-48d2-ae63-52ec226c3a92",
+      "date": "2026-12-01",
+      "timestamp": "2026-12-01T13:33:33.111Z",
+      "text": "新增规划场馆《审查场馆》"
+    },
+    {
+      "id": "event-96120501-5386-4d91-ba83-f0ecf12c9150",
+      "kind": "pavilion.created",
+      "sourceId": "custom-1e5ba539-6b5c-44ce-9d4e-5406d108abe4",
+      "date": "2026-12-01",
+      "timestamp": "2026-12-01T13:33:33.136Z",
+      "text": "新增规划场馆《审查场馆》"
+    },
+    {
+      "id": "event-0c2846de-36b4-418f-976f-591035bc830e",
+      "kind": "family.signed",
+      "sourceId": "1",
+      "date": "2026-12-01",
+      "timestamp": "2026-12-01T13:33:33.175Z",
+      "text": "共同确认了一个新的家庭约定版本"
+    },
+    {
+      "id": "event-810046fb-92aa-4d1f-b96c-0f8a904e91ae",
+      "kind": "journal.sealed",
+      "sourceId": "entry-2026-12-01",
+      "date": "2026-12-01",
+      "timestamp": "2026-12-01T13:33:33.202Z",
+      "text": "保存 2026-12-01 的随记",
+      "journalDate": "2026-12-01"
+    },
+    {
+      "id": "event-e0c8e4e4-bc0e-430b-ab50-1f0287997924",
+      "kind": "bounty.published",
+      "sourceId": "bounty-1350c215-2ec8-4b01-bb74-0bfe1dac4ece",
+      "date": "2026-12-01",
+      "timestamp": "2026-12-01T13:33:33.500Z",
+      "text": "发布亲子挑战《逐页悬赏来源》"
+    },
+    {
+      "id": "event-207248a7-54e0-4e6d-9019-b3c92c329bba",
+      "kind": "bounty.accepted",
+      "sourceId": "bounty-1350c215-2ec8-4b01-bb74-0bfe1dac4ece",
+      "date": "2026-12-01",
+      "timestamp": "2026-12-01T13:33:33.532Z",
+      "text": "揭榜应战《逐页悬赏来源》"
+    }
+  ],
+  "bounties": [
+    {
+      "id": "bounty-1350c215-2ec8-4b01-bb74-0bfe1dac4ece",
+      "title": "逐页悬赏来源",
+      "reward": "共同户外观察",
+      "criteria": "保留实际过程与原件",
+      "days": 7,
+      "pavilionId": "study",
+      "pavilionLabel": "校史馆 · 学业攻坚",
+      "createdDate": "2026-12-01",
+      "createdAt": "2026-12-01T13:33:33.500Z",
+      "endDate": "2026-12-07",
+      "status": "accepted",
+      "parentComment": "",
+      "evidence": [],
+      "acceptedDate": "2026-12-01",
+      "acceptedAt": "2026-12-01T13:33:33.521Z"
+    }
+  ],
+  "family": {
+    "childName": "审查孩子",
+    "guardianNames": "共同核验人",
+    "version": 1,
+    "signedAt": "2026-12-01T13:33:33.173Z",
+    "clauses": [
+      {
+        "id": "clause-68b08493-2167-43c7-a1c7-04ab6a8c9884",
+        "text": "每天按约定整理真实资料",
+        "actor": "child"
+      }
+    ],
+    "versions": []
+  },
+  "historyByProject": {
+    "closure-project": {
+      "undo": [
+        {
+          "nodes": [
+            {
+              "id": "closure-goal",
+              "projectId": "closure-project",
+              "pavilionId": "study",
+              "title": "目标验收",
+              "nodeType": "goal",
+              "isCheckinNode": true,
+              "status": "pending",
+              "weight": 1,
+              "plannedDate": "2026-12-01",
+              "frequency": "once",
+              "dependencies": [],
+              "canvasPosition": {
+                "x": 80,
+                "y": 80
+              },
+              "groupId": null,
+              "groupRoot": null,
+              "createdAt": "2026-12-01T13:33:31.591Z",
+              "updatedAt": "2026-12-01T13:33:31.591Z",
+              "cardPayload": {
+                "description": "",
+                "plannedMinutes": 0,
+                "evidenceType": "text",
+                "metrics": [
+                  {
+                    "id": "metric-accuracy",
+                    "name": "正确率",
+                    "targetValue": "≥90%",
+                    "unit": "%"
+                  }
+                ],
+                "checklist": [],
+                "improvementList": [],
+                "customFieldsSchema": [],
+                "textContent": "",
+                "acceptanceCriteria": "对照实际指标验收",
+                "targetDeadline": null
+              },
+              "scheduleVersions": [],
+              "executionRecords": [],
+              "readCount": 0,
+              "lastReadTime": null,
+              "achievementId": null
+            },
+            {
+              "id": "closure-drill",
+              "projectId": "closure-project",
+              "pavilionId": "study",
+              "title": "实训要领",
+              "nodeType": "drill",
+              "isCheckinNode": true,
+              "status": "pending",
+              "weight": 1,
+              "plannedDate": "2026-12-01",
+              "frequency": "once",
+              "dependencies": [],
+              "canvasPosition": {
+                "x": 480,
+                "y": 80
+              },
+              "groupId": null,
+              "groupRoot": null,
+              "createdAt": "2026-12-01T13:33:31.591Z",
+              "updatedAt": "2026-12-01T13:33:31.591Z",
+              "cardPayload": {
+                "description": "",
+                "plannedMinutes": 1,
+                "evidenceType": "none",
+                "metrics": [],
+                "checklist": [],
+                "improvementList": [],
+                "customFieldsSchema": [],
+                "textContent": "",
+                "acceptanceCriteria": "",
+                "targetDeadline": null
+              },
+              "scheduleVersions": [],
+              "executionRecords": [],
+              "readCount": 0,
+              "lastReadTime": null,
+              "achievementId": null
+            },
+            {
+              "id": "closure-habit",
+              "projectId": "closure-project",
+              "pavilionId": "study",
+              "title": "防守清单",
+              "nodeType": "habit",
+              "isCheckinNode": true,
+              "status": "pending",
+              "weight": 1,
+              "plannedDate": "2026-12-01",
+              "frequency": "once",
+              "dependencies": [],
+              "canvasPosition": {
+                "x": 880,
+                "y": 80
+              },
+              "groupId": null,
+              "groupRoot": null,
+              "createdAt": "2026-12-01T13:33:31.591Z",
+              "updatedAt": "2026-12-01T13:33:31.591Z",
+              "cardPayload": {
+                "checklist": [
+                  {
+                    "id": "must",
+                    "title": "必需行动",
+                    "required": true
+                  },
+                  {
+                    "id": "optional",
+                    "title": "选填行动",
+                    "required": false
+                  }
+                ],
+                "description": "",
+                "plannedMinutes": 0,
+                "evidenceType": "none",
+                "metrics": [],
+                "improvementList": [],
+                "customFieldsSchema": [],
+                "textContent": "",
+                "acceptanceCriteria": "",
+                "targetDeadline": null
+              },
+              "scheduleVersions": [],
+              "executionRecords": [],
+              "readCount": 0,
+              "lastReadTime": null,
+              "achievementId": null
+            },
+            {
+              "id": "closure-review",
+              "projectId": "closure-project",
+              "pavilionId": "study",
+              "title": "行动复盘",
+              "nodeType": "review",
+              "isCheckinNode": true,
+              "status": "pending",
+              "weight": 1,
+              "plannedDate": "2026-12-01",
+              "frequency": "once",
+              "dependencies": [],
+              "canvasPosition": {
+                "x": 1280,
+                "y": 80
+              },
+              "groupId": null,
+              "groupRoot": null,
+              "createdAt": "2026-12-01T13:33:31.592Z",
+              "updatedAt": "2026-12-01T13:33:31.592Z",
+              "cardPayload": {
+                "improvementList": [
+                  {
+                    "id": "selected",
+                    "actionItem": "参与后续派生",
+                    "isChecked": true
+                  },
+                  {
+                    "id": "not-selected",
+                    "actionItem": "保留但不派生",
+                    "isChecked": false
+                  }
+                ],
+                "description": "",
+                "plannedMinutes": 0,
+                "evidenceType": "text",
+                "metrics": [],
+                "checklist": [],
+                "customFieldsSchema": [],
+                "textContent": "",
+                "acceptanceCriteria": "",
+                "targetDeadline": null
+              },
+              "scheduleVersions": [],
+              "executionRecords": [],
+              "readCount": 0,
+              "lastReadTime": null,
+              "achievementId": null
+            },
+            {
+              "id": "closure-custom",
+              "projectId": "closure-project",
+              "pavilionId": "study",
+              "title": "实际字段",
+              "nodeType": "custom",
+              "isCheckinNode": true,
+              "status": "pending",
+              "weight": 1,
+              "plannedDate": "2026-12-01",
+              "frequency": "once",
+              "dependencies": [],
+              "canvasPosition": {
+                "x": 1680,
+                "y": 80
+              },
+              "groupId": null,
+              "groupRoot": null,
+              "createdAt": "2026-12-01T13:33:31.592Z",
+              "updatedAt": "2026-12-01T13:33:31.592Z",
+              "cardPayload": {
+                "description": "",
+                "plannedMinutes": 0,
+                "evidenceType": "none",
+                "metrics": [],
+                "checklist": [],
+                "improvementList": [],
+                "customFieldsSchema": [
+                  {
+                    "key": "text",
+                    "label": "实际观察",
+                    "type": "text",
+                    "required": true,
+                    "placeholder": "",
+                    "defaultValue": ""
+                  },
+                  {
+                    "key": "number",
+                    "label": "完成次数",
+                    "type": "number",
+                    "required": true,
+                    "placeholder": "",
+                    "defaultValue": ""
+                  },
+                  {
+                    "key": "boolean",
+                    "label": "是否尝试",
+                    "type": "boolean",
+                    "required": true,
+                    "placeholder": "",
+                    "defaultValue": ""
+                  },
+                  {
+                    "key": "date",
+                    "label": "观察日期",
+                    "type": "date",
+                    "required": true,
+                    "placeholder": "",
+                    "defaultValue": ""
+                  }
+                ],
+                "textContent": "",
+                "acceptanceCriteria": "",
+                "targetDeadline": null
+              },
+              "scheduleVersions": [],
+              "executionRecords": [],
+              "readCount": 0,
+              "lastReadTime": null,
+              "achievementId": null
+            },
+            {
+              "id": "closure-text",
+              "projectId": "closure-project",
+              "pavilionId": "study",
+              "title": "资料便签",
+              "nodeType": "text",
+              "isCheckinNode": false,
+              "status": "pending",
+              "weight": 1,
+              "plannedDate": "2026-12-01",
+              "frequency": "once",
+              "dependencies": [],
+              "canvasPosition": {
+                "x": 2080,
+                "y": 80
+              },
+              "groupId": null,
+              "groupRoot": null,
+              "createdAt": "2026-12-01T13:33:31.592Z",
+              "updatedAt": "2026-12-01T13:33:31.592Z",
+              "cardPayload": {
+                "description": "仅规划记录，不计为实际执行。",
+                "plannedMinutes": 0,
+                "evidenceType": "none",
+                "metrics": [],
+                "checklist": [],
+                "improvementList": [],
+                "customFieldsSchema": [],
+                "textContent": "仅规划记录，不计为实际执行。",
+                "acceptanceCriteria": "",
+                "targetDeadline": null
+              },
+              "scheduleVersions": [],
+              "executionRecords": [],
+              "readCount": 0,
+              "lastReadTime": null,
+              "achievementId": null
+            }
+          ],
+          "edges": [
+            {
+              "id": "relation",
+              "sourceId": "closure-goal",
+              "targetId": "closure-drill",
+              "type": "关联",
+              "label": "目标到练习",
+              "color": "#6fa99b",
+              "lineWidth": 3,
+              "lineStyle": "solid",
+              "arrowMode": "single",
+              "sourceLabel": "目标验收",
+              "targetLabel": "实训要领"
+            }
+          ]
+        },
+        {
+          "nodes": [
+            {
+              "id": "closure-goal",
+              "projectId": "closure-project",
+              "pavilionId": "study",
+              "title": "目标验收",
+              "nodeType": "goal",
+              "isCheckinNode": true,
+              "status": "pending",
+              "weight": 1,
+              "plannedDate": "2026-12-01",
+              "frequency": "once",
+              "dependencies": [],
+              "canvasPosition": {
+                "x": 80,
+                "y": 80
+              },
+              "groupId": null,
+              "groupRoot": null,
+              "createdAt": "2026-12-01T13:33:31.591Z",
+              "updatedAt": "2026-12-01T13:33:31.591Z",
+              "cardPayload": {
+                "description": "",
+                "plannedMinutes": 0,
+                "evidenceType": "text",
+                "metrics": [
+                  {
+                    "id": "metric-accuracy",
+                    "name": "正确率",
+                    "targetValue": "≥90%",
+                    "unit": "%"
+                  }
+                ],
+                "checklist": [],
+                "improvementList": [],
+                "customFieldsSchema": [],
+                "textContent": "",
+                "acceptanceCriteria": "对照实际指标验收",
+                "targetDeadline": null
+              },
+              "scheduleVersions": [],
+              "executionRecords": [],
+              "readCount": 0,
+              "lastReadTime": null,
+              "achievementId": null
+            },
+            {
+              "id": "closure-drill",
+              "projectId": "closure-project",
+              "pavilionId": "study",
+              "title": "实训要领",
+              "nodeType": "drill",
+              "isCheckinNode": true,
+              "status": "pending",
+              "weight": 1,
+              "plannedDate": "2026-12-01",
+              "frequency": "once",
+              "dependencies": [],
+              "canvasPosition": {
+                "x": 480,
+                "y": 80
+              },
+              "groupId": null,
+              "groupRoot": null,
+              "createdAt": "2026-12-01T13:33:31.591Z",
+              "updatedAt": "2026-12-01T13:33:31.591Z",
+              "cardPayload": {
+                "description": "",
+                "plannedMinutes": 1,
+                "evidenceType": "none",
+                "metrics": [],
+                "checklist": [],
+                "improvementList": [],
+                "customFieldsSchema": [],
+                "textContent": "",
+                "acceptanceCriteria": "",
+                "targetDeadline": null
+              },
+              "scheduleVersions": [],
+              "executionRecords": [],
+              "readCount": 0,
+              "lastReadTime": null,
+              "achievementId": null
+            },
+            {
+              "id": "closure-habit",
+              "projectId": "closure-project",
+              "pavilionId": "study",
+              "title": "防守清单",
+              "nodeType": "habit",
+              "isCheckinNode": true,
+              "status": "pending",
+              "weight": 1,
+              "plannedDate": "2026-12-01",
+              "frequency": "once",
+              "dependencies": [],
+              "canvasPosition": {
+                "x": 880,
+                "y": 80
+              },
+              "groupId": null,
+              "groupRoot": null,
+              "createdAt": "2026-12-01T13:33:31.591Z",
+              "updatedAt": "2026-12-01T13:33:31.591Z",
+              "cardPayload": {
+                "checklist": [
+                  {
+                    "id": "must",
+                    "title": "必需行动",
+                    "required": true
+                  },
+                  {
+                    "id": "optional",
+                    "title": "选填行动",
+                    "required": false
+                  }
+                ],
+                "description": "",
+                "plannedMinutes": 0,
+                "evidenceType": "none",
+                "metrics": [],
+                "improvementList": [],
+                "customFieldsSchema": [],
+                "textContent": "",
+                "acceptanceCriteria": "",
+                "targetDeadline": null
+              },
+              "scheduleVersions": [],
+              "executionRecords": [],
+              "readCount": 0,
+              "lastReadTime": null,
+              "achievementId": null
+            },
+            {
+              "id": "closure-review",
+              "projectId": "closure-project",
+              "pavilionId": "study",
+              "title": "行动复盘",
+              "nodeType": "review",
+              "isCheckinNode": true,
+              "status": "pending",
+              "weight": 1,
+              "plannedDate": "2026-12-01",
+              "frequency": "once",
+              "dependencies": [],
+              "canvasPosition": {
+                "x": 1280,
+                "y": 80
+              },
+              "groupId": null,
+              "groupRoot": null,
+              "createdAt": "2026-12-01T13:33:31.592Z",
+              "updatedAt": "2026-12-01T13:33:31.592Z",
+              "cardPayload": {
+                "improvementList": [
+                  {
+                    "id": "selected",
+                    "actionItem": "参与后续派生",
+                    "isChecked": true
+                  },
+                  {
+                    "id": "not-selected",
+                    "actionItem": "保留但不派生",
+                    "isChecked": false
+                  }
+                ],
+                "description": "",
+                "plannedMinutes": 0,
+                "evidenceType": "text",
+                "metrics": [],
+                "checklist": [],
+                "customFieldsSchema": [],
+                "textContent": "",
+                "acceptanceCriteria": "",
+                "targetDeadline": null
+              },
+              "scheduleVersions": [],
+              "executionRecords": [],
+              "readCount": 0,
+              "lastReadTime": null,
+              "achievementId": null
+            },
+            {
+              "id": "closure-custom",
+              "projectId": "closure-project",
+              "pavilionId": "study",
+              "title": "实际字段",
+              "nodeType": "custom",
+              "isCheckinNode": true,
+              "status": "pending",
+              "weight": 1,
+              "plannedDate": "2026-12-01",
+              "frequency": "once",
+              "dependencies": [],
+              "canvasPosition": {
+                "x": 1680,
+                "y": 80
+              },
+              "groupId": null,
+              "groupRoot": null,
+              "createdAt": "2026-12-01T13:33:31.592Z",
+              "updatedAt": "2026-12-01T13:33:31.592Z",
+              "cardPayload": {
+                "description": "",
+                "plannedMinutes": 0,
+                "evidenceType": "none",
+                "metrics": [],
+                "checklist": [],
+                "improvementList": [],
+                "customFieldsSchema": [
+                  {
+                    "key": "text",
+                    "label": "实际观察",
+                    "type": "text",
+                    "required": true,
+                    "placeholder": "",
+                    "defaultValue": ""
+                  },
+                  {
+                    "key": "number",
+                    "label": "完成次数",
+                    "type": "number",
+                    "required": true,
+                    "placeholder": "",
+                    "defaultValue": ""
+                  },
+                  {
+                    "key": "boolean",
+                    "label": "是否尝试",
+                    "type": "boolean",
+                    "required": true,
+                    "placeholder": "",
+                    "defaultValue": ""
+                  },
+                  {
+                    "key": "date",
+                    "label": "观察日期",
+                    "type": "date",
+                    "required": true,
+                    "placeholder": "",
+                    "defaultValue": ""
+                  }
+                ],
+                "textContent": "",
+                "acceptanceCriteria": "",
+                "targetDeadline": null
+              },
+              "scheduleVersions": [],
+              "executionRecords": [],
+              "readCount": 0,
+              "lastReadTime": null,
+              "achievementId": null
+            },
+            {
+              "id": "closure-text",
+              "projectId": "closure-project",
+              "pavilionId": "study",
+              "title": "资料便签",
+              "nodeType": "text",
+              "isCheckinNode": false,
+              "status": "pending",
+              "weight": 1,
+              "plannedDate": "2026-12-01",
+              "frequency": "once",
+              "dependencies": [],
+              "canvasPosition": {
+                "x": 2080,
+                "y": 80
+              },
+              "groupId": null,
+              "groupRoot": null,
+              "createdAt": "2026-12-01T13:33:31.592Z",
+              "updatedAt": "2026-12-01T13:33:31.592Z",
+              "cardPayload": {
+                "description": "仅规划记录，不计为实际执行。",
+                "plannedMinutes": 0,
+                "evidenceType": "none",
+                "metrics": [],
+                "checklist": [],
+                "improvementList": [],
+                "customFieldsSchema": [],
+                "textContent": "仅规划记录，不计为实际执行。",
+                "acceptanceCriteria": "",
+                "targetDeadline": null
+              },
+              "scheduleVersions": [],
+              "executionRecords": [],
+              "readCount": 0,
+              "lastReadTime": null,
+              "achievementId": null
+            }
+          ],
+          "edges": [
+            {
+              "id": "relation",
+              "sourceId": "closure-goal",
+              "targetId": "closure-drill",
+              "type": "关联",
+              "label": "目标到练习",
+              "color": "#6fa99b",
+              "lineWidth": 3,
+              "lineStyle": "solid",
+              "arrowMode": "single",
+              "sourceLabel": "目标验收",
+              "targetLabel": "实训要领"
+            }
+          ]
+        },
+        {
+          "nodes": [
+            {
+              "id": "closure-goal",
+              "projectId": "closure-project",
+              "pavilionId": "study",
+              "title": "目标验收",
+              "nodeType": "goal",
+              "isCheckinNode": true,
+              "status": "pending",
+              "weight": 1,
+              "plannedDate": "2026-12-01",
+              "frequency": "once",
+              "dependencies": [],
+              "canvasPosition": {
+                "x": 80,
+                "y": 80
+              },
+              "groupId": null,
+              "groupRoot": null,
+              "createdAt": "2026-12-01T13:33:31.591Z",
+              "updatedAt": "2026-12-01T13:33:31.591Z",
+              "cardPayload": {
+                "description": "",
+                "plannedMinutes": 0,
+                "evidenceType": "text",
+                "metrics": [
+                  {
+                    "id": "metric-accuracy",
+                    "name": "正确率",
+                    "targetValue": "≥90%",
+                    "unit": "%"
+                  }
+                ],
+                "checklist": [],
+                "improvementList": [],
+                "customFieldsSchema": [],
+                "textContent": "",
+                "acceptanceCriteria": "对照实际指标验收",
+                "targetDeadline": null
+              },
+              "scheduleVersions": [],
+              "executionRecords": [],
+              "readCount": 0,
+              "lastReadTime": null,
+              "achievementId": null
+            },
+            {
+              "id": "closure-drill",
+              "projectId": "closure-project",
+              "pavilionId": "study",
+              "title": "实训要领",
+              "nodeType": "drill",
+              "isCheckinNode": true,
+              "status": "pending",
+              "weight": 1,
+              "plannedDate": "2026-12-01",
+              "frequency": "once",
+              "dependencies": [],
+              "canvasPosition": {
+                "x": 480,
+                "y": 80
+              },
+              "groupId": null,
+              "groupRoot": null,
+              "createdAt": "2026-12-01T13:33:31.591Z",
+              "updatedAt": "2026-12-01T13:33:31.591Z",
+              "cardPayload": {
+                "description": "",
+                "plannedMinutes": 1,
+                "evidenceType": "none",
+                "metrics": [],
+                "checklist": [],
+                "improvementList": [],
+                "customFieldsSchema": [],
+                "textContent": "",
+                "acceptanceCriteria": "",
+                "targetDeadline": null
+              },
+              "scheduleVersions": [],
+              "executionRecords": [],
+              "readCount": 0,
+              "lastReadTime": null,
+              "achievementId": null
+            },
+            {
+              "id": "closure-habit",
+              "projectId": "closure-project",
+              "pavilionId": "study",
+              "title": "防守清单",
+              "nodeType": "habit",
+              "isCheckinNode": true,
+              "status": "pending",
+              "weight": 1,
+              "plannedDate": "2026-12-01",
+              "frequency": "once",
+              "dependencies": [],
+              "canvasPosition": {
+                "x": 880,
+                "y": 80
+              },
+              "groupId": null,
+              "groupRoot": null,
+              "createdAt": "2026-12-01T13:33:31.591Z",
+              "updatedAt": "2026-12-01T13:33:31.591Z",
+              "cardPayload": {
+                "checklist": [
+                  {
+                    "id": "must",
+                    "title": "必需行动",
+                    "required": true
+                  },
+                  {
+                    "id": "optional",
+                    "title": "选填行动",
+                    "required": false
+                  }
+                ],
+                "description": "",
+                "plannedMinutes": 0,
+                "evidenceType": "none",
+                "metrics": [],
+                "improvementList": [],
+                "customFieldsSchema": [],
+                "textContent": "",
+                "acceptanceCriteria": "",
+                "targetDeadline": null
+              },
+              "scheduleVersions": [],
+              "executionRecords": [],
+              "readCount": 0,
+              "lastReadTime": null,
+              "achievementId": null
+            },
+            {
+              "id": "closure-review",
+              "projectId": "closure-project",
+              "pavilionId": "study",
+              "title": "行动复盘",
+              "nodeType": "review",
+              "isCheckinNode": true,
+              "status": "pending",
+              "weight": 1,
+              "plannedDate": "2026-12-01",
+              "frequency": "once",
+              "dependencies": [],
+              "canvasPosition": {
+                "x": 1280,
+                "y": 80
+              },
+              "groupId": null,
+              "groupRoot": null,
+              "createdAt": "2026-12-01T13:33:31.592Z",
+              "updatedAt": "2026-12-01T13:33:31.592Z",
+              "cardPayload": {
+                "improvementList": [
+                  {
+                    "id": "selected",
+                    "actionItem": "参与后续派生",
+                    "isChecked": true
+                  },
+                  {
+                    "id": "not-selected",
+                    "actionItem": "保留但不派生",
+                    "isChecked": false
+                  }
+                ],
+                "description": "",
+                "plannedMinutes": 0,
+                "evidenceType": "text",
+                "metrics": [],
+                "checklist": [],
+                "customFieldsSchema": [],
+                "textContent": "",
+                "acceptanceCriteria": "",
+                "targetDeadline": null
+              },
+              "scheduleVersions": [],
+              "executionRecords": [],
+              "readCount": 0,
+              "lastReadTime": null,
+              "achievementId": null
+            },
+            {
+              "id": "closure-custom",
+              "projectId": "closure-project",
+              "pavilionId": "study",
+              "title": "实际字段",
+              "nodeType": "custom",
+              "isCheckinNode": true,
+              "status": "pending",
+              "weight": 1,
+              "plannedDate": "2026-12-01",
+              "frequency": "once",
+              "dependencies": [],
+              "canvasPosition": {
+                "x": 1680,
+                "y": 80
+              },
+              "groupId": null,
+              "groupRoot": null,
+              "createdAt": "2026-12-01T13:33:31.592Z",
+              "updatedAt": "2026-12-01T13:33:31.592Z",
+              "cardPayload": {
+                "description": "",
+                "plannedMinutes": 0,
+                "evidenceType": "none",
+                "metrics": [],
+                "checklist": [],
+                "improvementList": [],
+                "customFieldsSchema": [
+                  {
+                    "key": "text",
+                    "label": "实际观察",
+                    "type": "text",
+                    "required": true,
+                    "placeholder": "",
+                    "defaultValue": ""
+                  },
+                  {
+                    "key": "number",
+                    "label": "完成次数",
+                    "type": "number",
+                    "required": true,
+                    "placeholder": "",
+                    "defaultValue": ""
+                  },
+                  {
+                    "key": "boolean",
+                    "label": "是否尝试",
+                    "type": "boolean",
+                    "required": true,
+                    "placeholder": "",
+                    "defaultValue": ""
+                  },
+                  {
+                    "key": "date",
+                    "label": "观察日期",
+                    "type": "date",
+                    "required": true,
+                    "placeholder": "",
+                    "defaultValue": ""
+                  }
+                ],
+                "textContent": "",
+                "acceptanceCriteria": "",
+                "targetDeadline": null
+              },
+              "scheduleVersions": [],
+              "executionRecords": [],
+              "readCount": 0,
+              "lastReadTime": null,
+              "achievementId": null
+            },
+            {
+              "id": "closure-text",
+              "projectId": "closure-project",
+              "pavilionId": "study",
+              "title": "资料便签",
+              "nodeType": "text",
+              "isCheckinNode": false,
+              "status": "pending",
+              "weight": 1,
+              "plannedDate": "2026-12-01",
+              "frequency": "once",
+              "dependencies": [],
+              "canvasPosition": {
+                "x": 2080,
+                "y": 80
+              },
+              "groupId": null,
+              "groupRoot": null,
+              "createdAt": "2026-12-01T13:33:31.592Z",
+              "updatedAt": "2026-12-01T13:33:31.592Z",
+              "cardPayload": {
+                "description": "仅规划记录，不计为实际执行。",
+                "plannedMinutes": 0,
+                "evidenceType": "none",
+                "metrics": [],
+                "checklist": [],
+                "improvementList": [],
+                "customFieldsSchema": [],
+                "textContent": "仅规划记录，不计为实际执行。",
+                "acceptanceCriteria": "",
+                "targetDeadline": null
+              },
+              "scheduleVersions": [],
+              "executionRecords": [],
+              "readCount": 0,
+              "lastReadTime": null,
+              "achievementId": null
+            }
+          ],
+          "edges": [
+            {
+              "id": "relation",
+              "sourceId": "closure-goal",
+              "targetId": "closure-drill",
+              "type": "关联",
+              "label": "目标到练习",
+              "color": "#6fa99b",
+              "lineWidth": 3,
+              "lineStyle": "solid",
+              "arrowMode": "single",
+              "sourceLabel": "目标验收",
+              "targetLabel": "实训要领"
+            }
+          ]
+        },
+        {
+          "nodes": [
+            {
+              "id": "closure-goal",
+              "projectId": "closure-project",
+              "pavilionId": "study",
+              "title": "目标验收",
+              "nodeType": "goal",
+              "isCheckinNode": true,
+              "status": "pending",
+              "weight": 1,
+              "plannedDate": "2026-12-01",
+              "frequency": "once",
+              "dependencies": [],
+              "canvasPosition": {
+                "x": 80,
+                "y": 80
+              },
+              "groupId": null,
+              "groupRoot": null,
+              "createdAt": "2026-12-01T13:33:31.591Z",
+              "updatedAt": "2026-12-01T13:33:31.591Z",
+              "cardPayload": {
+                "description": "",
+                "plannedMinutes": 0,
+                "evidenceType": "text",
+                "metrics": [
+                  {
+                    "id": "metric-accuracy",
+                    "name": "正确率",
+                    "targetValue": "≥90%",
+                    "unit": "%"
+                  }
+                ],
+                "checklist": [],
+                "improvementList": [],
+                "customFieldsSchema": [],
+                "textContent": "",
+                "acceptanceCriteria": "对照实际指标验收",
+                "targetDeadline": null
+              },
+              "scheduleVersions": [],
+              "executionRecords": [],
+              "readCount": 0,
+              "lastReadTime": null,
+              "achievementId": null
+            },
+            {
+              "id": "closure-drill",
+              "projectId": "closure-project",
+              "pavilionId": "study",
+              "title": "实训要领",
+              "nodeType": "drill",
+              "isCheckinNode": true,
+              "status": "pending",
+              "weight": 1,
+              "plannedDate": "2026-12-01",
+              "frequency": "once",
+              "dependencies": [],
+              "canvasPosition": {
+                "x": 480,
+                "y": 80
+              },
+              "groupId": null,
+              "groupRoot": null,
+              "createdAt": "2026-12-01T13:33:31.591Z",
+              "updatedAt": "2026-12-01T13:33:31.591Z",
+              "cardPayload": {
+                "description": "",
+                "plannedMinutes": 1,
+                "evidenceType": "none",
+                "metrics": [],
+                "checklist": [],
+                "improvementList": [],
+                "customFieldsSchema": [],
+                "textContent": "",
+                "acceptanceCriteria": "",
+                "targetDeadline": null
+              },
+              "scheduleVersions": [],
+              "executionRecords": [],
+              "readCount": 0,
+              "lastReadTime": null,
+              "achievementId": null
+            },
+            {
+              "id": "closure-habit",
+              "projectId": "closure-project",
+              "pavilionId": "study",
+              "title": "防守清单",
+              "nodeType": "habit",
+              "isCheckinNode": true,
+              "status": "pending",
+              "weight": 1,
+              "plannedDate": "2026-12-01",
+              "frequency": "once",
+              "dependencies": [],
+              "canvasPosition": {
+                "x": 880,
+                "y": 80
+              },
+              "groupId": null,
+              "groupRoot": null,
+              "createdAt": "2026-12-01T13:33:31.591Z",
+              "updatedAt": "2026-12-01T13:33:31.591Z",
+              "cardPayload": {
+                "checklist": [
+                  {
+                    "id": "must",
+                    "title": "必需行动",
+                    "required": true
+                  },
+                  {
+                    "id": "optional",
+                    "title": "选填行动",
+                    "required": false
+                  }
+                ],
+                "description": "",
+                "plannedMinutes": 0,
+                "evidenceType": "none",
+                "metrics": [],
+                "improvementList": [],
+                "customFieldsSchema": [],
+                "textContent": "",
+                "acceptanceCriteria": "",
+                "targetDeadline": null
+              },
+              "scheduleVersions": [],
+              "executionRecords": [],
+              "readCount": 0,
+              "lastReadTime": null,
+              "achievementId": null
+            },
+            {
+              "id": "closure-review",
+              "projectId": "closure-project",
+              "pavilionId": "study",
+              "title": "行动复盘",
+              "nodeType": "review",
+              "isCheckinNode": true,
+              "status": "pending",
+              "weight": 1,
+              "plannedDate": "2026-12-01",
+              "frequency": "once",
+              "dependencies": [],
+              "canvasPosition": {
+                "x": 1280,
+                "y": 80
+              },
+              "groupId": null,
+              "groupRoot": null,
+              "createdAt": "2026-12-01T13:33:31.592Z",
+              "updatedAt": "2026-12-01T13:33:31.592Z",
+              "cardPayload": {
+                "improvementList": [
+                  {
+                    "id": "selected",
+                    "actionItem": "参与后续派生",
+                    "isChecked": true
+                  },
+                  {
+                    "id": "not-selected",
+                    "actionItem": "保留但不派生",
+                    "isChecked": false
+                  }
+                ],
+                "description": "",
+                "plannedMinutes": 0,
+                "evidenceType": "text",
+                "metrics": [],
+                "checklist": [],
+                "customFieldsSchema": [],
+                "textContent": "",
+                "acceptanceCriteria": "",
+                "targetDeadline": null
+              },
+              "scheduleVersions": [],
+              "executionRecords": [],
+              "readCount": 0,
+              "lastReadTime": null,
+              "achievementId": null
+            },
+            {
+              "id": "closure-custom",
+              "projectId": "closure-project",
+              "pavilionId": "study",
+              "title": "实际字段",
+              "nodeType": "custom",
+              "isCheckinNode": true,
+              "status": "pending",
+              "weight": 1,
+              "plannedDate": "2026-12-01",
+              "frequency": "once",
+              "dependencies": [],
+              "canvasPosition": {
+                "x": 1680,
+                "y": 80
+              },
+              "groupId": null,
+              "groupRoot": null,
+              "createdAt": "2026-12-01T13:33:31.592Z",
+              "updatedAt": "2026-12-01T13:33:31.592Z",
+              "cardPayload": {
+                "description": "",
+                "plannedMinutes": 0,
+                "evidenceType": "none",
+                "metrics": [],
+                "checklist": [],
+                "improvementList": [],
+                "customFieldsSchema": [
+                  {
+                    "key": "text",
+                    "label": "实际观察",
+                    "type": "text",
+                    "required": true,
+                    "placeholder": "",
+                    "defaultValue": ""
+                  },
+                  {
+                    "key": "number",
+                    "label": "完成次数",
+                    "type": "number",
+                    "required": true,
+                    "placeholder": "",
+                    "defaultValue": ""
+                  },
+                  {
+                    "key": "boolean",
+                    "label": "是否尝试",
+                    "type": "boolean",
+                    "required": true,
+                    "placeholder": "",
+                    "defaultValue": ""
+                  },
+                  {
+                    "key": "date",
+                    "label": "观察日期",
+                    "type": "date",
+                    "required": true,
+                    "placeholder": "",
+                    "defaultValue": ""
+                  }
+                ],
+                "textContent": "",
+                "acceptanceCriteria": "",
+                "targetDeadline": null
+              },
+              "scheduleVersions": [],
+              "executionRecords": [],
+              "readCount": 0,
+              "lastReadTime": null,
+              "achievementId": null
+            },
+            {
+              "id": "closure-text",
+              "projectId": "closure-project",
+              "pavilionId": "study",
+              "title": "资料便签",
+              "nodeType": "text",
+              "isCheckinNode": false,
+              "status": "pending",
+              "weight": 1,
+              "plannedDate": "2026-12-01",
+              "frequency": "once",
+              "dependencies": [],
+              "canvasPosition": {
+                "x": 2080,
+                "y": 80
+              },
+              "groupId": null,
+              "groupRoot": null,
+              "createdAt": "2026-12-01T13:33:31.592Z",
+              "updatedAt": "2026-12-01T13:33:31.592Z",
+              "cardPayload": {
+                "description": "仅规划记录，不计为实际执行。",
+                "plannedMinutes": 0,
+                "evidenceType": "none",
+                "metrics": [],
+                "checklist": [],
+                "improvementList": [],
+                "customFieldsSchema": [],
+                "textContent": "仅规划记录，不计为实际执行。",
+                "acceptanceCriteria": "",
+                "targetDeadline": null
+              },
+              "scheduleVersions": [],
+              "executionRecords": [],
+              "readCount": 0,
+              "lastReadTime": null,
+              "achievementId": null
+            }
+          ],
+          "edges": [
+            {
+              "id": "relation",
+              "sourceId": "closure-goal",
+              "targetId": "closure-drill",
+              "type": "关联",
+              "label": "目标到练习",
+              "color": "#6fa99b",
+              "lineWidth": 3,
+              "lineStyle": "solid",
+              "arrowMode": "single",
+              "sourceLabel": "目标验收",
+              "targetLabel": "实训要领"
+            }
+          ]
+        },
+        {
+          "nodes": [
+            {
+              "id": "closure-goal",
+              "projectId": "closure-project",
+              "pavilionId": "study",
+              "title": "目标验收",
+              "nodeType": "goal",
+              "isCheckinNode": true,
+              "status": "completed",
+              "weight": 1,
+              "plannedDate": "2026-12-01",
+              "frequency": "once",
+              "dependencies": [],
+              "canvasPosition": {
+                "x": 80,
+                "y": 80
+              },
+              "groupId": null,
+              "groupRoot": null,
+              "createdAt": "2026-12-01T13:33:31.591Z",
+              "updatedAt": "2026-12-01T13:33:32.930Z",
+              "cardPayload": {
+                "description": "",
+                "plannedMinutes": 0,
+                "evidenceType": "text",
+                "metrics": [
+                  {
+                    "id": "metric-accuracy",
+                    "name": "正确率",
+                    "targetValue": "≥90%",
+                    "unit": "%"
+                  }
+                ],
+                "checklist": [],
+                "improvementList": [],
+                "customFieldsSchema": [],
+                "textContent": "",
+                "acceptanceCriteria": "对照实际指标验收",
+                "targetDeadline": null
+              },
+              "scheduleVersions": [],
+              "executionRecords": [
+                "record-2da26c26-8d6a-4903-a049-42cf401ce6ed"
+              ],
+              "readCount": 0,
+              "lastReadTime": null,
+              "achievementId": null
+            },
+            {
+              "id": "closure-drill",
+              "projectId": "closure-project",
+              "pavilionId": "study",
+              "title": "实训要领",
+              "nodeType": "drill",
+              "isCheckinNode": true,
+              "status": "completed",
+              "weight": 1,
+              "plannedDate": "2026-12-01",
+              "frequency": "once",
+              "dependencies": [],
+              "canvasPosition": {
+                "x": 480,
+                "y": 80
+              },
+              "groupId": null,
+              "groupRoot": null,
+              "createdAt": "2026-12-01T13:33:31.591Z",
+              "updatedAt": "2026-12-01T13:33:32.903Z",
+              "cardPayload": {
+                "description": "",
+                "plannedMinutes": 1,
+                "evidenceType": "none",
+                "metrics": [],
+                "checklist": [],
+                "improvementList": [],
+                "customFieldsSchema": [],
+                "textContent": "",
+                "acceptanceCriteria": "",
+                "targetDeadline": null
+              },
+              "scheduleVersions": [],
+              "executionRecords": [
+                "record-aab29ed0-0b9b-43ee-b08f-2b289ff8b22a"
+              ],
+              "readCount": 0,
+              "lastReadTime": null,
+              "achievementId": null
+            },
+            {
+              "id": "closure-habit",
+              "projectId": "closure-project",
+              "pavilionId": "study",
+              "title": "防守清单",
+              "nodeType": "habit",
+              "isCheckinNode": true,
+              "status": "completed",
+              "weight": 1,
+              "plannedDate": "2026-12-01",
+              "frequency": "once",
+              "dependencies": [],
+              "canvasPosition": {
+                "x": 880,
+                "y": 80
+              },
+              "groupId": null,
+              "groupRoot": null,
+              "createdAt": "2026-12-01T13:33:31.591Z",
+              "updatedAt": "2026-12-01T13:33:32.912Z",
+              "cardPayload": {
+                "checklist": [
+                  {
+                    "id": "must",
+                    "title": "必需行动",
+                    "required": true
+                  },
+                  {
+                    "id": "optional",
+                    "title": "选填行动",
+                    "required": false
+                  }
+                ],
+                "description": "",
+                "plannedMinutes": 0,
+                "evidenceType": "none",
+                "metrics": [],
+                "improvementList": [],
+                "customFieldsSchema": [],
+                "textContent": "",
+                "acceptanceCriteria": "",
+                "targetDeadline": null
+              },
+              "scheduleVersions": [],
+              "executionRecords": [
+                "record-229c1761-96d2-4c40-a70c-a5f253d51883"
+              ],
+              "readCount": 0,
+              "lastReadTime": null,
+              "achievementId": null
+            },
+            {
+              "id": "closure-review",
+              "projectId": "closure-project",
+              "pavilionId": "study",
+              "title": "行动复盘",
+              "nodeType": "review",
+              "isCheckinNode": true,
+              "status": "completed",
+              "weight": 1,
+              "plannedDate": "2026-12-01",
+              "frequency": "once",
+              "dependencies": [],
+              "canvasPosition": {
+                "x": 1280,
+                "y": 80
+              },
+              "groupId": null,
+              "groupRoot": null,
+              "createdAt": "2026-12-01T13:33:31.592Z",
+              "updatedAt": "2026-12-01T13:33:32.917Z",
+              "cardPayload": {
+                "improvementList": [
+                  {
+                    "id": "selected",
+                    "actionItem": "参与后续派生",
+                    "isChecked": true
+                  },
+                  {
+                    "id": "not-selected",
+                    "actionItem": "保留但不派生",
+                    "isChecked": false
+                  }
+                ],
+                "description": "",
+                "plannedMinutes": 0,
+                "evidenceType": "text",
+                "metrics": [],
+                "checklist": [],
+                "customFieldsSchema": [],
+                "textContent": "",
+                "acceptanceCriteria": "",
+                "targetDeadline": null
+              },
+              "scheduleVersions": [],
+              "executionRecords": [
+                "record-76df2f18-dfd9-4a56-a66b-fcba8df1f620"
+              ],
+              "readCount": 0,
+              "lastReadTime": null,
+              "achievementId": null
+            },
+            {
+              "id": "closure-custom",
+              "projectId": "closure-project",
+              "pavilionId": "study",
+              "title": "实际字段",
+              "nodeType": "custom",
+              "isCheckinNode": true,
+              "status": "completed",
+              "weight": 1,
+              "plannedDate": "2026-12-01",
+              "frequency": "once",
+              "dependencies": [],
+              "canvasPosition": {
+                "x": 1680,
+                "y": 80
+              },
+              "groupId": null,
+              "groupRoot": null,
+              "createdAt": "2026-12-01T13:33:31.592Z",
+              "updatedAt": "2026-12-01T13:33:32.923Z",
+              "cardPayload": {
+                "description": "",
+                "plannedMinutes": 0,
+                "evidenceType": "none",
+                "metrics": [],
+                "checklist": [],
+                "improvementList": [],
+                "customFieldsSchema": [
+                  {
+                    "key": "text",
+                    "label": "实际观察",
+                    "type": "text",
+                    "required": true
+                  },
+                  {
+                    "key": "number",
+                    "label": "完成次数",
+                    "type": "number",
+                    "required": true
+                  },
+                  {
+                    "key": "boolean",
+                    "label": "是否尝试",
+                    "type": "boolean",
+                    "required": true
+                  },
+                  {
+                    "key": "date",
+                    "label": "观察日期",
+                    "type": "date",
+                    "required": true
+                  }
+                ],
+                "textContent": "",
+                "acceptanceCriteria": "",
+                "targetDeadline": null
+              },
+              "scheduleVersions": [],
+              "executionRecords": [
+                "record-f40b3bc2-e171-451a-ab0a-109b65b4a07f"
+              ],
+              "readCount": 0,
+              "lastReadTime": null,
+              "achievementId": null
+            },
+            {
+              "id": "closure-text",
+              "projectId": "closure-project",
+              "pavilionId": "study",
+              "title": "资料便签",
+              "nodeType": "text",
+              "isCheckinNode": false,
+              "status": "pending",
+              "weight": 1,
+              "plannedDate": "2026-12-01",
+              "frequency": "once",
+              "dependencies": [],
+              "canvasPosition": {
+                "x": 2080,
+                "y": 80
+              },
+              "groupId": null,
+              "groupRoot": null,
+              "createdAt": "2026-12-01T13:33:31.592Z",
+              "updatedAt": "2026-12-01T13:33:31.592Z",
+              "cardPayload": {
+                "description": "仅规划记录，不计为实际执行。",
+                "plannedMinutes": 0,
+                "evidenceType": "none",
+                "metrics": [],
+                "checklist": [],
+                "improvementList": [],
+                "customFieldsSchema": [],
+                "textContent": "仅规划记录，不计为实际执行。",
+                "acceptanceCriteria": "",
+                "targetDeadline": null
+              },
+              "scheduleVersions": [],
+              "executionRecords": [],
+              "readCount": 0,
+              "lastReadTime": null,
+              "achievementId": null
+            }
+          ],
+          "edges": [
+            {
+              "id": "relation",
+              "sourceId": "closure-goal",
+              "targetId": "closure-drill",
+              "type": "关联",
+              "label": "目标到练习",
+              "color": "#6fa99b",
+              "lineWidth": 3,
+              "lineStyle": "solid",
+              "arrowMode": "single",
+              "sourceLabel": "目标验收",
+              "targetLabel": "实训要领"
+            }
+          ]
+        }
+      ],
+      "redo": []
+    }
+  },
+  "viewports": {
+    "planning": null,
+    "projects": {
+      "closure-project": {
+        "x": 60,
+        "y": 40,
+        "zoom": 1
+      }
+    }
+  },
+  "navigation": {
+    "planning": {
+      "collapsed": true,
+      "freeLayout": {
+        "node-study": {
+          "left": "28%",
+          "top": "26%"
+        },
+        "node-dojo": {
+          "left": "72%",
+          "top": "26%"
+        },
+        "node-cultivation": {
+          "left": "28%",
+          "top": "64%"
+        },
+        "node-cognition": {
+          "left": "72%",
+          "top": "64%"
+        }
+      },
+      "layoutIndex": 0
+    },
+    "projects": {
+      "closure-project": {
+        "collapsed": true,
+        "collapsedNodeIds": []
+      }
+    }
+  },
+  "drafts": {},
+  "taskAliases": {},
+  "inquiries": [],
+  "growth": {
+    "schemaVersion": 1,
+    "mode": "guided",
+    "observations": [],
+    "weeklyReviews": [],
+    "draft": null
+  },
+  "management": {
+    "schemaVersion": 1,
+    "templates": [],
+    "projectUndo": []
+  },
+  "instances": [
+    {
+      "id": "closure-goal@2026-12-01",
+      "nodeId": "closure-goal",
+      "projectId": "closure-project",
+      "pavilionId": "study",
+      "title": "目标验收",
+      "date": "2026-12-01",
+      "nodeType": "goal",
+      "status": "completed",
+      "recordId": "record-2da26c26-8d6a-4903-a049-42cf401ce6ed",
+      "contract": false
+    },
+    {
+      "id": "closure-drill@2026-12-01",
+      "nodeId": "closure-drill",
+      "projectId": "closure-project",
+      "pavilionId": "study",
+      "title": "实训要领",
+      "date": "2026-12-01",
+      "nodeType": "drill",
+      "status": "completed",
+      "recordId": "record-aab29ed0-0b9b-43ee-b08f-2b289ff8b22a",
+      "contract": false
+    },
+    {
+      "id": "closure-habit@2026-12-01",
+      "nodeId": "closure-habit",
+      "projectId": "closure-project",
+      "pavilionId": "study",
+      "title": "防守清单",
+      "date": "2026-12-01",
+      "nodeType": "habit",
+      "status": "completed",
+      "recordId": "record-229c1761-96d2-4c40-a70c-a5f253d51883",
+      "contract": false
+    },
+    {
+      "id": "closure-review@2026-12-01",
+      "nodeId": "closure-review",
+      "projectId": "closure-project",
+      "pavilionId": "study",
+      "title": "行动复盘",
+      "date": "2026-12-01",
+      "nodeType": "review",
+      "status": "completed",
+      "recordId": "record-76df2f18-dfd9-4a56-a66b-fcba8df1f620",
+      "contract": false
+    },
+    {
+      "id": "closure-custom@2026-12-01",
+      "nodeId": "closure-custom",
+      "projectId": "closure-project",
+      "pavilionId": "study",
+      "title": "实际字段",
+      "date": "2026-12-01",
+      "nodeType": "custom",
+      "status": "completed",
+      "recordId": "record-f40b3bc2-e171-451a-ab0a-109b65b4a07f",
+      "contract": false
+    },
+    {
+      "id": "node-129d062b-fdeb-4813-8c9f-973271d1af56@2026-12-01",
+      "nodeId": "node-129d062b-fdeb-4813-8c9f-973271d1af56",
+      "projectId": "closure-project",
+      "pavilionId": "study",
+      "title": "本次实际产生的后续行动",
+      "date": "2026-12-01",
+      "nodeType": "drill",
+      "status": "ready",
+      "recordId": null,
+      "contract": false
+    },
+    {
+      "id": "bounty-bounty-1350c215-2ec8-4b01-bb74-0bfe1dac4ece@2026-12-01",
+      "nodeId": null,
+      "projectId": null,
+      "bountyId": "bounty-1350c215-2ec8-4b01-bb74-0bfe1dac4ece",
+      "pavilionId": "study",
+      "title": "逐页悬赏来源",
+      "date": "2026-12-07",
+      "nodeType": "bounty",
+      "contract": true,
+      "recordId": null,
+      "status": "ready"
+    }
+  ],
+  "edgesByProject": {
+    "closure-project": [
+      {
+        "id": "relation",
+        "sourceId": "closure-goal",
+        "targetId": "closure-drill",
+        "type": "关联",
+        "label": "目标到练习",
+        "color": "#6fa99b",
+        "lineWidth": 3,
+        "lineStyle": "solid",
+        "arrowMode": "single",
+        "sourceLabel": "目标验收",
+        "targetLabel": "实训要领"
+      },
+      {
+        "id": "edge-a15bd29b-f9bd-4f93-9bb3-f8c202258f1d",
+        "sourceId": "closure-review",
+        "targetId": "node-129d062b-fdeb-4813-8c9f-973271d1af56",
+        "type": "派生",
+        "label": "复盘后续规划",
+        "color": "#6fa99b",
+        "lineWidth": 3,
+        "lineStyle": "solid",
+        "arrowMode": "single",
+        "sourceLabel": "行动复盘",
+        "targetLabel": "本次实际产生的后续行动"
+      }
+    ]
+  },
+  "stores": {
+    "USER_PROFILE_STATE": {
+      "streakDays": 1,
+      "streakIncrementedToday": false,
+      "completedTodayCount": 5,
+      "totalTodayCount": 6,
+      "baseFulfillmentRate": 100,
+      "violationCount": 0,
+      "violationRecords": [],
+      "checkedTaskKeys": {},
+      "settings": {
+        "avatarEmoji": "👦",
+        "nickname": "晨曦岛民 · 齐天",
+        "particle": "gold",
+        "bgGlobal": true,
+        "wallpapers": {},
+        "immersive": {
+          "left": true,
+          "top": true,
+          "bottom": true,
+          "nodes": false,
+          "dbl": true
+        }
+      },
+      "checkinRecords": [
+        {
+          "taskInstanceId": "closure-drill@2026-12-01",
+          "focusSeconds": 60,
+          "media": [],
+          "reflection": "按规划完成真实练习。",
+          "id": "record-aab29ed0-0b9b-43ee-b08f-2b289ff8b22a",
+          "taskId": "closure-drill@2026-12-01",
+          "nodeId": "closure-drill",
+          "projectId": "closure-project",
+          "pavilionId": "study",
+          "title": "实训要领",
+          "sourceSnapshot": {
+            "title": "实训要领",
+            "nodeType": "drill",
+            "projectId": "closure-project",
+            "cardPayload": {
+              "description": "",
+              "plannedMinutes": 1,
+              "evidenceType": "none",
+              "metrics": [],
+              "checklist": [],
+              "improvementList": [],
+              "customFieldsSchema": [],
+              "textContent": "",
+              "acceptanceCriteria": "",
+              "targetDeadline": null
+            }
+          },
+          "sourceProjectSnapshot": {
+            "id": "closure-project",
+            "title": "闭环字段审查",
+            "pavilionId": "study"
+          },
+          "date": "2026-12-01",
+          "scheduledDate": "2026-12-01",
+          "completedAt": "2026-12-01T13:33:32.903Z",
+          "validated": true,
+          "outcome": "passed",
+          "metrics": []
+        },
+        {
+          "taskInstanceId": "closure-habit@2026-12-01",
+          "focusSeconds": 0,
+          "media": [],
+          "checklistResults": {
+            "must": true,
+            "optional": false
+          },
+          "reflection": "必需行动已履行，选填项本次没有执行。",
+          "id": "record-229c1761-96d2-4c40-a70c-a5f253d51883",
+          "taskId": "closure-habit@2026-12-01",
+          "nodeId": "closure-habit",
+          "projectId": "closure-project",
+          "pavilionId": "study",
+          "title": "防守清单",
+          "sourceSnapshot": {
+            "title": "防守清单",
+            "nodeType": "habit",
+            "projectId": "closure-project",
+            "cardPayload": {
+              "checklist": [
+                {
+                  "id": "must",
+                  "title": "必需行动",
+                  "required": true
+                },
+                {
+                  "id": "optional",
+                  "title": "选填行动",
+                  "required": false
+                }
+              ],
+              "description": "",
+              "plannedMinutes": 0,
+              "evidenceType": "none",
+              "metrics": [],
+              "improvementList": [],
+              "customFieldsSchema": [],
+              "textContent": "",
+              "acceptanceCriteria": "",
+              "targetDeadline": null
+            }
+          },
+          "sourceProjectSnapshot": {
+            "id": "closure-project",
+            "title": "闭环字段审查",
+            "pavilionId": "study"
+          },
+          "date": "2026-12-01",
+          "scheduledDate": "2026-12-01",
+          "completedAt": "2026-12-01T13:33:32.912Z",
+          "validated": true,
+          "outcome": "passed",
+          "metrics": []
+        },
+        {
+          "taskInstanceId": "closure-review@2026-12-01",
+          "focusSeconds": 0,
+          "media": [],
+          "reflection": "对照本次实际过程总结具体问题，安排下一步可落实的行动。",
+          "improvementList": [
+            {
+              "id": "actual-action",
+              "actionItem": "本次实际产生的后续行动",
+              "isChecked": true
+            }
+          ],
+          "id": "record-76df2f18-dfd9-4a56-a66b-fcba8df1f620",
+          "taskId": "closure-review@2026-12-01",
+          "nodeId": "closure-review",
+          "projectId": "closure-project",
+          "pavilionId": "study",
+          "title": "行动复盘",
+          "sourceSnapshot": {
+            "title": "行动复盘",
+            "nodeType": "review",
+            "projectId": "closure-project",
+            "cardPayload": {
+              "improvementList": [
+                {
+                  "id": "selected",
+                  "actionItem": "参与后续派生",
+                  "isChecked": true
+                },
+                {
+                  "id": "not-selected",
+                  "actionItem": "保留但不派生",
+                  "isChecked": false
+                }
+              ],
+              "description": "",
+              "plannedMinutes": 0,
+              "evidenceType": "text",
+              "metrics": [],
+              "checklist": [],
+              "customFieldsSchema": [],
+              "textContent": "",
+              "acceptanceCriteria": "",
+              "targetDeadline": null
+            }
+          },
+          "sourceProjectSnapshot": {
+            "id": "closure-project",
+            "title": "闭环字段审查",
+            "pavilionId": "study"
+          },
+          "date": "2026-12-01",
+          "scheduledDate": "2026-12-01",
+          "completedAt": "2026-12-01T13:33:32.917Z",
+          "validated": true,
+          "outcome": "passed",
+          "metrics": []
+        },
+        {
+          "taskInstanceId": "closure-custom@2026-12-01",
+          "focusSeconds": 0,
+          "media": [],
+          "customFieldValues": {
+            "text": "真实观察",
+            "number": 0,
+            "boolean": false,
+            "date": "2026-12-01"
+          },
+          "id": "record-f40b3bc2-e171-451a-ab0a-109b65b4a07f",
+          "taskId": "closure-custom@2026-12-01",
+          "nodeId": "closure-custom",
+          "projectId": "closure-project",
+          "pavilionId": "study",
+          "title": "实际字段",
+          "sourceSnapshot": {
+            "title": "实际字段",
+            "nodeType": "custom",
+            "projectId": "closure-project",
+            "cardPayload": {
+              "description": "",
+              "plannedMinutes": 0,
+              "evidenceType": "none",
+              "metrics": [],
+              "checklist": [],
+              "improvementList": [],
+              "customFieldsSchema": [
+                {
+                  "key": "text",
+                  "label": "实际观察",
+                  "type": "text",
+                  "required": true
+                },
+                {
+                  "key": "number",
+                  "label": "完成次数",
+                  "type": "number",
+                  "required": true
+                },
+                {
+                  "key": "boolean",
+                  "label": "是否尝试",
+                  "type": "boolean",
+                  "required": true
+                },
+                {
+                  "key": "date",
+                  "label": "观察日期",
+                  "type": "date",
+                  "required": true
+                }
+              ],
+              "textContent": "",
+              "acceptanceCriteria": "",
+              "targetDeadline": null
+            }
+          },
+          "sourceProjectSnapshot": {
+            "id": "closure-project",
+            "title": "闭环字段审查",
+            "pavilionId": "study"
+          },
+          "date": "2026-12-01",
+          "scheduledDate": "2026-12-01",
+          "completedAt": "2026-12-01T13:33:32.923Z",
+          "validated": true,
+          "outcome": "passed",
+          "metrics": []
+        },
+        {
+          "taskInstanceId": "closure-goal@2026-12-01",
+          "focusSeconds": 0,
+          "media": [],
+          "metricValues": {
+            "metric-accuracy": "95%"
+          },
+          "reflection": "已对照原始指标检查本次实测结果，满足规划标准。",
+          "id": "record-2da26c26-8d6a-4903-a049-42cf401ce6ed",
+          "taskId": "closure-goal@2026-12-01",
+          "nodeId": "closure-goal",
+          "projectId": "closure-project",
+          "pavilionId": "study",
+          "title": "目标验收",
+          "sourceSnapshot": {
+            "title": "目标验收",
+            "nodeType": "goal",
+            "projectId": "closure-project",
+            "cardPayload": {
+              "description": "",
+              "plannedMinutes": 0,
+              "evidenceType": "text",
+              "metrics": [
+                {
+                  "id": "metric-accuracy",
+                  "name": "正确率",
+                  "targetValue": "≥90%",
+                  "unit": "%"
+                }
+              ],
+              "checklist": [],
+              "improvementList": [],
+              "customFieldsSchema": [],
+              "textContent": "",
+              "acceptanceCriteria": "对照实际指标验收",
+              "targetDeadline": null
+            }
+          },
+          "sourceProjectSnapshot": {
+            "id": "closure-project",
+            "title": "闭环字段审查",
+            "pavilionId": "study"
+          },
+          "date": "2026-12-01",
+          "scheduledDate": "2026-12-01",
+          "completedAt": "2026-12-01T13:33:32.930Z",
+          "validated": true,
+          "outcome": "passed",
+          "metrics": [
+            {
+              "id": "metric-accuracy",
+              "name": "正确率",
+              "targetValue": "≥90%",
+              "unit": "%",
+              "passed": true,
+              "actual": "95%",
+              "manual": false
+            }
+          ]
+        }
+      ],
+      "statsDate": "2026-12-01",
+      "continuousDays": 1,
+      "maxContinuousDays": 1,
+      "fulfillmentRate": 83,
+      "totalFocusMinutes": 1,
+      "streakFreezeAllowance": 2,
+      "streakFreezeUsed": 0
+    },
+    "PAVILION_META": {
+      "study": {
+        "name": "校史馆",
+        "icon": "🏫",
+        "cat": "学业攻坚",
+        "specializedTitle": "学科作战双栏台",
+        "hasGantt": true,
+        "hasTertiary": true,
+        "position": {
+          "left": "28%",
+          "top": "26%"
+        }
+      },
+      "dojo": {
+        "name": "武道馆/兴趣屋",
+        "icon": "🥋",
+        "cat": "兴趣特长",
+        "specializedTitle": "运动竞技战备舱",
+        "hasGantt": true,
+        "hasTertiary": true,
+        "position": {
+          "left": "72%",
+          "top": "26%"
+        }
+      },
+      "cognition": {
+        "name": "思辨馆/认知台",
+        "icon": "🧠",
+        "cat": "认知思辨",
+        "specializedTitle": "哲思工坊与罗盘",
+        "hasGantt": true,
+        "hasTertiary": true,
+        "position": {
+          "left": "72%",
+          "top": "64%"
+        }
+      },
+      "cultivation": {
+        "name": "修身阁",
+        "icon": "📜",
+        "cat": "修身立宪",
+        "specializedTitle": "三阶垂向修身古卷",
+        "hasGantt": true,
+        "hasTertiary": true,
+        "position": {
+          "left": "28%",
+          "top": "64%"
+        }
+      },
+      "treasury": {
+        "name": "藏金屋",
+        "icon": "💰",
+        "cat": "财商实践",
+        "specializedTitle": "财商分流与资产工坊",
+        "hasGantt": false,
+        "hasTertiary": false,
+        "noPlanning": true
+      },
+      "tree": {
+        "name": "个人行为规范",
+        "icon": "📜",
+        "cat": "修身立宪",
+        "specializedTitle": "古籍风骨线装法典长卷",
+        "hasGantt": false,
+        "hasTertiary": false,
+        "recordOnly": true
+      },
+      "achieve": {
+        "name": "成就馆",
+        "icon": "🏆",
+        "cat": "成长荣誉",
+        "specializedTitle": "我的成长收藏",
+        "hasGantt": false,
+        "hasTertiary": false,
+        "recordOnly": true,
+        "desc": "学习、生活与兴趣探索的经历收藏和变化回看"
+      },
+      "note": {
+        "name": "每日随记",
+        "icon": "📝",
+        "cat": "日常记录",
+        "specializedTitle": "时序心流双轨日记",
+        "hasGantt": false,
+        "hasTertiary": false,
+        "noPlanning": true
+      },
+      "custom-2205f20f-3dc8-48d2-ae63-52ec226c3a92": {
+        "name": "审查场馆",
+        "icon": "🎨",
+        "description": "真实副标题",
+        "cat": "custom-2205f20f-3dc8-48d2-ae63-52ec226c3a92",
+        "specializedTitle": "审查场馆规划空间",
+        "hasGantt": true,
+        "hasTertiary": true,
+        "position": {
+          "left": "50%",
+          "top": "50%"
+        }
+      },
+      "custom-1e5ba539-6b5c-44ce-9d4e-5406d108abe4": {
+        "name": "审查场馆",
+        "icon": "🎨",
+        "description": "真实副标题",
+        "cat": "custom-1e5ba539-6b5c-44ce-9d4e-5406d108abe4",
+        "specializedTitle": "审查场馆规划空间",
+        "hasGantt": true,
+        "hasTertiary": true,
+        "position": {
+          "left": "50%",
+          "top": "50%"
+        }
+      }
+    },
+    "TREASURY_STATE": {
+      "totalBalance": 0,
+      "totalIncome": 0,
+      "totalExpense": 0,
+      "currentRecordType": "income",
+      "ledger": []
+    },
+    "ACHIEVEMENT_STATE": {
+      "currentTab": "cultivation",
+      "cultivationItems": [
+        {
+          "id": "achievement-09384674-712c-4872-b974-5b397af37684",
+          "milestoneKey": "project-complete:closure-project",
+          "date": "2026-12-01",
+          "sourceProjectId": "closure-project",
+          "sourceNodeId": "closure-goal",
+          "sourceRecordId": "record-2da26c26-8d6a-4903-a049-42cf401ce6ed",
+          "sourceRecordIds": [
+            "record-aab29ed0-0b9b-43ee-b08f-2b289ff8b22a",
+            "record-229c1761-96d2-4c40-a70c-a5f253d51883",
+            "record-76df2f18-dfd9-4a56-a66b-fcba8df1f620",
+            "record-f40b3bc2-e171-451a-ab0a-109b65b4a07f",
+            "record-2da26c26-8d6a-4903-a049-42cf401ce6ed"
+          ],
+          "projectType": "study",
+          "projectName": "闭环字段审查",
+          "icon": "🏆",
+          "media": [],
+          "proof": "来源执行记录：record-aab29ed0-0b9b-43ee-b08f-2b289ff8b22a、record-229c1761-96d2-4c40-a70c-a5f253d51883、record-76df2f18-dfd9-4a56-a66b-fcba8df1f620、record-f40b3bc2-e171-451a-ab0a-109b65b4a07f、record-2da26c26-8d6a-4903-a049-42cf401ce6ed",
+          "title": "闭环字段审查 · 项目结业",
+          "metrics": [
+            {
+              "name": "执行节点验收",
+              "target": "5个",
+              "actual": "5个"
+            }
+          ],
+          "desc": "结业时全部计划执行节点已通过；后续调整规划不改写本次达成事实。"
+        }
+      ],
+      "accidentalItems": [],
+      "portfolio": {
+        "schemaVersion": 1,
+        "items": [],
+        "notes": {}
+      }
+    },
+    "NOTE_STATE": {
+      "currentMood": "happy",
+      "currentEnergy": 3,
+      "todayFocusMinutes": 1,
+      "journalText": "记录这次闭环审查中的真实观察与发现，保留执行来源和规划要求，方便后续回看完整过程。",
+      "todayAutoLogs": [
+        {
+          "id": "event-207248a7-54e0-4e6d-9019-b3c92c329bba",
+          "time": "21:33",
+          "text": "揭榜应战《逐页悬赏来源》",
+          "sourceId": "bounty-1350c215-2ec8-4b01-bb74-0bfe1dac4ece",
+          "kind": "bounty.accepted",
+          "projectId": null,
+          "nodeId": null,
+          "recordId": null
+        },
+        {
+          "id": "event-e0c8e4e4-bc0e-430b-ab50-1f0287997924",
+          "time": "21:33",
+          "text": "发布亲子挑战《逐页悬赏来源》",
+          "sourceId": "bounty-1350c215-2ec8-4b01-bb74-0bfe1dac4ece",
+          "kind": "bounty.published",
+          "projectId": null,
+          "nodeId": null,
+          "recordId": null
+        },
+        {
+          "id": "event-810046fb-92aa-4d1f-b96c-0f8a904e91ae",
+          "time": "21:33",
+          "text": "保存 2026-12-01 的随记",
+          "sourceId": "entry-2026-12-01",
+          "kind": "journal.sealed",
+          "projectId": null,
+          "nodeId": null,
+          "recordId": null
+        },
+        {
+          "id": "event-0c2846de-36b4-418f-976f-591035bc830e",
+          "time": "21:33",
+          "text": "共同确认了一个新的家庭约定版本",
+          "sourceId": "1",
+          "kind": "family.signed",
+          "projectId": null,
+          "nodeId": null,
+          "recordId": null
+        },
+        {
+          "id": "event-96120501-5386-4d91-ba83-f0ecf12c9150",
+          "time": "21:33",
+          "text": "新增规划场馆《审查场馆》",
+          "sourceId": "custom-1e5ba539-6b5c-44ce-9d4e-5406d108abe4",
+          "kind": "pavilion.created",
+          "projectId": null,
+          "nodeId": null,
+          "recordId": null
+        },
+        {
+          "id": "event-1f4f3cde-646f-463c-8bab-bb2987fbd3bc",
+          "time": "21:33",
+          "text": "新增规划场馆《审查场馆》",
+          "sourceId": "custom-2205f20f-3dc8-48d2-ae63-52ec226c3a92",
+          "kind": "pavilion.created",
+          "projectId": null,
+          "nodeId": null,
+          "recordId": null
+        },
+        {
+          "id": "event-469ce27b-b49f-4746-affb-9797599a0d36",
+          "time": "21:33",
+          "text": "基于已保存复盘创建 1 项后续规划",
+          "sourceId": "closure-review",
+          "kind": "review.derived",
+          "projectId": "closure-project",
+          "nodeId": null,
+          "recordId": "record-76df2f18-dfd9-4a56-a66b-fcba8df1f620"
+        },
+        {
+          "id": "event-a925c79a-924c-434b-8c3e-217717d42cc6",
+          "time": "21:33",
+          "text": "解锁真实里程碑《闭环字段审查 · 项目结业》",
+          "sourceId": "achievement-09384674-712c-4872-b974-5b397af37684",
+          "kind": "achievement.created",
+          "projectId": "closure-project",
+          "nodeId": null,
+          "recordId": "record-2da26c26-8d6a-4903-a049-42cf401ce6ed"
+        },
+        {
+          "id": "event-be320e82-44c0-4861-92de-ce1e61e8c4a2",
+          "time": "21:33",
+          "text": "完成《目标验收》：实际专注 0 分钟，物证 0 项",
+          "sourceId": "record-2da26c26-8d6a-4903-a049-42cf401ce6ed",
+          "kind": "checkin.completed",
+          "projectId": "closure-project",
+          "nodeId": "closure-goal",
+          "recordId": "record-2da26c26-8d6a-4903-a049-42cf401ce6ed"
+        },
+        {
+          "id": "event-206e726f-ad82-4534-b3cc-69c4bb2974ff",
+          "time": "21:33",
+          "text": "完成《实际字段》：实际专注 0 分钟，物证 0 项",
+          "sourceId": "record-f40b3bc2-e171-451a-ab0a-109b65b4a07f",
+          "kind": "checkin.completed",
+          "projectId": "closure-project",
+          "nodeId": "closure-custom",
+          "recordId": "record-f40b3bc2-e171-451a-ab0a-109b65b4a07f"
+        },
+        {
+          "id": "event-97e3515b-4294-469f-a1b9-acc54f1698b3",
+          "time": "21:33",
+          "text": "完成《行动复盘》：实际专注 0 分钟，物证 0 项",
+          "sourceId": "record-76df2f18-dfd9-4a56-a66b-fcba8df1f620",
+          "kind": "checkin.completed",
+          "projectId": "closure-project",
+          "nodeId": "closure-review",
+          "recordId": "record-76df2f18-dfd9-4a56-a66b-fcba8df1f620"
+        },
+        {
+          "id": "event-40f762e7-8796-417a-aebe-c9cb10a49c4f",
+          "time": "21:33",
+          "text": "完成《防守清单》：实际专注 0 分钟，物证 0 项",
+          "sourceId": "record-229c1761-96d2-4c40-a70c-a5f253d51883",
+          "kind": "checkin.completed",
+          "projectId": "closure-project",
+          "nodeId": "closure-habit",
+          "recordId": "record-229c1761-96d2-4c40-a70c-a5f253d51883"
+        },
+        {
+          "id": "event-8c193676-c557-4d25-b73a-659b976804b1",
+          "time": "21:33",
+          "text": "完成《实训要领》：实际专注 1 分钟，物证 0 项",
+          "sourceId": "record-aab29ed0-0b9b-43ee-b08f-2b289ff8b22a",
+          "kind": "checkin.completed",
+          "projectId": "closure-project",
+          "nodeId": "closure-drill",
+          "recordId": "record-aab29ed0-0b9b-43ee-b08f-2b289ff8b22a"
+        }
+      ],
+      "mediaList": [],
+      "historyEntries": [
+        {
+          "text": "记录这次闭环审查中的真实观察与发现，保留执行来源和规划要求，方便后续回看完整过程。",
+          "mood": "happy",
+          "energy": 3,
+          "media": [],
+          "autoLogs": [
+            {
+              "id": "event-207248a7-54e0-4e6d-9019-b3c92c329bba",
+              "time": "21:33",
+              "text": "揭榜应战《逐页悬赏来源》",
+              "sourceId": "bounty-1350c215-2ec8-4b01-bb74-0bfe1dac4ece",
+              "kind": "bounty.accepted",
+              "projectId": null,
+              "nodeId": null,
+              "recordId": null
+            },
+            {
+              "id": "event-e0c8e4e4-bc0e-430b-ab50-1f0287997924",
+              "time": "21:33",
+              "text": "发布亲子挑战《逐页悬赏来源》",
+              "sourceId": "bounty-1350c215-2ec8-4b01-bb74-0bfe1dac4ece",
+              "kind": "bounty.published",
+              "projectId": null,
+              "nodeId": null,
+              "recordId": null
+            },
+            {
+              "id": "event-810046fb-92aa-4d1f-b96c-0f8a904e91ae",
+              "time": "21:33",
+              "text": "保存 2026-12-01 的随记",
+              "sourceId": "entry-2026-12-01",
+              "kind": "journal.sealed",
+              "projectId": null,
+              "nodeId": null,
+              "recordId": null
+            },
+            {
+              "id": "event-0c2846de-36b4-418f-976f-591035bc830e",
+              "time": "21:33",
+              "text": "共同确认了一个新的家庭约定版本",
+              "sourceId": "1",
+              "kind": "family.signed",
+              "projectId": null,
+              "nodeId": null,
+              "recordId": null
+            },
+            {
+              "id": "event-96120501-5386-4d91-ba83-f0ecf12c9150",
+              "time": "21:33",
+              "text": "新增规划场馆《审查场馆》",
+              "sourceId": "custom-1e5ba539-6b5c-44ce-9d4e-5406d108abe4",
+              "kind": "pavilion.created",
+              "projectId": null,
+              "nodeId": null,
+              "recordId": null
+            },
+            {
+              "id": "event-1f4f3cde-646f-463c-8bab-bb2987fbd3bc",
+              "time": "21:33",
+              "text": "新增规划场馆《审查场馆》",
+              "sourceId": "custom-2205f20f-3dc8-48d2-ae63-52ec226c3a92",
+              "kind": "pavilion.created",
+              "projectId": null,
+              "nodeId": null,
+              "recordId": null
+            },
+            {
+              "id": "event-469ce27b-b49f-4746-affb-9797599a0d36",
+              "time": "21:33",
+              "text": "基于已保存复盘创建 1 项后续规划",
+              "sourceId": "closure-review",
+              "kind": "review.derived",
+              "projectId": "closure-project",
+              "nodeId": null,
+              "recordId": "record-76df2f18-dfd9-4a56-a66b-fcba8df1f620"
+            },
+            {
+              "id": "event-a925c79a-924c-434b-8c3e-217717d42cc6",
+              "time": "21:33",
+              "text": "解锁真实里程碑《闭环字段审查 · 项目结业》",
+              "sourceId": "achievement-09384674-712c-4872-b974-5b397af37684",
+              "kind": "achievement.created",
+              "projectId": "closure-project",
+              "nodeId": null,
+              "recordId": "record-2da26c26-8d6a-4903-a049-42cf401ce6ed"
+            },
+            {
+              "id": "event-be320e82-44c0-4861-92de-ce1e61e8c4a2",
+              "time": "21:33",
+              "text": "完成《目标验收》：实际专注 0 分钟，物证 0 项",
+              "sourceId": "record-2da26c26-8d6a-4903-a049-42cf401ce6ed",
+              "kind": "checkin.completed",
+              "projectId": "closure-project",
+              "nodeId": "closure-goal",
+              "recordId": "record-2da26c26-8d6a-4903-a049-42cf401ce6ed"
+            },
+            {
+              "id": "event-206e726f-ad82-4534-b3cc-69c4bb2974ff",
+              "time": "21:33",
+              "text": "完成《实际字段》：实际专注 0 分钟，物证 0 项",
+              "sourceId": "record-f40b3bc2-e171-451a-ab0a-109b65b4a07f",
+              "kind": "checkin.completed",
+              "projectId": "closure-project",
+              "nodeId": "closure-custom",
+              "recordId": "record-f40b3bc2-e171-451a-ab0a-109b65b4a07f"
+            },
+            {
+              "id": "event-97e3515b-4294-469f-a1b9-acc54f1698b3",
+              "time": "21:33",
+              "text": "完成《行动复盘》：实际专注 0 分钟，物证 0 项",
+              "sourceId": "record-76df2f18-dfd9-4a56-a66b-fcba8df1f620",
+              "kind": "checkin.completed",
+              "projectId": "closure-project",
+              "nodeId": "closure-review",
+              "recordId": "record-76df2f18-dfd9-4a56-a66b-fcba8df1f620"
+            },
+            {
+              "id": "event-40f762e7-8796-417a-aebe-c9cb10a49c4f",
+              "time": "21:33",
+              "text": "完成《防守清单》：实际专注 0 分钟，物证 0 项",
+              "sourceId": "record-229c1761-96d2-4c40-a70c-a5f253d51883",
+              "kind": "checkin.completed",
+              "projectId": "closure-project",
+              "nodeId": "closure-habit",
+              "recordId": "record-229c1761-96d2-4c40-a70c-a5f253d51883"
+            },
+            {
+              "id": "event-8c193676-c557-4d25-b73a-659b976804b1",
+              "time": "21:33",
+              "text": "完成《实训要领》：实际专注 1 分钟，物证 0 项",
+              "sourceId": "record-aab29ed0-0b9b-43ee-b08f-2b289ff8b22a",
+              "kind": "checkin.completed",
+              "projectId": "closure-project",
+              "nodeId": "closure-drill",
+              "recordId": "record-aab29ed0-0b9b-43ee-b08f-2b289ff8b22a"
+            }
+          ],
+          "draft": false,
+          "id": "entry-2026-12-01",
+          "date": "2026-12-01",
+          "updatedAt": "2026-12-01T13:33:33.202Z",
+          "subjectiveSource": "child",
+          "versions": []
+        }
+      ],
+      "dateKey": "2026-12-01",
+      "subjectiveSchemaVersion": 1
+    },
+    "BOUNTY_STATE": {
+      "id": "bounty-1350c215-2ec8-4b01-bb74-0bfe1dac4ece",
+      "title": "逐页悬赏来源",
+      "reward": "共同户外观察",
+      "criteria": "保留实际过程与原件",
+      "days": 7,
+      "pavilionId": "study",
+      "pavilionLabel": "校史馆 · 学业攻坚",
+      "createdDate": "2026-12-01",
+      "createdAt": "2026-12-01T13:33:33.500Z",
+      "endDate": "2026-12-07",
+      "status": "accepted",
+      "parentComment": "",
+      "evidence": [],
+      "acceptedDate": "2026-12-01",
+      "acceptedAt": "2026-12-01T13:33:33.521Z"
+    },
+    "INQUIRY_POOL_STATE": []
+  }
+}

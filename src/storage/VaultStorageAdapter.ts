@@ -3,6 +3,7 @@ import { YouthIslandPluginSettings } from "../types/models";
 import { globalIslandEventBus } from "../core/EventBus";
 import { localDateKey, safeFileStem, validateVaultRoot } from "../core/GrowthMetrics";
 import { executionMarkdown, familyMarkdown, isNoteDate, planningMarkdown, projectNoteRelativePath, observationMarkdown, weekReviewMarkdown } from "./MarkdownExport";
+import { portfolioMarkdown } from "../core/portfolio.mjs";
 
 const PAVILIONS: Record<string, string> = {
   study: "01_School_校史馆", dojo: "02_Dojo_武道馆",
@@ -335,6 +336,7 @@ export class VaultStorageAdapter {
     }
     await this.writeJson("05_Treasury_藏金屋/ledger.json", state.TREASURY_STATE);
     await this.writeJson("06_Achievements_成就馆/achievements.json", state.ACHIEVEMENT_STATE);
+    if(this.getSettings().autoSyncVaultMarkdown)await this.writeText("06_Achievements_成就馆/my_growth_collection.md",portfolioMarkdown(state.ACHIEVEMENT_STATE,state.DOMAIN_STATE));
     await this.writeJson("09_Bounties_悬赏公告/bounties.json", { schemaVersion: 3, activeId: state.BOUNTY_STATE?.id || null, items: state.DOMAIN_STATE?.bounties || [] });
     await this.writeJson("04_Classics_修身阁/01_Inquiry_Pool/inquiries.json", state.INQUIRY_POOL_STATE);
     await this.writeJson("08_Daily_每日随记/journal.json", state.NOTE_STATE);

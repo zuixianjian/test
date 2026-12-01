@@ -1,4 +1,5 @@
 import {domainId,domainDate,domainShift,domainValidDate,domainDefaultNodeDate,domainScheduleAt,occurrenceDates} from './domain.mjs';
+import {portfolioEntries,portfolioExportEntry} from './portfolio.mjs';
 
 export function normalizeManagement(value={}){
   value=value||{};return {...value,schemaVersion:1,templates:Array.isArray(value.templates)?value.templates:[],projectUndo:Array.isArray(value.projectUndo)?value.projectUndo:[]};
@@ -71,8 +72,7 @@ export function historyEntries(state,note,achievements={}){
     ...(state.records||[]).map(r=>item('record',r,r.title,r.pavilionId,r.reflection,r.validated?'passed':r.outcome==='attempted'?'attempted':'legacy')),
     ...(note.historyEntries||[]).filter(e=>e.text||e.media?.length||e.mood!=null||e.energy!=null).map(e=>item('journal',{...e,id:e.id||'entry-'+e.date},e.text?.slice(0,90)||'影像或感受随记','',e.text,e.draft?'draft':'recorded')),
     ...(state.growth?.weeklyReviews||[]).map(w=>item('week',w,'这一周的发现','',[w.noticed,w.changed,w.next].filter(Boolean).join('\n'),'recorded')),
-    ...(achievements.accidentalItems||[]).map(a=>item('highlight',a,a.title,a.category,a.desc,'recorded')),
-    ...(achievements.cultivationItems||[]).map(a=>item('achievement',a,a.title,a.projectType,a.desc,'passed'))
+    ...portfolioEntries(achievements,state).map(portfolioExportEntry)
   ].filter(e=>domainValidDate(e.date)).sort((a,b)=>b.date.localeCompare(a.date)||a.key.localeCompare(b.key));
 }
 export function filterHistoryEntries(entries,filter={}){

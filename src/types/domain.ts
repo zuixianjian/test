@@ -79,3 +79,20 @@ export interface DomainEvent {
 }
 export interface PlanningTemplate {id: string; name: string; createdAt: string; plan: {nodeType: NodeType; frequency: string; isCheckinNode: boolean; [field: string]: unknown};}
 export interface ManagementState {schemaVersion: 1; templates: PlanningTemplate[]; projectUndo: Array<{id: string; at: string; changes: Array<{projectId: string; beforeStatus: string; afterStatus: string; afterToken: string}>}>;}
+export type PortfolioTheme = "learning" | "life" | "interest" | "health" | "relationships" | "discovery" | "other";
+export type PortfolioMoment = "achieved" | "progress" | "trying" | "discovered" | "remember";
+export interface PortfolioNote {
+  theme?: PortfolioTheme; moment?: PortfolioMoment; interest?: string; meaning?: string; favorite?: boolean; updatedAt?: string;
+  versions?: Array<{theme?: PortfolioTheme; moment?: PortfolioMoment; interest?: string; meaning?: string; savedAt?: string}>;
+  reflections?: Array<{id: string; date: string; createdAt: string; noticed: string; next: string}>;
+}
+export interface PortfolioCollection {
+  id: string; date: string; title: string; desc: string; theme: PortfolioTheme; media: Attachment[]; createdAt: string;
+  sourceRef: {kind: "observation" | "record" | "journal"; id: string; date: string};
+  sourceSnapshot: {kind: string; id: string; date: string; title: string; body: string; data: Record<string, unknown>};
+}
+export interface PortfolioState {
+  schemaVersion: 1; items: PortfolioCollection[]; notes: Record<string, PortfolioNote>;
+  lastRemoved?: {item: PortfolioCollection; note: PortfolioNote | null};
+  lastBatch?: {keys: string[]; before: Array<{key: string; note: PortfolioNote | null}>; after: string};
+}

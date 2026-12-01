@@ -1447,7 +1447,7 @@ function showIslandToast(msg) {
     toast = document.createElement('div');
     toast.id = 'island-quick-toast';
     toast.style.cssText = 'position:fixed; top:70px; left:50%; transform:translateX(-50%); background:rgba(43,31,20,0.92); color:#fffdf2; border:1.5px solid #d4c5a9; border-radius:18px; padding:8px 18px; font-size:12px; font-weight:800; z-index:99999; box-shadow:0 8px 24px rgba(0,0,0,0.35); pointer-events:none; transition:opacity 0.3s ease;';
-    document.body.appendChild(toast);
+    (document.querySelector('.youth-island-plugin-root') || document.body).appendChild(toast);
   }
   toast.innerText = msg;
   toast.style.opacity = '1';
@@ -12164,6 +12164,81 @@ function repairCanClose(violation,state) {
 
 
 
+const portfolioThemes={learning:{label:'学习与方法',icon:'📚'},life:{label:'生活与自立',icon:'🌿'},interest:{label:'兴趣与创造',icon:'🎨'},health:{label:'运动与健康',icon:'🚲'},relationships:{label:'相处与责任',icon:'🤝'},discovery:{label:'探索与发现',icon:'🔎'},other:{label:'暂未分类',icon:'📌'}};
+const portfolioMoments={achieved:'我做到了',progress:'我有进步',trying:'我愿意尝试',discovered:'我有新发现',remember:'值得记住'};
+function normalizePortfolio(value={}){
+  value=value||{};return {...value,schemaVersion:1,items:Array.isArray(value.items)?value.items:[],notes:value.notes&&typeof value.notes==='object'&&!Array.isArray(value.notes)?value.notes:{}};
+}
+function portfolioDefaultTheme(item){
+  const key=item.theme||item.category||item.projectType||item.pavilionId||'';
+  if(portfolioThemes[key])return key;
+  return {study:'learning',academic:'learning',honor:'learning',dojo:'interest',art:'interest',arts:'interest',sport:'health',sports:'health',social:'relationships',cultivation:'relationships',cognition:'discovery',explore:'discovery',exploration:'discovery',science:'discovery',self:'life',world:'discovery',choice:'relationships'}[key]||'other';
+}
+function portfolioEntries(achievements,state={}){
+  const p=normalizePortfolio(achievements?.portfolio),records=state.records||[];
+  const row=(kind,item)=>{
+    const key=kind+':'+item.id,note=p.notes[key]||{},source=kind==='collection'?item.sourceSnapshot?.data:item;
+    const verified=kind==='achievement'?records.some(r=>r.id===item.sourceRecordId&&r.validated===true):kind==='collection'&&item.sourceRef?.kind==='record'&&source?.validated===true;
+    const attempted=kind==='collection'&&item.sourceRef?.kind==='record'&&source?.outcome==='attempted'&&!verified,unverified=kind==='collection'&&item.sourceRef?.kind==='record'&&!verified&&!attempted;
+    return {key,id:item.id,kind,date:item.date,title:String(item.title||'一次成长记录'),description:String(item.desc||item.description||''),theme:portfolioThemes[note.theme]?note.theme:portfolioDefaultTheme(item),moment:portfolioMoments[note.moment]?note.moment:verified?'achieved':attempted?'trying':'remember',interest:String(note.interest||''),meaning:String(note.meaning||''),favorite:!!note.favorite,reflections:Array.isArray(note.reflections)?note.reflections:[],versions:note.versions||[],media:item.media||[],metrics:item.metrics||source?.metrics||[],sourceRef:item.sourceRef||null,sourceRecordId:item.sourceRecordId||null,sourceProjectId:item.sourceProjectId||null,sourceNodeId:item.sourceNodeId||null,sourceSnapshot:item.sourceSnapshot||null,status:verified?'passed':attempted?'attempted':kind==='achievement'||unverified?'legacy':'recorded',raw:item,note};
+  };
+  return [...(achievements?.cultivationItems||[]).map(a=>row('achievement',a)),...(achievements?.accidentalItems||[]).map(a=>row('highlight',a)),...p.items.map(a=>row('collection',a))].filter(e=>e.id&&domainValidDate(e.date)).sort((a,b)=>b.date.localeCompare(a.date)||a.key.localeCompare(b.key));
+}
+function filterPortfolio(entries,filter={}){
+  const q=String(filter.query||'').trim().toLocaleLowerCase();
+  return entries.filter(e=>(!filter.theme||filter.theme==='all'||e.theme===filter.theme)&&(!filter.moment||filter.moment==='all'||e.moment===filter.moment)&&(!filter.favorite||e.favorite)&&(!filter.from||e.date>=filter.from)&&(!filter.to||e.date<=filter.to)&&(!q||[e.title,e.description,e.interest,e.meaning,...e.reflections.flatMap(r=>[r.noticed,r.next])].join('\n').toLocaleLowerCase().includes(q)));
+}
+function collectPortfolioSource(achievements,entry,at=new Date().toISOString()){
+  if(!entry||!['observation','record','journal'].includes(entry.kind)||!entry.id||!domainValidDate(entry.date)||entry.date>domainDate())throw Error('请选择已经保存的经历、执行记录或随记');
+  const p=achievements.portfolio=normalizePortfolio(achievements.portfolio),existing=p.items.find(i=>i.sourceRef?.kind===entry.kind&&i.sourceRef?.id===entry.id);
+  if(existing)return {item:existing,created:false};
+  const snapshot=JSON.parse(JSON.stringify(entry)),data=snapshot.data||{},item={id:domainId('collection'),date:entry.date,title:String(entry.title||'一次成长记录').slice(0,90),desc:String(entry.body||''),theme:portfolioDefaultTheme({pavilionId:entry.topic}),media:JSON.parse(JSON.stringify(data.media||[])),sourceRef:{kind:entry.kind,id:entry.id,date:entry.date},sourceSnapshot:snapshot,createdAt:at};
+  p.items.unshift(item);return {item,created:true};
+}
+function annotatePortfolio(achievements,state,keys,patch,at=new Date().toISOString()){
+  const p=normalizePortfolio(achievements.portfolio),entries=portfolioEntries(achievements,state),unique=[...new Set(keys)];
+  if(!unique.length||unique.some(key=>!entries.some(e=>e.key===key)))throw Error('收藏已变化，请刷新后重新选择');
+  if(patch.theme!==undefined&&!portfolioThemes[patch.theme])throw Error('请选择有效主题');
+  if(patch.moment!==undefined&&!portfolioMoments[patch.moment])throw Error('请选择收藏理由');
+  if(patch.interest!==undefined&&String(patch.interest).trim().length>24)throw Error('兴趣名称最多24字');
+  if(patch.meaning!==undefined&&String(patch.meaning).length>1000)throw Error('自己的话最多1000字');
+  const changes={};for(const field of ['theme','moment','favorite','interest','meaning'])if(patch[field]!==undefined)changes[field]=field==='favorite'?!!patch[field]:String(patch[field]).trim();
+  achievements.portfolio=p;
+  for(const key of unique){const old=p.notes[key]||{},versions=[...(old.versions||[])];if(['theme','moment','interest','meaning'].some(f=>changes[f]!==undefined&&changes[f]!==old[f])&&Object.keys(old).length)versions.push({theme:old.theme,moment:old.moment,interest:old.interest,meaning:old.meaning,savedAt:old.updatedAt});p.notes[key]={...old,...changes,versions,updatedAt:at};}
+  return unique.length;
+}
+function appendPortfolioReflection(achievements,state,key,noticed,next,at=new Date().toISOString()){
+  noticed=String(noticed||'').trim();next=String(next||'').trim();
+  if(!noticed&&!next)throw Error('留下一个后来发现，或想继续尝试的事');
+  if(noticed.length>1000||next.length>500)throw Error('后来发现最多1000字，下一步最多500字');
+  const entry=portfolioEntries(achievements,state).find(e=>e.key===key);if(!entry)throw Error('这条收藏已不存在');
+  const p=achievements.portfolio=normalizePortfolio(achievements.portfolio),note=p.notes[key]||{};
+  const reflection={id:domainId('reflection'),date:domainDate(),createdAt:at,noticed,next};p.notes[key]={...note,updatedAt:at,reflections:[...(note.reflections||[]),reflection]};return reflection;
+}
+function revisePortfolioMemory(achievements,id,patch,at=new Date().toISOString()){
+  const item=(achievements.accidentalItems||[]).find(i=>i.id===id);if(!item)throw Error('只能修改自己录入的生活收藏');
+  const title=String(patch.title||'').trim(),desc=String(patch.desc||'').trim(),date=patch.date;
+  if(item.title===title&&String(item.desc||'')===desc&&item.date===date)return false;
+  if(!title||title.length>30||desc.length>4000||!domainValidDate(date)||date>domainDate()||!desc&&!item.media?.length)throw Error('请填写1～30字标题、真实日期，并留一句话或一份原件（正文最多4000字）');
+  const previous={title:item.title,desc:item.desc,date:item.date,media:JSON.parse(JSON.stringify(item.media||[])),savedAt:item.updatedAt||null};
+  item.versions=[...(item.versions||[]),previous];Object.assign(item,{title,desc,date,updatedAt:at});return true;
+}
+function interestFootprints(entries){
+  const groups=new Map();for(const e of entries.filter(e=>e.interest)){const name=e.interest;if(!groups.has(name))groups.set(name,[]);groups.get(name).push(e);}
+  return [...groups].map(([name,items])=>({name,items:[...items].sort((a,b)=>a.date.localeCompare(b.date)||a.key.localeCompare(b.key))})).sort((a,b)=>b.items.at(-1).date.localeCompare(a.items.at(-1).date)||a.name.localeCompare(b.name));
+}
+function portfolioExportEntry(entry){
+  const data={...entry.raw,portfolioKey:entry.key,theme:entry.theme,themeLabel:portfolioThemes[entry.theme].label,moment:entry.moment,momentLabel:portfolioMoments[entry.moment],interest:entry.interest,meaning:entry.meaning,favorite:entry.favorite,reflections:entry.reflections,annotationVersions:entry.versions,status:entry.status,sourceSnapshot:entry.sourceSnapshot,sourceRefs:entry.sourceRef?[entry.sourceRef]:undefined};
+  if(entry.kind==='collection'&&entry.sourceRef?.kind==='journal')data.versions=entry.sourceSnapshot?.data?.versions||[];
+  return {key:entry.key,kind:entry.kind==='collection'?'collection':entry.kind,id:entry.id,date:entry.date,title:entry.title,topic:entry.theme,body:[entry.description,entry.meaning,...entry.reflections.flatMap(r=>[r.noticed,r.next])].filter(Boolean).join('\n'),status:entry.status,data};
+}
+function portfolioMarkdown(achievements,state={}){
+  return '# 我的成长收藏\n\n这里保存已发生的经历和本人写下的理解，不作排名或能力评分。\n\n'+portfolioEntries(achievements,state).map(e=>'## '+e.date+' · '+e.title+'\n\n'+portfolioThemes[e.theme].label+' · '+portfolioMoments[e.moment]+' · '+(e.status==='passed'?'有已验收来源':e.status==='attempted'?'一次真实尝试，未达标':e.kind==='achievement'?'历史成果档案':'本人收藏的经历')+'\n\n'+e.description+'\n\n我想记住：'+(e.meaning||'未填写')+'\n\n兴趣：'+(e.interest||'未标记')+'\n\n来源：'+JSON.stringify(e.sourceRef||{sourceRecordId:e.sourceRecordId,sourceProjectId:e.sourceProjectId,sourceNodeId:e.sourceNodeId})+'\n\n'+e.reflections.map(r=>'### '+r.date+' 后来的发现\n\n'+r.noticed+'\n\n接下来：'+r.next).join('\n\n')+'\n\n'+e.media.map(m=>m.path?'![['+m.path+']]':'').join('\n')+'\n\n<!-- portfolio-key: '+e.key+' -->').join('\n\n---\n\n');
+}
+
+
+
+
 function normalizeManagement(value={}){
   value=value||{};return {...value,schemaVersion:1,templates:Array.isArray(value.templates)?value.templates:[],projectUndo:Array.isArray(value.projectUndo)?value.projectUndo:[]};
 }
@@ -12235,8 +12310,7 @@ function historyEntries(state,note,achievements={}){
     ...(state.records||[]).map(r=>item('record',r,r.title,r.pavilionId,r.reflection,r.validated?'passed':r.outcome==='attempted'?'attempted':'legacy')),
     ...(note.historyEntries||[]).filter(e=>e.text||e.media?.length||e.mood!=null||e.energy!=null).map(e=>item('journal',{...e,id:e.id||'entry-'+e.date},e.text?.slice(0,90)||'影像或感受随记','',e.text,e.draft?'draft':'recorded')),
     ...(state.growth?.weeklyReviews||[]).map(w=>item('week',w,'这一周的发现','',[w.noticed,w.changed,w.next].filter(Boolean).join('\n'),'recorded')),
-    ...(achievements.accidentalItems||[]).map(a=>item('highlight',a,a.title,a.category,a.desc,'recorded')),
-    ...(achievements.cultivationItems||[]).map(a=>item('achievement',a,a.title,a.projectType,a.desc,'passed'))
+    ...portfolioEntries(achievements,state).map(portfolioExportEntry)
   ].filter(e=>domainValidDate(e.date)).sort((a,b)=>b.date.localeCompare(a.date)||a.key.localeCompare(b.key));
 }
 function filterHistoryEntries(entries,filter={}){
@@ -12270,13 +12344,14 @@ function buildStoredZip(files,maxBytes=100*1024*1024){
   const centralSize=cursor-centralStart;u32(0,0x06054b50);u16(4,0);u16(6,0);u16(8,entries.length);u16(10,entries.length);u32(12,centralSize);u32(16,centralStart);u16(20,0);return output;
 }
 function collectionItemMarkdown(entry,mediaTargets={}){
-  const d=entry.data,parts=['# '+entry.title,'日期：'+entry.date,'类型：'+entry.kind+'；来源ID：'+entry.id,'状态：'+entry.status];
+  const d=entry.data,parts=['# '+entry.title,'日期：'+entry.date,'类型：'+({collection:'成长收藏',achievement:'成果档案',highlight:'生活收藏'}[entry.kind]||entry.kind)+'；来源ID：'+entry.id,'状态：'+entry.status];
   if(entry.kind==='observation'){
     for(const [key,label]of Object.entries({event:'发生的事',sourceKind:'信息来源',feeling:'感受',interpretation:'当时的理解',evidence:'依据',alternative:'其他解释',choice:'选择与影响',action:'想尝试的行动'}))if(d[key])parts.push('## '+label+'\n'+d[key]);
     for(const f of d.followups||[])parts.push('## '+f.date+' 后来的发现\n'+(f.result||'')+'\n\n新的理解：'+(f.understanding||'未填写')+'\n下一步：'+(f.nextAction||'未填写'));
   }else parts.push(entry.body||'本条记录的实际内容见下方原始字段。');
   if(entry.kind==='record')parts.push('计划日：'+(d.scheduledDate||d.date)+'；实际提交：'+(d.completedAt||'历史未记录'),'## 实际结果\n```json\n'+JSON.stringify({metrics:d.metrics,checklistResults:d.checklistResults,customFieldValues:d.customFieldValues,improvementList:d.improvementList,assessmentErrors:d.assessmentErrors},null,2)+'\n```','## 当时的标准\n```json\n'+JSON.stringify(d.sourceSnapshot||null,null,2)+'\n```');
   if(entry.kind==='journal')parts.push('感受：'+(d.mood??'未填写')+'；精力：'+(d.energy??'未填写'));
+  if(d.portfolioKey){parts.push('## 我想记住\n'+(d.meaning||'未填写'),'主题：'+(d.themeLabel||d.theme)+'；收藏理由：'+(d.momentLabel||d.moment)+'；兴趣：'+(d.interest||'未填写'));for(const r of d.reflections||[])parts.push('## '+r.date+' 后来的发现\n'+(r.noticed||'')+'\n\n接下来：'+(r.next||'未填写'));if(d.annotationVersions?.length)parts.push('## 之前写下的理解\n```json\n'+JSON.stringify(d.annotationVersions,null,2)+'\n```');if(entry.kind==='collection')parts.push('## 收藏时的原始记录\n```json\n'+JSON.stringify(d.sourceSnapshot,null,2)+'\n```');}
   if(d.sourceRefs)parts.push('## 当时参考的来源ID\n'+d.sourceRefs.map(r=>'- '+r.kind+'：'+r.id+'；'+r.date).join('\n')+'\n未选择的来源内容不自动加入本合集。');
   if(d.metrics&&entry.kind==='achievement')parts.push('## 真实指标\n```json\n'+JSON.stringify(d.metrics,null,2)+'\n```');
   const media=[...(d.media||[]),...(d.versions||[]).flatMap(v=>v.media||[])];
@@ -13659,7 +13734,7 @@ function mediaPickerControls(context,accept='image/*,video/*',disabled=false){
   const owner=mediaOwner(context),busy=mediaJobs.has(context+':'+owner),off=disabled||busy||mediaClosing;
   const input=(source,label,types,capture='')=>'<label class="island-media-source" aria-disabled="'+off+'">'+label+'<input class="island-native-media-input" type="file" accept="'+types+'" '+(capture?'capture="'+capture+'"':'multiple')+' data-media-context="'+context+'" data-media-owner="'+escapeIslandText(owner)+'" data-media-source="'+source+'" aria-label="'+label+'" onchange="handleNativeMediaFiles(this)"'+(off?' disabled':'')+'></label>';
   const audioOnly=context==='execution'&&accept==='audio/*';
-  const sources=audioOnly?input('audio','🎵 选择录音','audio/*')+input('recording','🎙 录制音频','audio/*','user'):input('gallery','🖼 选择照片/视频',accept.replace(',audio/*',''))+input('photo','📷 拍摄照片','image/*','environment')+input('video','🎥 拍摄视频','video/*','environment')+(['execution','journal','observation'].includes(context)?input('audio','🎙 选择录音','audio/*')+(['journal','observation'].includes(context)?input('recording','🎙 录制音频','audio/*','user'):''):'');
+  const sources=audioOnly?input('audio','🎵 选择录音','audio/*')+input('recording','🎙 录制音频','audio/*','user'):input('gallery','🖼 选择照片/视频',accept.replace(',audio/*',''))+input('photo','📷 拍摄照片','image/*','environment')+input('video','🎥 拍摄视频','video/*','environment')+(['execution','journal','observation','achievement'].includes(context)?input('audio','🎙 选择录音','audio/*')+(['journal','observation','achievement'].includes(context)?input('recording','🎙 录制音频','audio/*','user'):''):'');
   return '<div class="island-media-picker" data-picker-context="'+context+'" aria-busy="'+busy+'">'+sources+'<span class="island-media-status" role="status">'+(busy?'正在保存原件…':audioOnly?'原件保存到当前知识库；系统不支持直接录制时，可先录音再选择文件':'原件保存到当前知识库')+'</span></div>';
 }
 function mediaFileWithType(file){
@@ -14862,13 +14937,13 @@ openBatchProjectManager=function(){const result=managementOpenProjects();documen
 
 // Search, scoped selection and portable exports for factual history.
 let historyManagementSession=null;
-const historyKindNames={observation:'观察与发现',record:'执行与尝试',journal:'每日随记',week:'每周回看',highlight:'生活高光',achievement:'已验收成果'};
+const historyKindNames={observation:'观察与发现',record:'执行与尝试',journal:'每日随记',week:'每周回看',highlight:'生活收藏',achievement:'成果档案',collection:'从记录收藏'};
 const historyStatusNames={passed:'已验收通过',attempted:'真实尝试',legacy:'历史未核验',draft:'草稿',recorded:'已记录'};
 function currentHistoryEntries(){return historyEntries(getDomainState(),window.NOTE_STATE,window.ACHIEVEMENT_STATE);}
 openGrowthHistory=function(){
   historyManagementSession={entries:currentHistoryEntries(),filter:{query:'',from:'',to:'',kind:'all',topic:'all',status:'all'},selected:new Set(),selecting:false,page:0,pageSize:20,exporting:false,exportSnapshot:null};
   const topics=[...new Set(historyManagementSession.entries.map(e=>e.topic).filter(Boolean))];
-  growthDialog('growth-history-dialog','我的成长记录','<p>按日期、主题和类型找回经历。筛选变化会清空选择，翻页会保留当前筛选内的选择。</p><div class="history-filters"><label class="growth-field">搜索文字<input type="search" id="history-search" placeholder="标题、内容或后来的发现" oninput="applyHistoryFilters()"></label><label class="growth-field">记录类型<select id="history-kind" onchange="applyHistoryFilters()"><option value="all">全部类型</option>'+Object.entries(historyKindNames).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label><label class="growth-field">主题／场馆<select id="history-topic" onchange="applyHistoryFilters()"><option value="all">全部主题</option>'+topics.map(topic=>'<option value="'+escapeIslandText(topic)+'">'+escapeIslandText(growthTopics[topic]||PAVILION_META[topic]?.name||topic)+'</option>').join('')+'</select></label><label class="growth-field">记录状态<select id="history-status" onchange="applyHistoryFilters()"><option value="all">全部状态</option>'+Object.entries(historyStatusNames).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label>'+growthInput('history-from','从哪一天','','date')+growthInput('history-to','到哪一天','','date')+'</div><p id="history-filter-error" role="alert"></p><div class="history-selection-toolbar">'+growthAction('全选当前页','selectHistoryPage()',true)+growthAction('选择全部筛选结果','selectFilteredHistory()',true)+growthAction('取消选择','clearHistorySelection()',true)+growthAction('导出所选记录','previewHistoryExport()')+'<span id="history-selection-count" role="status"></span></div><div id="history-results"></div><div id="history-pagination" class="batch-pagination"></div>');
+  growthDialog('growth-history-dialog','我的成长记录','<p>按日期、主题和类型找回经历。筛选变化会清空选择，翻页会保留当前筛选内的选择。</p><div class="history-filters"><label class="growth-field">搜索文字<input type="search" id="history-search" placeholder="标题、内容或后来的发现" oninput="applyHistoryFilters()"></label><label class="growth-field">记录类型<select id="history-kind" onchange="applyHistoryFilters()"><option value="all">全部类型</option>'+Object.entries(historyKindNames).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label><label class="growth-field">主题／场馆<select id="history-topic" onchange="applyHistoryFilters()"><option value="all">全部主题</option>'+topics.map(topic=>'<option value="'+escapeIslandText(topic)+'">'+escapeIslandText(growthTopics[topic]||portfolioThemes[topic]?.label||PAVILION_META[topic]?.name||topic)+'</option>').join('')+'</select></label><label class="growth-field">记录状态<select id="history-status" onchange="applyHistoryFilters()"><option value="all">全部状态</option>'+Object.entries(historyStatusNames).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label>'+growthInput('history-from','从哪一天','','date')+growthInput('history-to','到哪一天','','date')+'</div><p id="history-filter-error" role="alert"></p><div class="history-selection-toolbar">'+growthAction('全选当前页','selectHistoryPage()',true)+growthAction('选择全部筛选结果','selectFilteredHistory()',true)+growthAction('取消选择','clearHistorySelection()',true)+growthAction('导出所选记录','previewHistoryExport()')+'<span id="history-selection-count" role="status"></span></div><div id="history-results"></div><div id="history-pagination" class="batch-pagination"></div>');
   const filters=document.querySelector('#growth-history-dialog .history-filters'),more=document.createElement('details'),summary=document.createElement('summary'),extra=document.createElement('div');
   more.className='history-more-filters';summary.textContent='更多筛选：日期、主题和状态';extra.className='history-filters';more.append(summary,extra);
   for(const id of ['history-topic','history-status','history-from','history-to'])extra.appendChild(document.getElementById(id).closest('label'));
@@ -14904,6 +14979,7 @@ function enterHistorySelection(){if(!historyManagementSession)return;historyMana
 function exitHistorySelection(){if(!historyManagementSession)return;historyManagementSession.selected.clear();historyManagementSession.selecting=false;renderManagedHistoryRows();}
 function openManagedHistoryItem(key){
   const entry=currentHistoryEntries().find(e=>e.key===key);if(!entry)return false;
+  if(entry.kind==='collection')return openPortfolioItem(entry.key);
   if(entry.kind==='record')return openDomainRecord(entry.id);
   if(entry.kind==='observation')return openGrowthObservationDetail(entry.id);
   if(entry.kind==='journal'){closeGrowthDialog('growth-history-dialog');return openGrowthJournalDate(entry.date);}
@@ -14953,6 +15029,106 @@ async function exportSelectedHistory(){
 }
 const managementCloseDialog=closeGrowthDialog;
 closeGrowthDialog=function(id){if(id==='history-export-dialog'&&historyManagementSession?.exporting){showIslandToast('正在生成合集，完成后可以关闭。');return;}return managementCloseDialog(id);};
+
+// Children's own collection: factual origins remain separate from personal meaning.
+let portfolioSession=null,portfolioSourceSession=null,portfolioBatchPreview=null;
+function portfolioData(){const s=window.ACHIEVEMENT_STATE;if(!s.portfolio||s.portfolio.schemaVersion!==1||!Array.isArray(s.portfolio.items)||!s.portfolio.notes||typeof s.portfolio.notes!=='object'||Array.isArray(s.portfolio.notes))s.portfolio=normalizePortfolio(s.portfolio);return s.portfolio;}
+function currentPortfolioEntries(){portfolioData();return portfolioEntries(window.ACHIEVEMENT_STATE,getDomainState());}
+function portfolioStatusText(entry){return entry.status==='passed'?'有已验收来源':entry.status==='attempted'?'真实尝试 · 尚未达标':entry.kind==='achievement'?'历史成果档案':entry.status==='legacy'?'历史记录 · 未核验':entry.kind==='collection'?'从已有记录收藏':'自己留下的经历';}
+function portfolioSelect(id,label,options,value){return '<label class="growth-field" for="'+id+'">'+label+'<select id="'+id+'">'+Object.entries(options).map(([key,name])=>'<option value="'+key+'"'+(key===value?' selected':'')+'>'+escapeIslandText(name)+'</option>').join('')+'</select></label>';}
+function portfolioCard(entry){
+  const s=portfolioSession,meta=portfolioThemes[entry.theme],cover=entry.media.find(m=>m.type==='image'&&m.path),url=cover&&window.__islandAttachmentUrl?.(cover.path);
+  return '<article class="portfolio-card" data-portfolio-key="'+escapeIslandText(entry.key)+'" data-theme="'+entry.theme+'"><div class="portfolio-card-top">'+(s.selecting?'<label class="portfolio-check"><input type="checkbox" data-portfolio-select="'+escapeIslandText(entry.key)+'" aria-label="选择'+escapeIslandText(entry.title)+'"'+(s.selected.has(entry.key)?' checked':'')+' onchange="togglePortfolioSelection('+escapeIslandText(JSON.stringify(entry.key))+',this.checked)">选择</label>':'<span class="portfolio-theme-label">'+meta.icon+' '+meta.label+'</span>')+'<button type="button" class="portfolio-star" aria-label="'+(entry.favorite?'取消常看':'设为常看')+'：'+escapeIslandText(entry.title)+'" aria-pressed="'+entry.favorite+'" onclick="favoritePortfolioItem('+escapeIslandText(JSON.stringify(entry.key))+')">'+(entry.favorite?'♥':'♡')+'</button></div>'+(url?'<img class="portfolio-cover" src="'+escapeIslandText(url)+'" alt="'+escapeIslandText(cover.name)+'" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><div class="portfolio-card-symbol" aria-hidden="true" hidden>'+meta.icon+'</div>':'<div class="portfolio-card-symbol" aria-hidden="true">'+meta.icon+'</div>')+'<div class="portfolio-card-content"><small>'+escapeIslandText(entry.date)+' · '+escapeIslandText(portfolioMoments[entry.moment])+'</small><h3>'+escapeIslandText(entry.title)+'</h3><p>'+escapeIslandText((entry.meaning||entry.description||'这段经历，值得为自己留一页。').slice(0,140))+'</p><div class="portfolio-tags"><span>'+escapeIslandText(portfolioStatusText(entry))+'</span>'+(entry.interest?'<span>与 '+escapeIslandText(entry.interest)+' 有关</span>':'')+(entry.reflections.length?'<span>'+entry.reflections.length+' 次后来发现</span>':'')+'</div>'+growthAction('打开这页收藏','openPortfolioItem('+JSON.stringify(entry.key)+')',true)+'</div></article>';
+}
+renderAchieveSpecializedWorkspace=function(){
+  portfolioData();if(!portfolioSession)portfolioSession={view:'all',filter:{query:'',theme:'all',moment:'all',favorite:false,from:'',to:''},selecting:false,selected:new Set(),page:0};
+  const s=portfolioSession,entries=currentPortfolioEntries(),themes=Object.entries(portfolioThemes).filter(([key])=>key!=='other'||entries.some(e=>e.theme==='other'));
+  return '<section class="portfolio-hall" id="portfolio-hall"><header class="portfolio-hero"><div><small>成就馆 · 每个人都有自己的节奏</small><h1>我的成长收藏</h1><p>收藏学会的本领、勇敢的尝试，和你喜欢的每一点变化。</p></div><div class="portfolio-hero-actions">'+growthAction('＋ 留住一件小事','openRegisterAccidentalAchievementModal()')+growthAction('从已有记录收藏','openPortfolioSourcePicker()',true)+'</div></header><nav class="portfolio-views" aria-label="收藏视图">'+[['all','我的收藏'],['interests','兴趣足迹'],['changes','后来的发现']].map(([key,label])=>'<button type="button" aria-pressed="'+(s.view===key)+'" onclick="setPortfolioView(\''+key+'\')">'+label+'</button>').join('')+'</nav><div class="portfolio-themes" aria-label="按生活主题找收藏"><button type="button" aria-pressed="'+(s.filter.theme==='all')+'" onclick="setPortfolioTheme(\'all\')">全部主题</button>'+themes.map(([key,meta])=>'<button type="button" aria-pressed="'+(s.filter.theme===key)+'" onclick="setPortfolioTheme(\''+key+'\')">'+meta.icon+' '+meta.label+'</button>').join('')+'</div><div class="portfolio-search"><label class="growth-field">找一件事<input type="search" id="portfolio-query" value="'+escapeIslandText(s.filter.query)+'" placeholder="名字、兴趣或自己写下的话" oninput="applyPortfolioFilters()"></label>'+portfolioSelect('portfolio-moment','收藏理由',{all:'全部理由',...portfolioMoments},s.filter.moment).replace('<select id="portfolio-moment">','<select id="portfolio-moment" onchange="applyPortfolioFilters()">')+'<button type="button" class="portfolio-favorite-filter" id="portfolio-favorites" aria-pressed="'+s.filter.favorite+'" onclick="togglePortfolioFavoriteFilter()">♡ 只看常看</button></div><details class="portfolio-date-filter"><summary>按时间找</summary><div class="growth-two-col">'+growthInput('portfolio-from','从哪一天',s.filter.from,'date').replace('<input ','<input onchange="applyPortfolioFilters()" ')+growthInput('portfolio-to','到哪一天',s.filter.to,'date').replace('<input ','<input onchange="applyPortfolioFilters()" ')+'</div></details><p id="portfolio-filter-error" role="alert"></p><div id="portfolio-selection-tools" class="portfolio-selection-tools"></div><div id="portfolio-results">'+portfolioResultsHtml()+'</div><div id="portfolio-page" class="batch-pagination"></div></section>';
+};
+function portfolioMatches(){const s=portfolioSession;if(s.filter.from&&s.filter.to&&s.filter.from>s.filter.to)return [];return filterPortfolio(currentPortfolioEntries(),s.filter).filter(e=>s.view!=='changes'||e.reflections.length);}
+function portfolioResultsHtml(){
+  const matches=portfolioMatches(),s=portfolioSession;
+  const pages=Math.max(1,Math.ceil(matches.length/12));s.page=Math.min(s.page,pages-1);
+  const items=matches.slice(s.page*12,(s.page+1)*12);
+  if(s.view==='interests'){
+    const groups=interestFootprints(items);
+    return groups.length?'<p class="portfolio-explain">这些名字由你自己填写。喜欢可以变化，也可以停一停、换个方向。</p>'+groups.map(g=>'<section class="portfolio-interest"><header><h2>'+escapeIslandText(g.name)+'</h2><span>'+g.items.length+' 页自己的经历</span></header><div class="portfolio-grid">'+g.items.map(portfolioCard).join('')+'</div></section>').join(''):'<div class="portfolio-empty"><span>🎨</span><h2>你最近喜欢什么？</h2><p>打开一条收藏，在“用自己的话记住”里填上兴趣名字，就能看到这件事一路留下的足迹。</p>'+growthAction('看看我的收藏',"setPortfolioView('all')",true)+'</div>';
+  }
+  return items.length?'<div class="portfolio-grid">'+items.map(portfolioCard).join('')+'</div>':'<div class="portfolio-empty"><span>🌱</span><h2>'+(s.view==='changes'?'过些时候，再看看当时的自己':'每一件小事，都可以有它的一页')+'</h2><p>'+(s.view==='changes'?'打开收藏，写下“后来的发现”，这里会保留想法变化。':'可以留一句话、放一张照片，也可以从已有记录中选一件。没有符合筛选的收藏时，试着换个条件。')+'</p>'+growthAction('留住一件小事','openRegisterAccidentalAchievementModal()',true)+growthAction('从已有记录收藏','openPortfolioSourcePicker()',true)+'</div>';
+}
+function renderPortfolioResults(){
+  if(!document.getElementById('portfolio-results'))return;
+  const s=portfolioSession,matches=portfolioMatches();document.getElementById('portfolio-results').innerHTML=portfolioResultsHtml();
+  document.getElementById('portfolio-filter-error').textContent=s.filter.from&&s.filter.to&&s.filter.from>s.filter.to?'起始日期不能晚于结束日期。':'';
+  const tools=document.getElementById('portfolio-selection-tools');tools.innerHTML=(s.selecting?growthAction('全选当前页','selectPortfolioPage()',true)+growthAction('清空选择','clearPortfolioSelection()',true)+growthAction('批量整理','previewPortfolioBatch()',true)+growthAction('导出所选','exportPortfolioSelection()',true)+growthAction('退出选择','exitPortfolioSelection()',true):growthAction('选择与整理','enterPortfolioSelection()',true))+'<span role="status">'+(s.selecting?'已选 '+s.selected.size+' 项 · 最多500项':'找到 '+matches.length+' 页收藏')+'</span>'+(portfolioData().lastBatch?growthAction('撤销最近整理','undoPortfolioBatch()',true):'')+(portfolioData().lastRemoved?growthAction('撤销移出收藏','undoPortfolioRemoval()',true):'');
+  document.getElementById('portfolio-page').innerHTML=growthAction('上一页','setPortfolioPage(-1)',true)+'<span>第 '+(s.page+1)+' / '+Math.max(1,Math.ceil(matches.length/12))+' 页</span>'+growthAction('下一页','setPortfolioPage(1)',true);
+}
+const portfolioUpdateWorkspace=updateAchieveWorkspaceLiveDOM;
+updateAchieveWorkspaceLiveDOM=function(){portfolioUpdateWorkspace();installPortfolioChrome();renderPortfolioResults();};
+const portfolioRenderWorkspace=renderWorkspaceContent;
+renderWorkspaceContent=function(...args){const result=portfolioRenderWorkspace(...args);installPortfolioChrome();renderPortfolioResults();return result;};
+function installPortfolioChrome(){
+  const page=document.getElementById('secondary-workspace-view');page?.classList.toggle('is-portfolio',currentWsPavilion==='achieve');
+  if(currentWsPavilion!=='achieve')return;
+  const action=document.getElementById('ws-top-action-btn');if(action){action.title='留住一件学习、生活或兴趣探索的小事';const label=action.querySelector('.a-my-island-graph-tool-label');if(label)label.textContent='留一页收藏';}
+  const leaf=document.getElementById('ws-crumb-view-leaf');if(leaf)leaf.textContent='我的成长收藏';
+  const more=document.querySelector('#portfolio-hall .portfolio-date-filter'),moment=document.getElementById('portfolio-moment')?.closest('label');
+  if(more&&moment&&!more.contains(moment)){more.querySelector('summary').textContent='更多筛选：理由和日期';more.querySelector('.growth-two-col').prepend(moment);document.querySelector('#portfolio-hall .portfolio-search').classList.add('portfolio-search-simple');}
+}
+function setPortfolioView(view){if(!['all','interests','changes'].includes(view))return;portfolioSession.view=view;portfolioSession.page=0;portfolioSession.selected.clear();updateAchieveWorkspaceLiveDOM();}
+function setPortfolioTheme(theme){portfolioSession.filter.theme=theme;portfolioSession.page=0;portfolioSession.selected.clear();updateAchieveWorkspaceLiveDOM();}
+function applyPortfolioFilters(){const s=portfolioSession;s.filter={...s.filter,query:document.getElementById('portfolio-query').value,moment:document.getElementById('portfolio-moment').value,from:document.getElementById('portfolio-from').value,to:document.getElementById('portfolio-to').value};s.page=0;s.selected.clear();renderPortfolioResults();}
+function togglePortfolioFavoriteFilter(){portfolioSession.filter.favorite=!portfolioSession.filter.favorite;portfolioSession.page=0;portfolioSession.selected.clear();document.getElementById('portfolio-favorites').setAttribute('aria-pressed',String(portfolioSession.filter.favorite));renderPortfolioResults();}
+function setPortfolioPage(delta){const s=portfolioSession;s.page=Math.max(0,Math.min(s.page+delta,Math.ceil(portfolioMatches().length/12)-1));renderPortfolioResults();document.querySelector('#portfolio-results button')?.focus();}
+function favoritePortfolioItem(key){const entry=currentPortfolioEntries().find(e=>e.key===key);if(!entry)return;annotatePortfolio(window.ACHIEVEMENT_STATE,getDomainState(),[key],{favorite:!entry.favorite});notifyIslandStateChanged();renderPortfolioResults();}
+function portfolioDetailHtml(entry){
+  return '<article class="portfolio-detail"><p class="portfolio-detail-meta">'+escapeIslandText(entry.date+' · '+portfolioThemes[entry.theme].label+' · '+portfolioMoments[entry.moment])+'</p><h2>'+escapeIslandText(entry.title)+'</h2><p class="portfolio-source-state">'+escapeIslandText(portfolioStatusText(entry))+'</p><p class="portfolio-story">'+escapeIslandText(entry.description||'这次留住了影像。')+'</p>'+(entry.meaning?'<section><h3>我想记住</h3><p class="portfolio-story">'+escapeIslandText(entry.meaning)+'</p></section>':'')+(entry.interest?'<p>和我的兴趣“'+escapeIslandText(entry.interest)+'”有关</p>':'')+(entry.metrics.length?'<details><summary>当时记录的指标与结果</summary>'+entry.metrics.map(m=>'<p>'+escapeIslandText(m.name)+'：目标 '+escapeIslandText(m.target??m.targetValue??'未记录')+'；实际 '+escapeIslandText(m.actual??'未记录')+'</p>').join('')+'</details>':'')+'<div class="portfolio-detail-media">'+entry.media.map(m=>growthAction(m.name,'openDomainMedia('+JSON.stringify(m.id)+')',true)).join('')+'</div><div class="portfolio-detail-actions">'+growthAction('用自己的话记住','openPortfolioMeaning('+JSON.stringify(entry.key)+')')+growthAction('写下后来的发现','openPortfolioReflection('+JSON.stringify(entry.key)+')',true)+(entry.sourceRef?growthAction('查看原始记录','openPortfolioOriginal('+JSON.stringify(entry.key)+')',true):entry.sourceRecordId?growthAction('查看当时的执行记录','openDomainRecord('+JSON.stringify(entry.sourceRecordId)+')',true):'')+(entry.sourceProjectId?growthAction('回到源项目','jumpFromAchieveToProjectWorkspace('+JSON.stringify(entry.raw.projectType)+','+JSON.stringify(entry.id)+')',true):'')+growthAction('导出这页收藏','exportPortfolioKeys('+JSON.stringify([entry.key])+')',true)+(entry.kind==='collection'?growthAction('移出收藏','confirmPortfolioRemoval('+JSON.stringify(entry.key)+')',true):'')+'</div>'+(entry.reflections.length?'<section><h3>后来的发现</h3>'+entry.reflections.map(r=>'<article class="portfolio-reflection"><small>'+escapeIslandText(r.date)+'</small><p class="portfolio-story">'+escapeIslandText(r.noticed)+'</p>'+(r.next?'<p>接下来想试：'+escapeIslandText(r.next)+'</p>':'')+'</article>').join('')+'</section>':'')+(entry.sourceSnapshot?'<details><summary>收藏时的来源与内容</summary><p>原记录之后变化或被移走，也保留这次收藏的内容。</p><pre>'+escapeIslandText(JSON.stringify(entry.sourceSnapshot,null,2))+'</pre></details>':'')+'</article>';
+}
+renderAchievementModalBody=function(type,item){const entry=currentPortfolioEntries().find(e=>e.key===(type==='cultivation'?'achievement:':'highlight:')+item.id);return entry?portfolioDetailHtml(entry):'<p>这条历史收藏暂时无法读取。</p>';};
+function openPortfolioItem(key){const entry=currentPortfolioEntries().find(e=>e.key===key);if(!entry)return false;if(entry.kind==='achievement'||entry.kind==='highlight'){openAchievementDetailModal(entry.kind==='achievement'?'cultivation':'accidental',entry.id);return true;}growthDialog('portfolio-entry-dialog','看看当时的自己',portfolioDetailHtml(entry));return true;}
+function openPortfolioOriginal(key){const e=currentPortfolioEntries().find(e=>e.key===key),ref=e?.sourceRef;if(!ref)return false;const source=currentHistoryEntries().find(i=>i.kind===ref.kind&&i.id===ref.id);if(!source){showIslandToast('原记录目前不存在；这页仍保留收藏时的内容。');return false;}closeGrowthDialog('portfolio-entry-dialog');closeAchievementDetailModal();return openManagedHistoryItem(source.key);}
+function openPortfolioMeaning(key){const e=currentPortfolioEntries().find(e=>e.key===key);if(!e)return;growthDialog('portfolio-meaning-dialog','用自己的话记住','<p>'+escapeIslandText(e.title)+'</p>'+portfolioSelect('portfolio-edit-theme','生活主题',Object.fromEntries(Object.entries(portfolioThemes).map(([k,v])=>[k,v.label])),e.theme)+portfolioSelect('portfolio-edit-moment','收藏理由',portfolioMoments,e.moment)+growthInput('portfolio-edit-meaning','这对我有什么意义？（选填）',e.meaning)+growthInput('portfolio-edit-interest','和哪个兴趣有关？（选填，最多24字）',e.interest,'text')+(e.kind==='highlight'?'<details><summary>修改我录入的这件事（保留之前版本）</summary>'+growthInput('portfolio-edit-title','名称',e.title,'text')+growthInput('portfolio-edit-date','发生日期',e.date,'date')+growthInput('portfolio-edit-description','发生了什么',e.description)+'</details>':'')+'<p id="portfolio-meaning-error" role="alert"></p>'+growthAction('保存自己的理解','savePortfolioMeaning('+JSON.stringify(key)+')'));}
+function savePortfolioMeaning(key){try{const entry=currentPortfolioEntries().find(e=>e.key===key);if(entry?.kind==='highlight'){const patch={title:document.getElementById('portfolio-edit-title').value,date:document.getElementById('portfolio-edit-date').value,desc:document.getElementById('portfolio-edit-description').value},validation=JSON.parse(JSON.stringify(window.ACHIEVEMENT_STATE));revisePortfolioMemory(validation,entry.id,patch);annotatePortfolio(validation,getDomainState(),[key],{theme:document.getElementById('portfolio-edit-theme').value,moment:document.getElementById('portfolio-edit-moment').value,meaning:document.getElementById('portfolio-edit-meaning').value,interest:document.getElementById('portfolio-edit-interest').value});revisePortfolioMemory(window.ACHIEVEMENT_STATE,entry.id,patch);}annotatePortfolio(window.ACHIEVEMENT_STATE,getDomainState(),[key],{theme:document.getElementById('portfolio-edit-theme').value,moment:document.getElementById('portfolio-edit-moment').value,meaning:document.getElementById('portfolio-edit-meaning').value,interest:document.getElementById('portfolio-edit-interest').value});}catch(error){document.getElementById('portfolio-meaning-error').textContent=error.message;return false;}closeGrowthDialog('portfolio-meaning-dialog');notifyIslandStateChanged();updateAchieveWorkspaceLiveDOM();refreshOpenPortfolioItem(key);return true;}
+function openPortfolioReflection(key){const e=currentPortfolioEntries().find(e=>e.key===key);if(!e)return;growthDialog('portfolio-reflection-dialog','后来，你发现了什么？','<p>回看 '+escapeIslandText(e.date+' · '+e.title)+'</p>'+growthInput('portfolio-reflection-noticed','和那时相比，我现在有了什么发现？')+growthInput('portfolio-reflection-next','接下来想试什么，也可以先停一停（选填）')+'<p id="portfolio-reflection-error" role="alert"></p>'+growthAction('留下这次发现','savePortfolioReflection('+JSON.stringify(key)+')'));}
+function savePortfolioReflection(key){try{appendPortfolioReflection(window.ACHIEVEMENT_STATE,getDomainState(),key,document.getElementById('portfolio-reflection-noticed').value,document.getElementById('portfolio-reflection-next').value);}catch(error){document.getElementById('portfolio-reflection-error').textContent=error.message;return false;}closeGrowthDialog('portfolio-reflection-dialog');domainEvent('portfolio.reflected',key,'为一页收藏留下后来的发现');updateAchieveWorkspaceLiveDOM();refreshOpenPortfolioItem(key);return true;}
+function refreshOpenPortfolioItem(key){const e=currentPortfolioEntries().find(e=>e.key===key);if(!e)return;const body=document.getElementById('achievement-detail-modal-body');if(document.getElementById('achievement-detail-modal')?.style.display==='flex'&&window.activeDomainAchievementId===e.id)body.innerHTML=portfolioDetailHtml(e);const own=document.querySelector('#portfolio-entry-dialog .growth-sheet-body');if(own)own.innerHTML=portfolioDetailHtml(e);}
+function openPortfolioSourcePicker(){portfolioSourceSession={query:'',kind:'all',page:0,preview:null};growthDialog('portfolio-source-dialog','从已有记录里，挑一件想留下的事','<p>收藏保留来源和当时内容。一次尝试也可以收藏，不会变成验收通过。</p><div class="growth-two-col"><label class="growth-field">搜索记录<input id="portfolio-source-query" type="search" oninput="filterPortfolioSources()"></label>'+portfolioSelect('portfolio-source-kind','记录类型',{all:'全部记录',observation:'观察与发现',record:'执行与尝试',journal:'每日随记'},'all').replace('<select id="portfolio-source-kind">','<select id="portfolio-source-kind" onchange="filterPortfolioSources()">')+'</div><div id="portfolio-source-results"></div><div id="portfolio-source-pages" class="batch-pagination"></div>');renderPortfolioSources();}
+function portfolioSources(){const s=portfolioSourceSession;return filterHistoryEntries(currentHistoryEntries().filter(e=>['observation','record','journal'].includes(e.kind)),{query:s.query,kind:s.kind});}
+function filterPortfolioSources(){Object.assign(portfolioSourceSession,{query:document.getElementById('portfolio-source-query').value,kind:document.getElementById('portfolio-source-kind').value,page:0});renderPortfolioSources();}
+function renderPortfolioSources(){const matches=portfolioSources(),s=portfolioSourceSession;s.page=Math.max(0,Math.min(s.page,Math.ceil(matches.length/12)-1));document.getElementById('portfolio-source-results').innerHTML=matches.slice(s.page*12,(s.page+1)*12).map(e=>'<article class="portfolio-source-card"><small>'+escapeIslandText(e.date+' · '+historyKindNames[e.kind]+' · '+historyStatusNames[e.status])+'</small><h3>'+escapeIslandText(e.title)+'</h3><p>'+escapeIslandText(e.body.slice(0,140))+'</p>'+growthAction('看看并收藏','previewPortfolioSource('+JSON.stringify(e.key)+')',true)+'</article>').join('')||'<p>这里还没有记录。可以先留住一件小事，或到首页记一件事。</p>';document.getElementById('portfolio-source-pages').innerHTML=growthAction('上一页','setPortfolioSourcePage(-1)',true)+'<span>第 '+(s.page+1)+' / '+Math.max(1,Math.ceil(matches.length/12))+' 页</span>'+growthAction('下一页','setPortfolioSourcePage(1)',true);}
+function setPortfolioSourcePage(delta){portfolioSourceSession.page+=delta;renderPortfolioSources();}
+function previewPortfolioSource(key){const e=currentHistoryEntries().find(e=>e.key===key);if(!e)return false;portfolioSourceSession.preview={key,fingerprint:JSON.stringify(e.data)};growthDialog('portfolio-source-preview','这件事，想留下吗？','<p>'+escapeIslandText(e.date+' · '+historyStatusNames[e.status])+'</p><h3>'+escapeIslandText(e.title)+'</h3><p class="portfolio-story">'+escapeIslandText(e.body||'保存了影像或感受。')+'</p><p>保留当时内容和来源，不修改原记录或完成进度。</p><p id="portfolio-source-error" role="alert"></p>'+growthAction('收藏这条经历','savePortfolioSource()'));return e;}
+function savePortfolioSource(){const preview=portfolioSourceSession?.preview,e=currentHistoryEntries().find(e=>e.key===preview?.key);if(!e||JSON.stringify(e.data)!==preview.fingerprint){document.getElementById('portfolio-source-error').textContent='原记录已变化，请重新查看后再收藏。';return false;}const result=collectPortfolioSource(window.ACHIEVEMENT_STATE,e);closeGrowthDialog('portfolio-source-preview');closeGrowthDialog('portfolio-source-dialog');if(result.created)domainEvent('portfolio.collected',result.item.id,'收藏一段已有的成长经历');updateAchieveWorkspaceLiveDOM();openPortfolioItem('collection:'+result.item.id);return result.item;}
+function enterPortfolioSelection(){portfolioSession.selecting=true;renderPortfolioResults();}
+function exitPortfolioSelection(){portfolioSession.selecting=false;portfolioSession.selected.clear();renderPortfolioResults();}
+function clearPortfolioSelection(){portfolioSession.selected.clear();renderPortfolioResults();}
+function togglePortfolioSelection(key,checked){const s=portfolioSession;if(checked&&s.selected.size>=500){showIslandToast('一次最多选择500项，请分批整理。');renderPortfolioResults();return;}s.selected[checked?'add':'delete'](key);renderPortfolioResults();}
+function selectPortfolioPage(){const s=portfolioSession,matches=portfolioMatches(),items=matches.slice(s.page*12,(s.page+1)*12);if(new Set([...s.selected,...items.map(e=>e.key)]).size>500){showIslandToast('一次最多500项，请缩小筛选范围。');return false;}items.forEach(e=>s.selected.add(e.key));renderPortfolioResults();return true;}
+function portfolioNotesFingerprint(keys){const p=portfolioData();return JSON.stringify(keys.map(key=>({key,note:p.notes[key]||null,raw:currentPortfolioEntries().find(e=>e.key===key)?.raw||null})));}
+function previewPortfolioBatch(){const keys=[...portfolioSession.selected],entries=currentPortfolioEntries().filter(e=>keys.includes(e.key));if(!entries.length){showIslandToast('先选择想整理的收藏。');return false;}portfolioBatchPreview={keys,fingerprint:portfolioNotesFingerprint(keys)};growthDialog('portfolio-batch-dialog','整理这些收藏','<p>将处理 '+entries.length+' 页收藏，不改变原始记录、真实结果或媒体。</p><div class="batch-object-list">'+entries.map(e=>'<p>'+escapeIslandText(e.title)+'</p>').join('')+'</div>'+portfolioSelect('portfolio-batch-theme','统一主题',{'':'不修改主题',...Object.fromEntries(Object.entries(portfolioThemes).map(([k,v])=>[k,v.label]))},'')+portfolioSelect('portfolio-batch-favorite','常看设置',{'':'不修改常看',yes:'都设为常看',no:'都取消常看'},'')+'<p id="portfolio-batch-error" role="alert"></p>'+growthAction('确认整理','applyPortfolioBatch()'));return true;}
+function applyPortfolioBatch(){const preview=portfolioBatchPreview,error=document.getElementById('portfolio-batch-error');if(!preview||preview.fingerprint!==portfolioNotesFingerprint(preview.keys)){if(error)error.textContent='收藏内容已变化，请重新预览。';return false;}const theme=document.getElementById('portfolio-batch-theme').value,favorite=document.getElementById('portfolio-batch-favorite').value,patch={};if(theme)patch.theme=theme;if(favorite)patch.favorite=favorite==='yes';if(!Object.keys(patch).length){error.textContent='请选择要调整的主题或常看设置。';return false;}const p=portfolioData(),before=preview.keys.map(key=>({key,note:p.notes[key]?JSON.parse(JSON.stringify(p.notes[key])):null}));annotatePortfolio(window.ACHIEVEMENT_STATE,getDomainState(),preview.keys,patch);portfolioData().lastBatch={keys:preview.keys,before,after:portfolioNotesFingerprint(preview.keys)};closeGrowthDialog('portfolio-batch-dialog');portfolioBatchPreview=null;notifyIslandStateChanged();renderPortfolioResults();return true;}
+function undoPortfolioBatch(){const p=portfolioData(),batch=p.lastBatch;if(!batch)return false;if(portfolioNotesFingerprint(batch.keys)!==batch.after){showIslandToast('其中的收藏后来有修改，不能覆盖这些修改。');return false;}for(const item of batch.before){if(item.note)p.notes[item.key]=item.note;else delete p.notes[item.key];}delete p.lastBatch;notifyIslandStateChanged();renderPortfolioResults();return true;}
+function exportPortfolioSelection(){return exportPortfolioKeys([...portfolioSession.selected]);}
+function exportPortfolioKeys(keys){if(!keys.length){showIslandToast('先选择要导出的收藏。');return false;}historyManagementSession={selected:new Set(keys),filter:{source:'portfolio'},exporting:false,exportSnapshot:null};return previewHistoryExport();}
+function confirmPortfolioRemoval(key){const e=currentPortfolioEntries().find(e=>e.key===key);if(e?.kind!=='collection')return false;growthDialog('portfolio-remove-dialog','移出这页收藏？','<p>'+escapeIslandText(e.title)+'</p><p>只移出这页收藏，原始记录与原件保留。可撤销最近一次移出。</p>'+growthAction('确认移出收藏','removePortfolioItem('+JSON.stringify(key)+')'));return true;}
+function removePortfolioItem(key){const p=portfolioData(),item=p.items.find(i=>'collection:'+i.id===key);if(!item)return false;p.lastRemoved={item:JSON.parse(JSON.stringify(item)),note:p.notes[key]?JSON.parse(JSON.stringify(p.notes[key])):null};p.items=p.items.filter(i=>i.id!==item.id);delete p.notes[key];closeGrowthDialog('portfolio-remove-dialog');closeGrowthDialog('portfolio-entry-dialog');portfolioSession?.selected.delete(key);notifyIslandStateChanged();updateAchieveWorkspaceLiveDOM();return true;}
+function undoPortfolioRemoval(){const p=portfolioData(),removed=p.lastRemoved;if(!removed)return false;if(p.items.some(i=>i.id===removed.item.id||i.sourceRef?.kind===removed.item.sourceRef?.kind&&i.sourceRef?.id===removed.item.sourceRef?.id)){showIslandToast('这段经历已经重新收藏，未重复恢复。');return false;}p.items.unshift(removed.item);if(removed.note)p.notes['collection:'+removed.item.id]=removed.note;delete p.lastRemoved;notifyIslandStateChanged();updateAchieveWorkspaceLiveDOM();return true;}
+const portfolioOpenHighlight=openRegisterAccidentalAchievementModal;
+openRegisterAccidentalAchievementModal=function(){portfolioOpenHighlight();const date=document.getElementById('achieve-acc-date');date.max=domainDate();if(portfolioSession?.filter.theme&&portfolioSession.filter.theme!=='all'&&portfolioSession.filter.theme!=='other')document.getElementById('achieve-acc-category').value=portfolioSession.filter.theme;document.getElementById('portfolio-highlight-moment').value='remember';document.getElementById('portfolio-highlight-meaning').value='';document.getElementById('portfolio-highlight-interest').value='';document.querySelector('#register-accidental-achievement-modal section>label').textContent='照片、视频或录音（选填）';installPortfolioModalKeys('register-accidental-achievement-modal',closeRegisterAccidentalAchievementModal);document.getElementById('achieve-acc-title').focus();};
+const portfolioSubmitHighlight=submitRegisterAccidentalAchievement;
+submitRegisterAccidentalAchievement=function(){const values={theme:document.getElementById('achieve-acc-category').value,moment:document.getElementById('portfolio-highlight-moment').value,meaning:document.getElementById('portfolio-highlight-meaning').value,interest:document.getElementById('portfolio-highlight-interest').value};if(!portfolioThemes[values.theme]||!portfolioMoments[values.moment]||values.meaning.length>1000||values.interest.trim().length>24){showIslandToast('请检查主题、收藏理由和选填文字长度。');return false;}const item=portfolioSubmitHighlight();if(item){annotatePortfolio(window.ACHIEVEMENT_STATE,getDomainState(),['highlight:'+item.id],values);notifyIslandStateChanged();updateAchieveWorkspaceLiveDOM();}return item;};
+function installPortfolioModalKeys(id,close){const modal=document.getElementById(id);modal.__returnFocus=document.activeElement;modal.onkeydown=event=>{event.stopPropagation();if(event.key==='Escape'){event.preventDefault();close();return;}if(event.key==='Tab'){const controls=Array.from(modal.querySelectorAll('button,input,select,textarea,summary')).filter(e=>!e.disabled&&e.getClientRects().length),first=controls[0],last=controls.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}}};}
+const portfolioOpenDetail=openAchievementDetailModal;
+openAchievementDetailModal=function(...args){portfolioOpenDetail(...args);installPortfolioModalKeys('achievement-detail-modal',closeAchievementDetailModal);document.querySelector('#achievement-detail-modal button')?.focus();};
+const portfolioCloseDetail=closeAchievementDetailModal,portfolioCloseHighlight=closeRegisterAccidentalAchievementModal;
+closeAchievementDetailModal=function(){const focus=document.getElementById('achievement-detail-modal')?.__returnFocus;portfolioCloseDetail();focus?.isConnected&&focus.focus();};
+closeRegisterAccidentalAchievementModal=function(){const focus=document.getElementById('register-accidental-achievement-modal')?.__returnFocus;portfolioCloseHighlight();focus?.isConnected&&focus.focus();};
+const portfolioAllMedia=allDomainMedia;
+allDomainMedia=function(){return [...portfolioAllMedia(),...portfolioData().items.flatMap(i=>[...(i.media||[]),...(i.sourceSnapshot?.data?.versions||[]).flatMap(v=>v.media||[])])];};
+const portfolioRestore=restoreBusinessViews;
+function configurePortfolioMetadata(){const meta=PAVILION_META.achieve;if(meta){meta.specializedTitle='我的成长收藏';meta.desc='学习、生活与兴趣探索的经历收藏和变化回看';}}
+restoreBusinessViews=function(...args){configurePortfolioMetadata();const result=portfolioRestore(...args);portfolioData();return result;};
+configurePortfolioMetadata();
 
 // PRODUCT_RULES_END
 
@@ -15373,6 +15549,17 @@ closeGrowthDialog=function(id){if(id==='history-export-dialog'&&historyManagemen
   if (typeof growthWeekStart === "function") (window as any).growthWeekStart = growthWeekStart;
   if (typeof growthWeekSources === "function") (window as any).growthWeekSources = growthWeekSources;
   if (typeof repairCanClose === "function") (window as any).repairCanClose = repairCanClose;
+  if (typeof normalizePortfolio === "function") (window as any).normalizePortfolio = normalizePortfolio;
+  if (typeof portfolioDefaultTheme === "function") (window as any).portfolioDefaultTheme = portfolioDefaultTheme;
+  if (typeof portfolioEntries === "function") (window as any).portfolioEntries = portfolioEntries;
+  if (typeof filterPortfolio === "function") (window as any).filterPortfolio = filterPortfolio;
+  if (typeof collectPortfolioSource === "function") (window as any).collectPortfolioSource = collectPortfolioSource;
+  if (typeof annotatePortfolio === "function") (window as any).annotatePortfolio = annotatePortfolio;
+  if (typeof appendPortfolioReflection === "function") (window as any).appendPortfolioReflection = appendPortfolioReflection;
+  if (typeof revisePortfolioMemory === "function") (window as any).revisePortfolioMemory = revisePortfolioMemory;
+  if (typeof interestFootprints === "function") (window as any).interestFootprints = interestFootprints;
+  if (typeof portfolioExportEntry === "function") (window as any).portfolioExportEntry = portfolioExportEntry;
+  if (typeof portfolioMarkdown === "function") (window as any).portfolioMarkdown = portfolioMarkdown;
   if (typeof normalizeManagement === "function") (window as any).normalizeManagement = normalizeManagement;
   if (typeof reusableNodePlan === "function") (window as any).reusableNodePlan = reusableNodePlan;
   if (typeof instantiateNodePlan === "function") (window as any).instantiateNodePlan = instantiateNodePlan;
@@ -15628,6 +15815,52 @@ closeGrowthDialog=function(id){if(id==='history-export-dialog'&&historyManagemen
   if (typeof exportArchiveSafeName === "function") (window as any).exportArchiveSafeName = exportArchiveSafeName;
   if (typeof performSelectedHistoryExport === "function") (window as any).performSelectedHistoryExport = performSelectedHistoryExport;
   if (typeof exportSelectedHistory === "function") (window as any).exportSelectedHistory = exportSelectedHistory;
+  if (typeof portfolioData === "function") (window as any).portfolioData = portfolioData;
+  if (typeof currentPortfolioEntries === "function") (window as any).currentPortfolioEntries = currentPortfolioEntries;
+  if (typeof portfolioStatusText === "function") (window as any).portfolioStatusText = portfolioStatusText;
+  if (typeof portfolioSelect === "function") (window as any).portfolioSelect = portfolioSelect;
+  if (typeof portfolioCard === "function") (window as any).portfolioCard = portfolioCard;
+  if (typeof portfolioMatches === "function") (window as any).portfolioMatches = portfolioMatches;
+  if (typeof portfolioResultsHtml === "function") (window as any).portfolioResultsHtml = portfolioResultsHtml;
+  if (typeof renderPortfolioResults === "function") (window as any).renderPortfolioResults = renderPortfolioResults;
+  if (typeof installPortfolioChrome === "function") (window as any).installPortfolioChrome = installPortfolioChrome;
+  if (typeof setPortfolioView === "function") (window as any).setPortfolioView = setPortfolioView;
+  if (typeof setPortfolioTheme === "function") (window as any).setPortfolioTheme = setPortfolioTheme;
+  if (typeof applyPortfolioFilters === "function") (window as any).applyPortfolioFilters = applyPortfolioFilters;
+  if (typeof togglePortfolioFavoriteFilter === "function") (window as any).togglePortfolioFavoriteFilter = togglePortfolioFavoriteFilter;
+  if (typeof setPortfolioPage === "function") (window as any).setPortfolioPage = setPortfolioPage;
+  if (typeof favoritePortfolioItem === "function") (window as any).favoritePortfolioItem = favoritePortfolioItem;
+  if (typeof portfolioDetailHtml === "function") (window as any).portfolioDetailHtml = portfolioDetailHtml;
+  if (typeof openPortfolioItem === "function") (window as any).openPortfolioItem = openPortfolioItem;
+  if (typeof openPortfolioOriginal === "function") (window as any).openPortfolioOriginal = openPortfolioOriginal;
+  if (typeof openPortfolioMeaning === "function") (window as any).openPortfolioMeaning = openPortfolioMeaning;
+  if (typeof savePortfolioMeaning === "function") (window as any).savePortfolioMeaning = savePortfolioMeaning;
+  if (typeof openPortfolioReflection === "function") (window as any).openPortfolioReflection = openPortfolioReflection;
+  if (typeof savePortfolioReflection === "function") (window as any).savePortfolioReflection = savePortfolioReflection;
+  if (typeof refreshOpenPortfolioItem === "function") (window as any).refreshOpenPortfolioItem = refreshOpenPortfolioItem;
+  if (typeof openPortfolioSourcePicker === "function") (window as any).openPortfolioSourcePicker = openPortfolioSourcePicker;
+  if (typeof portfolioSources === "function") (window as any).portfolioSources = portfolioSources;
+  if (typeof filterPortfolioSources === "function") (window as any).filterPortfolioSources = filterPortfolioSources;
+  if (typeof renderPortfolioSources === "function") (window as any).renderPortfolioSources = renderPortfolioSources;
+  if (typeof setPortfolioSourcePage === "function") (window as any).setPortfolioSourcePage = setPortfolioSourcePage;
+  if (typeof previewPortfolioSource === "function") (window as any).previewPortfolioSource = previewPortfolioSource;
+  if (typeof savePortfolioSource === "function") (window as any).savePortfolioSource = savePortfolioSource;
+  if (typeof enterPortfolioSelection === "function") (window as any).enterPortfolioSelection = enterPortfolioSelection;
+  if (typeof exitPortfolioSelection === "function") (window as any).exitPortfolioSelection = exitPortfolioSelection;
+  if (typeof clearPortfolioSelection === "function") (window as any).clearPortfolioSelection = clearPortfolioSelection;
+  if (typeof togglePortfolioSelection === "function") (window as any).togglePortfolioSelection = togglePortfolioSelection;
+  if (typeof selectPortfolioPage === "function") (window as any).selectPortfolioPage = selectPortfolioPage;
+  if (typeof portfolioNotesFingerprint === "function") (window as any).portfolioNotesFingerprint = portfolioNotesFingerprint;
+  if (typeof previewPortfolioBatch === "function") (window as any).previewPortfolioBatch = previewPortfolioBatch;
+  if (typeof applyPortfolioBatch === "function") (window as any).applyPortfolioBatch = applyPortfolioBatch;
+  if (typeof undoPortfolioBatch === "function") (window as any).undoPortfolioBatch = undoPortfolioBatch;
+  if (typeof exportPortfolioSelection === "function") (window as any).exportPortfolioSelection = exportPortfolioSelection;
+  if (typeof exportPortfolioKeys === "function") (window as any).exportPortfolioKeys = exportPortfolioKeys;
+  if (typeof confirmPortfolioRemoval === "function") (window as any).confirmPortfolioRemoval = confirmPortfolioRemoval;
+  if (typeof removePortfolioItem === "function") (window as any).removePortfolioItem = removePortfolioItem;
+  if (typeof undoPortfolioRemoval === "function") (window as any).undoPortfolioRemoval = undoPortfolioRemoval;
+  if (typeof installPortfolioModalKeys === "function") (window as any).installPortfolioModalKeys = installPortfolioModalKeys;
+  if (typeof configurePortfolioMetadata === "function") (window as any).configurePortfolioMetadata = configurePortfolioMetadata;
 
   // Expose core state stores on window for VaultStorageAdapter bidirectional sync
   if (typeof USER_PROFILE_STATE !== "undefined") (window as any).USER_PROFILE_STATE = USER_PROFILE_STATE;

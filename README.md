@@ -1,8 +1,8 @@
 # 终身岛民 · Obsidian 成长工作台
 
-当前版本 **1.4.0**。修复生活高光多选只保留最后一份附件的问题，支持逐项查看、调序和移除；新增“添加并继续”、跨项目规划模板、未来计划批量排期、项目批量暂停/恢复与撤销；成长历史可组合搜索筛选、跨页选择并导出ZIP合集，原件可主动选择携带。所有批量管理保留孩子已经发生的经历与执行事实。
+当前版本 **1.5.0**。成就馆重构为“我的成长收藏”，按学习、生活、兴趣、运动、相处和探索分类。支持直接录音/影像收藏、从已有经历收藏、自己写意义与兴趣名称、回看后来的发现；保留真实来源和旧档案，尝试不会变成验收通过。批量整理、搜索筛选和原件ZIP导出沿用同一数据与保存机制。
 
-产品契约见 [PRD](PRD_Youth_Holistic_Growth_System.md)，交互设计见 [高保真设计预览](high_fidelity_ui_preview.html)，本版交付与验证见 [1.4.0 交付记录](PLUGIN_REVIEW_1.4.0.md)。日常记录与成长回看见 [1.3.0 交付记录](PLUGIN_REVIEW_1.3.0.md)。原始问题证据保留在 [审查报告](audit/PRD_DESIGN_PLUGIN_CLOSED_LOOP_AUDIT.md)。
+产品契约见 [PRD](PRD_Youth_Holistic_Growth_System.md)第11章，交互设计见 [高保真设计预览](high_fidelity_ui_preview.html)，本版交付与验证见 [1.5.0 交付记录](PLUGIN_REVIEW_1.5.0.md)。此前改进见 [1.4.0 批量管理](PLUGIN_REVIEW_1.4.0.md)和[1.3.0 成长回看](PLUGIN_REVIEW_1.3.0.md)。原始问题证据保留在 [审查报告](audit/PRD_DESIGN_PLUGIN_CLOSED_LOOP_AUDIT.md)。
 
 1.1.1补丁统一规划/脑图缩放与手势，修复线路不可点击、缺失默认样式、设置面板缩放裁切及反转依赖不同步。路线按节点边界绕行，样式和方向可以保存、撤销和恢复；说明见[画布修复记录](PLUGIN_REVIEW_1.1.1.md)。新增`npm.cmd run test:canvas`和`npm.cmd run test:canvas:design`，通过原生鼠标/滚轮/触控事件验证。
 
@@ -66,6 +66,8 @@ npm.cmd run test:growth
 npm.cmd run test:growth:design
 npm.cmd run test:batch
 npm.cmd run test:batch:design
+npm.cmd run test:portfolio
+npm.cmd run test:portfolio:design
 npm.cmd run test:closure
 npm.cmd run test:closure:design
 npm.cmd run audit:closure
@@ -82,6 +84,8 @@ npm.cmd run package-android
 
 | 文件 | 用途 |
 | --- | --- |
+| `src/core/portfolio.mjs` / `src/runtime/achievementPortfolio.js` | 成长收藏、真实来源快照、个人理解、兴趣足迹、后来的发现及整理撤销 |
+| `src/ui/achievementPortfolio.css` / `portfolioHighlight.html` / `portfolioDetail.html` | 收藏馆、轻量录入、原始详情和手机/平板布局 |
 | `src/core/batch.mjs` / `src/core/exportZip.mjs` | 模板字段边界、未来分段排期、历史索引筛选和标准ZIP格式 |
 | `src/runtime/batchPlanning.js` / `src/runtime/historyManagement.js` | 模板库、批量预览/提交/撤销、历史跨页选择与原件合集 |
 | `src/ui/batchManagement.css` | 选择工具、附件列表、高级筛选和窄屏管理布局 |
@@ -116,9 +120,9 @@ npm.cmd run package-android
 
 ## 安装
 
-解压 `release/youth-holistic-growth-island-1.4.0.zip`，将其中整个 `youth-holistic-growth-island` 文件夹复制到知识库的 `.obsidian/plugins/`。安装文件包括 `manifest.json`、`versions.json`、`main.js`、`styles.css`和ASCII命名的场景/头像资源。已有仓库升级前保留一份备份，然后重启或重载插件。
+解压 `release/youth-holistic-growth-island-1.5.0.zip`，将其中整个 `youth-holistic-growth-island` 文件夹复制到知识库的 `.obsidian/plugins/`。安装文件包括 `manifest.json`、`versions.json`、`main.js`、`styles.css`和ASCII命名的场景/头像资源。已有仓库升级前保留一份备份，然后重启或重载插件。
 
-远程安装包见[1.4.0 Release](https://github.com/zuixianjian/test/releases/tag/1.4.0)。带版本号的ZIP包含插件文件夹，解压到`.obsidian/plugins/`；不带版本号的ZIP为平铺包，解压到`.obsidian/plugins/youth-holistic-growth-island/`。BRAT仅能安装已经发布的Release。更新后**完全关闭并重新打开Obsidian**，到插件设置确认当前版本v1.4.0和保存状态。发布需推送与manifest一致的数字标签，单独推送master不会产生BRAT更新；工作流发布前执行构建、类型检查和纯规则测试，并上传完整资源及SHA256SUMS。
+远程安装包见[1.5.0 Release](https://github.com/zuixianjian/test/releases/tag/1.5.0)，发布状态以该页面为准。带版本号的ZIP包含插件文件夹，解压到`.obsidian/plugins/`；不带版本号的ZIP为平铺包，解压到`.obsidian/plugins/youth-holistic-growth-island/`。BRAT仅能安装已经发布的Release。更新后**完全关闭并重新打开Obsidian**，到插件设置确认当前版本v1.5.0和保存状态。发布需推送与manifest一致的数字标签，单独推送master不会产生BRAT更新；工作流发布前执行构建、类型检查和纯规则测试，并上传完整资源及SHA256SUMS。
 
 通过侧栏指南针或命令打开。设置中可指定数据子目录、默认执行/规划视图以及是否随Obsidian启动。
 

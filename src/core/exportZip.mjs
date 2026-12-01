@@ -19,13 +19,14 @@ export function buildStoredZip(files,maxBytes=100*1024*1024){
   const centralSize=cursor-centralStart;u32(0,0x06054b50);u16(4,0);u16(6,0);u16(8,entries.length);u16(10,entries.length);u32(12,centralSize);u32(16,centralStart);u16(20,0);return output;
 }
 export function collectionItemMarkdown(entry,mediaTargets={}){
-  const d=entry.data,parts=['# '+entry.title,'日期：'+entry.date,'类型：'+entry.kind+'；来源ID：'+entry.id,'状态：'+entry.status];
+  const d=entry.data,parts=['# '+entry.title,'日期：'+entry.date,'类型：'+({collection:'成长收藏',achievement:'成果档案',highlight:'生活收藏'}[entry.kind]||entry.kind)+'；来源ID：'+entry.id,'状态：'+entry.status];
   if(entry.kind==='observation'){
     for(const [key,label]of Object.entries({event:'发生的事',sourceKind:'信息来源',feeling:'感受',interpretation:'当时的理解',evidence:'依据',alternative:'其他解释',choice:'选择与影响',action:'想尝试的行动'}))if(d[key])parts.push('## '+label+'\n'+d[key]);
     for(const f of d.followups||[])parts.push('## '+f.date+' 后来的发现\n'+(f.result||'')+'\n\n新的理解：'+(f.understanding||'未填写')+'\n下一步：'+(f.nextAction||'未填写'));
   }else parts.push(entry.body||'本条记录的实际内容见下方原始字段。');
   if(entry.kind==='record')parts.push('计划日：'+(d.scheduledDate||d.date)+'；实际提交：'+(d.completedAt||'历史未记录'),'## 实际结果\n```json\n'+JSON.stringify({metrics:d.metrics,checklistResults:d.checklistResults,customFieldValues:d.customFieldValues,improvementList:d.improvementList,assessmentErrors:d.assessmentErrors},null,2)+'\n```','## 当时的标准\n```json\n'+JSON.stringify(d.sourceSnapshot||null,null,2)+'\n```');
   if(entry.kind==='journal')parts.push('感受：'+(d.mood??'未填写')+'；精力：'+(d.energy??'未填写'));
+  if(d.portfolioKey){parts.push('## 我想记住\n'+(d.meaning||'未填写'),'主题：'+(d.themeLabel||d.theme)+'；收藏理由：'+(d.momentLabel||d.moment)+'；兴趣：'+(d.interest||'未填写'));for(const r of d.reflections||[])parts.push('## '+r.date+' 后来的发现\n'+(r.noticed||'')+'\n\n接下来：'+(r.next||'未填写'));if(d.annotationVersions?.length)parts.push('## 之前写下的理解\n```json\n'+JSON.stringify(d.annotationVersions,null,2)+'\n```');if(entry.kind==='collection')parts.push('## 收藏时的原始记录\n```json\n'+JSON.stringify(d.sourceSnapshot,null,2)+'\n```');}
   if(d.sourceRefs)parts.push('## 当时参考的来源ID\n'+d.sourceRefs.map(r=>'- '+r.kind+'：'+r.id+'；'+r.date).join('\n')+'\n未选择的来源内容不自动加入本合集。');
   if(d.metrics&&entry.kind==='achievement')parts.push('## 真实指标\n```json\n'+JSON.stringify(d.metrics,null,2)+'\n```');
   const media=[...(d.media||[]),...(d.versions||[]).flatMap(v=>v.media||[])];

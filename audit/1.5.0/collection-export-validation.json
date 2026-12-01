@@ -1,0 +1,25 @@
+{
+  "reader": "Python zipfile",
+  "archives": [
+    {
+      "file": "scratch\\portfolio-validation\\design-collection.zip",
+      "crc": "passed",
+      "selection": 1,
+      "sourceId": "portfolio-attempt",
+      "attemptRemainsUnverified": true,
+      "unselectedJournalExcluded": true,
+      "originalLinksValid": true,
+      "sha256": "8ad29cbe6a21f4f5380dc8a8b137441467a880f2bb29d2f77ee781dd56296ae4"
+    },
+    {
+      "file": "scratch\\portfolio-validation\\plugin-collection.zip",
+      "crc": "passed",
+      "selection": 1,
+      "sourceId": "portfolio-attempt",
+      "attemptRemainsUnverified": true,
+      "unselectedJournalExcluded": true,
+      "originalLinksValid": true,
+      "sha256": "ddf140ad705d132ff5c15795833eed79ee1061d4fbba8e21eecff4ec6932be02"
+    }
+  ]
+}
