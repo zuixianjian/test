@@ -26,6 +26,8 @@ function bootstrapDomainState(force=false) {
   if(!force&&activeDomainState===window.DOMAIN_STATE&&activeDomainState)return activeDomainState;
   const previous=window.DOMAIN_STATE||{};
   const state={schemaVersion:3,revision:previous.revision||0,storageRevision:previous.storageRevision||0,projects:window.GANTT_PROJECTS||[],nodesByProject:{},records:previous.records?.length?previous.records:(window.USER_PROFILE_STATE.checkinRecords||[]),events:previous.events||[],bounties:previous.bounties||[],family:previous.family||{childName:'',guardianNames:'',signedAt:null,clauses:[]},historyByProject:previous.historyByProject||{},viewports:previous.viewports||{planning:null,projects:{}},navigation:previous.navigation||{planning:{collapsed:true},projects:{}},drafts:previous.drafts||{},taskAliases:previous.taskAliases||{},inquiries:window.INQUIRY_POOL_STATE||[]};
+  state.growth=normalizeGrowthState(previous.growth);
+  state.management=normalizeManagement(previous.management);
   for(const project of state.projects){const snapshot=window.PROJECT_CANVAS_STORE[project.id]||{};state.nodesByProject[project.id]=migrateCanvasNodes(snapshot,project);snapshot.nodes=state.nodesByProject[project.id];window.PROJECT_CANVAS_STORE[project.id]=snapshot;}
   if(window.BOUNTY_STATE&&!state.bounties.some(b=>b.id===window.BOUNTY_STATE.id))state.bounties.push(window.BOUNTY_STATE);
   if(window.BOUNTY_STATE)window.BOUNTY_STATE=state.bounties.find(b=>b.id===window.BOUNTY_STATE.id)||null;
@@ -46,14 +48,23 @@ ensureBusinessDate=function(){
   const today=domainDate(),note=window.NOTE_STATE,profile=window.USER_PROFILE_STATE;
   profile.checkinRecords=profile.checkinRecords||[];profile.violationRecords=profile.violationRecords||[];note.historyEntries=note.historyEntries||[];
   if(note.dateKey&&note.dateKey!==today){
+    const editor=document.getElementById('note-journal-textarea');
+    if(editor?.dataset.journalDate===note.dateKey)note.journalText=editor.value;
     const index=note.historyEntries.findIndex(e=>e.date===note.dateKey),old=index>=0?note.historyEntries[index]:{};
     const entry={...old,id:old.id||'entry-'+note.dateKey,date:note.dateKey,text:note.journalText??old.text??'',mood:note.currentMood,energy:note.currentEnergy,autoLogs:note.todayAutoLogs||[],media:note.mediaList||[],draft:true,updatedAt:new Date().toISOString()};
-    if(index>=0){entry.versions=[...(old.versions||[]),{text:old.text||'',savedAt:old.savedAt||null}];note.historyEntries.splice(index,1,entry);}else note.historyEntries.unshift(entry);
+    if(index>=0){entry.versions=[...(old.versions||[]),{...old,versions:undefined}];note.historyEntries.splice(index,1,entry);}else note.historyEntries.unshift(entry);
     note.todayAutoLogs=[];note.todayFocusMinutes=0;note.journalText='';note.mediaList=[];
-    // An execution crossing midnight is saved under its original occurrence.
-    if(evidenceSession)saveExecutionDraft();evidenceSession=null;
+    note.currentMood=null;note.currentEnergy=null;
+    if(editor&&(!editor.dataset.journalDate||editor.dataset.journalDate===note.dateKey)){
+      editor.value='';editor.dataset.journalDate=today;
+    }
+    // Keep the visible execution usable across midnight and tied to its original occurrence.
+    if(evidenceSession)saveExecutionDraft();
   }
-  note.dateKey=today;profile.statsDate=today;GANTT_TODAY=today;return today;
+  const changed=note.dateKey!==today;
+  note.dateKey=today;profile.statsDate=today;GANTT_TODAY=today;
+  if(changed&&typeof refreshGrowthJournalDate==='function')refreshGrowthJournalDate();
+  return today;
 };
 appendDailyAutoLog=function(text,minutes){ensureBusinessDate();const event=domainEvent('activity',null,String(text));window.NOTE_STATE.todayFocusMinutes=(window.NOTE_STATE.todayFocusMinutes||0)+(Number(minutes)||0);return event;};
 
@@ -165,14 +176,14 @@ toggleProjectArchive=function(id){const project=getDomainState().projects.find(p
 
 function domainTasks(){const state=getDomainState();state.instances=scheduleDomain(state);return state.instances;}
 function domainTodayTasks(tasks=domainTasks(),today=domainDate()){return tasks.filter(t=>t.date===today);}
-function resolveDomainTask(key){const state=getDomainState();return domainTasks().find(t=>t.id===key||t.id===state.taskAliases[key]||t.nodeId===key||('bounty-'+t.bountyId)===key)||null;}
+function resolveDomainTask(key){const state=getDomainState(),task=domainTasks().find(t=>t.id===key||t.id===state.taskAliases[key]||t.nodeId===key||('bounty-'+t.bountyId)===key);if(task)return task;const records=state.records.filter(r=>r.id===key||r.taskInstanceId===key);const record=records.find(r=>r.validated===true)||records[records.length-1];return record?domainRecordTask(record):null;}
 syncNewNodeToHomeExecution=function(cfg){if(!cfg?.id)return;const state=getDomainState();let node=getDomainNode(cfg.sourceNodeId||cfg.id),project=state.projects.find(p=>p.id===(cfg.projectId||window.currentTertiaryProjId));if(!node&&project&&!cfg.id.startsWith('bounty-')){node=domainNode({id:cfg.id,title:cfg.title,description:cfg.desc,archetype:cfg.nodeType||'drill',plannedDate:cfg.plannedDate||domainDefaultNodeDate(project),duration:cfg.duration||0,evidenceType:cfg.evidenceType||'text',dependencies:cfg.dependencies||[]},project);state.nodesByProject[project.id].push(node);}if(node)state.taskAliases[cfg.id]=taskInstanceId(node.id,domainDate());refreshDomainProjections();notifyIslandStateChanged();};
 function taskForCalendar(task){
   const state=getDomainState(),record=state.records.find(r=>r.id===task.recordId),node=getDomainNode(task.nodeId),meta=PAVILION_META[task.pavilionId]||{name:task.pavilionId,icon:'🎯'};
-  const status={blocked:'前置未完成',ready:'就绪',scheduled:'未到期',completed:'已完成',overdue:'逾期'}[task.status];
+  const status={blocked:'前置未完成',ready:'就绪',scheduled:'未到期',completed:'已完成',overdue:'逾期',attempted:'已留下尝试'}[task.status];
   return {id:task.id,taskInstanceId:task.id,sourceNodeId:task.nodeId,projectId:task.projectId,pavilion:meta.name,pavilionBadge:meta.icon+' '+meta.name,title:task.title,status:task.status==='completed'?'done':task.status==='overdue'?'overdue':'pending',duration:record?Math.round(record.focusSeconds/60)+' 分钟':(node?.cardPayload.plannedMinutes||0)+' 分钟',time:'计划 '+task.date+(record?'；实际交付 '+record.date:''),instruction:(node?.cardPayload.description||'')+'（'+status+'）',evidence:record?.media?.map(m=>m.path).join('\n')||record?.reflection||'',reflection:record?.reflection||'',domainStatus:task.status};
 }
-getRecordsForDate=function(date){return domainTasks().filter(t=>t.date===date).map(taskForCalendar);};
+getRecordsForDate=function(date){return domainCalendarTasks(getDomainState(),date).map(taskForCalendar);};
 syncWeekBoardToRealDate=function(){const monday=calMondayOf(new Date());for(let i=0;i<7;i++){const d=new Date(monday);d.setDate(d.getDate()+i);Object.assign(WEEK_BOARD_DATA[i],{dateKey:domainDate(d),dayIndex:i,dateStr:calPad2(d.getMonth()+1)+'/'+calPad2(d.getDate()),isToday:domainDate(d)===domainDate(),dayName:CAL_WEEK_NAMES[i],tasks:getRecordsForDate(domainDate(d))});}};
 function refreshDomainProjections(){
   if(renderingDomain)return;renderingDomain=true;

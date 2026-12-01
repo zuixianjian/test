@@ -1,7 +1,7 @@
 <div class="workbench-modal-backdrop node-creator-modal" id="modal-tertiary-add-node" role="dialog" aria-modal="true" aria-labelledby="node-creator-title" onkeydown="handleNodeCreatorKeydown(event)" onclick="handleTertiaryAddNodeBackdropClick(event)">
   <div class="workbench-window node-creator-window" onclick="event.stopPropagation()">
     <header class="node-creator-header">
-      <div><h2 id="node-creator-title">新增节点</h2><p id="node-creator-project">先选择卡片类型，再填写节点内容</p></div>
+      <div><h2 id="node-creator-title">新增节点</h2><p id="node-creator-project">先选择卡片类型，再填写节点内容</p><div class="node-template-actions"><button type="button" onclick="openNodeTemplateLibrary()">使用模板</button><button type="button" onclick="openSaveNodeTemplate()">把规划设置存为模板</button></div></div>
       <button type="button" class="node-creator-close" aria-label="关闭新增节点" onclick="closeTertiaryAddNodeModal()">✕</button>
     </header>
     <div class="node-creator-types" role="tablist" aria-label="选择卡片类型">
@@ -15,7 +15,7 @@
     <div class="node-creator-body"><article id="node-creator-card" class="node-creator-card" role="tabpanel" aria-labelledby="node-creator-tab-drill" data-node-type="drill" oninput="captureNodeCreatorDraft()" onchange="captureNodeCreatorDraft()"></article></div>
     <footer class="node-creator-footer">
       <div><p id="node-creator-hint">填写规划标准，执行时再提交实际结果。</p><p id="node-creator-error" role="alert"></p></div>
-      <div class="node-creator-actions"><button type="button" class="node-creator-cancel" onclick="closeTertiaryAddNodeModal()">取消</button><button type="button" id="node-creator-submit" class="node-creator-submit" onclick="submitNodeCreator()">添加到画布</button></div>
+      <div class="node-creator-actions"><button type="button" class="node-creator-cancel" onclick="closeTertiaryAddNodeModal()">取消</button><button type="button" id="node-creator-continue" class="node-creator-cancel" onclick="submitNodeCreator(true)">添加并继续</button><button type="button" id="node-creator-submit" class="node-creator-submit" onclick="submitNodeCreator()">添加到画布</button></div>
     </footer>
   </div>
 </div>

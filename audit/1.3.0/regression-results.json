@@ -1,0 +1,138 @@
+{
+  "version": "1.3.0",
+  "date": "2026-12-01",
+  "environment": "Isolated Chromium and in-memory Vault; standalone uses its own IndexedDB",
+  "suiteCount": 23,
+  "totalChecks": 791,
+  "allPassed": true,
+  "suites": [
+    {
+      "suite": "background-design",
+      "passed": true,
+      "checks": 27
+    },
+    {
+      "suite": "background",
+      "passed": true,
+      "checks": 28
+    },
+    {
+      "suite": "business",
+      "passed": true,
+      "checks": 85
+    },
+    {
+      "suite": "canvas-design",
+      "passed": true,
+      "checks": 43
+    },
+    {
+      "suite": "canvas",
+      "passed": true,
+      "checks": 44
+    },
+    {
+      "suite": "closure_audit-design",
+      "passed": true,
+      "checks": 13
+    },
+    {
+      "suite": "closure_audit",
+      "passed": true,
+      "checks": 30
+    },
+    {
+      "suite": "design",
+      "passed": true,
+      "checks": 10
+    },
+    {
+      "suite": "execution_queue-design",
+      "passed": true,
+      "checks": 32
+    },
+    {
+      "suite": "execution_queue",
+      "passed": true,
+      "checks": 34
+    },
+    {
+      "suite": "growth-design",
+      "passed": true,
+      "checks": 49
+    },
+    {
+      "suite": "growth",
+      "passed": true,
+      "checks": 50
+    },
+    {
+      "suite": "mobile",
+      "passed": true,
+      "checks": 31
+    },
+    {
+      "suite": "navigation-design",
+      "passed": true,
+      "checks": 42
+    },
+    {
+      "suite": "navigation",
+      "passed": true,
+      "checks": 41
+    },
+    {
+      "suite": "node_cards-design",
+      "passed": true,
+      "checks": 23
+    },
+    {
+      "suite": "node_cards",
+      "passed": true,
+      "checks": 24
+    },
+    {
+      "suite": "node_creator-design",
+      "passed": true,
+      "checks": 32
+    },
+    {
+      "suite": "node_creator",
+      "passed": true,
+      "checks": 31
+    },
+    {
+      "suite": "phase_media-design",
+      "passed": true,
+      "checks": 34
+    },
+    {
+      "suite": "phase_media",
+      "passed": true,
+      "checks": 37
+    },
+    {
+      "suite": "polish-design",
+      "passed": true,
+      "checks": 25
+    },
+    {
+      "suite": "polish",
+      "passed": true,
+      "checks": 26
+    }
+  ],
+  "build": true,
+  "typecheck": true,
+  "pureRules": true,
+  "package": {
+    "path": "release/youth-holistic-growth-island-1.3.0.zip",
+    "sha256": "c880ac601211fd3c13e3f1c613a914a09401244a37ae02b69e55a9bc35440e70",
+    "crcVerified": true,
+    "filesMatchFinalBuild": true
+  },
+  "limitations": [
+    "No real Obsidian or Android device acceptance",
+    "No child usability or educational outcome study"
+  ]
+}

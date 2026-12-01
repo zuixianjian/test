@@ -98,7 +98,7 @@ function removeNodeCreatorRow(index){
   if(!nodeCreatorSession)return;captureNodeCreatorDraft();const key={goal:'metrics',habit:'checklist',review:'improvementList',custom:'customFieldsSchema'}[nodeCreatorSession.type];if(!key)return;
   nodeCreatorSession.drafts[nodeCreatorSession.type][key].splice(index,1);renderNodeCreatorCard();document.querySelector('.node-creator-add-row')?.focus();
 }
-function submitNodeCreator(){
+function submitNodeCreator(continueAdding=false){
   const session=nodeCreatorSession;if(!session||session.busy)return false;captureNodeCreatorDraft();
   const d=session.drafts[session.type],project=getDomainState().projects.find(p=>p.id===session.projectId),fail=(text,selector)=>{document.getElementById('node-creator-error').textContent=text;const field=document.querySelector(selector||'[data-creator-field="title"]');if(field?.closest('details'))field.closest('details').open=true;field?.focus();return false;};
   if(!project||window.currentTertiaryProjId!==project.id)return fail('项目已切换，请关闭后重新新增节点。');
@@ -112,7 +112,8 @@ function submitNodeCreator(){
   session.busy=true;document.getElementById('node-creator-submit').disabled=true;
   const card=createTertiaryCustomPlanningCard(config);
   if(!card){session.busy=false;document.getElementById('node-creator-submit').disabled=false;return fail('节点未能创建，请重试。');}
-  closeNodeCreator();card.classList.add('is-selected');
+  if(continueAdding){session.drafts[session.type]=instantiateNodePlan(reusableNodePlan(session.type,d),project,d);session.busy=false;document.getElementById('node-creator-submit').disabled=false;renderNodeCreatorCard();document.querySelector('[data-creator-field="title"]')?.focus();}
+  else closeNodeCreator();card.classList.add('is-selected');
   const stage=document.getElementById('tertiary-canvas-stage'),v=readMindmapViewport();
   if(stage)writeMindmapViewport({x:stage.clientWidth/2-(parseFloat(card.style.left)+card.offsetWidth/2)*v.zoom,y:Math.max(30,(stage.clientHeight-card.offsetHeight*v.zoom)/2)-parseFloat(card.style.top)*v.zoom,zoom:v.zoom});
   showIslandToast('已添加节点《'+config.title+'》');return true;

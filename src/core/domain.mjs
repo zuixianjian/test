@@ -32,9 +32,10 @@ export function domainNode(config, project) {
       improvementList:(payload.improvementList||config.improvements||[]).map(c=>typeof c==='string'?{id:domainId('improvement'),actionItem:c,isChecked:true,derivedNodeId:null}:c),
       customFieldsSchema:(payload.customFieldsSchema||config.customFieldsSchema||config.fields||[]).map((f,i)=>({key:f.key||'field-'+i,label:f.label||f.key||'字段',type:f.type||'text',required:f.required!==false,placeholder:f.placeholder||'',defaultValue:f.defaultValue??f.value??''})),
       textContent:payload.textContent||config.content||'',acceptanceCriteria:payload.acceptanceCriteria||config.acceptance||'',targetDeadline:payload.targetDeadline||config.deadline||null},
+    scheduleVersions:Array.isArray(config.scheduleVersions)?JSON.parse(JSON.stringify(config.scheduleVersions)):[],
     executionRecords:(config.executionRecords||[]).map(r=>typeof r==='string'?r:r?.id).filter(Boolean),readCount:config.readCount||0,lastReadTime:config.lastReadTime||null,achievementId:config.achievementId||null };
 }
-export function occurrenceDates(node,project,from=project.startDate,to=project.endDate) {
+function domainBaseOccurrenceDates(node,project,from,to) {
   const start=node.plannedDate||project.startDate;
   if(!domainValidDate(start)||!domainValidDate(project.endDate))return [];
   if(node.frequency==='once')return start>=from&&start<=to&&start<=project.endDate?[start]:[];
@@ -45,6 +46,20 @@ export function occurrenceDates(node,project,from=project.startDate,to=project.e
     if(node.frequency==='weekly'&&weekday!==new Date(start+'T12:00:00').getDay())continue;
     result.push(cursor);
   }return result;
+}
+export function domainScheduleAt(node,date){
+  const versions=(node.scheduleVersions||[]).filter(v=>domainValidDate(v.effectiveFrom)&&domainValidDate(v.plannedDate)).sort((a,b)=>a.effectiveFrom.localeCompare(b.effectiveFrom));
+  return [...versions].reverse().find(v=>v.effectiveFrom<=date)||node;
+}
+export function occurrenceDates(node,project,from=project.startDate,to=project.endDate) {
+  const versions=(node.scheduleVersions||[]).filter(v=>domainValidDate(v.effectiveFrom)&&domainValidDate(v.plannedDate)).sort((a,b)=>a.effectiveFrom.localeCompare(b.effectiveFrom));
+  if(!versions.length)return domainBaseOccurrenceDates(node,project,from,to);
+  const dates=[];
+  for(let i=0;i<versions.length;i++){
+    const v=versions[i],start=v.effectiveFrom>from?v.effectiveFrom:from,end=versions[i+1]?domainShift(versions[i+1].effectiveFrom,-1):to,limit=end<to?end:to;
+    if(start<=limit)dates.push(...domainBaseOccurrenceDates({...node,...v},project,start,limit));
+  }
+  return [...new Set(dates)].sort();
 }
 export function taskInstanceId(nodeId,date) { return nodeId+'@'+date; }
 export function domainRecordMatchesOccurrence(record,nodeId,date) {
@@ -62,13 +77,13 @@ export function projectProgress(project,nodes,records) {
 }
 export function scheduleDomain(state,today=domainDate()) {
   const result=[];const records=state.records||[];
-  for(const project of state.projects||[]){if(project.isArchived||project.status==='archived'||project.status==='cancelled')continue;
+  for(const project of state.projects||[]){if(project.isArchived||['archived','cancelled','paused','ended'].includes(project.status))continue;
     const nodes=state.nodesByProject?.[project.id]||[];
     for(const node of nodes){if(!node.isCheckinNode||node.status==='archived')continue;
       for(const date of occurrenceDates(node,project)){
         const record=records.find(r=>r.projectId===project.id&&domainRecordMatchesOccurrence(r,node.id,date)&&r.validated===true);
         const blocked=node.dependencies.some(id=>{const dep=nodes.find(n=>n.id===id);if(!dep)return true;
-          return !records.some(r=>r.nodeId===id&&r.projectId===project.id&&r.validated===true&&(dep.frequency==='once'||(r.scheduledDate||r.date)===date));});
+          return !records.some(r=>r.nodeId===id&&r.projectId===project.id&&r.validated===true&&(domainScheduleAt(dep,date).frequency==='once'||(r.scheduledDate||r.date)===date));});
         result.push({id:taskInstanceId(node.id,date),nodeId:node.id,projectId:project.id,pavilionId:project.pavilion,title:node.title,date,nodeType:node.nodeType,
           status:record?'completed':blocked?'blocked':date<today?'overdue':date===today?'ready':'scheduled',recordId:record?.id||null,contract:project.pavilion==='cultivation'});
       }
@@ -82,6 +97,24 @@ export function scheduleDomain(state,today=domainDate()) {
     result.push({id:'bounty-'+bounty.id+'@'+occurrence,nodeId:null,projectId:null,bountyId:bounty.id,pavilionId:bounty.pavilionId||'study',title:bounty.title,date,nodeType:'bounty',contract:true,recordId:record?.id||null,status:bounty.status==='redeemed'?'completed':bounty.endDate<today?'overdue':'ready'});
   }
   return result;
+}
+/** Past facts stay addressable when their plan, node or project changes. */
+export function domainRecordTask(record) {
+  return {id:record.taskInstanceId||record.taskId||record.id,nodeId:record.nodeId||null,
+    projectId:record.projectId||null,bountyId:record.bountyId,pavilionId:record.pavilionId||'study',
+    title:record.title||record.sourceSnapshot?.title||'历史记录',date:record.scheduledDate||record.date,
+    nodeType:record.sourceSnapshot?.nodeType||(record.bountyId?'bounty':'custom'),
+    status:record.validated===true?'completed':'attempted',recordId:record.id,historical:true,
+    contract:!!record.bountyId||record.pavilionId==='cultivation'};
+}
+export function domainCalendarTasks(state,date,today=domainDate()) {
+  const tasks=scheduleDomain(state,today).filter(t=>t.date===date),byId=new Map(tasks.map(t=>[t.id,t]));
+  for(const record of state.records||[]){
+    if((record.scheduledDate||record.date)!==date)continue;
+    const history=domainRecordTask(record),current=byId.get(history.id);
+    if(!current||record.validated===true)byId.set(history.id,{...history,historical:!current||current.historical===true});
+  }
+  return [...byId.values()];
 }
 export function evaluateMetric(target,actual,confirmed=false) {
   const text=String(target||'').trim();const match=text.match(/^(>=|<=|≥|≤|>|<|=|等于)?\s*(-?\d+(?:\.\d+)?)\s*(%|分|次|秒|分钟|道|个)?$/);

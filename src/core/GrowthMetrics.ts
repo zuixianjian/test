@@ -9,27 +9,27 @@ export function shiftDate(key: string, days: number): string {
 }
 
 export function computeStreak(
-  validDays: string[], violationDays: string[], approvedFreezeDays: string[] = [], today = localDateKey()
+  validDays: string[], _violationDays: string[], approvedFreezeDays: string[] = [], today = localDateKey()
 ): number {
   const valid = new Set(validDays);
-  const violations = new Set(violationDays);
   const freezes = new Set(approvedFreezeDays);
   // An unfinished current day does not break yesterday's streak.
-  let cursor = valid.has(today) || freezes.has(today) || violations.has(today) ? today : shiftDate(today, -1);
+  let cursor = valid.has(today) || freezes.has(today) ? today : shiftDate(today, -1);
   let count = 0;
   const limit = valid.size + freezes.size;
   for (let i = 0; i < limit; i++, cursor = shiftDate(cursor, -1)) {
-    if (violations.has(cursor)) break;
     if (valid.has(cursor)) count++;
     else if (!freezes.has(cursor)) break;
   }
   return count;
 }
 
-export function fulfillmentRate(plannedDone: number, plannedTotal: number, contractDone: number, contractTotal: number, violations: number): number {
-  const ratio = (done: number, total: number) => total > 0 ? Math.max(0, Math.min(1, done / total)) : 1;
+export function fulfillmentRate(plannedDone: number, plannedTotal: number, contractDone: number, contractTotal: number, _violations = 0): number {
+  const ratio = (done: number, total: number) => total > 0 ? Math.max(0, Math.min(1, done / total)) : 0;
+  const activeWeight = (plannedTotal > 0 ? 60 : 0) + (contractTotal > 0 ? 40 : 0);
+  if (!activeWeight) return 100; // The HUD renders an explicit no-plan state.
   return Math.round(Math.max(0, Math.min(100,
-    60 * ratio(plannedDone, plannedTotal) + 40 * ratio(contractDone, contractTotal) - 5 * Math.max(0, violations || 0)
+    100 * (60 * ratio(plannedDone, plannedTotal) + 40 * ratio(contractDone, contractTotal)) / activeWeight
   )));
 }
 

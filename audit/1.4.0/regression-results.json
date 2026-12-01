@@ -1,0 +1,213 @@
+{
+  "version": "1.4.0",
+  "date": "2026-12-01",
+  "status": "passed",
+  "suiteCount": 25,
+  "assertionCount": 897,
+  "commands": [
+    "npm.cmd run build",
+    "npm.cmd test",
+    "npm.cmd run typecheck",
+    "npm.cmd run test:browser:all",
+    "npm.cmd run package-android"
+  ],
+  "suites": [
+    {
+      "name": "business",
+      "status": "passed",
+      "checks": 85
+    },
+    {
+      "name": "design",
+      "status": "passed",
+      "checks": 10
+    },
+    {
+      "name": "canvas",
+      "status": "passed",
+      "checks": 44
+    },
+    {
+      "name": "canvas-design",
+      "status": "passed",
+      "checks": 43
+    },
+    {
+      "name": "navigation",
+      "status": "passed",
+      "checks": 41
+    },
+    {
+      "name": "navigation-design",
+      "status": "passed",
+      "checks": 42
+    },
+    {
+      "name": "node_cards",
+      "status": "passed",
+      "checks": 24
+    },
+    {
+      "name": "node_cards-design",
+      "status": "passed",
+      "checks": 23
+    },
+    {
+      "name": "execution_queue",
+      "status": "passed",
+      "checks": 34
+    },
+    {
+      "name": "execution_queue-design",
+      "status": "passed",
+      "checks": 32
+    },
+    {
+      "name": "node_creator",
+      "status": "passed",
+      "checks": 32
+    },
+    {
+      "name": "node_creator-design",
+      "status": "passed",
+      "checks": 33
+    },
+    {
+      "name": "phase_media",
+      "status": "passed",
+      "checks": 37
+    },
+    {
+      "name": "phase_media-design",
+      "status": "passed",
+      "checks": 34
+    },
+    {
+      "name": "closure_audit",
+      "status": "passed",
+      "checks": 30
+    },
+    {
+      "name": "closure_audit-design",
+      "status": "passed",
+      "checks": 13
+    },
+    {
+      "name": "background",
+      "status": "passed",
+      "checks": 28
+    },
+    {
+      "name": "background-design",
+      "status": "passed",
+      "checks": 27
+    },
+    {
+      "name": "mobile",
+      "status": "passed",
+      "checks": 31
+    },
+    {
+      "name": "growth",
+      "status": "passed",
+      "checks": 50
+    },
+    {
+      "name": "growth-design",
+      "status": "passed",
+      "checks": 49
+    },
+    {
+      "name": "batch",
+      "status": "passed",
+      "checks": 52
+    },
+    {
+      "name": "batch-design",
+      "status": "passed",
+      "checks": 52
+    },
+    {
+      "name": "polish",
+      "status": "passed",
+      "checks": 26
+    },
+    {
+      "name": "polish-design",
+      "status": "passed",
+      "checks": 25
+    }
+  ],
+  "independentZipVerification": {
+    "reader": "Python zipfile",
+    "archives": [
+      {
+        "file": "scratch\\batch-validation\\design-export-0.zip",
+        "entries": 4,
+        "crc": "passed",
+        "sha256": "9a453b0b1be81376583b5b9bcd6b6c8b8671f2d35ed7e8c9748b7187b2a7dae3"
+      },
+      {
+        "file": "scratch\\batch-validation\\design-export-1.zip",
+        "entries": 5,
+        "crc": "passed",
+        "sha256": "8f0ef6e5d51a72da4c5e4398ecbdc42f604ee6e56a4d6cc0fc7d5473579d7e85"
+      },
+      {
+        "file": "scratch\\batch-validation\\design-export-2.zip",
+        "entries": 5,
+        "crc": "passed",
+        "sha256": "897c55f9f9c982c854838aab12aa69a332b8b79a13003d386457c06df5b395cf"
+      },
+      {
+        "file": "scratch\\batch-validation\\plugin-export-0.zip",
+        "entries": 4,
+        "crc": "passed",
+        "sha256": "afd197f3c92e0c685b3f7574b0561701c2a2e83c64ec09abd4c4a17eed13a5c9"
+      },
+      {
+        "file": "scratch\\batch-validation\\plugin-export-1.zip",
+        "entries": 5,
+        "crc": "passed",
+        "sha256": "c71e6bb2f22e46c4b897548cb94fe39c4fa948f60cb3641d9174ff213a85cb8d"
+      },
+      {
+        "file": "scratch\\batch-validation\\plugin-export-2.zip",
+        "entries": 5,
+        "crc": "passed",
+        "sha256": "3c97538018d11b02d0bd62f88eb78645b7ebc2f50c918b9eb15b0a939c227db3"
+      },
+      {
+        "file": "scratch\\batch-validation\\unit-export.zip",
+        "entries": 2,
+        "crc": "passed",
+        "sha256": "14d8f6c76f775515ab87a8465796d37685b1798a88648b22a4b40416adc54bdf"
+      }
+    ]
+  },
+  "package": {
+    "version": "1.4.0",
+    "fileCount": 10,
+    "bytes": 13843035,
+    "sha256": "f8187b8b50ec1f34bf2d3dd36ac27dddd2523145d94ac09552dbb7e2451a2f98",
+    "crc": "passed",
+    "allFilesMatchWorkspace": true,
+    "files": [
+      "youth-holistic-growth-island/main.js",
+      "youth-holistic-growth-island/manifest.json",
+      "youth-holistic-growth-island/styles.css",
+      "youth-holistic-growth-island/versions.json",
+      "youth-holistic-growth-island/assets/scenes/scene-board.png",
+      "youth-holistic-growth-island/assets/scenes/scene-desk.png",
+      "youth-holistic-growth-island/assets/scenes/scene-plaza.png",
+      "youth-holistic-growth-island/assets/avatars/avatar-cat.png",
+      "youth-holistic-growth-island/assets/avatars/avatar-female.png",
+      "youth-holistic-growth-island/assets/avatars/avatar-male.png"
+    ]
+  },
+  "limitations": [
+    "Isolated memory Vault and standalone IndexedDB; no access to user knowledge base",
+    "Obsidian/Android device acceptance and child usability sessions remain manual",
+    "Local release archive only; no remote release or tag published"
+  ]
+}

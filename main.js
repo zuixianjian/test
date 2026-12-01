@@ -111,6 +111,7 @@ function planningMarkdown(data) {
 \u7C7B\u578B: ${names[node.nodeType] || node.nodeType}
 \u8BA1\u5212\u65E5: ${node.plannedDate || "\u672A\u8BBE\u7F6E"}
 \u9891\u6B21: ${frequencies[node.frequency] || node.frequency || "\u672A\u8BBE\u7F6E"}
+\u5206\u6BB5\u6392\u671F: ${node.scheduleVersions?.length ? node.scheduleVersions.map((v) => `${v.effectiveFrom}\u8D77\uFF1A${v.plannedDate}\uFF0C${frequencies[v.frequency] || v.frequency}`).join("\uFF1B") : "\u4F7F\u7528\u5F53\u524D\u8BA1\u5212"}
 \u52A0\u5165\u6267\u884C: ${node.isCheckinNode ? "\u662F" : "\u5426"}
 \u6743\u91CD: ${node.weight ?? 1}
 \u524D\u7F6E\u8282\u70B9ID: ${(node.dependencies || []).join("\u3001") || "\u65E0"}
@@ -161,14 +162,16 @@ function executionMarkdown(record) {
 \u8BA1\u5212\u65E5: ${record.scheduledDate || record.date || "\u5386\u53F2\u7F3A\u5931"}
 \u5B9E\u9645\u63D0\u4EA4\u65E5: ${record.date || "\u5386\u53F2\u7F3A\u5931"}
 \u63D0\u4EA4\u65F6\u95F4: ${record.completedAt || "\u5386\u53F2\u7F3A\u5931"}
-\u9A8C\u6536: ${record.validated === true ? "\u901A\u8FC7" : "\u5386\u53F2\u672A\u6838\u9A8C"}
+\u9A8C\u6536: ${record.validated === true ? "\u901A\u8FC7" : record.outcome === "attempted" ? "\u771F\u5B9E\u5C1D\u8BD5\uFF0C\u672A\u9A8C\u6536\u901A\u8FC7" : "\u5386\u53F2\u672A\u6838\u9A8C"}
 \u5B9E\u9645\u4E13\u6CE8: ${record.focusSeconds || 0}\u79D2
 
 ${record.reflection || ""}
 
 ${actual}
 
-${p ? `<details>
+${record.assessmentErrors?.length ? `\u5F53\u65F6\u672A\u6EE1\u8DB3\u7684\u6807\u51C6\uFF1A${record.assessmentErrors.join("\uFF1B")}
+
+` : ""}${p ? `<details>
 <summary>\u672C\u6B21\u6267\u884C\u91C7\u7528\u7684\u89C4\u5212\u6807\u51C6\u5FEB\u7167</summary>
 
 \`\`\`json
@@ -178,7 +181,7 @@ ${JSON.stringify(record.sourceSnapshot, null, 2)}
 
 ${mediaMarkdown(record.media)}`;
 }
-function familyMarkdown(family) {
+function familyMarkdown(family, repairs = []) {
   const f = family || {};
   return `---
 type: family-pact
@@ -194,9 +197,57 @@ ${f.signedAt ? `\u5B69\u5B50\uFF1A${f.childName}
 \u7B7E\u7F72\u65F6\u95F4\uFF1A${f.signedAt}
 \u7248\u672C\uFF1A${f.version}
 
-${lines(f.clauses, (c) => `- ${c.text}\uFF08\u6761\u6B3EID: ${c.id}\uFF09`)}` : "\u5C1A\u672A\u5171\u540C\u7B7E\u7F72\u3002\u7ECF\u5178\u53C2\u8003\u548C\u4E2A\u4EBA\u624B\u5199\u7B14\u8BB0\u4E0D\u4EE3\u8868\u5BB6\u5EAD\u5DF2\u540C\u610F\u7684\u6761\u6B3E\u3002"}
+${lines(f.clauses, (c) => `- ${{ child: "\u5B69\u5B50", guardian: "\u5BB6\u957F", together: "\u4E00\u8D77" }[c.actor] || "\u5B69\u5B50"}\uFF1A${c.text}\uFF08\u6761\u6B3EID: ${c.id}\uFF09`)}` : "\u5C1A\u672A\u5171\u540C\u7B7E\u7F72\u3002\u7ECF\u5178\u53C2\u8003\u548C\u4E2A\u4EBA\u624B\u5199\u7B14\u8BB0\u4E0D\u4EE3\u8868\u5BB6\u5EAD\u5DF2\u540C\u610F\u7684\u6761\u6B3E\u3002"}
+
+## \u6C9F\u901A\u4E0E\u4FEE\u590D
+${lines(repairs, (r) => `- ${r.date}\uFF1A${r.reason}\uFF1B\u7EA6\u5B9A\u7248\u672C ${r.familyVersion}\uFF1B\u6539\u5584\u9879\u76EEID ${r.remedyProjectId}\uFF1B${r.repairStatus === "confirmed" ? "\u53CC\u65B9\u786E\u8BA4\u4FEE\u590D" : "\u5C1A\u5F85\u5171\u540C\u56DE\u770B"}\uFF1B${r.repairNote || ""}`)}
 
 \u672C\u6587\u4EF6\u7531\u5BB6\u5EAD\u6863\u6848\u5BFC\u51FA\uFF1B\u4FEE\u6539\u6761\u6B3E\u8BF7\u56DE\u63D2\u4EF6\u5171\u540C\u786E\u8BA4\u5E76\u7B7E\u7F72\u65B0\u7248\u672C\u3002
+`;
+}
+function observationMarkdown(item) {
+  const fields = { feeling: "\u5F53\u65F6\u7684\u611F\u53D7", interpretation: "\u5F53\u65F6\u7684\u7406\u89E3", sourceKind: "\u4FE1\u606F\u6765\u6E90", evidence: "\u4F9D\u636E", alternative: "\u5176\u4ED6\u89E3\u91CA", choice: "\u9009\u62E9\u4E0E\u5F71\u54CD", action: "\u60F3\u5C1D\u8BD5\u7684\u884C\u52A8" };
+  return `---
+type: growth-observation
+observation_id: ${JSON.stringify(item.id)}
+date: ${item.date}
+topic: ${JSON.stringify(item.kind)}
+---
+
+# ${item.event || "\u5F71\u50CF\u6216\u5F55\u97F3\u8BB0\u5F55"}
+
+${Object.entries(fields).filter(([key]) => item[key]).map(([key, label]) => `## ${label}
+${item[key]}`).join("\n\n")}
+
+## \u540E\u6765\u7684\u53D1\u73B0
+${(item.followups || []).map((f) => `### ${f.date}\uFF08${f.id}\uFF09
+${f.result || ""}
+
+\u73B0\u5728\u7684\u7406\u89E3\uFF1A${f.understanding || "\u672A\u586B\u5199"}
+\u4E0B\u4E00\u6B65\uFF1A${f.nextAction || "\u672A\u586B\u5199"}`).join("\n\n") || "\u8FD8\u6CA1\u6709\u56DE\u770B\uFF0C\u4E0D\u9884\u8BBE\u5DF2\u6709\u7ED3\u8BBA\u3002"}
+
+${mediaMarkdown(item.media)}
+`;
+}
+function weekReviewMarkdown(item) {
+  return `---
+type: growth-week-review
+review_id: ${JSON.stringify(item.id)}
+week_start: ${item.weekStart}
+---
+
+# \u8FD9\u4E00\u5468\u81EA\u5DF1\u7684\u53D1\u73B0
+
+${item.noticed || ""}
+
+## \u60F3\u6CD5\u7684\u53D8\u5316
+${item.changed || "\u672A\u586B\u5199"}
+
+## \u63A5\u4E0B\u6765
+${item.next || "\u672A\u586B\u5199"}
+
+## \u5F53\u65F6\u53C2\u8003\u7684\u539F\u59CB\u8BB0\u5F55
+${lines(item.sourceRefs, (r) => `- ${r.kind}\uFF1A${r.id}\uFF1B${r.date}`)}
 `;
 }
 
@@ -627,6 +678,8 @@ var VaultStorageAdapter = class {
       await this.writeJson("04_Classics_\u4FEE\u8EAB\u9601/01_Inquiry_Pool/inquiries.json", state.INQUIRY_POOL_STATE);
       await this.writeJson("08_Daily_\u6BCF\u65E5\u968F\u8BB0/journal.json", state.NOTE_STATE);
       await this.writeJson("07_Baseline_\u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303/family_pact.json", state.DOMAIN_STATE?.family || null);
+      const growth = state.DOMAIN_STATE?.growth || { observations: [], weeklyReviews: [] };
+      await this.writeJson("11_Growth_\u6210\u957F\u53D1\u73B0/growth.json", growth);
       if (this.getSettings().autoSyncVaultMarkdown) {
         let entries = [...state.NOTE_STATE?.historyEntries || []];
         const note = state.NOTE_STATE;
@@ -637,6 +690,10 @@ var VaultStorageAdapter = class {
           entries = entries.map((entry) => entry.date === date ? { ...entry, text: note.journalText ?? entry.text, draft: entry.draft || note.journalText !== entry.text, autoLogs: note.todayAutoLogs, media: note.mediaList, mood: note.currentMood, energy: note.currentEnergy } : entry);
         }
         const written = /* @__PURE__ */ new Set();
+        for (const observation of growth.observations || []) {
+          if (isNoteDate(observation.date) && !entries.some((entry) => entry.date === observation.date))
+            entries.push({ date: observation.date, text: "", autoLogs: [], media: [] });
+        }
         for (const record of state.DOMAIN_STATE?.records || []) {
           if (isNoteDate(record.date) && !entries.some((entry) => entry.date === record.date))
             entries.push({ date: record.date, text: "", autoLogs: [], media: [] });
@@ -650,7 +707,19 @@ var VaultStorageAdapter = class {
         const code = "07_Baseline_\u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303/personal_code.md";
         if (!await adapter.exists(this.resolvePath(code)))
           await this.writeText(code, "---\ntype: personal-constitution\n---\n\n# \u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303\n\n\u8BF7\u5728\u4EB2\u5B50\u5171\u540C\u8BA8\u8BBA\u540E\uFF0C\u8BB0\u5F55\u5DF2\u786E\u7ACB\u7684\u884C\u4E3A\u89C4\u8303\u3002\n");
-        await this.writeText("07_Baseline_\u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303/family_pact.md", familyMarkdown(state.DOMAIN_STATE?.family));
+        await this.writeText("07_Baseline_\u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303/family_pact.md", familyMarkdown(state.DOMAIN_STATE?.family, state.USER_PROFILE_STATE.violationRecords || []));
+        const growthNotes = [];
+        for (const item of growth.observations || []) {
+          const path = `11_Growth_\u6210\u957F\u53D1\u73B0/observation-${safeFileStem(item.id)}.md`;
+          await this.writeText(path, observationMarkdown(item));
+          growthNotes.push({ id: item.id, kind: "observation", path: this.resolvePath(path) });
+        }
+        for (const item of growth.weeklyReviews || []) {
+          const path = `11_Growth_\u6210\u957F\u53D1\u73B0/week-${safeFileStem(item.weekStart)}.md`;
+          await this.writeText(path, weekReviewMarkdown(item));
+          growthNotes.push({ id: item.id, kind: "week-review", path: this.resolvePath(path) });
+        }
+        await this.writeText("11_Growth_\u6210\u957F\u53D1\u73B0/index.md", "# \u81EA\u5DF1\u7684\u6210\u957F\u53D1\u73B0\n\n" + growthNotes.map((item) => `- [[${item.path}]]\uFF1B${item.id}`).join("\n"));
         const journals = [...written].map((date2) => ({ date: date2, path: this.resolvePath(`08_Daily_\u6BCF\u65E5\u968F\u8BB0/${date2.slice(0, 4)}/${date2}.md`), recordIds: (state.DOMAIN_STATE?.records || []).filter((record) => record.date === date2).map((record) => record.id) }));
         const retiredProjects = [...previousNotes?.retiredProjects || [], ...previousNotes?.projects || []].filter((item, index, all) => !projects.some((project) => project.id === item.projectId) && all.findIndex((other) => other.projectId === item.projectId) === index);
         await this.writeJson("00_Island_Core/notes_index.json", {
@@ -658,6 +727,7 @@ var VaultStorageAdapter = class {
           projects: projectNotes,
           retiredProjects,
           journals,
+          growth: growthNotes,
           family: { version: state.DOMAIN_STATE?.family?.version || 0, path: this.resolvePath("07_Baseline_\u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303/family_pact.md") }
         });
         await this.writeText("00_Island_Core/notes_index.md", "# \u6210\u957F\u7B14\u8BB0\u7D22\u5F15\n\n\u4ECE\u7A33\u5B9A\u6765\u6E90ID\u67E5\u8BE2\u5F53\u524D\u7B14\u8BB0\u3002Markdown\u662F\u5BFC\u51FA\u6295\u5F71\uFF0C\u9886\u57DF\u4E8B\u5B9E\u4FDD\u5B58\u5728domain_state.json\u3002\n\n## \u9879\u76EE\n" + projectNotes.map((item) => `- [[${item.path}]]\uFF1B\u9879\u76EEID: ${item.projectId}`).join("\n") + "\n\n## \u6BCF\u65E5\u968F\u8BB0\n" + journals.map((item) => `- [[${item.path}|${item.date}]]\uFF1B\u8BB0\u5F55ID: ${item.recordIds.join("\u3001") || "\u65E0\u6267\u884C\u8BB0\u5F55"}`).join("\n") + "\n\n## \u4FDD\u7559\u7684\u5386\u53F2\u9879\u76EE\u5BFC\u51FA\n" + retiredProjects.map((item) => `- [[${item.path}]]\uFF1B\u9879\u76EEID: ${item.projectId}\uFF08\u5F53\u524D\u89C4\u5212\u4E2D\u5DF2\u79FB\u9664\uFF0C\u5386\u53F2\u6587\u4EF6\u4FDD\u7559\uFF09`).join("\n") + `
@@ -688,6 +758,27 @@ var VaultStorageAdapter = class {
   }
   attachmentUrl(path) {
     return this.app.vault.adapter.getResourcePath(path);
+  }
+  async readAttachment(path) {
+    this.assertHydratedRoot();
+    const normalized = (0, import_obsidian.normalizePath)(path), prefix = this.resolvePath("attachments") + "/";
+    if (!this.hydrated || this.blocked || path.replace(/\\/g, "/").split("/").includes("..") || !normalized.startsWith(prefix))
+      throw new Error("\u539F\u4EF6\u4E0D\u5728\u5F53\u524D\u6210\u957F\u6863\u6848\u9644\u4EF6\u76EE\u5F55\u4E2D");
+    return new Uint8Array(await this.app.vault.adapter.readBinary(normalized));
+  }
+  async exportArchive(relative, bytes) {
+    this.assertHydratedRoot();
+    if (!/^exports\/[a-zA-Z0-9_-]+\.zip$/.test(relative))
+      throw new Error("\u5408\u96C6\u5BFC\u51FA\u8DEF\u5F84\u65E0\u6548");
+    if (!await this.syncRuntimeToVault())
+      throw new Error("\u6210\u957F\u6863\u6848\u5C1A\u672A\u8BFB\u53D6\uFF0C\u672A\u5BFC\u51FA\u5408\u96C6");
+    if (this.lastExportError)
+      throw new Error("\u5173\u8054\u7B14\u8BB0\u5BFC\u51FA\u672A\u5B8C\u6210\uFF1A" + this.lastExportError);
+    const path = this.resolvePath(relative);
+    await this.ensureFolder(path.slice(0, path.lastIndexOf("/")));
+    await this.app.vault.adapter.writeBinary(path, Uint8Array.from(bytes).buffer);
+    new import_obsidian.Notice("\u5408\u96C6\u5DF2\u4FDD\u5B58\uFF1A" + path);
+    return path;
   }
   projectNotePath(project) {
     return this.resolvePath(projectNoteRelativePath(project, this.pavilionDir(project.pavilion)));
@@ -829,7 +920,7 @@ ${executions || "\u5C1A\u65E0\u6267\u884C\u8BB0\u5F55"}
 var import_obsidian2 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.2.4 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.4.0 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -3363,7 +3454,7 @@ var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-pr
 <div class="workbench-modal-backdrop node-creator-modal" id="modal-tertiary-add-node" role="dialog" aria-modal="true" aria-labelledby="node-creator-title" onkeydown="handleNodeCreatorKeydown(event)" onclick="handleTertiaryAddNodeBackdropClick(event)">
   <div class="workbench-window node-creator-window" onclick="event.stopPropagation()">
     <header class="node-creator-header">
-      <div><h2 id="node-creator-title">\u65B0\u589E\u8282\u70B9</h2><p id="node-creator-project">\u5148\u9009\u62E9\u5361\u7247\u7C7B\u578B\uFF0C\u518D\u586B\u5199\u8282\u70B9\u5185\u5BB9</p></div>
+      <div><h2 id="node-creator-title">\u65B0\u589E\u8282\u70B9</h2><p id="node-creator-project">\u5148\u9009\u62E9\u5361\u7247\u7C7B\u578B\uFF0C\u518D\u586B\u5199\u8282\u70B9\u5185\u5BB9</p><div class="node-template-actions"><button type="button" onclick="openNodeTemplateLibrary()">\u4F7F\u7528\u6A21\u677F</button><button type="button" onclick="openSaveNodeTemplate()">\u628A\u89C4\u5212\u8BBE\u7F6E\u5B58\u4E3A\u6A21\u677F</button></div></div>
       <button type="button" class="node-creator-close" aria-label="\u5173\u95ED\u65B0\u589E\u8282\u70B9" onclick="closeTertiaryAddNodeModal()">\u2715</button>
     </header>
     <div class="node-creator-types" role="tablist" aria-label="\u9009\u62E9\u5361\u7247\u7C7B\u578B">
@@ -3377,7 +3468,7 @@ var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-pr
     <div class="node-creator-body"><article id="node-creator-card" class="node-creator-card" role="tabpanel" aria-labelledby="node-creator-tab-drill" data-node-type="drill" oninput="captureNodeCreatorDraft()" onchange="captureNodeCreatorDraft()"></article></div>
     <footer class="node-creator-footer">
       <div><p id="node-creator-hint">\u586B\u5199\u89C4\u5212\u6807\u51C6\uFF0C\u6267\u884C\u65F6\u518D\u63D0\u4EA4\u5B9E\u9645\u7ED3\u679C\u3002</p><p id="node-creator-error" role="alert"></p></div>
-      <div class="node-creator-actions"><button type="button" class="node-creator-cancel" onclick="closeTertiaryAddNodeModal()">\u53D6\u6D88</button><button type="button" id="node-creator-submit" class="node-creator-submit" onclick="submitNodeCreator()">\u6DFB\u52A0\u5230\u753B\u5E03</button></div>
+      <div class="node-creator-actions"><button type="button" class="node-creator-cancel" onclick="closeTertiaryAddNodeModal()">\u53D6\u6D88</button><button type="button" id="node-creator-continue" class="node-creator-cancel" onclick="submitNodeCreator(true)">\u6DFB\u52A0\u5E76\u7EE7\u7EED</button><button type="button" id="node-creator-submit" class="node-creator-submit" onclick="submitNodeCreator()">\u6DFB\u52A0\u5230\u753B\u5E03</button></div>
     </footer>
   </div>
 </div><!-- /gallery-stage-view -->
@@ -5537,7 +5628,6 @@ function bootPrototypeRuntime() {
       if (navDock) {
         navDock.style.setProperty("display", "none", "important");
       }
-      showIslandToast("\u26A1 \u6267\u884C\u89C6\u56FE\uFF1A\u5F53\u65E5\u5F85\u529E 3D \u5927\u5361\u7247\u6D41\u5149\u8F6E\u64AD\u5DF2\u5C31\u7EEA");
     } else if (currentGlobalView === "plan") {
       if (execCenter) {
         execCenter.classList.add("is-hidden");
@@ -5564,7 +5654,6 @@ function bootPrototypeRuntime() {
       applyIslandTransform();
       if (typeof bindPavilionNodesClickGuards === "function")
         bindPavilionNodesClickGuards();
-      showIslandToast("\u{1F9ED} \u89C4\u5212\u89C6\u56FE\uFF1A\u8FDB\u5165\u56DB\u5927\u6838\u5FC3\u89C4\u5212\u573A\u9986\u81EA\u7531\u6F2B\u6E38\u6C99\u76D8\uFF08\u652F\u6301\u52A8\u6001\u6269\u5C55\u65B0\u573A\u9986\uFF09");
     }
   }
   function toggleIslandControlsGroup() {
@@ -12664,8 +12753,8 @@ function bootPrototypeRuntime() {
     return '<div class="cognition-studio-wrapper"><div class="ws-spec-notice-banner" style="background:#f5f3ff; border-color:#6366f1; border-left-color:#4f46e5; margin-bottom:16px;">  <div>    <div class="ws-spec-notice-title" style="color:#4338ca;">\u{1F9E0} \u8BA4\u77E5\u53F0 \xB7 \u54F2\u601D\u5DE5\u574A\u4E0E\u80FD\u529B\u7F57\u76D8</div>    <div class="ws-spec-notice-desc" style="color:#3730a3;">\u53CC\u613F\u666F\u7F57\u76D8 + \u82CF\u683C\u62C9\u5E95\u601D\u8FA8\u95EE\u7B54\u573A + \u4E94\u7EF4\u8BA4\u77E5\u80FD\u529B\u96F7\u8FBE\u6A21\u578B</div>  </div>  <button class="exec-action-btn tool-btn" style="padding:4px 10px; font-size:11px;" onclick="switchSecondarySubView(&apos;gantt&apos;)">\u{1F4CA} \u67E5\u770B\u8BA4\u77E5\u7518\u7279\u56FE</button></div><div class="cognition-studio-grid">  <div style="background:#ffffff; border:1.5px solid #c7d2fe; border-radius:14px; padding:14px;">    <div style="font-size:13px; font-weight:900; color:#4338ca; margin-bottom:8px;">\u{1F9ED} \u53CC\u613F\u666F\u7F57\u76D8 (\u73B0\u5B9E\u9776\u6807 vs \u7EC8\u6781\u54C1\u683C)</div>    <div style="background:#eef2ff; border-radius:8px; padding:10px; font-size:11px; margin-bottom:8px;">      <strong style="color:#3730a3;">\u73B0\u5B9E\u9776\u6807\uFF1A</strong> \u5C0F\u5B66\u4F4E\u5E74\u7EA7\u4E60\u60EF\u5960\u57FA\u4F18\u79C0\uFF0C\u5C11\u513F\u8DF3\u7EF3\u8FDE\u8DF3\u8FBE\u6807\uFF0C\u4E13\u6CE8\u72EC\u7ACB\u81EA\u7406    </div>    <div style="background:#faf5ff; border-radius:8px; padding:10px; font-size:11px;">      <strong style="color:#6b21a8;">\u7EC8\u6781\u54C1\u683C\uFF1A</strong> \u77E5\u6B62\u800C\u540E\u6709\u5B9A\uFF0C\u505A\u5766\u8361\u8BDA\u5B9E\u3001\u6709\u6DF1\u5EA6\u72EC\u7ACB\u601D\u8003\u529B\u4E0E\u62C5\u5F53\u7CBE\u795E\u7684\u81EA\u5F8B\u8005    </div>  </div>  <div style="background:#ffffff; border:1.5px solid #c7d2fe; border-radius:14px; padding:14px;">    <div style="font-size:13px; font-weight:900; color:#4338ca; margin-bottom:8px;">\u{1F578}\uFE0F \u4E94\u7EF4\u8BA4\u77E5\u80FD\u529B\u96F7\u8FBE</div>    <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; font-size:11px;">      <div style="background:#f8fafc; padding:6px; border-radius:6px;">\u2022 \u5143\u8BA4\u77E5\u76D1\u63A7: <strong style="color:#4f46e5;">88\u5206</strong></div>      <div style="background:#f8fafc; padding:6px; border-radius:6px;">\u2022 \u903B\u8F91\u6279\u5224\u529B: <strong style="color:#4f46e5;">92\u5206</strong></div>      <div style="background:#f8fafc; padding:6px; border-radius:6px;">\u2022 \u60C5\u7EEA\u89C9\u5BDF\u5EA6: <strong style="color:#4f46e5;">85\u5206</strong></div>      <div style="background:#f8fafc; padding:6px; border-radius:6px;">\u2022 \u957F\u671F\u4E3B\u4E49\u89C2: <strong style="color:#4f46e5;">90\u5206</strong></div>    </div>  </div></div><div style="background:#ffffff; border:1.5px solid #c7d2fe; border-radius:14px; padding:14px; margin-top:14px;">  <div style="font-size:13px; font-weight:900; color:#4338ca; margin-bottom:8px;">\u{1F5E3}\uFE0F \u82CF\u683C\u62C9\u5E95\u601D\u8FA8\u95EE\u7B54\u573A (\u4EB2\u5B50\u53CC\u8F68\u8FA9\u8BBA\u5F55)</div>  <div style="background:#faf5ff; border-left:4px solid #6366f1; padding:10px; border-radius:8px; font-size:11px; line-height:1.6;">    <div><strong>\u672C\u5468\u8BBA\u9898\uFF1A</strong>\u3010\u5728\u7ADE\u4E89\u6FC0\u70C8\u7684\u65F6\u4EE3\uFF0C\u5766\u8361\u8BDA\u5B9E\u662F\u5426\u4F1A\u5BFC\u81F4\u73B0\u5B9E\u5403\u4E8F\uFF1F\u3011</div>    <div style="margin-top:4px;"><strong>\u5B69\u5B50\u7ACB\u8BBA\uFF1A</strong> \u77ED\u671F\u53EF\u80FD\u653E\u5F03\u6295\u673A\u5C0F\u5229\uFF0C\u4F46\u957F\u671F\u79EF\u7D2F\u6700\u7A33\u56FA\u7684\u4FE1\u8A89\u4E0E\u5185\u5FC3\u7B03\u5B9A\uFF0C\u80FD\u5438\u5F15\u6700\u9AD8\u8D28\u91CF\u7684\u4F19\u4F34\u3002</div>    <div style="margin-top:4px;"><strong>\u5BB6\u957F\u6307\u5F15\uFF1A</strong> \u8BDA\u5B9E\u9700\u8981\u667A\u6167\u548C\u5B9E\u529B\u62A4\u822A\uFF0C\u5766\u8361\u4E0D\u7B49\u4E8E\u5929\u771F\uFF0C\u8981\u6709\u6D1E\u5BDF\u4EBA\u6027\u7684\u6E05\u9192\u3002</div>  </div></div></div>';
   }
   window2.NOTE_STATE = {
-    currentMood: "\u2600\uFE0F \u4E13\u6CE8\u5145\u5B9E",
-    currentEnergy: 4,
+    currentMood: null,
+    currentEnergy: null,
     todayFocusMinutes: 0,
     journalText: "",
     todayAutoLogs: [],
@@ -14452,16 +14541,13 @@ function bootPrototypeRuntime() {
     const [year, month, day] = key.split("-").map(Number);
     return localDateKey2(new Date(year, month - 1, day + days, 12));
   }
-  function computeStreak(validDays, violationDays, approvedFreezeDays = [], today = localDateKey2()) {
+  function computeStreak(validDays, _violationDays, approvedFreezeDays = [], today = localDateKey2()) {
     const valid = new Set(validDays);
-    const violations = new Set(violationDays);
     const freezes = new Set(approvedFreezeDays);
-    let cursor = valid.has(today) || freezes.has(today) || violations.has(today) ? today : shiftDate(today, -1);
+    let cursor = valid.has(today) || freezes.has(today) ? today : shiftDate(today, -1);
     let count = 0;
     const limit = valid.size + freezes.size;
     for (let i = 0; i < limit; i++, cursor = shiftDate(cursor, -1)) {
-      if (violations.has(cursor))
-        break;
       if (valid.has(cursor))
         count++;
       else if (!freezes.has(cursor))
@@ -14469,9 +14555,12 @@ function bootPrototypeRuntime() {
     }
     return count;
   }
-  function fulfillmentRate(plannedDone, plannedTotal, contractDone, contractTotal, violations) {
-    const ratio = (done, total) => total > 0 ? Math.max(0, Math.min(1, done / total)) : 1;
-    return Math.round(Math.max(0, Math.min(100, 60 * ratio(plannedDone, plannedTotal) + 40 * ratio(contractDone, contractTotal) - 5 * Math.max(0, violations || 0))));
+  function fulfillmentRate(plannedDone, plannedTotal, contractDone, contractTotal, _violations = 0) {
+    const ratio = (done, total) => total > 0 ? Math.max(0, Math.min(1, done / total)) : 0;
+    const activeWeight = (plannedTotal > 0 ? 60 : 0) + (contractTotal > 0 ? 40 : 0);
+    if (!activeWeight)
+      return 100;
+    return Math.round(Math.max(0, Math.min(100, 100 * (60 * ratio(plannedDone, plannedTotal) + 40 * ratio(contractDone, contractTotal)) / activeWeight)));
   }
   function safeFileStem2(value) {
     const stem = String(value ?? "").replace(/[\\/:*?"<>|\[\]#^\x00-\x1f]/g, "_").replace(/\.+/g, "_").trim().replace(/[. ]+$/g, "");
@@ -14543,13 +14632,14 @@ function bootPrototypeRuntime() {
         acceptanceCriteria: payload.acceptanceCriteria || config.acceptance || "",
         targetDeadline: payload.targetDeadline || config.deadline || null
       },
+      scheduleVersions: Array.isArray(config.scheduleVersions) ? JSON.parse(JSON.stringify(config.scheduleVersions)) : [],
       executionRecords: (config.executionRecords || []).map((r) => typeof r === "string" ? r : r?.id).filter(Boolean),
       readCount: config.readCount || 0,
       lastReadTime: config.lastReadTime || null,
       achievementId: config.achievementId || null
     };
   }
-  function occurrenceDates(node, project, from = project.startDate, to = project.endDate) {
+  function domainBaseOccurrenceDates(node, project, from, to) {
     const start = node.plannedDate || project.startDate;
     if (!domainValidDate(start) || !domainValidDate(project.endDate))
       return [];
@@ -14566,6 +14656,22 @@ function bootPrototypeRuntime() {
       result.push(cursor);
     }
     return result;
+  }
+  function domainScheduleAt(node, date) {
+    const versions = (node.scheduleVersions || []).filter((v) => domainValidDate(v.effectiveFrom) && domainValidDate(v.plannedDate)).sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
+    return [...versions].reverse().find((v) => v.effectiveFrom <= date) || node;
+  }
+  function occurrenceDates(node, project, from = project.startDate, to = project.endDate) {
+    const versions = (node.scheduleVersions || []).filter((v) => domainValidDate(v.effectiveFrom) && domainValidDate(v.plannedDate)).sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
+    if (!versions.length)
+      return domainBaseOccurrenceDates(node, project, from, to);
+    const dates = [];
+    for (let i = 0; i < versions.length; i++) {
+      const v = versions[i], start = v.effectiveFrom > from ? v.effectiveFrom : from, end = versions[i + 1] ? domainShift(versions[i + 1].effectiveFrom, -1) : to, limit = end < to ? end : to;
+      if (start <= limit)
+        dates.push(...domainBaseOccurrenceDates({ ...node, ...v }, project, start, limit));
+    }
+    return [...new Set(dates)].sort();
   }
   function taskInstanceId(nodeId, date) {
     return nodeId + "@" + date;
@@ -14594,7 +14700,7 @@ function bootPrototypeRuntime() {
     const result = [];
     const records = state.records || [];
     for (const project of state.projects || []) {
-      if (project.isArchived || project.status === "archived" || project.status === "cancelled")
+      if (project.isArchived || ["archived", "cancelled", "paused", "ended"].includes(project.status))
         continue;
       const nodes = state.nodesByProject?.[project.id] || [];
       for (const node of nodes) {
@@ -14606,7 +14712,7 @@ function bootPrototypeRuntime() {
             const dep = nodes.find((n) => n.id === id);
             if (!dep)
               return true;
-            return !records.some((r) => r.nodeId === id && r.projectId === project.id && r.validated === true && (dep.frequency === "once" || (r.scheduledDate || r.date) === date));
+            return !records.some((r) => r.nodeId === id && r.projectId === project.id && r.validated === true && (domainScheduleAt(dep, date).frequency === "once" || (r.scheduledDate || r.date) === date));
           });
           result.push({
             id: taskInstanceId(node.id, date),
@@ -14634,6 +14740,33 @@ function bootPrototypeRuntime() {
       result.push({ id: "bounty-" + bounty.id + "@" + occurrence, nodeId: null, projectId: null, bountyId: bounty.id, pavilionId: bounty.pavilionId || "study", title: bounty.title, date, nodeType: "bounty", contract: true, recordId: record?.id || null, status: bounty.status === "redeemed" ? "completed" : bounty.endDate < today ? "overdue" : "ready" });
     }
     return result;
+  }
+  function domainRecordTask(record) {
+    return {
+      id: record.taskInstanceId || record.taskId || record.id,
+      nodeId: record.nodeId || null,
+      projectId: record.projectId || null,
+      bountyId: record.bountyId,
+      pavilionId: record.pavilionId || "study",
+      title: record.title || record.sourceSnapshot?.title || "\u5386\u53F2\u8BB0\u5F55",
+      date: record.scheduledDate || record.date,
+      nodeType: record.sourceSnapshot?.nodeType || (record.bountyId ? "bounty" : "custom"),
+      status: record.validated === true ? "completed" : "attempted",
+      recordId: record.id,
+      historical: true,
+      contract: !!record.bountyId || record.pavilionId === "cultivation"
+    };
+  }
+  function domainCalendarTasks(state, date, today = domainDate()) {
+    const tasks = scheduleDomain(state, today).filter((t) => t.date === date), byId = new Map(tasks.map((t) => [t.id, t]));
+    for (const record of state.records || []) {
+      if ((record.scheduledDate || record.date) !== date)
+        continue;
+      const history = domainRecordTask(record), current = byId.get(history.id);
+      if (!current || record.validated === true)
+        byId.set(history.id, { ...history, historical: !current || current.historical === true });
+    }
+    return [...byId.values()];
   }
   function evaluateMetric(target, actual, confirmed = false) {
     const text = String(target || "").trim();
@@ -14696,6 +14829,289 @@ function bootPrototypeRuntime() {
     if (!media.length && !text && !(input.focusSeconds >= 60) && !Object.values(input.checklistResults || {}).some(Boolean) && !metrics.length && !Object.values(input.customFieldValues || {}).some((v) => v !== "" && v !== void 0))
       errors.push("\u8BF7\u4FDD\u7559\u771F\u5B9E\u6267\u884C\u5185\u5BB9");
     return { valid: errors.length === 0, errors, metrics };
+  }
+  function normalizeGrowthState(value = {}) {
+    value = value || {};
+    return {
+      ...value,
+      schemaVersion: 1,
+      mode: ["simple", "guided", "reflective"].includes(value.mode) ? value.mode : "guided",
+      observations: Array.isArray(value.observations) ? value.observations : [],
+      weeklyReviews: Array.isArray(value.weeklyReviews) ? value.weeklyReviews : [],
+      draft: value.draft || null
+    };
+  }
+  function validateGrowthObservation(value, today = domainDate()) {
+    const errors = [];
+    if (!String(value.event || "").trim() && !(value.media || []).some((m) => m.path))
+      errors.push("\u5199\u4E00\u53E5\u53D1\u751F\u7684\u4E8B\uFF0C\u6216\u7559\u4E0B\u4E00\u6BB5\u7167\u7247\u3001\u5F55\u97F3\u3002");
+    if (!domainValidDate(value.date) || value.date > today)
+      errors.push("\u8BF7\u9009\u62E9\u4ECA\u5929\u6216\u4EE5\u524D\u7684\u771F\u5B9E\u65E5\u671F\u3002");
+    if (!["self", "world", "relationships", "choice"].includes(value.kind))
+      errors.push("\u8BF7\u9009\u62E9\u8BB0\u5F55\u4E3B\u9898\u3002");
+    if (value.sourceKind && !["observed", "reported", "guess", "unsure"].includes(value.sourceKind))
+      errors.push("\u8BF7\u9009\u62E9\u4FE1\u606F\u6765\u6E90\u3002");
+    return errors;
+  }
+  function growthWeekStart(date = domainDate()) {
+    const weekday = (/* @__PURE__ */ new Date(date + "T12:00:00")).getDay();
+    return domainShift(date, -((weekday + 6) % 7));
+  }
+  function growthWeekSources(state, note, date = domainDate()) {
+    const from = growthWeekStart(date), within = (d) => domainValidDate(d) && d >= from && d <= date;
+    return [
+      ...(state.growth?.observations || []).filter((o) => within(o.date)).map((o) => ({ kind: "observation", id: o.id, date: o.date, title: o.event || "\u4E00\u6BB5\u5F71\u50CF\u6216\u5F55\u97F3" })),
+      ...(state.records || []).filter((r) => within(r.date) && (r.validated === true || r.outcome === "attempted")).map((r) => ({ kind: "record", id: r.id, date: r.date, title: r.title || "\u4E00\u6B21\u5C1D\u8BD5" })),
+      ...(note.historyEntries || []).filter((e) => within(e.date) && (e.text || (e.media || []).length)).map((e) => ({ kind: "journal", id: e.id || "entry-" + e.date, date: e.date, title: e.text || "\u4E00\u6BB5\u5F71\u50CF\u6216\u5F55\u97F3" }))
+    ].sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+  }
+  function repairCanClose(violation, state) {
+    const project = (state.projects || []).find((p) => p.id === violation.remedyProjectId);
+    const nodes = state.nodesByProject?.[project?.id] || [];
+    return !!project && projectProgress(project, nodes, state.records || []).complete;
+  }
+  function normalizeManagement(value = {}) {
+    value = value || {};
+    return { ...value, schemaVersion: 1, templates: Array.isArray(value.templates) ? value.templates : [], projectUndo: Array.isArray(value.projectUndo) ? value.projectUndo : [] };
+  }
+  function reusableNodePlan(nodeType, draft) {
+    if (!["goal", "drill", "habit", "review", "custom", "text"].includes(nodeType))
+      throw Error("\u5361\u7247\u7C7B\u578B\u65E0\u6548");
+    const p = draft.cardPayload || draft, minutes = Number(p.plannedMinutes ?? 20), frequency = draft.frequency === "workday" ? "weekdays" : draft.frequency || "once";
+    if (!["once", "daily", "weekly", "weekdays"].includes(frequency))
+      throw Error("\u9891\u6B21\u65E0\u6548");
+    if (nodeType === "drill" && (!Number.isFinite(minutes) || minutes < 0 || minutes > 120))
+      throw Error("\u65F6\u957F\u987B\u4E3A0\uFF5E120\u5206\u949F");
+    return {
+      nodeType,
+      frequency,
+      isCheckinNode: nodeType !== "text" && !!draft.isCheckinNode,
+      description: String(p.description || ""),
+      plannedMinutes: minutes,
+      evidenceType: p.evidenceType || "none",
+      acceptanceCriteria: String(p.acceptanceCriteria || ""),
+      textContent: String(p.textContent || ""),
+      metrics: (p.metrics || []).map((m) => ({ name: String(m.name || ""), targetValue: String(m.targetValue ?? ""), unit: m.unit || "" })),
+      checklist: (p.checklist || []).map((c) => ({ title: String(c.title || ""), required: c.required !== false })),
+      improvementList: (p.improvementList || []).map((a) => ({ actionItem: String(a.actionItem || ""), isChecked: a.isChecked !== false })),
+      customFieldsSchema: (p.customFieldsSchema || []).map((f) => ({ label: String(f.label || ""), type: f.type || "text", required: f.required !== false }))
+    };
+  }
+  function instantiateNodePlan(plan, project, source = null) {
+    const p = reusableNodePlan(plan.nodeType, plan), date = source?.plannedDate;
+    return {
+      ...p,
+      id: domainId("node"),
+      title: "",
+      settingsOpen: !!source?.settingsOpen,
+      plannedDate: date && date >= project.startDate && date <= project.endDate ? date : domainDefaultNodeDate(project),
+      targetDeadline: source?.targetDeadline || "",
+      dependencies: source ? [...source.dependencies || []] : [],
+      metrics: p.metrics.map((m) => ({ ...m, id: domainId("metric") })),
+      checklist: p.checklist.map((c) => ({ ...c, id: domainId("item") })),
+      improvementList: p.improvementList.map((a) => ({ ...a, id: domainId("improvement") })),
+      customFieldsSchema: p.customFieldsSchema.map((f) => ({ ...f, key: domainId("field") }))
+    };
+  }
+  function scheduleBatchFingerprint(state, projectId, ids) {
+    const p = state.projects.find((p2) => p2.id === projectId);
+    return JSON.stringify({ ids: [...ids].sort(), project: p && { id: p.id, startDate: p.startDate, endDate: p.endDate, isArchived: p.isArchived, status: p.status }, nodes: (state.nodesByProject[projectId] || []).map((n) => ({ id: n.id, title: n.title, plannedDate: n.plannedDate, frequency: n.frequency, scheduleVersions: n.scheduleVersions, dependencies: n.dependencies, isCheckinNode: n.isCheckinNode, status: n.status, updatedAt: n.updatedAt })), records: (state.records || []).filter((r) => r.projectId === projectId).map((r) => ({ id: r.id, nodeId: r.nodeId, scheduledDate: r.scheduledDate, date: r.date, validated: r.validated, outcome: r.outcome })) });
+  }
+  function previewScheduleBatch(state, projectId, ids, request, today = domainDate()) {
+    const project = state.projects.find((p) => p.id === projectId), changes = [], skipped = [], errors = [];
+    if (!project || project.isArchived || ["paused", "ended", "cancelled"].includes(project.status))
+      errors.push("\u8BF7\u5728\u53EF\u6267\u884C\u3001\u672A\u5F52\u6863\u7684\u9879\u76EE\u5185\u6392\u671F");
+    if (!domainValidDate(request.fromDate) || request.fromDate < today)
+      errors.push("\u751F\u6548\u65E5\u671F\u5FC5\u987B\u662F\u4ECA\u5929\u6216\u4EE5\u540E");
+    if (!["shift", "fixed"].includes(request.mode) || request.mode === "shift" && !Number.isInteger(Number(request.days)))
+      errors.push("\u8BF7\u9009\u62E9\u6709\u6548\u7684\u6392\u671F\u65B9\u5F0F\u548C\u6574\u6570\u5929\u6570");
+    if (request.mode === "fixed" && !domainValidDate(request.date))
+      errors.push("\u8BF7\u9009\u62E9\u6709\u6548\u7684\u65B0\u8BA1\u5212\u65E5\u671F");
+    if (request.frequency && !["once", "daily", "weekly", "weekdays"].includes(request.frequency))
+      errors.push("\u9891\u6B21\u65E0\u6548");
+    if (!ids.length)
+      errors.push("\u8BF7\u5148\u9009\u62E9\u8282\u70B9");
+    if (errors.length)
+      return { changes, skipped, errors, fingerprint: scheduleBatchFingerprint(state, projectId, ids) };
+    const nodes = state.nodesByProject[projectId] || [];
+    for (const id of new Set(ids)) {
+      const node = nodes.find((n) => n.id === id), skip = (reason) => skipped.push({ nodeId: id, title: node?.title || id, reason });
+      if (!node) {
+        errors.push("\u8282\u70B9\u5DF2\u4E0D\u5B58\u5728\uFF1A" + id);
+        continue;
+      }
+      if (!node.isCheckinNode || node.status === "archived") {
+        skip("\u8D44\u6599\u8282\u70B9\u6216\u5DF2\u79FB\u51FA\u6267\u884C");
+        continue;
+      }
+      let effectiveFrom = request.fromDate;
+      const protectedDates = (state.records || []).filter((r) => r.projectId === projectId && r.nodeId === id).map((r) => r.scheduledDate || r.date).filter((d) => domainValidDate(d) && d >= effectiveFrom).sort();
+      if (protectedDates.length) {
+        if (domainScheduleAt(node, effectiveFrom).frequency === "once") {
+          skip("\u5355\u6B21\u4EFB\u52A1\u5DF2\u6709\u771F\u5B9E\u8BB0\u5F55\uFF0C\u4E0D\u6279\u91CF\u6539\u5199");
+          continue;
+        }
+        effectiveFrom = domainShift(protectedDates.at(-1), 1);
+      }
+      const first = occurrenceDates(node, project, effectiveFrom, project.endDate)[0];
+      if (!first) {
+        skip("\u751F\u6548\u65E5\u671F\u4E4B\u540E\u6CA1\u6709\u5F85\u8C03\u6574\u7684\u8BA1\u5212");
+        continue;
+      }
+      const target = request.mode === "fixed" ? request.date : domainShift(first, Number(request.days)), frequency = request.frequency || domainScheduleAt(node, effectiveFrom).frequency;
+      if (target < effectiveFrom || target < project.startDate || target > project.endDate) {
+        errors.push(node.title + "\uFF1A\u65B0\u65E5\u671F\u5FC5\u987B\u5728\u751F\u6548\u65E5\u4E4B\u540E\u4E14\u5728\u9879\u76EE\u5468\u671F\u5185");
+        continue;
+      }
+      const base = node.scheduleVersions?.length ? node.scheduleVersions : [{ effectiveFrom: project.startDate, plannedDate: node.plannedDate, frequency: node.frequency }];
+      const scheduleVersions = [...base.filter((v) => v.effectiveFrom < effectiveFrom), { effectiveFrom, plannedDate: target, frequency }].map((v) => ({ ...v }));
+      const after = { plannedDate: target, frequency, scheduleVersions };
+      changes.push({ nodeId: id, title: node.title, effectiveFrom, beforeDate: first, afterDate: target, frequency, beforeCount: occurrenceDates(node, project, effectiveFrom, project.endDate).length, afterCount: occurrenceDates({ ...node, ...after }, project, effectiveFrom, project.endDate).length, after });
+    }
+    const changed = new Map(changes.map((c) => [c.nodeId, c])), proposed = nodes.map((n) => changed.has(n.id) ? { ...n, ...changed.get(n.id).after } : n), dates = new Map(proposed.map((n) => [n.id, occurrenceDates(n, project, request.fromDate, project.endDate)]));
+    for (const node of proposed.filter((n) => n.isCheckinNode && (changed.has(n.id) || (n.dependencies || []).some((id) => changed.has(id))))) {
+      for (const dependencyId of node.dependencies || []) {
+        const dep = proposed.find((n) => n.id === dependencyId);
+        if (!dep || !dep.isCheckinNode) {
+          errors.push(node.title + "\uFF1A\u524D\u7F6E\u8282\u70B9\u7F3A\u5931\u6216\u4E0D\u53EF\u6267\u884C");
+          continue;
+        }
+        const depDates = new Set(dates.get(dep.id));
+        const conflict = (dates.get(node.id) || []).find((date) => {
+          if (domainScheduleAt(dep, date).frequency !== "once")
+            return !depDates.has(date);
+          return !state.records?.some((r) => r.nodeId === dep.id && r.projectId === projectId && r.validated) && !occurrenceDates(dep, project, project.startDate, date).length;
+        });
+        if (conflict)
+          errors.push(node.title + "\uFF1A" + conflict + " \u6CA1\u6709\u53EF\u6EE1\u8DB3\u7684\u524D\u7F6E\u8BA1\u5212\u201C" + dep.title + "\u201D\uFF0C\u8BF7\u4E00\u8D77\u8C03\u6574\u76F8\u5173\u8282\u70B9");
+      }
+    }
+    return { changes, skipped, errors, fingerprint: scheduleBatchFingerprint(state, projectId, ids) };
+  }
+  function historyEntries(state, note, achievements = {}) {
+    const item = (kind, data, title, topic, body, status) => ({ key: kind + ":" + data.id, kind, id: data.id, date: data.date || data.weekStart, title: String(title || "\u672A\u547D\u540D\u8BB0\u5F55"), topic: topic || "", body: String(body || ""), status: status || "", data });
+    return [
+      ...(state.growth?.observations || []).map((o) => item("observation", o, o.event || "\u5F71\u50CF\u6216\u5F55\u97F3\u8BB0\u5F55", o.kind, [o.event, o.feeling, o.interpretation, o.evidence, o.alternative, o.choice, o.action, ...(o.followups || []).flatMap((f) => [f.result, f.understanding, f.nextAction])].filter(Boolean).join("\n"), "recorded")),
+      ...(state.records || []).map((r) => item("record", r, r.title, r.pavilionId, r.reflection, r.validated ? "passed" : r.outcome === "attempted" ? "attempted" : "legacy")),
+      ...(note.historyEntries || []).filter((e) => e.text || e.media?.length || e.mood != null || e.energy != null).map((e) => item("journal", { ...e, id: e.id || "entry-" + e.date }, e.text?.slice(0, 90) || "\u5F71\u50CF\u6216\u611F\u53D7\u968F\u8BB0", "", e.text, e.draft ? "draft" : "recorded")),
+      ...(state.growth?.weeklyReviews || []).map((w) => item("week", w, "\u8FD9\u4E00\u5468\u7684\u53D1\u73B0", "", [w.noticed, w.changed, w.next].filter(Boolean).join("\n"), "recorded")),
+      ...(achievements.accidentalItems || []).map((a) => item("highlight", a, a.title, a.category, a.desc, "recorded")),
+      ...(achievements.cultivationItems || []).map((a) => item("achievement", a, a.title, a.projectType, a.desc, "passed"))
+    ].filter((e) => domainValidDate(e.date)).sort((a, b) => b.date.localeCompare(a.date) || a.key.localeCompare(b.key));
+  }
+  function filterHistoryEntries(entries, filter = {}) {
+    const query = String(filter.query || "").trim().toLocaleLowerCase();
+    return entries.filter((e) => (!filter.kind || filter.kind === "all" || e.kind === filter.kind) && (!filter.topic || filter.topic === "all" || e.topic === filter.topic) && (!filter.status || filter.status === "all" || e.status === filter.status) && (!filter.from || e.date >= filter.from) && (!filter.to || e.date <= filter.to) && (!query || (e.title + "\n" + e.body).toLocaleLowerCase().includes(query)));
+  }
+  function collectionMedia(entries) {
+    const result = /* @__PURE__ */ new Map();
+    for (const entry of entries) {
+      const data = entry.data;
+      for (const media of [...data.media || [], ...(data.versions || []).flatMap((v) => v.media || [])])
+        if (media?.path && !result.has(media.path))
+          result.set(media.path, media);
+    }
+    return [...result.values()];
+  }
+  function buildStoredZip(files, maxBytes = 100 * 1024 * 1024) {
+    if (files.length > 65535)
+      throw Error("\u6587\u4EF6\u6570\u91CF\u8FC7\u591A\uFF0C\u8BF7\u5206\u6279\u5BFC\u51FA");
+    const encoder = new TextEncoder(), table = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let crc = i;
+      for (let j = 0; j < 8; j++)
+        crc = crc & 1 ? 3988292384 ^ crc >>> 1 : crc >>> 1;
+      table[i] = crc >>> 0;
+    }
+    const entries = files.map((file) => {
+      if (!file.name || file.name.startsWith("/") || file.name.includes("\\") || file.name.split("/").some((p) => p === ".." || p === ""))
+        throw Error("\u5BFC\u51FA\u6587\u4EF6\u540D\u65E0\u6548");
+      const name = encoder.encode(file.name), data = typeof file.data === "string" ? encoder.encode(file.data) : new Uint8Array(file.data);
+      let crc = 4294967295;
+      for (const byte of data)
+        crc = table[(crc ^ byte) & 255] ^ crc >>> 8;
+      return { name, data, crc: (crc ^ 4294967295) >>> 0, offset: 0 };
+    });
+    const total = entries.reduce((n, e) => n + 30 + e.name.length + e.data.length + 46 + e.name.length, 22);
+    if (total > maxBytes)
+      throw Error("\u5408\u96C6\u8D85\u8FC7100MB\uFF0C\u8BF7\u7F29\u5C0F\u8303\u56F4\u6216\u9009\u62E9\u4EC5\u5BFC\u51FA\u6587\u6863");
+    const output = new Uint8Array(total), view = new DataView(output.buffer);
+    let cursor = 0;
+    const u16 = (offset, v) => view.setUint16(cursor + offset, v, true), u32 = (offset, v) => view.setUint32(cursor + offset, v, true);
+    for (const e of entries) {
+      e.offset = cursor;
+      u32(0, 67324752);
+      u16(4, 20);
+      u16(6, 2048);
+      u16(8, 0);
+      u16(10, 0);
+      u16(12, 33);
+      u32(14, e.crc);
+      u32(18, e.data.length);
+      u32(22, e.data.length);
+      u16(26, e.name.length);
+      u16(28, 0);
+      output.set(e.name, cursor + 30);
+      output.set(e.data, cursor + 30 + e.name.length);
+      cursor += 30 + e.name.length + e.data.length;
+    }
+    const centralStart = cursor;
+    for (const e of entries) {
+      u32(0, 33639248);
+      u16(4, 20);
+      u16(6, 20);
+      u16(8, 2048);
+      u16(10, 0);
+      u16(12, 0);
+      u16(14, 33);
+      u32(16, e.crc);
+      u32(20, e.data.length);
+      u32(24, e.data.length);
+      u16(28, e.name.length);
+      u16(30, 0);
+      u16(32, 0);
+      u16(34, 0);
+      u16(36, 0);
+      u32(38, 0);
+      u32(42, e.offset);
+      output.set(e.name, cursor + 46);
+      cursor += 46 + e.name.length;
+    }
+    const centralSize = cursor - centralStart;
+    u32(0, 101010256);
+    u16(4, 0);
+    u16(6, 0);
+    u16(8, entries.length);
+    u16(10, entries.length);
+    u32(12, centralSize);
+    u32(16, centralStart);
+    u16(20, 0);
+    return output;
+  }
+  function collectionItemMarkdown(entry, mediaTargets = {}) {
+    const d = entry.data, parts = ["# " + entry.title, "\u65E5\u671F\uFF1A" + entry.date, "\u7C7B\u578B\uFF1A" + entry.kind + "\uFF1B\u6765\u6E90ID\uFF1A" + entry.id, "\u72B6\u6001\uFF1A" + entry.status];
+    if (entry.kind === "observation") {
+      for (const [key, label] of Object.entries({ event: "\u53D1\u751F\u7684\u4E8B", sourceKind: "\u4FE1\u606F\u6765\u6E90", feeling: "\u611F\u53D7", interpretation: "\u5F53\u65F6\u7684\u7406\u89E3", evidence: "\u4F9D\u636E", alternative: "\u5176\u4ED6\u89E3\u91CA", choice: "\u9009\u62E9\u4E0E\u5F71\u54CD", action: "\u60F3\u5C1D\u8BD5\u7684\u884C\u52A8" }))
+        if (d[key])
+          parts.push("## " + label + "\n" + d[key]);
+      for (const f of d.followups || [])
+        parts.push("## " + f.date + " \u540E\u6765\u7684\u53D1\u73B0\n" + (f.result || "") + "\n\n\u65B0\u7684\u7406\u89E3\uFF1A" + (f.understanding || "\u672A\u586B\u5199") + "\n\u4E0B\u4E00\u6B65\uFF1A" + (f.nextAction || "\u672A\u586B\u5199"));
+    } else
+      parts.push(entry.body || "\u672C\u6761\u8BB0\u5F55\u7684\u5B9E\u9645\u5185\u5BB9\u89C1\u4E0B\u65B9\u539F\u59CB\u5B57\u6BB5\u3002");
+    if (entry.kind === "record")
+      parts.push("\u8BA1\u5212\u65E5\uFF1A" + (d.scheduledDate || d.date) + "\uFF1B\u5B9E\u9645\u63D0\u4EA4\uFF1A" + (d.completedAt || "\u5386\u53F2\u672A\u8BB0\u5F55"), "## \u5B9E\u9645\u7ED3\u679C\n```json\n" + JSON.stringify({ metrics: d.metrics, checklistResults: d.checklistResults, customFieldValues: d.customFieldValues, improvementList: d.improvementList, assessmentErrors: d.assessmentErrors }, null, 2) + "\n```", "## \u5F53\u65F6\u7684\u6807\u51C6\n```json\n" + JSON.stringify(d.sourceSnapshot || null, null, 2) + "\n```");
+    if (entry.kind === "journal")
+      parts.push("\u611F\u53D7\uFF1A" + (d.mood ?? "\u672A\u586B\u5199") + "\uFF1B\u7CBE\u529B\uFF1A" + (d.energy ?? "\u672A\u586B\u5199"));
+    if (d.sourceRefs)
+      parts.push("## \u5F53\u65F6\u53C2\u8003\u7684\u6765\u6E90ID\n" + d.sourceRefs.map((r) => "- " + r.kind + "\uFF1A" + r.id + "\uFF1B" + r.date).join("\n") + "\n\u672A\u9009\u62E9\u7684\u6765\u6E90\u5185\u5BB9\u4E0D\u81EA\u52A8\u52A0\u5165\u672C\u5408\u96C6\u3002");
+    if (d.metrics && entry.kind === "achievement")
+      parts.push("## \u771F\u5B9E\u6307\u6807\n```json\n" + JSON.stringify(d.metrics, null, 2) + "\n```");
+    const media = [...d.media || [], ...(d.versions || []).flatMap((v) => v.media || [])];
+    if (media.length)
+      parts.push("## \u539F\u4EF6\n" + [...new Map(media.filter((m) => m.path).map((m) => [m.path, m])).values()].map((m) => mediaTargets[m.path] ? "[" + String(m.name || "\u539F\u4EF6").replace(/[\[\]\r\n]/g, "") + "](../" + mediaTargets[m.path].split("/").map((part) => encodeURIComponent(part).replace(/[!'()*]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase())).join("/") + ")" : "\u539F\u4EF6\u5F15\u7528\uFF1A`" + m.path + "`\uFF08\u539F\u4EF6\u672A\u968F\u5305\u5BFC\u51FA\uFF09").join("\n\n"));
+    if (d.versions?.length)
+      parts.push("## \u4E4B\u524D\u4FDD\u5B58\u7684\u7248\u672C\n```json\n" + JSON.stringify(d.versions, null, 2) + "\n```");
+    return parts.join("\n\n") + "\n";
   }
   const CANVAS_ZOOM_MIN = 0.12;
   const CANVAS_ZOOM_MAX = 3;
@@ -15708,6 +16124,8 @@ function bootPrototypeRuntime() {
       return activeDomainState;
     const previous = window2.DOMAIN_STATE || {};
     const state = { schemaVersion: 3, revision: previous.revision || 0, storageRevision: previous.storageRevision || 0, projects: window2.GANTT_PROJECTS || [], nodesByProject: {}, records: previous.records?.length ? previous.records : window2.USER_PROFILE_STATE.checkinRecords || [], events: previous.events || [], bounties: previous.bounties || [], family: previous.family || { childName: "", guardianNames: "", signedAt: null, clauses: [] }, historyByProject: previous.historyByProject || {}, viewports: previous.viewports || { planning: null, projects: {} }, navigation: previous.navigation || { planning: { collapsed: true }, projects: {} }, drafts: previous.drafts || {}, taskAliases: previous.taskAliases || {}, inquiries: window2.INQUIRY_POOL_STATE || [] };
+    state.growth = normalizeGrowthState(previous.growth);
+    state.management = normalizeManagement(previous.management);
     for (const project of state.projects) {
       const snapshot = window2.PROJECT_CANVAS_STORE[project.id] || {};
       state.nodesByProject[project.id] = migrateCanvasNodes(snapshot, project);
@@ -15764,10 +16182,13 @@ function bootPrototypeRuntime() {
     profile.violationRecords = profile.violationRecords || [];
     note.historyEntries = note.historyEntries || [];
     if (note.dateKey && note.dateKey !== today) {
+      const editor = document.getElementById("note-journal-textarea");
+      if (editor?.dataset.journalDate === note.dateKey)
+        note.journalText = editor.value;
       const index = note.historyEntries.findIndex((e) => e.date === note.dateKey), old = index >= 0 ? note.historyEntries[index] : {};
       const entry = { ...old, id: old.id || "entry-" + note.dateKey, date: note.dateKey, text: note.journalText ?? old.text ?? "", mood: note.currentMood, energy: note.currentEnergy, autoLogs: note.todayAutoLogs || [], media: note.mediaList || [], draft: true, updatedAt: (/* @__PURE__ */ new Date()).toISOString() };
       if (index >= 0) {
-        entry.versions = [...old.versions || [], { text: old.text || "", savedAt: old.savedAt || null }];
+        entry.versions = [...old.versions || [], { ...old, versions: void 0 }];
         note.historyEntries.splice(index, 1, entry);
       } else
         note.historyEntries.unshift(entry);
@@ -15775,13 +16196,21 @@ function bootPrototypeRuntime() {
       note.todayFocusMinutes = 0;
       note.journalText = "";
       note.mediaList = [];
+      note.currentMood = null;
+      note.currentEnergy = null;
+      if (editor && (!editor.dataset.journalDate || editor.dataset.journalDate === note.dateKey)) {
+        editor.value = "";
+        editor.dataset.journalDate = today;
+      }
       if (evidenceSession)
         saveExecutionDraft();
-      evidenceSession = null;
     }
+    const changed = note.dateKey !== today;
     note.dateKey = today;
     profile.statsDate = today;
     GANTT_TODAY = today;
+    if (changed && typeof refreshGrowthJournalDate === "function")
+      refreshGrowthJournalDate();
     return today;
   };
   appendDailyAutoLog = function(text, minutes) {
@@ -16175,8 +16604,12 @@ function bootPrototypeRuntime() {
     return tasks.filter((t) => t.date === today);
   }
   function resolveDomainTask(key) {
-    const state = getDomainState();
-    return domainTasks().find((t) => t.id === key || t.id === state.taskAliases[key] || t.nodeId === key || "bounty-" + t.bountyId === key) || null;
+    const state = getDomainState(), task = domainTasks().find((t) => t.id === key || t.id === state.taskAliases[key] || t.nodeId === key || "bounty-" + t.bountyId === key);
+    if (task)
+      return task;
+    const records = state.records.filter((r) => r.id === key || r.taskInstanceId === key);
+    const record = records.find((r) => r.validated === true) || records[records.length - 1];
+    return record ? domainRecordTask(record) : null;
   }
   syncNewNodeToHomeExecution = function(cfg) {
     if (!cfg?.id)
@@ -16194,11 +16627,11 @@ function bootPrototypeRuntime() {
   };
   function taskForCalendar(task) {
     const state = getDomainState(), record = state.records.find((r) => r.id === task.recordId), node = getDomainNode(task.nodeId), meta = PAVILION_META[task.pavilionId] || { name: task.pavilionId, icon: "\u{1F3AF}" };
-    const status = { blocked: "\u524D\u7F6E\u672A\u5B8C\u6210", ready: "\u5C31\u7EEA", scheduled: "\u672A\u5230\u671F", completed: "\u5DF2\u5B8C\u6210", overdue: "\u903E\u671F" }[task.status];
+    const status = { blocked: "\u524D\u7F6E\u672A\u5B8C\u6210", ready: "\u5C31\u7EEA", scheduled: "\u672A\u5230\u671F", completed: "\u5DF2\u5B8C\u6210", overdue: "\u903E\u671F", attempted: "\u5DF2\u7559\u4E0B\u5C1D\u8BD5" }[task.status];
     return { id: task.id, taskInstanceId: task.id, sourceNodeId: task.nodeId, projectId: task.projectId, pavilion: meta.name, pavilionBadge: meta.icon + " " + meta.name, title: task.title, status: task.status === "completed" ? "done" : task.status === "overdue" ? "overdue" : "pending", duration: record ? Math.round(record.focusSeconds / 60) + " \u5206\u949F" : (node?.cardPayload.plannedMinutes || 0) + " \u5206\u949F", time: "\u8BA1\u5212 " + task.date + (record ? "\uFF1B\u5B9E\u9645\u4EA4\u4ED8 " + record.date : ""), instruction: (node?.cardPayload.description || "") + "\uFF08" + status + "\uFF09", evidence: record?.media?.map((m) => m.path).join("\n") || record?.reflection || "", reflection: record?.reflection || "", domainStatus: task.status };
   }
   getRecordsForDate = function(date) {
-    return domainTasks().filter((t) => t.date === date).map(taskForCalendar);
+    return domainCalendarTasks(getDomainState(), date).map(taskForCalendar);
   };
   syncWeekBoardToRealDate = function() {
     const monday = calMondayOf(/* @__PURE__ */ new Date());
@@ -16258,6 +16691,8 @@ function bootPrototypeRuntime() {
       showIslandToast("\u627E\u4E0D\u5230\u5BF9\u5E94\u4EFB\u52A1\uFF0C\u8BF7\u5237\u65B0\u4EFB\u52A1\u5217\u8868");
       return false;
     }
+    if (task.historical)
+      return openDomainRecord(task.recordId);
     if (["blocked", "scheduled"].includes(task.status)) {
       showIslandToast("\u8BE5\u4EFB\u52A1\u5C1A\u672A\u5230\u671F\u6216\u524D\u7F6E\u8282\u70B9\u672A\u5B8C\u6210");
       return false;
@@ -16414,7 +16849,7 @@ function bootPrototypeRuntime() {
       showIslandToast(validation.errors[0]);
       return false;
     }
-    const record = { ...input, id: domainId("record"), taskInstanceId: task.id, taskId: task.id, nodeId: source.id, projectId: source.projectId, pavilionId: source.pavilionId, title: source.title, sourceSnapshot: JSON.parse(JSON.stringify({ title: standard.title, nodeType: standard.nodeType, projectId: standard.projectId, cardPayload: standard.cardPayload })), date: domainDate(), scheduledDate: task.date, completedAt: (/* @__PURE__ */ new Date()).toISOString(), validated: true, metrics: validation.metrics, media: (input.media || []).map((m) => ({ ...m })), focusSeconds: Math.max(0, Math.floor(Number(input.focusSeconds) || 0)) };
+    const record = { ...input, id: domainId("record"), taskInstanceId: task.id, taskId: task.id, nodeId: source.id, projectId: source.projectId, pavilionId: source.pavilionId, title: source.title, sourceSnapshot: JSON.parse(JSON.stringify({ title: standard.title, nodeType: standard.nodeType, projectId: standard.projectId, cardPayload: standard.cardPayload })), sourceProjectSnapshot: { id: task.projectId, title: state.projects.find((p) => p.id === task.projectId)?.title || "", pavilionId: task.pavilionId }, date: domainDate(), scheduledDate: task.date, completedAt: (/* @__PURE__ */ new Date()).toISOString(), validated: true, outcome: "passed", metrics: validation.metrics, media: (input.media || []).map((m) => ({ ...m })), focusSeconds: Math.max(0, Math.floor(Number(input.focusSeconds) || 0)) };
     state.records.push(record);
     source.executionRecords.push(record.id);
     source.updatedAt = record.completedAt;
@@ -16465,7 +16900,7 @@ function bootPrototypeRuntime() {
     }
     const days = window2.USER_PROFILE_STATE.continuousDays;
     if (days >= 19) {
-      const violationDates = new Set(window2.USER_PROFILE_STATE.violationRecords.map((r) => (r.date || r.time || "").slice(0, 10))), validRecords = state.records.filter((r) => r.validated === true && !violationDates.has(r.date)), validDates = new Set(validRecords.map((r) => r.date)), protectedDates = new Set(window2.USER_PROFILE_STATE.approvedFreezeDays || []), chain = /* @__PURE__ */ new Set();
+      const violationDates = /* @__PURE__ */ new Set(), validRecords = state.records.filter((r) => r.validated === true && !violationDates.has(r.date)), validDates = new Set(validRecords.map((r) => r.date)), protectedDates = new Set(window2.USER_PROFILE_STATE.approvedFreezeDays || []), chain = /* @__PURE__ */ new Set();
       let cursor = domainDate();
       if (!validDates.has(cursor))
         cursor = domainShift(cursor, -1);
@@ -17101,7 +17536,7 @@ function bootPrototypeRuntime() {
   const domainOriginalInspector = inspectMonthDate;
   inspectMonthDate = function(y, m, d) {
     domainOriginalInspector(y, m, d);
-    const date = y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0"), tasks = domainTasks().filter((t) => t.date === date);
+    const date = y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0"), tasks = domainCalendarTasks(getDomainState(), date);
     window2.activeDomainInspectorDate = date;
     for (const [id, filter] of [["inspector-list-done", (t) => t.status === "completed"], ["inspector-list-overdue", (t) => t.status === "overdue"], ["inspector-list-pending", (t) => !["completed", "overdue"].includes(t.status)]]) {
       const el = document.getElementById(id);
@@ -17163,8 +17598,8 @@ function bootPrototypeRuntime() {
       showIslandToast("\u8BF7\u9009\u62E9\u672C\u6708\u5DF2\u8FC7\u53BB\u7684\u65E5\u671F\u3001\u586B\u5199\u539F\u56E0\u5E76\u7531\u5BB6\u957F\u6279\u51C6");
       return false;
     }
-    if (profile.approvedFreezeDays.includes(date) || getDomainState().records.some((r) => r.date === date && r.validated === true) || profile.violationRecords.some((r) => (r.date || r.time || "").slice(0, 10) === date)) {
-      showIslandToast("\u8BE5\u65E5\u5DF2\u6709\u4FDD\u62A4\u3001\u6709\u6548\u6267\u884C\u6216\u8FDD\u7EA6\u4E8B\u5B9E\uFF0C\u4E0D\u80FD\u6279\u51C6");
+    if (profile.approvedFreezeDays.includes(date) || getDomainState().records.some((r) => r.date === date && r.validated === true)) {
+      showIslandToast("\u8BE5\u65E5\u5DF2\u6709\u4FDD\u62A4\u6216\u6709\u6548\u6267\u884C\uFF0C\u65E0\u9700\u518D\u6279\u51C6\u4FDD\u62A4");
       return false;
     }
     if (profile.freezeRecords.filter((r) => r.date.slice(0, 7) === date.slice(0, 7)).length >= 2) {
@@ -17282,6 +17717,12 @@ function bootPrototypeRuntime() {
     };
     const designUrls = /* @__PURE__ */ new Map();
     window2.__islandAttachmentUrl = (path) => designUrls.get(path) || "";
+    window2.__readIslandAttachment = async (path) => {
+      const file = await designData(path);
+      if (!file?.arrayBuffer)
+        throw new Error("\u539F\u4EF6\u4E0D\u5B58\u5728");
+      return new Uint8Array(await file.arrayBuffer());
+    };
     const originalOpenDomainMedia = openDomainMedia;
     openDomainMedia = async function(id) {
       const media = allDomainMedia().find((m) => m.id === id);
@@ -17701,7 +18142,7 @@ function bootPrototypeRuntime() {
     renderNodeCreatorCard();
     document.querySelector(".node-creator-add-row")?.focus();
   }
-  function submitNodeCreator() {
+  function submitNodeCreator(continueAdding = false) {
     const session = nodeCreatorSession;
     if (!session || session.busy)
       return false;
@@ -17736,7 +18177,14 @@ function bootPrototypeRuntime() {
       document.getElementById("node-creator-submit").disabled = false;
       return fail("\u8282\u70B9\u672A\u80FD\u521B\u5EFA\uFF0C\u8BF7\u91CD\u8BD5\u3002");
     }
-    closeNodeCreator();
+    if (continueAdding) {
+      session.drafts[session.type] = instantiateNodePlan(reusableNodePlan(session.type, d), project, d);
+      session.busy = false;
+      document.getElementById("node-creator-submit").disabled = false;
+      renderNodeCreatorCard();
+      document.querySelector('[data-creator-field="title"]')?.focus();
+    } else
+      closeNodeCreator();
     card.classList.add("is-selected");
     const stage = document.getElementById("tertiary-canvas-stage"), v = readMindmapViewport();
     if (stage)
@@ -17774,7 +18222,7 @@ function bootPrototypeRuntime() {
     }
   }
   function freezeExecutionPlanning(node, saved) {
-    if (!node)
+    if (!node && !saved?.sourceSnapshot)
       return null;
     const snapshot = saved?.sourceSnapshot;
     return JSON.parse(JSON.stringify(snapshot ? { ...node, ...snapshot, cardPayload: snapshot.cardPayload } : node));
@@ -17886,7 +18334,9 @@ function bootPrototypeRuntime() {
     if (context === "bounty")
       return window2.BOUNTY_STATE?.id || "";
     if (context === "journal")
-      return window2.NOTE_STATE.dateKey || domainDate();
+      return typeof journalEditingDate !== "undefined" && journalEditingDate ? journalEditingDate : window2.NOTE_STATE.dateKey || domainDate();
+    if (context === "observation")
+      return getDomainState().growth?.draft?.id || "";
     if (context === "achievement")
       return window2.__accidentalUploadToken || "";
     if (context === "resource")
@@ -17897,7 +18347,7 @@ function bootPrototypeRuntime() {
     const owner = mediaOwner(context), busy = mediaJobs.has(context + ":" + owner), off = disabled || busy || mediaClosing;
     const input = (source, label, types, capture = "") => '<label class="island-media-source" aria-disabled="' + off + '">' + label + '<input class="island-native-media-input" type="file" accept="' + types + '" ' + (capture ? 'capture="' + capture + '"' : "multiple") + ' data-media-context="' + context + '" data-media-owner="' + escapeIslandText(owner) + '" data-media-source="' + source + '" aria-label="' + label + '" onchange="handleNativeMediaFiles(this)"' + (off ? " disabled" : "") + "></label>";
     const audioOnly = context === "execution" && accept === "audio/*";
-    const sources = audioOnly ? input("audio", "\u{1F3B5} \u9009\u62E9\u5F55\u97F3", "audio/*") + input("recording", "\u{1F399} \u5F55\u5236\u97F3\u9891", "audio/*", "user") : input("gallery", "\u{1F5BC} \u9009\u62E9\u7167\u7247/\u89C6\u9891", accept) + input("photo", "\u{1F4F7} \u62CD\u6444\u7167\u7247", "image/*", "environment") + input("video", "\u{1F3A5} \u62CD\u6444\u89C6\u9891", "video/*", "environment") + (context === "execution" ? input("audio", "\u{1F399} \u9009\u62E9\u5F55\u97F3", "audio/*") : "");
+    const sources = audioOnly ? input("audio", "\u{1F3B5} \u9009\u62E9\u5F55\u97F3", "audio/*") + input("recording", "\u{1F399} \u5F55\u5236\u97F3\u9891", "audio/*", "user") : input("gallery", "\u{1F5BC} \u9009\u62E9\u7167\u7247/\u89C6\u9891", accept.replace(",audio/*", "")) + input("photo", "\u{1F4F7} \u62CD\u6444\u7167\u7247", "image/*", "environment") + input("video", "\u{1F3A5} \u62CD\u6444\u89C6\u9891", "video/*", "environment") + (["execution", "journal", "observation"].includes(context) ? input("audio", "\u{1F399} \u9009\u62E9\u5F55\u97F3", "audio/*") + (["journal", "observation"].includes(context) ? input("recording", "\u{1F399} \u5F55\u5236\u97F3\u9891", "audio/*", "user") : "") : "");
     return '<div class="island-media-picker" data-picker-context="' + context + '" aria-busy="' + busy + '">' + sources + '<span class="island-media-status" role="status">' + (busy ? "\u6B63\u5728\u4FDD\u5B58\u539F\u4EF6\u2026" : audioOnly ? "\u539F\u4EF6\u4FDD\u5B58\u5230\u5F53\u524D\u77E5\u8BC6\u5E93\uFF1B\u7CFB\u7EDF\u4E0D\u652F\u6301\u76F4\u63A5\u5F55\u5236\u65F6\uFF0C\u53EF\u5148\u5F55\u97F3\u518D\u9009\u62E9\u6587\u4EF6" : "\u539F\u4EF6\u4FDD\u5B58\u5230\u5F53\u524D\u77E5\u8BC6\u5E93") + "</span></div>";
   }
   function mediaFileWithType(file) {
@@ -17905,6 +18355,38 @@ function bootPrototypeRuntime() {
       return file;
     const extension = file.name.split(".").pop().toLowerCase(), mime = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", heic: "image/heic", heif: "image/heif", mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm", m4v: "video/mp4", "3gp": "video/3gpp", mp3: "audio/mpeg", m4a: "audio/mp4", wav: "audio/wav", ogg: "audio/ogg", aac: "audio/aac", amr: "audio/amr", opus: "audio/ogg", flac: "audio/flac", "3ga": "audio/3gpp" }[extension];
     return mime ? new File([file], file.name, { type: mime, lastModified: file.lastModified }) : file;
+  }
+  function getHighlightDraftMedia() {
+    const list = window2.__accidentalDomainMediaList;
+    return Array.isArray(list) && list.length ? list : window2.__accidentalDomainMedia ? [window2.__accidentalDomainMedia] : [];
+  }
+  function renderHighlightDraftMedia() {
+    const preview = document.getElementById("achieve-acc-image-preview");
+    if (!preview)
+      return;
+    const list = getHighlightDraftMedia();
+    preview.style.display = list.length ? "block" : "none";
+    preview.innerHTML = "<p>\u5DF2\u4FDD\u5B58 " + list.length + " \u4EFD\u539F\u4EF6\uFF0C\u6309\u4E0B\u9762\u7684\u987A\u5E8F\u5173\u8054\u5230\u8FD9\u6761\u9AD8\u5149\u3002</p>" + list.map((m, i) => '<div class="highlight-draft-item">' + growthAction(m.name, "openDomainMedia(" + JSON.stringify(m.id) + ")", true) + growthAction("\u4E0A\u79FB", "moveHighlightDraftMedia(" + JSON.stringify(m.id) + ",-1)", true) + growthAction("\u4E0B\u79FB", "moveHighlightDraftMedia(" + JSON.stringify(m.id) + ",1)", true) + growthAction("\u79FB\u51FA\u8FD9\u6761\u8BB0\u5F55", "removeHighlightDraftMedia(" + JSON.stringify(m.id) + ")", true) + "</div>").join("");
+  }
+  function removeHighlightDraftMedia(id) {
+    if (mediaJobs.has("achievement:" + window2.__accidentalUploadToken))
+      return false;
+    window2.__accidentalDomainMediaList = getHighlightDraftMedia().filter((m) => m.id !== id);
+    window2.__accidentalDomainMedia = window2.__accidentalDomainMediaList.at(-1) || null;
+    renderHighlightDraftMedia();
+    return true;
+  }
+  function moveHighlightDraftMedia(id, delta) {
+    if (mediaJobs.has("achievement:" + window2.__accidentalUploadToken))
+      return false;
+    const list = [...getHighlightDraftMedia()], index = list.findIndex((m) => m.id === id), next = index + delta;
+    if (index < 0 || next < 0 || next >= list.length)
+      return false;
+    [list[index], list[next]] = [list[next], list[index]];
+    window2.__accidentalDomainMediaList = list;
+    window2.__accidentalDomainMedia = list.at(-1) || null;
+    renderHighlightDraftMedia();
+    return true;
   }
   function refreshMediaBusy(context, owner) {
     const busy = mediaJobs.has(context + ":" + owner);
@@ -17945,6 +18427,8 @@ function bootPrototypeRuntime() {
       return false;
     if (context === "achievement" && window2.__accidentalUploadToken !== owner)
       return false;
+    if (context === "observation" && getDomainState().growth?.draft?.id !== owner)
+      return false;
     mediaJobs.add(key);
     refreshMediaBusy(context, owner);
     try {
@@ -17971,22 +18455,31 @@ function bootPrototypeRuntime() {
             renderBountyModalAndBillboard();
         } else if (context === "journal") {
           ensureBusinessDate();
-          const note = window2.NOTE_STATE, entry = note.dateKey === owner ? null : note.historyEntries.find((e) => e.date === owner);
+          const note = window2.NOTE_STATE;
           if (note.dateKey === owner)
             note.mediaList.unshift(media);
-          else if (entry)
-            entry.media = [...entry.media || [], media];
-          if (note.dateKey === owner)
+          else {
+            note.historyDrafts = note.historyDrafts || {};
+            const entry = growthJournalWorking(owner);
+            note.historyDrafts[owner] = { ...entry, media: [...entry.media || [], media] };
+          }
+          if (mediaOwner("journal") === owner)
             refreshNoteMediaGallery();
+        } else if (context === "observation") {
+          const draft = getDomainState().growth?.draft;
+          if (draft?.id !== owner)
+            throw new Error("\u8BB0\u5F55\u8349\u7A3F\u5DF2\u6539\u53D8\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9\u9644\u4EF6");
+          draft.media = draft.media || [];
+          draft.media.push(media);
+          const gallery = document.getElementById("growth-observation-media");
+          if (gallery)
+            gallery.innerHTML = renderGrowthDraftMedia();
         } else if (context === "achievement") {
           if (window2.__accidentalUploadToken !== owner)
             throw new Error("\u8BE5\u9AD8\u5149\u8BB0\u5F55\u5DF2\u5173\u95ED\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9\u9644\u4EF6");
+          window2.__accidentalDomainMediaList = [...getHighlightDraftMedia(), media];
           window2.__accidentalDomainMedia = media;
-          const preview = document.getElementById("achieve-acc-image-preview");
-          if (preview) {
-            preview.textContent = "\u5DF2\u4FDD\u5B58\u539F\u4EF6\uFF1A" + media.name;
-            preview.style.display = "block";
-          }
+          renderHighlightDraftMedia();
         } else if (context === "resource") {
           if (window2.currentTertiaryProjId !== owner)
             throw new Error("\u9879\u76EE\u5DF2\u5207\u6362\uFF0C\u8BF7\u5728\u76EE\u6807\u9879\u76EE\u91CD\u65B0\u9009\u62E9\u8D44\u6599");
@@ -18040,6 +18533,7 @@ function bootPrototypeRuntime() {
     nativeMediaAchievementOpen();
     window2.__accidentalUploadToken = domainId("highlight");
     window2.__accidentalDomainMedia = null;
+    window2.__accidentalDomainMediaList = [];
     const input = document.getElementById("accidental-image-file");
     if (input) {
       const container = input.parentElement;
@@ -18050,11 +18544,13 @@ function bootPrototypeRuntime() {
       if (controls)
         controls.outerHTML = mediaPickerControls("achievement");
     }
+    renderHighlightDraftMedia();
   };
   const nativeMediaAchievementClose = closeRegisterAccidentalAchievementModal;
   closeRegisterAccidentalAchievementModal = function() {
     window2.__accidentalUploadToken = null;
     window2.__accidentalDomainMedia = null;
+    window2.__accidentalDomainMediaList = [];
     return nativeMediaAchievementClose();
   };
   const mediaSubmitAchievement = submitRegisterAccidentalAchievement;
@@ -19935,6 +20431,1362 @@ function bootPrototypeRuntime() {
     }, { capture: true, passive: true });
   }
   installIslandSelects();
+  const growthTopics = { self: "\u8BA4\u8BC6\u81EA\u5DF1", world: "\u89C2\u5BDF\u4E16\u754C", relationships: "\u548C\u4EBA\u76F8\u5904", choice: "\u505A\u4E2A\u9009\u62E9" };
+  const growthSources = { observed: "\u6211\u4EB2\u773C\u89C2\u5BDF\u7684", reported: "\u542C\u522B\u4EBA\u8BF4\u7684", guess: "\u6211\u7684\u731C\u6D4B", unsure: "\u8FD8\u4E0D\u786E\u5B9A" };
+  const growthModes = { simple: "\u4E00\u53E5\u8BDD", guided: "\u60F3\u4E00\u60F3", reflective: "\u591A\u89D2\u5EA6" };
+  const growthFields = { feeling: "\u6211\u6709\u4EC0\u4E48\u611F\u53D7\uFF1F", interpretation: "\u6211\u73B0\u5728\u600E\u6837\u7406\u89E3\uFF1F", evidence: "\u6211\u77E5\u9053\u7684\u4F9D\u636E\u662F\u4EC0\u4E48\uFF1F", alternative: "\u8FD8\u6709\u522B\u7684\u89E3\u91CA\u5417\uFF1F", choice: "\u6709\u54EA\u4E9B\u9009\u62E9\uFF0C\u4F1A\u5F71\u54CD\u8C01\uFF1F", action: "\u6211\u60F3\u8BD5\u4E00\u4E2A\u4EC0\u4E48\u5C0F\u884C\u52A8\uFF1F" };
+  function growthAction(label, action, secondary = false) {
+    return '<button type="button" class="growth-button' + (secondary ? " is-secondary" : "") + '" onclick="' + escapeIslandText(action) + '">' + escapeIslandText(label) + "</button>";
+  }
+  function growthInput(id, label, value = "", type = "textarea") {
+    return '<label class="growth-field" for="' + id + '">' + escapeIslandText(label) + (type === "textarea" ? '<textarea id="' + id + '" rows="3">' + escapeIslandText(value) + "</textarea>" : '<input id="' + id + '" type="' + type + '" value="' + escapeIslandText(value) + '">') + "</label>";
+  }
+  function growthDialog(id, title, content) {
+    closeGrowthDialog(id);
+    const focus = document.activeElement, modal = document.createElement("div");
+    modal.id = id;
+    modal.className = "growth-modal";
+    modal.setAttribute("role", "dialog");
+    modal.setAttribute("aria-modal", "true");
+    modal.setAttribute("aria-labelledby", id + "-title");
+    modal.innerHTML = '<div class="growth-sheet"><header><h2 id="' + id + '-title">' + escapeIslandText(title) + "</h2>" + growthAction("\u5173\u95ED", "closeGrowthDialog(" + JSON.stringify(id) + ")", true) + '</header><div class="growth-sheet-body">' + content + "</div></div>";
+    modal.__returnFocus = focus;
+    modal.onkeydown = (event) => {
+      event.stopPropagation();
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeGrowthDialog(id);
+      }
+      if (event.key === "Tab") {
+        const list = Array.from(modal.querySelectorAll("button,input,select,textarea,summary,a[href]")).filter((e) => !e.disabled && e.getClientRects().length), first = list[0], last = list[list.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }
+    };
+    (document.querySelector(".youth-island-plugin-root") || document.body).appendChild(modal);
+    modal.querySelector("textarea,input,button")?.focus();
+    return modal;
+  }
+  function closeGrowthDialog(id) {
+    const modal = document.getElementById(id);
+    if (!modal)
+      return;
+    if (id === "growth-observation-dialog")
+      captureGrowthObservationDraft();
+    modal.remove();
+    modal.__returnFocus?.isConnected && modal.__returnFocus.focus({ preventScroll: true });
+  }
+  function growthData() {
+    const state = getDomainState();
+    if (!state.growth || state.growth.schemaVersion !== 1)
+      state.growth = normalizeGrowthState(state.growth);
+    return state.growth;
+  }
+  function openGrowthObservation(kind = "self") {
+    const data = growthData(), draft = data.draft || { id: domainId("observation"), date: domainDate(), kind, event: "", sourceKind: "", media: [] };
+    data.draft = draft;
+    const mode = data.mode, visible = mode === "simple" ? [] : mode === "guided" ? ["feeling", "interpretation", "action"] : Object.keys(growthFields);
+    const fields = (keys) => keys.map((key) => growthInput("growth-" + key, growthFields[key] + "\uFF08\u53EF\u8DF3\u8FC7\uFF09", draft[key] || "")).join("");
+    const extra = Object.keys(growthFields).filter((key) => !visible.includes(key));
+    const modal = growthDialog(
+      "growth-observation-dialog",
+      "\u8BB0\u4E00\u4EF6\u4E8B",
+      '<p class="growth-muted">\u4E00\u53E5\u8BDD\u3001\u4E00\u6BB5\u5F55\u97F3\u90FD\u53EF\u4EE5\u3002\u4F60\u53EF\u4EE5\u6709\u81EA\u5DF1\u7684\u60F3\u6CD5\uFF0C\u4E5F\u53EF\u4EE5\u6682\u65F6\u4E0D\u77E5\u9053\u3002</p><div class="growth-two-col"><label class="growth-field">\u6211\u60F3\u8BB0\u5F55<select id="growth-kind">' + Object.entries(growthTopics).map(([key, label]) => '<option value="' + key + '"' + (draft.kind === key ? " selected" : "") + ">" + label + "</option>").join("") + "</select></label>" + growthInput("growth-date", "\u4E8B\u60C5\u53D1\u751F\u7684\u65E5\u671F", draft.date, "date") + "</div>" + growthInput("growth-event", "\u53D1\u751F\u4E86\u4EC0\u4E48\uFF1F", draft.event) + '<label class="growth-field">\u8FD9\u662F\u4ECE\u54EA\u91CC\u77E5\u9053\u7684\uFF1F\uFF08\u53EF\u8DF3\u8FC7\uFF09<select id="growth-source"><option value="">\u5C1A\u672A\u9009\u62E9</option>' + Object.entries(growthSources).map(([key, label]) => '<option value="' + key + '"' + (draft.sourceKind === key ? " selected" : "") + ">" + label + "</option>").join("") + "</select></label>" + fields(visible) + (extra.length ? "<details><summary>\u6211\u8FD8\u60F3\u591A\u60F3\u4E00\u70B9\uFF08\u9009\u586B\uFF09</summary>" + fields(extra) + "</details>" : "") + "<details><summary>\u52A0\u7167\u7247\u3001\u89C6\u9891\u6216\u5F55\u97F3\uFF08\u9009\u586B\uFF09</summary>" + mediaPickerControls("observation", "image/*,video/*,audio/*") + '<div id="growth-observation-media">' + renderGrowthDraftMedia() + '</div></details><p id="growth-observation-error" role="alert"></p>' + growthAction("\u4FDD\u5B58\u8FD9\u4EF6\u4E8B", "saveGrowthObservation()")
+    );
+    modal.addEventListener("input", captureGrowthObservationDraft);
+    modal.addEventListener("change", captureGrowthObservationDraft);
+    modal.querySelector("#growth-date").max = domainDate();
+    notifyIslandStateChanged();
+    return true;
+  }
+  function captureGrowthObservationDraft() {
+    const modal = document.getElementById("growth-observation-dialog"), draft = growthData().draft;
+    if (!modal || !draft)
+      return;
+    for (const key of ["event", ...Object.keys(growthFields)]) {
+      const input = modal.querySelector("#growth-" + key);
+      if (input)
+        draft[key] = input.value;
+    }
+    draft.date = modal.querySelector("#growth-date").value;
+    draft.kind = modal.querySelector("#growth-kind").value;
+    draft.sourceKind = modal.querySelector("#growth-source").value;
+    notifyIslandStateChanged();
+  }
+  function renderGrowthDraftMedia() {
+    return (growthData().draft?.media || []).map((m) => growthAction(m.name, "openDomainMedia(" + JSON.stringify(m.id) + ")", true)).join("");
+  }
+  function saveGrowthObservation() {
+    captureGrowthObservationDraft();
+    const data = growthData(), draft = data.draft;
+    if (!draft)
+      return false;
+    if (mediaJobs.has("observation:" + draft.id)) {
+      showIslandToast("\u5F55\u97F3\u6216\u7167\u7247\u8FD8\u5728\u4FDD\u5B58\uFF0C\u8BF7\u7A0D\u7B49\u3002");
+      return false;
+    }
+    const errors = validateGrowthObservation(draft);
+    if (errors.length) {
+      document.getElementById("growth-observation-error").textContent = errors.join(" ");
+      return false;
+    }
+    const item = { ...JSON.parse(JSON.stringify(draft)), event: String(draft.event || "").trim(), createdAt: (/* @__PURE__ */ new Date()).toISOString(), followups: [] };
+    if (!data.observations.some((o) => o.id === item.id))
+      data.observations.unshift(item);
+    data.draft = null;
+    document.getElementById("growth-observation-dialog")?.remove();
+    domainEvent("observation.recorded", item.id, "\u7559\u4E0B\u4E86\u4E00\u4EF6" + growthTopics[item.kind] + "\u7684\u8BB0\u5F55", { observationId: item.id });
+    refreshGrowthHome();
+    openGrowthObservationDetail(item.id);
+    return item;
+  }
+  function observationContent(item) {
+    return '<p class="growth-muted">' + escapeIslandText(item.date + " \xB7 " + (growthTopics[item.kind] || "\u6210\u957F\u8BB0\u5F55")) + '</p><p class="growth-story">' + escapeIslandText(item.event || "\u8FD9\u6B21\u7528\u5F71\u50CF\u6216\u5F55\u97F3\u8BB0\u5F55") + "</p>" + (item.sourceKind ? "<p>\u4FE1\u606F\u6765\u6E90\uFF1A" + escapeIslandText(growthSources[item.sourceKind] || item.sourceKind) + "</p>" : "") + Object.entries(growthFields).filter(([key]) => item[key]).map(([key, label]) => "<section><h3>" + label + "</h3><p>" + escapeIslandText(item[key]) + "</p></section>").join("") + (item.media || []).map((m) => growthAction(m.name, "openDomainMedia(" + JSON.stringify(m.id) + ")", true)).join("") + (item.followups || []).map((f) => '<article class="growth-story-card"><h3>' + escapeIslandText(f.date) + " \xB7 \u540E\u6765\u7684\u53D1\u73B0</h3><p>" + escapeIslandText(f.result || "") + "</p>" + (f.understanding ? "<p>\u73B0\u5728\u6211\u89C9\u5F97\uFF1A" + escapeIslandText(f.understanding) + "</p>" : "") + (f.nextAction ? "<p>\u6211\u60F3\u63A5\u7740\u8BD5\uFF1A" + escapeIslandText(f.nextAction) + "</p>" : "") + "</article>").join("");
+  }
+  function openGrowthObservationDetail(id) {
+    const item = growthData().observations.find((o) => o.id === id);
+    if (!item)
+      return false;
+    growthDialog("growth-observation-detail", "\u6211\u7684\u53D1\u73B0", observationContent(item) + growthAction("\u540E\u6765\u600E\u6837\u4E86\uFF1F", "openGrowthFollowup(" + JSON.stringify(id) + ")"));
+    return true;
+  }
+  function openGrowthFollowup(id) {
+    const item = growthData().observations.find((o) => o.id === id);
+    if (!item)
+      return false;
+    growthDialog("growth-followup-dialog", "\u56DE\u770B\u8FD9\u4EF6\u4E8B", "<blockquote>" + escapeIslandText(item.event || "\u4E4B\u524D\u7684\u5F71\u50CF\u8BB0\u5F55") + "</blockquote>" + growthInput("growth-result", "\u540E\u6765\u53D1\u751F\u4E86\u4EC0\u4E48\uFF1F") + growthInput("growth-understanding", "\u4EE5\u524D\u6211\u8FD9\u6837\u60F3\uFF0C\u73B0\u5728\u6709\u4EC0\u4E48\u53D8\u5316\uFF1F\uFF08\u9009\u586B\uFF09") + growthInput("growth-next-action", "\u8FD8\u60F3\u8BD5\u4EC0\u4E48\uFF0C\u6216\u8005\u5148\u653E\u4E00\u653E\uFF1F\uFF08\u9009\u586B\uFF09") + '<p id="growth-followup-error" role="alert"></p>' + growthAction("\u7559\u4E0B\u65B0\u7684\u53D1\u73B0", "saveGrowthFollowup(" + JSON.stringify(id) + ")"));
+  }
+  function saveGrowthFollowup(id) {
+    const item = growthData().observations.find((o) => o.id === id);
+    if (!item)
+      return false;
+    const result = document.getElementById("growth-result").value.trim(), understanding = document.getElementById("growth-understanding").value.trim(), nextAction = document.getElementById("growth-next-action").value.trim();
+    if (!result && !understanding && !nextAction) {
+      document.getElementById("growth-followup-error").textContent = "\u7559\u4E0B\u4E00\u53E5\u8BDD\u5C31\u53EF\u4EE5\uFF0C\u4E5F\u53EF\u4EE5\u5148\u5173\u95ED\uFF0C\u4EE5\u540E\u518D\u60F3\u3002";
+      return false;
+    }
+    const followup = { id: domainId("followup"), date: domainDate(), createdAt: (/* @__PURE__ */ new Date()).toISOString(), result, understanding, nextAction };
+    item.followups = item.followups || [];
+    item.followups.push(followup);
+    closeGrowthDialog("growth-followup-dialog");
+    domainEvent("observation.revisited", item.id, "\u56DE\u770B\u4E00\u4EF6\u4E8B\uFF0C\u7559\u4E0B\u4E86\u65B0\u7684\u53D1\u73B0", { observationId: item.id, followupId: followup.id });
+    openGrowthObservationDetail(id);
+    return followup;
+  }
+  function openGrowthReview() {
+    saveGrowthJournalDraft();
+    const data = growthData(), sources = growthWeekSources(getDomainState(), window2.NOTE_STATE), weekStart = growthWeekStart(), previous = data.weeklyReviews.find((r) => r.weekStart === weekStart);
+    const rows = sources.map((s) => '<article class="growth-story-card"><small>' + escapeIslandText(s.date) + "</small><p>" + escapeIslandText(s.title.slice(0, 160)) + "</p>" + growthAction("\u770B\u770B\u8FD9\u6761\u8BB0\u5F55", s.kind === "observation" ? "openGrowthObservationDetail(" + JSON.stringify(s.id) + ")" : s.kind === "record" ? "openDomainRecord(" + JSON.stringify(s.id) + ")" : "openGrowthJournalDate(" + JSON.stringify(s.date) + ")", true) + "</article>").join("");
+    growthDialog("growth-week-dialog", "\u56DE\u770B\u8FD9\u4E00\u5468", "<p>\u4ECE " + weekStart + ' \u5230\u4ECA\u5929\u3002\u9009\u4E00\u4E24\u4EF6\u60F3\u804A\u7684\u4E8B\u5C31\u597D\uFF0C\u4E0D\u9700\u8981\u6BCF\u5468\u90FD\u4EA4\u4F5C\u4E1A\u3002</p><div class="growth-source-list">' + (rows || "<p>\u8FD9\u4E00\u5468\u8FD8\u6CA1\u6709\u8BB0\u5F55\u3002\u53EF\u4EE5\u5148\u53BB\u8BB0\u4E00\u4EF6\u4E8B\u3002</p>") + "</div>" + growthInput("growth-week-noticed", "\u6211\u53D1\u73B0\u81EA\u5DF1\u6216\u4E16\u754C\u6709\u4EC0\u4E48\u7279\u70B9\uFF1F\uFF08\u9009\u586B\uFF09", previous?.noticed || "") + growthInput("growth-week-changed", "\u54EA\u4E2A\u60F3\u6CD5\u53D8\u4E86\uFF1F\u662F\u4EC0\u4E48\u8BA9\u6211\u6539\u53D8\uFF1F\uFF08\u9009\u586B\uFF09", previous?.changed || "") + growthInput("growth-week-next", "\u63A5\u4E0B\u6765\u60F3\u8BD5\u4EC0\u4E48\uFF0C\u6216\u9700\u8981\u8C01\u5E2E\u5FD9\uFF1F\uFF08\u9009\u586B\uFF09", previous?.next || "") + '<p id="growth-week-error" role="alert"></p>' + growthAction("\u4FDD\u5B58\u8FD9\u6B21\u56DE\u770B", "saveGrowthWeekReview()"));
+  }
+  function saveGrowthWeekReview() {
+    const values = Object.fromEntries(["noticed", "changed", "next"].map((key) => [key, document.getElementById("growth-week-" + key).value.trim()]));
+    if (!Object.values(values).some(Boolean)) {
+      document.getElementById("growth-week-error").textContent = "\u4E00\u53E5\u53D1\u73B0\u4E5F\u53EF\u4EE5\uFF1B\u73B0\u5728\u4E0D\u60F3\u5199\uFF0C\u53EF\u4EE5\u76F4\u63A5\u5173\u95ED\u3002";
+      return false;
+    }
+    const data = growthData(), weekStart = growthWeekStart(), index = data.weeklyReviews.findIndex((r) => r.weekStart === weekStart), previous = data.weeklyReviews[index], sources = growthWeekSources(getDomainState(), window2.NOTE_STATE);
+    const item = { id: previous?.id || domainId("week-review"), weekStart, date: domainDate(), updatedAt: (/* @__PURE__ */ new Date()).toISOString(), ...values, sourceRefs: sources.map((s) => ({ kind: s.kind, id: s.id, date: s.date })), versions: [...previous?.versions || [], ...previous ? [{ ...previous, versions: void 0 }] : []] };
+    if (index >= 0)
+      data.weeklyReviews.splice(index, 1, item);
+    else
+      data.weeklyReviews.unshift(item);
+    domainEvent("growth.week-reviewed", item.id, "\u7559\u4E0B\u672C\u5468\u81EA\u5DF1\u7684\u53D1\u73B0");
+    closeGrowthDialog("growth-week-dialog");
+    showIslandToast("\u8FD9\u6B21\u56DE\u770B\u5DF2\u8BB0\u5F55\u3002");
+    return item;
+  }
+  function setGrowthMode(mode) {
+    if (!growthModes[mode])
+      return false;
+    saveGrowthJournalDraft();
+    growthData().mode = mode;
+    notifyIslandStateChanged();
+    refreshGrowthJournal();
+    return true;
+  }
+  function openGrowthHistory() {
+    const data = growthData(), records = getDomainState().records;
+    const observations = data.observations.map((o) => ({ date: o.date, html: "<p>" + escapeIslandText(o.event || "\u5F71\u50CF\u6216\u5F55\u97F3\u8BB0\u5F55") + "</p>" + growthAction("\u67E5\u770B\u4E0E\u56DE\u770B", "openGrowthObservationDetail(" + JSON.stringify(o.id) + ")", true) }));
+    const facts = records.map((r) => ({ date: r.date, html: "<p>" + escapeIslandText(r.title) + " \xB7 " + (r.validated ? "\u5DF2\u8FBE\u6807" : r.outcome === "attempted" ? "\u4E00\u6B21\u5C1D\u8BD5" : "\u5386\u53F2\u672A\u6838\u9A8C") + "</p>" + growthAction("\u67E5\u770B\u539F\u59CB\u8BB0\u5F55", "openDomainRecord(" + JSON.stringify(r.id) + ")", true) }));
+    const weeks = data.weeklyReviews.map((w) => ({ date: w.date, html: "<h3>\u8FD9\u4E00\u5468\u7684\u53D1\u73B0</h3><p>" + escapeIslandText(w.noticed || "") + "</p><p>" + escapeIslandText(w.changed || "") + "</p><p>" + escapeIslandText(w.next || "") + "</p><details><summary>\u5F53\u65F6\u56DE\u770B\u7684\u6765\u6E90</summary>" + (w.sourceRefs || []).map((ref) => growthAction(ref.date + " \xB7 " + ({ record: "\u6267\u884C\u8BB0\u5F55", observation: "\u89C2\u5BDF\u53D1\u73B0", journal: "\u6BCF\u65E5\u968F\u8BB0" }[ref.kind] || "\u8BB0\u5F55"), ref.kind === "record" ? "openDomainRecord(" + JSON.stringify(ref.id) + ")" : ref.kind === "observation" ? "openGrowthObservationDetail(" + JSON.stringify(ref.id) + ")" : "closeGrowthDialog('growth-history-dialog');openGrowthJournalDate(" + JSON.stringify(ref.date) + ")", true)).join("") + "</details>" }));
+    const journals = window2.NOTE_STATE.historyEntries.filter((e) => e.text || e.media?.length).map((e) => ({ date: e.date, html: "<h3>\u6211\u7684\u968F\u8BB0</h3><p>" + escapeIslandText(e.text || "\u5F71\u50CF\u6216\u5F55\u97F3\u8BB0\u5F55") + "</p>" + growthAction("\u67E5\u770B\u8FD9\u4E00\u5929", "closeGrowthDialog('growth-history-dialog');openGrowthJournalDate(" + JSON.stringify(e.date) + ")", true) }));
+    const rows = observations.concat(facts, weeks, journals).sort((a, b) => b.date.localeCompare(a.date)).map((item) => '<article class="growth-story-card"><small>' + escapeIslandText(item.date) + "</small>" + item.html + "</article>").join("");
+    growthDialog("growth-history-dialog", "\u6211\u7684\u6210\u957F\u8BB0\u5F55", "<p>\u8BB0\u5F55\u4FDD\u7559\u5F53\u65F6\u7684\u60F3\u6CD5\u548C\u5C1D\u8BD5\u3002\u8BA1\u5212\u540E\u6765\u6539\u53D8\uFF0C\u4E5F\u4E0D\u4F1A\u62B9\u6389\u5DF2\u7ECF\u53D1\u751F\u7684\u4E8B\u3002</p>" + (rows || "<p>\u8FD8\u6CA1\u6709\u8BB0\u5F55\u3002</p>"));
+  }
+  function openDomainRecord(id) {
+    const record = getDomainState().records.find((r) => r.id === id);
+    if (!record) {
+      showIslandToast("\u6CA1\u6709\u627E\u5230\u8FD9\u6761\u539F\u59CB\u8BB0\u5F55\u3002");
+      return false;
+    }
+    const snapshot = record.sourceSnapshot, p = snapshot?.cardPayload || {};
+    const actual = [
+      ...(record.metrics || []).map((m) => m.name + "\uFF1A\u76EE\u6807 " + m.targetValue + "\uFF0C\u5B9E\u9645 " + m.actual + (m.passed ? "\uFF08\u901A\u8FC7\uFF09" : "\uFF08\u672A\u8FBE\u6807\uFF09")),
+      ...Object.entries(record.checklistResults || {}).map(([key, value]) => (p.checklist?.find((c) => c.id === key)?.title || key) + "\uFF1A" + (value ? "\u5DF2\u5C1D\u8BD5\u5B8C\u6210" : "\u8FD8\u672A\u5B8C\u6210")),
+      ...Object.entries(record.customFieldValues || {}).map(([key, value]) => (p.customFieldsSchema?.find((f) => f.key === key)?.label || key) + "\uFF1A" + value),
+      ...(record.improvementList || []).map((a) => "\u4E0B\u4E00\u6B65\uFF1A" + a.actionItem)
+    ];
+    growthDialog("growth-record-dialog", record.title || "\u5F53\u65F6\u7684\u8BB0\u5F55", "<p>" + escapeIslandText(record.date) + " \xB7 " + (record.validated ? "\u9A8C\u6536\u901A\u8FC7" : record.outcome === "attempted" ? "\u771F\u5B9E\u5C1D\u8BD5\uFF0C\u5C1A\u672A\u9A8C\u6536\u901A\u8FC7" : "\u5386\u53F2\u672A\u6838\u9A8C") + '</p><p class="growth-muted">\u8BA1\u5212\u65E5\uFF1A' + escapeIslandText(record.scheduledDate || record.date) + " \xB7 \u5F53\u65F6\u9879\u76EE\uFF1A" + escapeIslandText(record.sourceProjectSnapshot?.title || getDomainState().projects.find((p2) => p2.id === record.projectId)?.title || "\u5386\u53F2\u9879\u76EE") + '</p><p class="growth-story">' + escapeIslandText(record.reflection || "") + "</p><p>\u8BB0\u5F55\u7684\u4E13\u6CE8\u65F6\u95F4\uFF1A" + Math.floor((record.focusSeconds || 0) / 60) + " \u5206\u949F</p><ul>" + actual.map((s) => "<li>" + escapeIslandText(s) + "</li>").join("") + "</ul>" + (record.assessmentErrors?.length ? "<p>\u5F53\u65F6\u8FD8\u672A\u6EE1\u8DB3\uFF1A" + escapeIslandText(record.assessmentErrors.join("\uFF1B")) + "</p>" : "") + (record.media || []).map((m) => growthAction(m.name, "openDomainMedia(" + JSON.stringify(m.id) + ")", true)).join("") + "<details><summary>\u67E5\u770B\u5F53\u65F6\u7684\u89C4\u5212\u6807\u51C6\u4E0E\u6765\u6E90</summary><p>\u8BB0\u5F55ID\uFF1A" + escapeIslandText(record.id) + "</p><p>\u4EFB\u52A1\u5B9E\u4F8B\uFF1A" + escapeIslandText(record.taskInstanceId || "\u5386\u53F2\u672A\u8BB0\u5F55") + "</p><pre>" + escapeIslandText(snapshot ? JSON.stringify(snapshot, null, 2) : "\u5F53\u65F6\u6CA1\u6709\u5B8C\u6574\u6807\u51C6\u5FEB\u7167\uFF0C\u672A\u8865\u9020\u5185\u5BB9\u3002") + "</pre></details>");
+    return true;
+  }
+  function saveExecutionAttempt() {
+    const session = evidenceSession;
+    if (!session || session.saved)
+      return false;
+    if (mediaJobs.has("execution:" + session.taskId)) {
+      showIslandToast("\u8BF7\u7B49\u5F85\u9644\u4EF6\u4FDD\u5B58\u3002");
+      return false;
+    }
+    const input = collectDomainExecution(), state = getDomainState(), source = getDomainNode(session.nodeId), standard = session.planningNode || source;
+    if (!source || !standard || session.task.bountyId) {
+      showIslandToast("\u6311\u6218\u4EA4\u4ED8\u8BF7\u4F7F\u7528\u539F\u6765\u7684\u63D0\u4EA4\u5165\u53E3\u3002");
+      return false;
+    }
+    if (!domainTasks().some((t) => t.id === session.taskId && ["ready", "overdue"].includes(t.status))) {
+      showIslandToast("\u8BA1\u5212\u5DF2\u6682\u505C\u6216\u8C03\u6574\uFF0C\u8BF7\u5148\u56DE\u5230\u8BA1\u5212\u3002");
+      return false;
+    }
+    const hasContent = input.reflection || input.media.length || input.focusSeconds >= 1 || Object.values(input.metricValues).some((v) => String(v).trim()) || Object.values(input.checklistResults).some(Boolean) || Object.values(input.customFieldValues).some((v) => v !== "" && v !== void 0);
+    if (!hasContent) {
+      showIslandToast("\u5148\u7559\u4E0B\u4E00\u70B9\u5B9E\u9645\u5C1D\u8BD5\u7684\u5185\u5BB9\u3002");
+      return false;
+    }
+    const signature = JSON.stringify({ ...input, focusSeconds: Math.floor(input.focusSeconds) }), existing = state.records.find((r) => r.taskInstanceId === session.taskId && r.outcome === "attempted" && r.submissionSignature === signature);
+    if (existing) {
+      showIslandToast("\u8FD9\u6B21\u5C1D\u8BD5\u5DF2\u7ECF\u8BB0\u5F55\u3002");
+      return existing;
+    }
+    const validation = validateDomainExecution(standard, input), record = { ...JSON.parse(JSON.stringify(input)), id: domainId("attempt"), taskInstanceId: session.taskId, nodeId: source.id, projectId: source.projectId, pavilionId: source.pavilionId, title: standard.title, date: domainDate(), scheduledDate: session.date, completedAt: (/* @__PURE__ */ new Date()).toISOString(), validated: false, outcome: "attempted", assessmentErrors: validation.errors, metrics: validation.metrics, submissionSignature: signature, sourceSnapshot: JSON.parse(JSON.stringify({ title: standard.title, nodeType: standard.nodeType, projectId: source.projectId, cardPayload: standard.cardPayload })), sourceProjectSnapshot: { id: source.projectId, title: state.projects.find((p) => p.id === source.projectId)?.title || "", pavilionId: source.pavilionId } };
+    state.records.push(record);
+    source.executionRecords.push(record.id);
+    saveExecutionDraft();
+    domainEvent("execution.attempted", record.id, "\u7559\u4E0B\u300A" + record.title + "\u300B\u7684\u4E00\u6B21\u771F\u5B9E\u5C1D\u8BD5", { projectId: record.projectId, nodeId: record.nodeId, recordId: record.id });
+    refreshGrowthAttemptHistory();
+    showIslandToast("\u5C1D\u8BD5\u5DF2\u8BB0\u5F55\uFF0C\u53EF\u4EE5\u7EE7\u7EED\u7EC3\u4E60\uFF0C\u4E5F\u53EF\u4EE5\u5148\u4F11\u606F\u3002");
+    return record;
+  }
+  function refreshGrowthAttemptHistory() {
+    const container = document.getElementById("growth-attempt-history");
+    if (!container || !evidenceSession)
+      return;
+    const records = getDomainState().records.filter((r) => r.taskInstanceId === evidenceSession.taskId && r.outcome === "attempted");
+    container.innerHTML = records.length ? "<h4>\u4E4B\u524D\u7684\u5C1D\u8BD5</h4>" + records.map((r) => growthAction(r.date + " \xB7 " + r.reflection.slice(0, 25), "openDomainRecord(" + JSON.stringify(r.id) + ")", true)).join("") : "";
+  }
+  const growthRenderExecution = renderDomainExecution;
+  renderDomainExecution = function(...args) {
+    growthRenderExecution(...args);
+    const saved = args[1], entry = document.querySelector(".island-real-execution-entry");
+    if (!entry)
+      return;
+    const submit = document.getElementById("island-real-submit");
+    if (submit && !saved)
+      submit.textContent = "\u68C0\u67E5\u662F\u5426\u8FBE\u6807\u5E76\u5B8C\u6210";
+    if (!saved && evidenceSession?.nodeId) {
+      submit?.insertAdjacentHTML("beforebegin", growthAction("\u4FDD\u5B58\u8FD9\u6B21\u5C1D\u8BD5", "saveExecutionAttempt()", true) + '<p class="growth-muted">\u8FD8\u6CA1\u8FBE\u6807\u4E5F\u503C\u5F97\u8BB0\u5F55\u3002\u4FDD\u5B58\u5C1D\u8BD5\u4E0D\u4F1A\u53D8\u6210\u5DF2\u5B8C\u6210\u6216\u6210\u679C\u3002</p>');
+    }
+    entry.insertAdjacentHTML("beforeend", '<div id="growth-attempt-history"></div>');
+    refreshGrowthAttemptHistory();
+  };
+  function refreshGrowthHome() {
+    const host = document.getElementById("exec-subview-day");
+    if (!host)
+      return;
+    let bar = document.getElementById("growth-home-actions");
+    if (!bar) {
+      bar = document.createElement("section");
+      bar.id = "growth-home-actions";
+      bar.setAttribute("aria-label", "\u8BB0\u5F55\u4E0E\u56DE\u770B");
+      host.parentElement.insertBefore(bar, host);
+    }
+    const ongoing = getDomainState().bounties.filter((b) => b.status === "accepted");
+    bar.innerHTML = '<div class="growth-home-main">' + growthAction("\u270F\uFE0F \u8BB0\u4E00\u4EF6\u4E8B", "openGrowthObservation('self')") + growthAction("\u{1F4D6} \u6211\u7684\u8BB0\u5F55", "openGrowthHistory()", true) + growthAction("\u{1F331} \u56DE\u770B\u8FD9\u4E00\u5468", "openGrowthReview()", true) + growthAction("\u{1F4AC} \u6211\u6709\u4E2A\u95EE\u9898", "openInquiryModal()", true) + (ongoing.length ? growthAction("\u8FDB\u884C\u4E2D\u7684\u6311\u6218 \xB7 " + ongoing.length, "openGrowthChallenges()", true) : "") + "</div>";
+  }
+  function openGrowthChallenges() {
+    growthDialog("growth-challenges-dialog", "\u8FDB\u884C\u4E2D\u7684\u6311\u6218", getDomainState().bounties.filter((b) => b.status === "accepted").map((b) => '<article class="growth-story-card"><h3>' + escapeIslandText(b.title) + "</h3><p>\u7EA6\u5B9A\u5230 " + escapeIslandText(b.endDate) + "</p>" + growthAction("\u770B\u770B\u6216\u63D0\u4EA4\u8BB0\u5F55", "closeGrowthDialog('growth-challenges-dialog');selectDomainBounty(" + JSON.stringify(b.id) + ");openBountyModal()", true) + "</article>").join("") || "<p>\u73B0\u5728\u6CA1\u6709\u8FDB\u884C\u4E2D\u7684\u6311\u6218\u3002</p>");
+  }
+  const growthHomeQueue = renderHomeExecutionQueue;
+  renderHomeExecutionQueue = function(...args) {
+    growthHomeQueue(...args);
+    refreshGrowthHome();
+  };
+  const growthRestoreViews = restoreBusinessViews;
+  restoreBusinessViews = function() {
+    growthRestoreViews();
+    const note = window2.NOTE_STATE;
+    if (!note.subjectiveSchemaVersion) {
+      note.currentMood = null;
+      note.currentEnergy = null;
+      note.subjectiveSchemaVersion = 1;
+    }
+    growthData();
+    refreshGrowthHome();
+  };
+  const growthMediaList = allDomainMedia;
+  allDomainMedia = function() {
+    const data = growthData(), note = window2.NOTE_STATE;
+    return [...growthMediaList(), ...getHighlightDraftMedia(), ...data.draft?.media || [], ...data.observations.flatMap((o) => o.media || []), ...Object.values(note.historyDrafts || {}).flatMap((d) => d.media || []), ...note.historyEntries.flatMap((e) => (e.versions || []).flatMap((v) => v.media || []))];
+  };
+  const growthInspectDate = inspectMonthDate;
+  inspectMonthDate = function(...args) {
+    growthInspectDate(...args);
+    const date = window2.activeDomainInspectorDate, container = document.getElementById("domain-actual-deliveries");
+    if (!container)
+      return;
+    container.innerHTML = "<h4>\u5F53\u5929\u7559\u4E0B\u7684\u539F\u59CB\u8BB0\u5F55</h4>" + getDomainState().records.filter((r) => r.date === date).map((r) => growthAction((r.outcome === "attempted" ? "\u5C1D\u8BD5 \xB7 " : "") + r.title, "openDomainRecord(" + JSON.stringify(r.id) + ")", true)).join("");
+  };
+  const growthOriginalOpenMedia = openDomainMedia;
+  openDomainMedia = function(...args) {
+    const result = growthOriginalOpenMedia(...args);
+    const raise = () => {
+      if (Array.from(document.querySelectorAll(".growth-modal")).some((e) => e.getClientRects().length)) {
+        const modal = document.getElementById("note-media-preview-modal");
+        if (modal)
+          modal.style.zIndex = "31000";
+      }
+    };
+    if (result?.then)
+      return result.then((value) => {
+        raise();
+        return value;
+      });
+    raise();
+    return result;
+  };
+  openNoteMediaPreviewModal = openDomainMedia;
+  let journalEditingDate = null;
+  let growthJournalSubview = "today";
+  const growthMoods = ["\u5F00\u5FC3", "\u5E73\u9759", "\u96BE\u8FC7", "\u751F\u6C14", "\u62C5\u5FC3", "\u597D\u5947", "\u6709\u70B9\u590D\u6742", "\u8FD8\u8BF4\u4E0D\u6E05", "\u6682\u65F6\u4E0D\u60F3\u8BF4"];
+  function growthJournalWorking(date = journalEditingDate || domainDate()) {
+    const note = window2.NOTE_STATE, draft = note.historyDrafts?.[date], entry = note.historyEntries.find((e) => e.date === date);
+    if (draft)
+      return draft;
+    if (date === note.dateKey)
+      return { date, text: note.journalText || "", mood: note.currentMood ?? null, energy: note.currentEnergy ?? null, media: note.mediaList || [], autoLogs: note.todayAutoLogs || [] };
+    return entry || { date, text: "", mood: null, energy: null, media: [], autoLogs: [] };
+  }
+  function saveGrowthJournalDraft() {
+    const editor = document.getElementById("note-journal-textarea");
+    if (!editor)
+      return;
+    const date = editor.dataset.journalDate;
+    if (!domainValidDate(date) || date > domainDate())
+      return;
+    const note = window2.NOTE_STATE;
+    if (date === note.dateKey)
+      note.journalText = editor.value;
+    else {
+      note.historyDrafts = note.historyDrafts || {};
+      note.historyDrafts[date] = { ...growthJournalWorking(date), text: editor.value, draft: true };
+    }
+    const status = document.getElementById("note-text-counter");
+    if (status)
+      status.textContent = editor.value.length + " \u5B57 \xB7 \u4E00\u53E5\u8BDD\u4E5F\u80FD\u6B63\u5F0F\u4FDD\u5B58";
+    notifyIslandStateChanged();
+  }
+  updateNoteTextCounter = saveGrowthJournalDraft;
+  function refreshGrowthJournal() {
+    const root = document.getElementById("growth-journal-root");
+    if (root)
+      root.outerHTML = renderNoteSpecializedWorkspace();
+  }
+  function refreshGrowthJournalDate() {
+    const editor = document.getElementById("note-journal-textarea");
+    if (editor?.dataset.journalDate === domainDate()) {
+      journalEditingDate = domainDate();
+      refreshGrowthJournal();
+    }
+  }
+  function openGrowthJournalDate(date) {
+    if (!domainValidDate(date) || date > domainDate())
+      return false;
+    saveGrowthJournalDraft();
+    journalEditingDate = date;
+    growthJournalSubview = "today";
+    closeGrowthDialog("growth-week-dialog");
+    enterSecondaryWorkspace("note", "specialized");
+    return true;
+  }
+  switchNoteSubView = function(mode) {
+    saveGrowthJournalDraft();
+    growthJournalSubview = mode === "history" ? "history" : "today";
+    if (growthJournalSubview === "today")
+      journalEditingDate = domainDate();
+    refreshGrowthJournal();
+  };
+  switchNoteMood = function(mood) {
+    ensureBusinessDate();
+    const date = journalEditingDate || domainDate(), note = window2.NOTE_STATE;
+    if (date === note.dateKey)
+      note.currentMood = mood || null;
+    else {
+      note.historyDrafts = note.historyDrafts || {};
+      note.historyDrafts[date] = { ...growthJournalWorking(date), mood: mood || null };
+    }
+    saveGrowthJournalDraft();
+    refreshGrowthJournal();
+  };
+  switchNoteEnergy = function(energy) {
+    ensureBusinessDate();
+    const value = energy === "" ? null : Number(energy);
+    if (value !== null && (!Number.isInteger(value) || value < 1 || value > 5))
+      return false;
+    const date = journalEditingDate || domainDate(), note = window2.NOTE_STATE;
+    if (date === note.dateKey)
+      note.currentEnergy = value;
+    else {
+      note.historyDrafts = note.historyDrafts || {};
+      note.historyDrafts[date] = { ...growthJournalWorking(date), energy: value };
+    }
+    saveGrowthJournalDraft();
+    notifyIslandStateChanged();
+    return true;
+  };
+  sealDomainJournal = function(draft = false) {
+    ensureBusinessDate();
+    saveGrowthJournalDraft();
+    const note = window2.NOTE_STATE, editor = document.getElementById("note-journal-textarea"), date = editor?.dataset.journalDate || journalEditingDate || note.dateKey;
+    if (!domainValidDate(date) || date > domainDate())
+      return false;
+    const working = growthJournalWorking(date), text = editor?.value ?? working.text ?? "";
+    if (!draft && !text.trim() && !working.media?.length && working.mood == null && working.energy == null) {
+      showIslandToast("\u5199\u4E00\u53E5\u8BDD\u3001\u9009\u4E00\u4E2A\u611F\u53D7\u6216\u7559\u4E0B\u4E00\u6BB5\u5F55\u97F3\u5C31\u53EF\u4EE5\u3002");
+      return false;
+    }
+    if (mediaJobs.has("journal:" + date)) {
+      showIslandToast("\u9644\u4EF6\u8FD8\u5728\u4FDD\u5B58\uFF0C\u8BF7\u7A0D\u7B49\u3002");
+      return false;
+    }
+    const index = note.historyEntries.findIndex((e) => e.date === date), previous = note.historyEntries[index];
+    const content = { text, mood: working.mood ?? null, energy: working.energy ?? null, media: working.media || [], autoLogs: working.autoLogs || [], draft };
+    if (previous && JSON.stringify(content) === JSON.stringify(Object.fromEntries(Object.keys(content).map((key) => [key, previous[key]]))))
+      return previous;
+    const entry = { ...content, id: previous?.id || "entry-" + date, date, updatedAt: (/* @__PURE__ */ new Date()).toISOString(), subjectiveSource: "child", versions: [...previous?.versions || [], ...previous ? [{ ...previous, versions: void 0 }] : []] };
+    if (index >= 0)
+      note.historyEntries.splice(index, 1, entry);
+    else
+      note.historyEntries.unshift(entry);
+    if (date === note.dateKey)
+      note.journalText = text;
+    if (note.historyDrafts)
+      delete note.historyDrafts[date];
+    notifyIslandStateChanged();
+    return entry;
+  };
+  saveNoteDailyEntry = function() {
+    const entry = sealDomainJournal();
+    if (!entry)
+      return false;
+    domainEvent("journal.sealed", entry.id, "\u4FDD\u5B58 " + entry.date + " \u7684\u968F\u8BB0", { journalDate: entry.date });
+    refreshGrowthJournal();
+    showIslandToast("\u8FD9\u4E00\u5929\u7684\u968F\u8BB0\u5DF2\u8BB0\u5F55\u3002");
+    return true;
+  };
+  function renderGrowthJournalMedia(date = journalEditingDate || domainDate()) {
+    return (growthJournalWorking(date).media || []).map((m) => '<div class="growth-media-row">' + growthAction(m.name, "openDomainMedia(" + JSON.stringify(m.id) + ")", true) + growthAction("\u79FB\u51FA\u8FD9\u4EFD\u968F\u8BB0", "removeNoteMedia(" + JSON.stringify(m.id) + ")", true) + "</div>").join("");
+  }
+  renderNoteMediaGalleryHtml = renderGrowthJournalMedia;
+  refreshNoteMediaGallery = function() {
+    const gallery = document.getElementById("note-media-gallery");
+    if (gallery)
+      gallery.innerHTML = renderGrowthJournalMedia();
+  };
+  removeNoteMedia = function(id) {
+    const note = window2.NOTE_STATE, date = journalEditingDate || domainDate();
+    if (date === note.dateKey)
+      note.mediaList = note.mediaList.filter((m) => m.id !== id);
+    else {
+      note.historyDrafts = note.historyDrafts || {};
+      const working = growthJournalWorking(date);
+      note.historyDrafts[date] = { ...working, media: (working.media || []).filter((m) => m.id !== id) };
+    }
+    saveGrowthJournalDraft();
+    refreshNoteMediaGallery();
+    notifyIslandStateChanged();
+  };
+  renderNoteHistoryEntriesHtml = function() {
+    const note = window2.NOTE_STATE;
+    return [...note.historyEntries].sort((a, b) => b.date.localeCompare(a.date)).map((e) => '<article class="growth-story-card"><h3>' + escapeIslandText(e.date) + (e.draft ? " \xB7 \u8349\u7A3F" : "") + "</h3><p>" + escapeIslandText(e.text || "\u5F71\u50CF\u6216\u611F\u53D7\u8BB0\u5F55") + '</p><p class="growth-muted">\u611F\u53D7\uFF1A' + escapeIslandText(e.mood ?? "\u672A\u586B\u5199") + " \xB7 \u7CBE\u529B\uFF1A" + escapeIslandText(e.energy ?? "\u672A\u586B\u5199") + "</p>" + growthAction("\u67E5\u770B\u6216\u8865\u8BB0\u8FD9\u4E00\u5929", "openGrowthJournalDate(" + JSON.stringify(e.date) + ")", true) + (e.media || []).map((m) => growthAction(m.name, "openDomainMedia(" + JSON.stringify(m.id) + ")", true)).join("") + (e.versions?.length ? "<details><summary>\u4E4B\u524D\u4FDD\u5B58\u7684\u7248\u672C \xB7 " + e.versions.length + "</summary>" + e.versions.map((v) => "<p>" + escapeIslandText(v.text || "") + " \xB7 " + escapeIslandText(v.mood ?? "\u672A\u586B\u5199") + "</p>" + (v.media || []).map((m) => growthAction(m.name, "openDomainMedia(" + JSON.stringify(m.id) + ")", true)).join("")).join("") + "</details>" : "") + "</article>").join("") || "<p>\u8FD8\u6CA1\u6709\u6B63\u5F0F\u4FDD\u5B58\u7684\u968F\u8BB0\u3002\u4E00\u53E5\u8BDD\u4E5F\u53EF\u4EE5\u5F00\u59CB\u3002</p>";
+  };
+  renderNoteSpecializedWorkspace = function() {
+    ensureBusinessDate();
+    const note = window2.NOTE_STATE, date = journalEditingDate || note.dateKey;
+    journalEditingDate = date;
+    const entry = growthJournalWorking(date), data = growthData(), history = growthJournalSubview === "history";
+    const logs = (entry.autoLogs || []).map((log) => "<li>" + escapeIslandText(typeof log === "string" ? log : log.text) + (log.recordId ? growthAction("\u539F\u59CB\u8BB0\u5F55", "openDomainRecord(" + JSON.stringify(log.recordId) + ")", true) : log.observationId ? growthAction("\u67E5\u770B\u53D1\u73B0", "openGrowthObservationDetail(" + JSON.stringify(log.observationId) + ")", true) : "") + "</li>").join("");
+    return '<section id="growth-journal-root" class="growth-journal"><header class="growth-page-header"><div><h2>\u6211\u7684\u6BCF\u65E5\u968F\u8BB0</h2><p>\u8BB0\u5F55\u81EA\u5DF1\u7684\u7ECF\u5386\u548C\u611F\u53D7\u3002\u5199\u591A\u5199\u5C11\uFF0C\u90FD\u53EF\u4EE5\u3002</p></div><div>' + growthAction("\u4ECA\u5929\u7684\u968F\u8BB0", "switchNoteSubView('today')", true) + growthAction("\u4EE5\u524D\u7684\u968F\u8BB0", "switchNoteSubView('history')", true) + "</div></header>" + (history ? '<div id="note-history-list">' + renderNoteHistoryEntriesHtml() + "</div>" : '<div class="growth-journal-card"><div class="growth-two-col"><label class="growth-field">\u6B63\u5728\u8BB0\u5F55\u54EA\u4E00\u5929\uFF1F<input id="growth-journal-date" type="date" value="' + escapeIslandText(date) + '" max="' + domainDate() + '" onchange="openGrowthJournalDate(this.value)"></label><label class="growth-field">\u63D0\u95EE\u65B9\u5F0F<select id="growth-mode" onchange="setGrowthMode(this.value)">' + Object.entries(growthModes).map(([key, label]) => '<option value="' + key + '"' + (data.mode === key ? " selected" : "") + ">" + label + "</option>").join("") + '</select></label></div><p class="growth-prompt">' + escapeIslandText(data.mode === "simple" ? "\u4ECA\u5929\u60F3\u8BB0\u4F4F\u54EA\u4EF6\u5C0F\u4E8B\uFF1F" : data.mode === "reflective" ? "\u4ECA\u5929\u4F60\u89C2\u5BDF\u5230\u4EC0\u4E48\uFF1F\u54EA\u4E9B\u662F\u4E8B\u5B9E\uFF0C\u54EA\u4E9B\u8FD8\u53EA\u662F\u731C\u6D4B\uFF1F" : "\u4ECA\u5929\u53D1\u751F\u4E86\u4EC0\u4E48\uFF1F\u4F60\u5F53\u65F6\u6709\u4EC0\u4E48\u611F\u53D7\uFF1F") + '</p><label class="growth-field">\u6211\u7684\u968F\u8BB0<textarea id="note-journal-textarea" data-journal-date="' + escapeIslandText(date) + '" rows="5" oninput="updateNoteTextCounter()" placeholder="\u4E00\u53E5\u8BDD\u4E5F\u53EF\u4EE5\uFF0C\u6216\u8005\u52A0\u4E00\u6BB5\u5F55\u97F3\u3002">' + escapeIslandText(entry.text || "") + '</textarea></label><p id="note-text-counter" class="growth-muted">' + (entry.text || "").length + ' \u5B57 \xB7 \u4E00\u53E5\u8BDD\u4E5F\u80FD\u6B63\u5F0F\u4FDD\u5B58</p><fieldset class="growth-moods"><legend>\u6211\u73B0\u5728\u7684\u611F\u53D7\uFF08\u9009\u586B\uFF0C\u6CA1\u6709\u597D\u574F\u4E4B\u5206\uFF09</legend>' + growthMoods.map((m) => '<button type="button" aria-pressed="' + (entry.mood === m) + '" onclick="switchNoteMood(' + escapeIslandText(JSON.stringify(m)) + ')">' + escapeIslandText(m) + "</button>").join("") + growthAction("\u6682\u4E0D\u586B\u5199", "switchNoteMood('')", true) + '</fieldset><label class="growth-field">\u7CBE\u529B\u600E\u4E48\u6837\uFF1F\uFF08\u9009\u586B\uFF09<select id="growth-journal-energy" onchange="switchNoteEnergy(this.value)"><option value="">\u5C1A\u672A\u586B\u5199</option>' + [1, 2, 3, 4, 5].map((n) => '<option value="' + n + '"' + (entry.energy === n ? " selected" : "") + ">" + n + " / 5</option>").join("") + "</select></label><details><summary>\u52A0\u7167\u7247\u3001\u89C6\u9891\u6216\u5F55\u97F3\uFF08\u9009\u586B\uFF09</summary>" + mediaPickerControls("journal", "image/*,video/*,audio/*") + '<div id="note-media-gallery">' + renderGrowthJournalMedia(date) + '</div></details><div class="growth-form-footer">' + growthAction("\u4FDD\u5B58\u8FD9\u4E00\u5929\u7684\u968F\u8BB0", "saveNoteDailyEntry()") + growthAction("\u628A\u4E00\u4EF6\u4E8B\u63A5\u7740\u60F3\u4E00\u60F3", "openGrowthObservation('self')", true) + '</div></div><details class="growth-journal-card"><summary>\u7CFB\u7EDF\u5E2E\u6211\u8BB0\u4E0B\u7684\u6D3B\u52A8 \xB7 ' + (entry.autoLogs || []).length + ' \u6761</summary><ul class="growth-auto-logs">' + (logs || "<li>\u8FD8\u6CA1\u6709\u81EA\u52A8\u5F52\u96C6\u7684\u6D3B\u52A8\u3002</li>") + "</ul></details>") + "</section>";
+  };
+  submitRegisterAccidentalAchievement = function() {
+    if (mediaJobs.has("achievement:" + window2.__accidentalUploadToken)) {
+      showIslandToast("\u8BF7\u7B49\u9644\u4EF6\u4FDD\u5B58\u5B8C\u6210\u3002");
+      return false;
+    }
+    const title = document.getElementById("achieve-acc-title").value.trim(), desc = document.getElementById("achieve-acc-desc").value.trim(), date = document.getElementById("achieve-acc-date").value, media = getHighlightDraftMedia();
+    if (!title || title.length > 30 || !desc && !media.length || !domainValidDate(date) || date > domainDate()) {
+      showIslandToast("\u5199\u4E2A\u6807\u9898\uFF0C\u7559\u4E00\u53E5\u8BDD\u6216\u4E00\u4EFD\u5F71\u50CF\uFF0C\u5E76\u9009\u62E9\u771F\u5B9E\u65E5\u671F\u3002");
+      return false;
+    }
+    const item = { id: domainId("achievement"), date, title, desc, category: document.getElementById("achieve-acc-category").value, issuer: document.getElementById("achieve-acc-issuer").value.trim(), image: media[0]?.path || "", media: media.map((m) => ({ ...m })) };
+    window2.ACHIEVEMENT_STATE.accidentalItems.unshift(item);
+    closeRegisterAccidentalAchievementModal();
+    updateAchieveWorkspaceLiveDOM();
+    domainEvent("achievement.accidental", item.id, "\u8BB0\u4E0B\u4E00\u4E2A\u751F\u6D3B\u9AD8\u5149");
+    return item;
+  };
+  const growthOpenHighlight = openRegisterAccidentalAchievementModal;
+  handleAccidentalImageUpload = function(input) {
+    return handleNativeMediaFiles({ files: input.files, dataset: { mediaContext: "achievement", mediaOwner: window2.__accidentalUploadToken }, accept: "image/*,video/*", value: "" });
+  };
+  openRegisterAccidentalAchievementModal = function() {
+    growthOpenHighlight();
+    const modal = document.getElementById("register-accidental-achievement-modal");
+    if (!modal)
+      return;
+    const desc = document.getElementById("achieve-acc-desc");
+    if (desc) {
+      desc.removeAttribute("minlength");
+      desc.removeAttribute("maxlength");
+      desc.placeholder = "\u4E00\u53E5\u8BDD\u8BF4\u8BF4\u4E3A\u4EC0\u4E48\u60F3\u8BB0\u4F4F\u5B83\uFF1B\u52A0\u7167\u7247\u6216\u89C6\u9891\u4E5F\u53EF\u4EE5\u3002";
+    }
+    const label = Array.from(modal.querySelectorAll("label")).find((el) => !el.closest(".island-media-picker") && el.textContent === "\u7167\u7247\u6216\u89C6\u9891\u7269\u8BC1");
+    if (label)
+      label.textContent = "\u7167\u7247\u6216\u89C6\u9891\uFF08\u9009\u586B\uFF09";
+  };
+  const inquiryFeedbackNames = { unresolved: "\u8FD8\u6CA1\u6709\u53D8\u5316", improved: "\u6709\u4E00\u70B9\u5E2E\u52A9", resolved: "\u6211\u89C9\u5F97\u89E3\u51B3\u4E86", new_question: "\u6709\u4E86\u65B0\u7684\u95EE\u9898", resting: "\u5148\u653E\u4E00\u653E" };
+  const growthOpenInquiry = openInquiryModal;
+  openInquiryModal = function() {
+    growthOpenInquiry();
+    const modal = document.getElementById("inquiry-pool-modal");
+    if (!modal)
+      return;
+    const heading = modal.querySelector("h2,h3");
+    if (heading)
+      heading.textContent = "\u6211\u7684\u95EE\u9898 \xB7 \u4E00\u8D77\u60F3\u60F3";
+    const select = document.getElementById("inquiry-new-cat");
+    if (select && !select.querySelector('[value="\u89C2\u5BDF\u4E16\u754C"]'))
+      for (const label of ["\u89C2\u5BDF\u4E16\u754C", "\u8FA8\u522B\u4FE1\u606F", "\u9009\u62E9\u4E0E\u8D23\u4EFB"]) {
+        const option = document.createElement("option");
+        option.value = label;
+        option.textContent = label;
+        select.appendChild(option);
+      }
+    let hint = modal.querySelector(".growth-inquiry-hint");
+    if (!hint) {
+      hint = document.createElement("p");
+      hint.className = "growth-inquiry-hint growth-muted";
+      hint.textContent = "\u8FD9\u91CC\u662F\u672C\u5730\u63D0\u95EE\u63D0\u793A\uFF0C\u4E0D\u4F1A\u81EA\u52A8\u7406\u89E3\u95EE\u9898\u6216\u7ED9\u51FA\u6807\u51C6\u7B54\u6848\u3002\u7ECF\u5178\u662F\u53EF\u8BA8\u8BBA\u7684\u53C2\u8003\uFF1B\u53EF\u4EE5\u4E0D\u540C\u610F\uFF0C\u4E5F\u53EF\u4EE5\u6682\u65F6\u6CA1\u6709\u7B54\u6848\u3002";
+      heading?.after(hint);
+    }
+  };
+  submitNewInquiry = function() {
+    const text = document.getElementById("inquiry-new-text")?.value.trim(), category = document.getElementById("inquiry-new-cat")?.value || "\u89C2\u5BDF\u4E16\u754C";
+    if (!text) {
+      showIslandToast("\u5199\u4E0B\u4F60\u60F3\u95EE\u7684\u4E00\u53E5\u8BDD\u3002");
+      return false;
+    }
+    const guides = { "\u540C\u4F34\u4EA4\u5F80": "\u5148\u5206\u6E05\u53D1\u751F\u4E86\u4EC0\u4E48\u3001\u81EA\u5DF1\u7684\u611F\u53D7\u548C\u5E0C\u671B\u5B88\u4F4F\u7684\u8FB9\u754C\u3002\u4F60\u53EF\u4EE5\u6E29\u548C\u8868\u8FBE\u62D2\u7EDD\uFF0C\u9047\u5230\u53CD\u590D\u88AB\u4FB5\u72AF\u6216\u611F\u5230\u4E0D\u5B89\u5168\u65F6\uFF0C\u8BF7\u53EF\u4FE1\u4EFB\u7684\u5927\u4EBA\u5E2E\u52A9\u3002", "\u60C5\u7EEA\u81EA\u63A7": "\u611F\u53D7\u672C\u8EAB\u6CA1\u6709\u597D\u574F\u3002\u53EF\u4EE5\u5148\u4F11\u606F\uFF0C\u8BD5\u7740\u8BF4\u51FA\u611F\u53D7\u548C\u9700\u8981\uFF0C\u518D\u51B3\u5B9A\u8981\u4E0D\u8981\u884C\u52A8\u3002", "\u5B66\u4E1A\u6BC5\u529B": "\u5148\u770B\u770B\u56F0\u96BE\u51FA\u5728\u54EA\u4E00\u6B65\u3001\u65B9\u6CD5\u662F\u5426\u5408\u9002\uFF0C\u4E5F\u53EF\u4EE5\u8BF7\u6C42\u5E2E\u52A9\u6216\u4F11\u606F\u3002", "\u751F\u6D3B\u81EA\u5F8B": "\u770B\u770B\u8EAB\u4F53\u3001\u73AF\u5883\u548C\u5DF2\u6709\u7EA6\u5B9A\uFF0C\u548C\u5BB6\u4EBA\u5546\u91CF\u4E00\u4E2A\u613F\u610F\u5C1D\u8BD5\u7684\u5C0F\u6539\u53D8\u3002", "\u89C2\u5BDF\u4E16\u754C": "\u54EA\u4E9B\u662F\u4F60\u4EB2\u773C\u89C2\u5BDF\u5230\u7684\uFF0C\u54EA\u4E9B\u662F\u731C\u6D4B\uFF1F\u8FD8\u53EF\u4EE5\u600E\u6837\u89C2\u5BDF\u6216\u67E5\u8BC1\uFF1F", "\u8FA8\u522B\u4FE1\u606F": "\u8C01\u8BF4\u7684\uFF1F\u6709\u4EC0\u4E48\u4F9D\u636E\uFF1F\u80FD\u627E\u5230\u53E6\u4E00\u4E2A\u53EF\u9760\u6765\u6E90\u5417\uFF1F\u6682\u65F6\u4E0D\u786E\u5B9A\u4E5F\u53EF\u4EE5\u3002", "\u9009\u62E9\u4E0E\u8D23\u4EFB": "\u6709\u54EA\u4E9B\u9009\u62E9\uFF1F\u4F1A\u5F71\u54CD\u8C01\uFF1F\u4F60\u6700\u5728\u610F\u4EC0\u4E48\uFF1F\u522B\u4EBA\u53EF\u80FD\u6709\u600E\u6837\u7684\u9700\u8981\uFF1F" };
+    const inquiry = { id: domainId("inquiry"), date: domainDate(), createdAt: (/* @__PURE__ */ new Date()).toISOString(), cat: category, question: text, guide: guides[category] || guides["\u89C2\u5BDF\u4E16\u754C"], classic: "", classicFull: "", converted: false, resolutionStatus: "pending", followups: [] };
+    window2.INQUIRY_POOL_STATE.unshift(inquiry);
+    document.getElementById("inquiry-new-text").value = "";
+    domainEvent("inquiry.created", inquiry.id, "\u8BB0\u4E0B\u4E00\u4E2A\u60F3\u7EE7\u7EED\u4E86\u89E3\u7684\u95EE\u9898");
+    renderInquiryPoolList();
+    return inquiry;
+  };
+  renderInquiryPoolList = function() {
+    const list = document.getElementById("inquiry-items-list");
+    if (!list)
+      return;
+    const items = window2.INQUIRY_POOL_STATE || [], state = getDomainState(), badge = document.getElementById("inquiry-count-badge");
+    if (badge)
+      badge.textContent = items.filter((i) => !["resolved", "resting"].includes(i.resolutionStatus)).length + " \u4E2A\u7EE7\u7EED\u63A2\u7D22\u7684\u95EE\u9898";
+    list.innerHTML = items.map((inquiry) => {
+      const project = state.projects.find((p) => p.id === inquiry.linkedProjectId), progress = project ? computeProjectProgressAndStatus(project) : null;
+      if (inquiry.resolutionStatus === "resolved" && !inquiry.followups?.some((f) => f.status === "resolved")) {
+        inquiry.legacyResolutionStatus = "resolved";
+        inquiry.resolutionStatus = project ? "practicing" : "pending";
+      }
+      const status = { pending: "\u8FD8\u5728\u60F3", practicing: "\u6B63\u5728\u8BD5\u4E00\u8BD5", improved: "\u6709\u4E00\u70B9\u5E2E\u52A9", resolved: "\u81EA\u5DF1\u786E\u8BA4\u5DF2\u89E3\u51B3", resting: "\u5148\u653E\u4E00\u653E", unresolved: "\u8FD8\u6CA1\u6709\u53D8\u5316", new_question: "\u6709\u4E86\u65B0\u7684\u95EE\u9898" }[inquiry.resolutionStatus] || "\u8FD8\u5728\u60F3";
+      return '<article class="growth-story-card"><h3>' + escapeIslandText(inquiry.question) + "</h3><p>" + escapeIslandText(inquiry.guide || "\u548C\u53EF\u4FE1\u4EFB\u7684\u4EBA\u4E00\u8D77\u60F3\u4E00\u60F3\uFF0C\u5141\u8BB8\u6709\u4E0D\u540C\u770B\u6CD5\u3002") + "</p>" + (inquiry.classicFull || inquiry.classic ? "<details><summary>\u5F53\u65F6\u4FDD\u5B58\u7684\u7ECF\u5178\u53C2\u8003\uFF08\u53EF\u8BA8\u8BBA\uFF09</summary><p>" + escapeIslandText(inquiry.classicFull || inquiry.classic) + "</p></details>" : "") + "<p><strong>" + status + "</strong>" + (progress ? " \xB7 \u884C\u52A8" + (progress.complete ? "\u5DF2\u5B8C\u6210\uFF0C\u95EE\u9898\u662F\u5426\u6539\u5584\u7531\u4F60\u51B3\u5B9A" : "\u8FDB\u884C\u4E2D " + progress.progress + "%") : "") + "</p>" + (project ? growthAction("\u770B\u770B\u5173\u8054\u884C\u52A8", "enterTertiaryWorkspace(" + JSON.stringify(project.id) + ")", true) : growthInput("growth-inquiry-action-" + inquiry.id, "\u5982\u679C\u613F\u610F\uFF0C\u6211\u60F3\u5148\u8BD5\u2026\u2026\uFF08\u4E5F\u53EF\u4E0D\u5EFA\u8BA1\u5212\uFF09", "\u5148\u89C2\u5BDF\u4E00\u4EF6\u76F8\u5173\u7684\u5C0F\u4E8B") + growthAction("\u628A\u8FD9\u4E2A\u5C0F\u884C\u52A8\u653E\u8FDB\u8BA1\u5212", "convertInquiryToPlan(" + JSON.stringify(inquiry.id) + ")", true)) + '<details><summary>\u540E\u6765\u6709\u53D8\u5316\u5417\uFF1F</summary><label class="growth-field">\u6211\u7684\u611F\u53D7<select id="growth-inquiry-status-' + inquiry.id + '"><option value="">\u8BF7\u9009\u62E9\uFF0C\u4E5F\u53EF\u4EE5\u4EE5\u540E\u518D\u7B54</option>' + Object.entries(inquiryFeedbackNames).map(([key, label]) => '<option value="' + key + '">' + label + "</option>").join("") + "</select></label>" + growthInput("growth-inquiry-feedback-" + inquiry.id, "\u60F3\u8865\u5145\u7684\u8BDD\uFF08\u9009\u586B\uFF09") + growthAction("\u4FDD\u5B58\u6211\u7684\u53CD\u9988", "saveInquiryFeedback(" + JSON.stringify(inquiry.id) + ")") + "</details>" + (inquiry.followups || []).map((f) => '<p class="growth-muted">' + escapeIslandText(f.date + " \xB7 " + inquiryFeedbackNames[f.status] + " " + (f.text || "")) + "</p>").join("") + "</article>";
+    }).join("") || "<p>\u597D\u5947\u3001\u56F0\u60D1\u548C\u6682\u65F6\u4E0D\u77E5\u9053\uFF0C\u90FD\u53EF\u4EE5\u8BB0\u5F55\u5728\u8FD9\u91CC\u3002</p>";
+  };
+  convertInquiryToPlan = function(id) {
+    const state = getDomainState(), inquiry = window2.INQUIRY_POOL_STATE.find((i) => i.id === id || i.question === id);
+    if (!inquiry)
+      return false;
+    if (inquiry.linkedProjectId && state.projects.some((p) => p.id === inquiry.linkedProjectId)) {
+      enterTertiaryWorkspace(inquiry.linkedProjectId);
+      return inquiry.linkedProjectId;
+    }
+    const action = document.getElementById("growth-inquiry-action-" + inquiry.id)?.value.trim() || "\u5148\u89C2\u5BDF\u4E00\u4EF6\u76F8\u5173\u7684\u5C0F\u4E8B";
+    const project = { id: domainId("project"), title: ("\u8BD5\u4E00\u8BD5 \xB7 " + inquiry.question).slice(0, 30), desc: "\u6765\u81EA\u81EA\u5DF1\u7684\u95EE\u9898\uFF1A" + inquiry.question, pavilion: "cultivation", category: "\u4FEE\u8EAB\u7ACB\u5BAA", startDate: domainDate(), endDate: domainShift(domainDate(), 6), sourceInquiryId: inquiry.id, completedDays: [], isArchived: false, createdAt: (/* @__PURE__ */ new Date()).toISOString() };
+    const node = domainNode({ title: action.slice(0, 30), nodeType: "custom", plannedDate: domainDate(), evidenceType: "none", description: action, customFieldsSchema: [{ key: "observation", label: "\u6211\u5B9E\u9645\u8BD5\u4E86\u4EC0\u4E48\u6216\u89C2\u5BDF\u5230\u4E86\u4EC0\u4E48", type: "text", required: true }] }, project);
+    state.projects.push(project);
+    state.nodesByProject[project.id] = [node];
+    window2.PROJECT_CANVAS_STORE[project.id] = { nodes: [node], edges: [], cardsHtml: "" };
+    inquiry.converted = true;
+    inquiry.linkedProjectId = project.id;
+    if (!["resolved", "resting"].includes(inquiry.resolutionStatus))
+      inquiry.resolutionStatus = "practicing";
+    closeInquiryModal();
+    refreshDomainProjections();
+    enterTertiaryWorkspace(project.id);
+    domainEvent("inquiry.converted", inquiry.id, "\u628A\u81EA\u5DF1\u7684\u4E00\u4E2A\u5C0F\u884C\u52A8\u653E\u8FDB\u8BA1\u5212", { projectId: project.id });
+    return project.id;
+  };
+  function saveInquiryFeedback(id) {
+    const inquiry = window2.INQUIRY_POOL_STATE.find((i) => i.id === id), status = document.getElementById("growth-inquiry-status-" + id)?.value, text = document.getElementById("growth-inquiry-feedback-" + id)?.value.trim() || "";
+    if (!inquiry || !inquiryFeedbackNames[status]) {
+      showIslandToast("\u8BF7\u9009\u62E9\u81EA\u5DF1\u7684\u611F\u53D7\uFF0C\u4E5F\u53EF\u4EE5\u4EE5\u540E\u518D\u7B54\u3002");
+      return false;
+    }
+    const item = { id: domainId("inquiry-feedback"), date: domainDate(), createdAt: (/* @__PURE__ */ new Date()).toISOString(), status, text };
+    inquiry.followups = inquiry.followups || [];
+    inquiry.followups.push(item);
+    inquiry.resolutionStatus = status;
+    domainEvent("inquiry.feedback", inquiry.id, "\u4E3A\u4E00\u4E2A\u95EE\u9898\u7559\u4E0B\u81EA\u5DF1\u7684\u53CD\u9988", { feedbackId: item.id });
+    renderInquiryPoolList();
+    return item;
+  }
+  const clauseActorNames = { child: "\u5B69\u5B50", guardian: "\u5BB6\u957F", together: "\u4E00\u8D77" };
+  openFamilyProfile = function() {
+    const family = getDomainState().family;
+    growthDialog("domain-family-editor", "\u4E00\u8D77\u7EA6\u5B9A\uFF0C\u5404\u81EA\u8D1F\u8D23", growthInput("domain-child", "\u5B69\u5B50\u59D3\u540D", family.childName, "text") + growthInput("domain-guardians", "\u5BB6\u957F\u59D3\u540D", family.guardianNames, "text") + growthInput("domain-clauses", "\u6BCF\u884C\u4E00\u6761\uFF0C\u524D\u9762\u53EF\u5199\u201C\u5B69\u5B50\uFF1A\u201D\u201C\u5BB6\u957F\uFF1A\u201D\u6216\u201C\u4E00\u8D77\uFF1A\u201D", family.clauses.map((c) => (clauseActorNames[c.actor] || "\u5B69\u5B50") + "\uFF1A" + c.text).join("\n")) + '<p class="growth-muted">\u4F8B\u5982\uFF1A\u5BB6\u957F\uFF1A\u5148\u542C\u5B8C\u5B69\u5B50\u7684\u60F3\u6CD5\u3002\u4E00\u8D77\uFF1A\u53D1\u751F\u5206\u6B67\u65F6\u5148\u4F11\u606F\u518D\u8BA8\u8BBA\u3002\u672A\u5199\u4E3B\u4F53\u7684\u65E7\u6761\u6B3E\u6309\u5B69\u5B50\u4FDD\u7559\u3002</p><label><input id="domain-family-signed" type="checkbox">\u53CC\u65B9\u90FD\u7406\u89E3\u3001\u81EA\u613F\u540C\u610F\u672C\u6B21\u7EA6\u5B9A</label>' + growthAction("\u5171\u540C\u786E\u8BA4\u8FD9\u4E2A\u7248\u672C", "saveFamilyProfile()"));
+  };
+  saveFamilyProfile = function() {
+    const child = document.getElementById("domain-child").value.trim(), guardians = document.getElementById("domain-guardians").value.trim(), lines2 = document.getElementById("domain-clauses").value.split("\n").map((s) => s.trim()).filter(Boolean), confirmed = document.getElementById("domain-family-signed").checked;
+    if (!child || !guardians || !lines2.length || !confirmed) {
+      showIslandToast("\u8BF7\u586B\u5199\u53CC\u65B9\u59D3\u540D\u3001\u7EA6\u5B9A\uFF0C\u5E76\u4E00\u8D77\u786E\u8BA4\u3002");
+      return false;
+    }
+    const old = getDomainState().family, clauses = lines2.map((line) => {
+      const match = line.match(/^(孩子|家长|一起)[:：]\s*(.+)$/), actor = match ? { \u5B69\u5B50: "child", \u5BB6\u957F: "guardian", \u4E00\u8D77: "together" }[match[1]] : "child", text = match ? match[2] : line;
+      return { id: old.clauses.find((c) => c.text === text && (c.actor || "child") === actor)?.id || domainId("clause"), text, actor };
+    });
+    getDomainState().family = { childName: child, guardianNames: guardians, version: (old.version || 0) + 1, signedAt: (/* @__PURE__ */ new Date()).toISOString(), clauses, versions: [...old.versions || [], ...old.signedAt ? [{ ...old, versions: void 0 }] : []] };
+    closeGrowthDialog("domain-family-editor");
+    domainEvent("family.signed", String(getDomainState().family.version), "\u5171\u540C\u786E\u8BA4\u4E86\u4E00\u4E2A\u65B0\u7684\u5BB6\u5EAD\u7EA6\u5B9A\u7248\u672C");
+    openFamilyPactModal();
+    return true;
+  };
+  openFamilyPactModal = function() {
+    const modal = document.getElementById("family-pact-modal"), state = getDomainState(), f = state.family, violations = window2.USER_PROFILE_STATE.violationRecords || [];
+    if (!modal)
+      return;
+    const history = violations.map((v) => {
+      const status = v.repairStatus || "planned", canClose = repairCanClose(v, state), closed = status === "confirmed";
+      return '<article class="growth-story-card"><p>' + escapeIslandText(v.date || v.time?.slice(0, 10) || "\u5386\u53F2\u65E5\u671F") + " \xB7 " + escapeIslandText(v.reason) + "</p><p>\u8D23\u4EFB\u4E3B\u4F53\uFF1A" + escapeIslandText(clauseActorNames[v.actor] || "\u5B69\u5B50") + " \xB7 " + (closed ? "\u53CC\u65B9\u5DF2\u786E\u8BA4\u4FEE\u590D" : canClose ? "\u884C\u52A8\u5DF2\u5B8C\u6210\uFF0C\u7B49\u5F85\u4E00\u8D77\u56DE\u770B" : "\u8FD8\u5728\u6C9F\u901A\u6216\u5C1D\u8BD5\u6539\u5584") + "</p>" + (v.remedyProjectId ? growthAction("\u770B\u770B\u7EA6\u5B9A\u7684\u6539\u5584\u884C\u52A8", "enterTertiaryWorkspace(" + JSON.stringify(v.remedyProjectId) + ")", true) : "") + (!closed ? '<label><input type="checkbox" id="repair-child-' + v.id + '">\u5B69\u5B50\u786E\u8BA4\u5DF2\u4E00\u8D77\u56DE\u770B</label><label><input type="checkbox" id="repair-guardian-' + v.id + '">\u5BB6\u957F\u786E\u8BA4\u5DF2\u4E00\u8D77\u56DE\u770B</label>' + growthInput("repair-note-" + v.id, "\u6211\u4EEC\u600E\u6837\u4FEE\u590D\u4E86\u5F71\u54CD\uFF1F") + growthAction("\u5171\u540C\u786E\u8BA4\u8FD9\u6B21\u4FEE\u590D", "confirmFamilyRepair(" + JSON.stringify(v.id) + ")", true) : "<p>" + escapeIslandText(v.repairNote || "") + "</p>") + "</article>";
+    }).join("");
+    modal.innerHTML = '<div class="growth-sheet"><header><h2>\u6211\u4EEC\u7684\u5BB6\u5EAD\u7EA6\u5B9A \xB7 ' + (f.signedAt ? "\u7B2C" + f.version + "\u7248" : "\u5C1A\u672A\u786E\u8BA4") + "</h2>" + growthAction("\u5173\u95ED", "closeFamilyPactModal()", true) + '</header><div class="growth-sheet-body"><p>' + escapeIslandText((f.childName || "\u5B69\u5B50") + " \u4E0E " + (f.guardianNames || "\u5BB6\u957F")) + "</p><ul>" + f.clauses.map((c) => "<li>" + escapeIslandText((clauseActorNames[c.actor] || "\u5B69\u5B50") + "\uFF1A" + c.text) + "</li>").join("") + "</ul>" + growthAction("\u4E00\u8D77\u4FEE\u6539\u7EA6\u5B9A", "openFamilyProfile()", true) + growthAction("\u5BFC\u51FA\u7EA6\u5B9A", "printFamilyPact()", true) + '<details><summary>\u6709\u4EF6\u4E8B\u6CA1\u6709\u6309\u7EA6\u5B9A\u505A\u5230\uFF0C\u60F3\u4E00\u8D77\u5546\u91CF</summary><p>\u8BB0\u5F55\u5177\u4F53\u4E8B\u5B9E\u548C\u9700\u8981\u4FEE\u590D\u7684\u5F71\u54CD\uFF0C\u4E0D\u8BC4\u4EF7\u8C01\u662F\u201C\u597D\u5B69\u5B50\u201D\u3002</p><label class="growth-field">\u8FD9\u6B21\u6D89\u53CA\u7684\u7EA6\u5B9A<select id="pact-violation-clause">' + f.clauses.map((c) => '<option value="' + c.id + '">' + escapeIslandText((clauseActorNames[c.actor] || "\u5B69\u5B50") + "\uFF1A" + c.text) + "</option>").join("") + "</select></label>" + growthInput("pact-violation-reason", "\u53D1\u751F\u4E86\u4EC0\u4E48\uFF1F", "", "text") + growthInput("pact-remedy-action", "\u6211\u4EEC\u5546\u91CF\u613F\u610F\u5C1D\u8BD5\u7684\u6539\u5584\u884C\u52A8", "", "text") + growthInput("pact-remedy-days", "\u5C1D\u8BD5\u51E0\u5929\uFF1F\uFF081\uFF5E30\u5929\uFF0C\u53EF\u8C03\u6574\uFF09", 1, "number") + '<label><input id="pact-violation-confirm-chk" type="checkbox">\u53CC\u65B9\u5DF2\u5E73\u9759\u6838\u5B9E\uFF0C\u5E76\u540C\u610F\u8FD9\u4E2A\u6539\u5584\u884C\u52A8</label>' + growthAction("\u8BB0\u5F55\u5E76\u8BD5\u4E00\u8BD5", "submitPactViolationAdjudication()") + '</details><section id="pact-violation-history-list"><h3>\u4EE5\u524D\u7684\u6C9F\u901A\u4E0E\u4FEE\u590D</h3>' + (history || "<p>\u8FD8\u6CA1\u6709\u8BB0\u5F55\u3002</p>") + '</section><p class="growth-muted">\u8FD9\u662F\u672C\u673A\u5171\u540C\u8BB0\u5F55\uFF0C\u4E0D\u63D0\u4F9B\u5BB6\u957F\u8EAB\u4EFD\u8BA4\u8BC1\uFF0C\u4E5F\u4E0D\u662F\u6CD5\u5F8B\u7B7E\u7F72\u3002\u5386\u53F2\u8BB0\u5F55\u4E0D\u4F1A\u6263\u51CF\u4ECA\u5929\u7684\u7EA6\u5B9A\u8FDB\u5EA6\u3002</p></div></div>';
+    modal.classList.add("growth-modal");
+    modal.style.display = "flex";
+  };
+  submitPactViolationAdjudication = function() {
+    const state = getDomainState(), f = state.family, reason = document.getElementById("pact-violation-reason")?.value.trim(), clause = f.clauses.find((c) => c.id === document.getElementById("pact-violation-clause")?.value), action = document.getElementById("pact-remedy-action")?.value.trim(), days = Number(document.getElementById("pact-remedy-days")?.value ?? 1);
+    if (!f.signedAt || !clause || !reason || !action || !Number.isInteger(days) || days < 1 || days > 30 || !document.getElementById("pact-violation-confirm-chk")?.checked) {
+      showIslandToast("\u8BF7\u5171\u540C\u786E\u8BA4\u4E8B\u5B9E\u3001\u5177\u4F53\u6539\u5584\u884C\u52A8\u548C1\uFF5E30\u5929\u7684\u5B89\u6392\u3002");
+      return false;
+    }
+    const id = domainId("repair"), project = { id: domainId("project"), title: ("\u4E00\u8D77\u6539\u5584 \xB7 " + action).slice(0, 30), pavilion: "cultivation", category: "\u4FEE\u8EAB\u7ACB\u5BAA", desc: reason, startDate: domainDate(), endDate: domainShift(domainDate(), days - 1), completedDays: [], isArchived: false, sourceViolationId: id };
+    const node = domainNode({ title: action.slice(0, 30), nodeType: "habit", frequency: days === 1 ? "once" : "daily", evidenceType: "none", description: "\u8D23\u4EFB\u4E3B\u4F53\uFF1A" + (clauseActorNames[clause.actor] || "\u5B69\u5B50") + "\u3002" + reason, checklistItems: [action] }, project);
+    state.projects.push(project);
+    state.nodesByProject[project.id] = [node];
+    window2.PROJECT_CANVAS_STORE[project.id] = { nodes: [node], edges: [], cardsHtml: "" };
+    const record = { id, date: domainDate(), time: (/* @__PURE__ */ new Date()).toISOString(), clauseId: clause.id, clause: clause.text, actor: clause.actor || "child", reason, familyVersion: f.version, remedyProjectId: project.id, repairStatus: "planned" };
+    window2.USER_PROFILE_STATE.violationRecords.unshift(record);
+    window2.USER_PROFILE_STATE.violationCount = window2.USER_PROFILE_STATE.violationRecords.length;
+    domainEvent("family.repair-planned", id, "\u5171\u540C\u7EA6\u5B9A\u4E86\u4E00\u4E2A\u6539\u5584\u884C\u52A8", { projectId: project.id });
+    refreshDomainProjections();
+    openFamilyPactModal();
+    return record;
+  };
+  function confirmFamilyRepair(id) {
+    const record = window2.USER_PROFILE_STATE.violationRecords.find((v) => v.id === id);
+    if (!record)
+      return false;
+    if (record.repairStatus === "confirmed")
+      return record;
+    const note = document.getElementById("repair-note-" + id)?.value.trim();
+    if (!repairCanClose(record, getDomainState()) || !document.getElementById("repair-child-" + id)?.checked || !document.getElementById("repair-guardian-" + id)?.checked || !note) {
+      showIslandToast("\u5148\u5B8C\u6210\u5546\u91CF\u7684\u884C\u52A8\uFF0C\u518D\u7531\u53CC\u65B9\u56DE\u770B\u5E76\u5404\u81EA\u786E\u8BA4\u600E\u6837\u4FEE\u590D\u4E86\u5F71\u54CD\u3002");
+      return false;
+    }
+    record.repairStatus = "confirmed";
+    record.repairNote = note;
+    record.repairConfirmedAt = (/* @__PURE__ */ new Date()).toISOString();
+    record.repairConfirmedBy = { child: true, guardian: true };
+    domainEvent("family.repair-confirmed", id, "\u53CC\u65B9\u56DE\u770B\u5E76\u786E\u8BA4\u4E86\u4E00\u6B21\u4FEE\u590D", { projectId: record.remedyProjectId });
+    openFamilyPactModal();
+    return record;
+  }
+  printFamilyPact = async function() {
+    const f = getDomainState().family;
+    if (!f.signedAt) {
+      showIslandToast("\u8BF7\u5148\u5171\u540C\u786E\u8BA4\u7EA6\u5B9A\u3002");
+      return false;
+    }
+    const repairs = window2.USER_PROFILE_STATE.violationRecords || [];
+    const body = "# \u6211\u4EEC\u7684\u5BB6\u5EAD\u7EA6\u5B9A\n\n\u5B69\u5B50\uFF1A" + f.childName + "\n\u5BB6\u957F\uFF1A" + f.guardianNames + "\n\u7248\u672C\uFF1A" + f.version + "\n\u5171\u540C\u786E\u8BA4\u65F6\u95F4\uFF1A" + f.signedAt + "\n\n" + f.clauses.map((c) => "- " + (clauseActorNames[c.actor] || "\u5B69\u5B50") + "\uFF1A" + c.text + "\uFF08" + c.id + "\uFF09").join("\n") + "\n\n## \u6C9F\u901A\u4E0E\u4FEE\u590D\n" + repairs.map((r) => "- " + r.date + " " + r.reason + "\uFF1B\u8D23\u4EFB\u4E3B\u4F53\uFF1A" + (clauseActorNames[r.actor] || "\u5B69\u5B50") + "\uFF1B\u539F\u7EA6\u5B9A\u7248\u672C\uFF1A" + r.familyVersion + "\uFF1B\u6539\u5584\u9879\u76EE\uFF1A" + r.remedyProjectId + "\uFF1B" + (r.repairStatus === "confirmed" ? "\u53CC\u65B9\u786E\u8BA4\u4FEE\u590D" : "\u5F85\u5171\u540C\u56DE\u770B") + "\uFF1B" + (r.repairNote || "")).join("\n");
+    return exportDomainDocument("exports/family-pact-v" + f.version + ".md", "\u6211\u4EEC\u7684\u5BB6\u5EAD\u7EA6\u5B9A", body);
+  };
+  const growthGanttRender = renderGanttChart;
+  renderGanttChart = function() {
+    growthGanttRender();
+    document.querySelectorAll("#gantt-table-rows .gantt-project-row").forEach((row) => {
+      const open = row.querySelector('[onclick^="enterTertiaryWorkspace"]'), match = open?.getAttribute("onclick").match(/enterTertiaryWorkspace\('([^']+)'\)/), project = getDomainState().projects.find((p) => p.id === match?.[1]);
+      if (!project || project.isArchived)
+        return;
+      if (project.status === "paused" || project.status === "ended")
+        row.children[3].textContent = project.status === "paused" ? "\u5DF2\u6682\u505C" : "\u5DF2\u7ED3\u675F\u63A2\u7D22";
+      const cell = row.lastElementChild;
+      cell.insertAdjacentHTML("beforeend", growthAction(project.status === "paused" || project.status === "ended" ? "\u7EE7\u7EED\u63A2\u7D22" : "\u6682\u505C", "setGrowthProjectStatus(" + JSON.stringify(project.id) + "," + JSON.stringify(project.status === "paused" || project.status === "ended" ? "active" : "paused") + ")", true) + (project.status !== "ended" ? growthAction("\u7ED3\u675F\u8FD9\u6B21\u63A2\u7D22", "openGrowthProjectEnd(" + JSON.stringify(project.id) + ")", true) : ""));
+    });
+  };
+  function openGrowthProjectEnd(id) {
+    const p = getDomainState().projects.find((p2) => p2.id === id);
+    if (!p)
+      return;
+    growthDialog("growth-project-end", "\u7ED3\u675F\u8FD9\u6B21\u63A2\u7D22", "<p>\u4F1A\u4FDD\u7559\u5DF2\u6709\u7ECF\u5386\u548C\u8BB0\u5F55\uFF0C\u505C\u6B62\u6D3E\u53D1\u5269\u4F59\u4EFB\u52A1\u3002\u4EE5\u540E\u4ECD\u53EF\u4EE5\u7EE7\u7EED\u3002</p>" + growthInput("growth-project-end-reason", "\u4E3A\u4EC0\u4E48\u60F3\u5148\u7ED3\u675F\uFF1F\uFF08\u9009\u586B\uFF09") + growthAction("\u786E\u8BA4\u7ED3\u675F\u63A2\u7D22", "setGrowthProjectStatus(" + JSON.stringify(id) + ",'ended')"));
+  }
+  function setGrowthProjectStatus(id, status) {
+    const p = getDomainState().projects.find((p2) => p2.id === id);
+    if (!p || !["active", "paused", "ended"].includes(status))
+      return false;
+    if (evidenceSession?.projectId === id)
+      closeExecCardPopupView();
+    p.status = status;
+    p.lifecycleUpdatedAt = (/* @__PURE__ */ new Date()).toISOString();
+    p.lifecycleHistory = p.lifecycleHistory || [];
+    p.lifecycleHistory.push({ status, at: p.lifecycleUpdatedAt, reason: document.getElementById("growth-project-end-reason")?.value.trim() || "" });
+    closeGrowthDialog("growth-project-end");
+    refreshDomainProjections();
+    renderGanttChart();
+    domainEvent("project.lifecycle", id, { active: "\u7EE7\u7EED\u63A2\u7D22", paused: "\u6682\u505C\u63A2\u7D22", ended: "\u7ED3\u675F\u672C\u6B21\u63A2\u7D22" }[status] + "\u300A" + p.title + "\u300B", { projectId: id });
+    return true;
+  }
+  const growthHUD = recalcAndRenderGlobalHUD;
+  recalcAndRenderGlobalHUD = function() {
+    growthHUD();
+    document.querySelectorAll(".hud-stat-item.rate > span:last-child").forEach((el) => el.textContent = window2.USER_PROFILE_STATE.totalTodayCount ? "\u4ECA\u65E5\u7EA6\u5B9A " + window2.USER_PROFILE_STATE.fulfillmentRate + "%" : "\u4ECA\u5929\u6682\u65E0\u7EA6\u5B9A");
+    document.querySelectorAll(".hud-stat-item.rate").forEach((el) => el.title = "\u4ECA\u5929\u7684\u4EFB\u52A1\u8FDB\u5C55\uFF0C\u4E0E\u54C1\u5FB7\u548C\u5386\u53F2\u8FDD\u7EA6\u65E0\u5173\uFF1B\u70B9\u51FB\u5171\u540C\u7EA6\u5B9A");
+  };
+  let batchScheduleSession = null, batchProjectSession = null;
+  function managementData() {
+    return getDomainState().management;
+  }
+  function openSaveNodeTemplate() {
+    if (!nodeCreatorSession)
+      return false;
+    captureNodeCreatorDraft();
+    growthDialog("node-template-save-dialog", "\u4FDD\u5B58\u89C4\u5212\u6A21\u677F", growthInput("node-template-name", "\u6A21\u677F\u540D\u79F0", nodeCreatorSession.drafts[nodeCreatorSession.type].title || "\u6211\u7684" + domainTypeNames[nodeCreatorSession.type] + "\u6A21\u677F", "text") + '<p>\u590D\u7528\u5361\u7247\u7C7B\u578B\u548C\u89C4\u5212\u6807\u51C6\u3002\u65B0\u8282\u70B9\u6709\u81EA\u5DF1\u7684ID\u3001\u65E5\u671F\u548C\u8BB0\u5F55\uFF0C\u4E0D\u5E26\u5165\u5DF2\u5B8C\u6210\u72B6\u6001\u3001\u6267\u884C\u9644\u4EF6\u6216\u6210\u679C\u3002</p><p id="node-template-error" role="alert"></p>' + growthAction("\u4FDD\u5B58\u6A21\u677F", "saveNodeTemplate()"));
+    return true;
+  }
+  function saveNodeTemplate() {
+    if (!nodeCreatorSession)
+      return false;
+    captureNodeCreatorDraft();
+    const name = document.getElementById("node-template-name").value.trim(), data = managementData();
+    const fail = (text) => {
+      document.getElementById("node-template-error").textContent = text;
+      return false;
+    };
+    if (!name || name.length > 40)
+      return fail("\u8BF7\u586B\u51991\uFF5E40\u5B57\u7684\u6A21\u677F\u540D\u79F0");
+    if (data.templates.some((t) => t.name === name))
+      return fail("\u5DF2\u6709\u540C\u540D\u6A21\u677F\uFF0C\u8BF7\u6362\u4E00\u4E2A\u540D\u79F0");
+    let plan;
+    try {
+      plan = reusableNodePlan(nodeCreatorSession.type, nodeCreatorSession.drafts[nodeCreatorSession.type]);
+    } catch (error) {
+      return fail(error.message);
+    }
+    const template = { id: domainId("template"), name, createdAt: (/* @__PURE__ */ new Date()).toISOString(), plan };
+    data.templates.push(template);
+    closeGrowthDialog("node-template-save-dialog");
+    domainEvent("template.saved", template.id, "\u4FDD\u5B58\u89C4\u5212\u6A21\u677F\u300A" + name + "\u300B");
+    showIslandToast("\u6A21\u677F\u5DF2\u4FDD\u5B58\uFF0C\u53EF\u4EE5\u5728\u5176\u4ED6\u9879\u76EE\u4E2D\u4F7F\u7528\u3002");
+    return template;
+  }
+  function openNodeTemplateLibrary() {
+    if (!nodeCreatorSession)
+      return false;
+    captureNodeCreatorDraft();
+    const data = managementData();
+    growthDialog("node-template-library", "\u6211\u7684\u89C4\u5212\u6A21\u677F", '<p>\u5E94\u7528\u540E\u4ECD\u53EF\u4FEE\u6539\uFF0C\u5F53\u524D\u5DF2\u8F93\u5165\u7684\u8282\u70B9\u540D\u79F0\u4F1A\u4FDD\u7559\u3002\u8BA1\u5212\u65E5\u4F7F\u7528\u5F53\u524D\u9879\u76EE\u7684\u9ED8\u8BA4\u65E5\u671F\uFF0C\u524D\u7F6E\u5173\u7CFB\u9700\u8981\u91CD\u65B0\u9009\u62E9\u3002</p><p id="node-template-library-error" role="alert"></p>' + data.templates.map((t) => '<article class="growth-story-card"><h3>' + escapeIslandText(t.name) + "</h3><p>" + escapeIslandText(domainTypeNames[t.plan.nodeType] || t.plan.nodeType) + "</p>" + growthAction("\u4F7F\u7528\u8FD9\u4E2A\u6A21\u677F", "applyNodeTemplate(" + JSON.stringify(t.id) + ")") + growthAction("\u5220\u9664\u6A21\u677F", "confirmDeleteNodeTemplate(" + JSON.stringify(t.id) + ")", true) + "</article>").join("") + (!data.templates.length ? "<p>\u8FD8\u6CA1\u6709\u6A21\u677F\uFF0C\u53EF\u4EE5\u5148\u628A\u5F53\u524D\u89C4\u5212\u8BBE\u7F6E\u5B58\u4E3A\u6A21\u677F\u3002</p>" : "") + (data.lastDeletedTemplate ? growthAction("\u64A4\u9500\u521A\u624D\u7684\u6A21\u677F\u5220\u9664", "undoDeletedNodeTemplate()", true) : ""));
+    return true;
+  }
+  function applyNodeTemplate(id) {
+    const session = nodeCreatorSession, template = managementData().templates.find((t) => t.id === id), project = getDomainState().projects.find((p) => p.id === session?.projectId);
+    if (!session || !template || !project)
+      return false;
+    captureNodeCreatorDraft();
+    const title = session.drafts[session.type]?.title || "";
+    let draft;
+    try {
+      draft = instantiateNodePlan(template.plan, project);
+    } catch (error) {
+      document.getElementById("node-template-library-error").textContent = error.message;
+      return false;
+    }
+    session.type = template.plan.nodeType;
+    nodeCreatorPreferredType = session.type;
+    session.drafts[session.type] = { ...draft, title };
+    renderNodeCreatorCard();
+    closeGrowthDialog("node-template-library");
+    document.querySelector('[data-creator-field="title"]')?.focus();
+    return true;
+  }
+  function confirmDeleteNodeTemplate(id) {
+    const t = managementData().templates.find((t2) => t2.id === id);
+    if (!t)
+      return;
+    growthDialog("node-template-delete", "\u5220\u9664\u8FD9\u4E2A\u6A21\u677F\uFF1F", "<p>" + escapeIslandText(t.name) + "\u3002\u5DF2\u521B\u5EFA\u7684\u8282\u70B9\u548C\u8BB0\u5F55\u4F1A\u4FDD\u7559\u3002</p>" + growthAction("\u786E\u8BA4\u5220\u9664\u6A21\u677F", "deleteNodeTemplate(" + JSON.stringify(id) + ")"));
+  }
+  function deleteNodeTemplate(id) {
+    const data = managementData(), template = data.templates.find((t) => t.id === id);
+    if (!template)
+      return false;
+    data.lastDeletedTemplate = template;
+    data.templates = data.templates.filter((t) => t.id !== id);
+    closeGrowthDialog("node-template-delete");
+    domainEvent("template.deleted", id, "\u5220\u9664\u4E00\u4E2A\u89C4\u5212\u6A21\u677F");
+    openNodeTemplateLibrary();
+    return true;
+  }
+  function undoDeletedNodeTemplate() {
+    const data = managementData(), template = data.lastDeletedTemplate;
+    if (!template || data.templates.some((t) => t.name === template.name || t.id === template.id))
+      return false;
+    data.templates.push(template);
+    delete data.lastDeletedTemplate;
+    notifyIslandStateChanged();
+    openNodeTemplateLibrary();
+    return true;
+  }
+  function batchSelectionLabel(id, title, action, checked = false, attribute = "") {
+    return '<label class="batch-select-row"><input type="checkbox" ' + attribute + ' value="' + escapeIslandText(id) + '"' + (checked ? " checked" : "") + ' onchange="' + escapeIslandText(action) + '"><span>' + title + "</span></label>";
+  }
+  function openBatchScheduleManager() {
+    if (!planningWriteAllowed())
+      return false;
+    const project = getDomainState().projects.find((p) => p.id === window2.currentTertiaryProjId);
+    if (!project)
+      return false;
+    batchScheduleSession = { projectId: project.id, selected: /* @__PURE__ */ new Set(), preview: null };
+    const nodes = (getDomainState().nodesByProject[project.id] || []).filter((n) => n.isCheckinNode && n.status !== "archived");
+    growthDialog("batch-schedule-dialog", "\u6279\u91CF\u8C03\u6574\u672A\u6765\u8BA1\u5212", "<p>" + escapeIslandText(project.title) + " \xB7 " + project.startDate + " \uFF5E " + project.endDate + '</p><p>\u5148\u9009\u62E9\u8282\u70B9\uFF0C\u518D\u9884\u89C8\u5F71\u54CD\u3002\u5DF2\u6709\u771F\u5B9E\u8BB0\u5F55\u7684\u65E5\u671F\u4FDD\u7559\u539F\u8BA1\u5212\uFF0C\u4E0D\u80FD\u6279\u91CF\u6807\u4E3A\u5DF2\u5B8C\u6210\u3002</p><div class="batch-select-tools">' + growthAction("\u9009\u62E9\u4E0B\u5217\u5168\u90E8\u8282\u70B9", "selectAllBatchSchedule(true)", true) + growthAction("\u53D6\u6D88\u9009\u62E9", "selectAllBatchSchedule(false)", true) + '<span id="batch-schedule-count" aria-live="polite">\u5DF2\u90090\u9879</span></div><div class="batch-object-list">' + nodes.map((n) => batchSelectionLabel(n.id, "<strong>" + escapeIslandText(n.title) + "</strong><small>" + escapeIslandText(n.plannedDate) + " \xB7 " + escapeIslandText(n.frequency) + "</small>", "toggleBatchScheduleNode(" + JSON.stringify(n.id) + ",this.checked)", false, "data-batch-node")).join("") + '</div><div class="growth-two-col">' + growthInput("batch-schedule-from", "\u4ECE\u54EA\u4E00\u5929\u5F00\u59CB\u751F\u6548", domainDate(), "date") + '<label class="growth-field">\u672A\u6765\u6267\u884C\u9891\u6B21<select id="batch-schedule-frequency"><option value="">\u4FDD\u6301\u5404\u81EA\u7684\u9891\u6B21</option><option value="once">\u4E00\u6B21\u6027</option><option value="daily">\u6BCF\u65E5</option><option value="weekdays">\u5DE5\u4F5C\u65E5</option><option value="weekly">\u6BCF\u5468</option></select></label></div><label class="growth-field">\u8C03\u6574\u65B9\u5F0F<select id="batch-schedule-mode"><option value="shift">\u6309\u5929\u6570\u6574\u4F53\u79FB\u52A8</option><option value="fixed">\u7EDF\u4E00\u8BBE\u7F6E\u4E0B\u4E00\u6B21\u8BA1\u5212\u65E5</option></select></label><div class="growth-two-col">' + growthInput("batch-schedule-days", "\u79FB\u52A8\u5929\u6570\uFF08\u6B63\u6570\u540E\u79FB\uFF0C\u8D1F\u6570\u63D0\u524D\uFF09", 1, "number") + growthInput("batch-schedule-date", "\u7EDF\u4E00\u7684\u65B0\u8BA1\u5212\u65E5", domainDate(), "date") + "</div>" + growthAction("\u9884\u89C8\u8C03\u6574", "previewBatchSchedule()") + '<div id="batch-schedule-preview" role="status"></div>');
+    document.getElementById("batch-schedule-from").min = domainDate();
+    return true;
+  }
+  function invalidateBatchSchedulePreview(event) {
+    if (event.target.matches("input:not([type=checkbox]),select")) {
+      if (batchScheduleSession)
+        batchScheduleSession.preview = null;
+      document.getElementById("batch-schedule-preview")?.replaceChildren();
+    }
+  }
+  function toggleBatchScheduleNode(id, checked) {
+    const s = batchScheduleSession;
+    if (!s)
+      return;
+    s.selected[checked ? "add" : "delete"](id);
+    s.preview = null;
+    document.getElementById("batch-schedule-count").textContent = "\u5DF2\u9009" + s.selected.size + "\u9879";
+    document.getElementById("batch-schedule-preview").replaceChildren();
+  }
+  function selectAllBatchSchedule(checked) {
+    document.querySelectorAll("#batch-schedule-dialog [data-batch-node]").forEach((input) => {
+      input.checked = checked;
+      toggleBatchScheduleNode(input.value, checked);
+    });
+  }
+  function previewBatchSchedule() {
+    const s = batchScheduleSession;
+    if (!s)
+      return false;
+    const request = { fromDate: document.getElementById("batch-schedule-from").value, mode: document.getElementById("batch-schedule-mode").value, days: Number(document.getElementById("batch-schedule-days").value), date: document.getElementById("batch-schedule-date").value, frequency: document.getElementById("batch-schedule-frequency").value };
+    s.preview = previewScheduleBatch(getDomainState(), s.projectId, [...s.selected], request);
+    s.preview.ids = [...s.selected];
+    const p = s.preview;
+    document.getElementById("batch-schedule-preview").innerHTML = "<h3>\u5C06\u8C03\u6574" + p.changes.length + "\u9879\uFF0C\u8DF3\u8FC7" + p.skipped.length + "\u9879</h3>" + p.errors.map((text) => '<p class="batch-error">' + escapeIslandText(text) + "</p>").join("") + p.changes.map((c) => "<p>" + escapeIslandText(c.title) + "\uFF1A" + c.beforeDate + " \u2192 " + c.afterDate + "\uFF1B\u4ECE " + c.effectiveFrom + " \u751F\u6548\uFF1B\u672A\u6765\u5B9E\u4F8B " + c.beforeCount + " \u2192 " + c.afterCount + "</p>").join("") + p.skipped.map((c) => "<p>" + escapeIslandText(c.title) + "\uFF1A" + escapeIslandText(c.reason) + "</p>").join("") + (!p.errors.length && p.changes.length ? growthAction("\u786E\u8BA4\u8C03\u6574\u8FD9" + p.changes.length + "\u9879", "applyBatchSchedule()") : "");
+    return p;
+  }
+  function applyBatchSchedule() {
+    const s = batchScheduleSession, p = s?.preview, state = getDomainState();
+    if (!p || p.errors.length || !p.changes.length || !planningWriteAllowed())
+      return false;
+    if (window2.currentTertiaryProjId !== s.projectId || scheduleBatchFingerprint(state, s.projectId, p.ids) !== p.fingerprint) {
+      document.getElementById("batch-schedule-preview").textContent = "\u9879\u76EE\u3001\u8282\u70B9\u6216\u6267\u884C\u8BB0\u5F55\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u9884\u89C8\u3002";
+      return false;
+    }
+    recordDomainHistory();
+    const now = (/* @__PURE__ */ new Date()).toISOString();
+    for (const c of p.changes) {
+      const node = getDomainNode(c.nodeId);
+      Object.assign(node, JSON.parse(JSON.stringify(c.after)), { updatedAt: now });
+    }
+    renderDomainCanvas(s.projectId);
+    saveCurrentProjectCanvasSnapshot();
+    refreshDomainProjections();
+    closeGrowthDialog("batch-schedule-dialog");
+    batchScheduleSession = null;
+    domainEvent("planning.batch-scheduled", domainId("batch"), "\u6279\u91CF\u8C03\u6574 " + p.changes.length + " \u4E2A\u8282\u70B9\u7684\u672A\u6765\u8BA1\u5212", { projectId: s.projectId, nodeIds: p.changes.map((c) => c.nodeId) });
+    showIslandToast("\u5DF2\u8C03\u6574\u672A\u6765\u8BA1\u5212\uFF0C\u53EF\u7528\u753B\u5E03\u64A4\u9500\u4E00\u6B21\u6062\u590D\u6574\u6279\u3002");
+    return true;
+  }
+  function projectBatchToken(project) {
+    return JSON.stringify({ id: project.id, status: project.status || "active", isArchived: !!project.isArchived, lifecycleUpdatedAt: project.lifecycleUpdatedAt || "", managementMutationId: project.managementMutationId || "" });
+  }
+  function openBatchProjectManager() {
+    if (evidenceSession)
+      closeExecCardPopupView();
+    batchProjectSession = { selected: /* @__PURE__ */ new Set(), preview: null, filter: { query: "", status: "all" } };
+    growthDialog("batch-project-dialog", "\u9879\u76EE\u6682\u505C\u4E0E\u6062\u590D", '<p>\u6682\u505C\u548C\u6062\u590D\u53EA\u6539\u53D8\u540E\u7EED\u4EFB\u52A1\u6D3E\u53D1\u3002\u5386\u53F2\u8BB0\u5F55\u3001\u9644\u4EF6\u548C\u6210\u679C\u4FDD\u7559\uFF1B\u7ED3\u675F\u63A2\u7D22\u3001\u5F52\u6863\u53CA\u9A8C\u6536\u4ECD\u6309\u5404\u81EA\u89C4\u5219\u5904\u7406\u3002</p><div class="growth-two-col"><label class="growth-field">\u641C\u7D22\u9879\u76EE<input type="search" id="batch-project-search" oninput="filterBatchProjects()"></label><label class="growth-field">\u9879\u76EE\u72B6\u6001<select id="batch-project-filter" onchange="filterBatchProjects()"><option value="all">\u5168\u90E8\u9879\u76EE</option><option value="active">\u53EF\u6267\u884C\u9879\u76EE</option><option value="paused">\u5DF2\u6682\u505C</option></select></label></div><div class="batch-select-tools">' + growthAction("\u9009\u62E9\u5F53\u524D\u7B5B\u9009\u7ED3\u679C", "selectAllBatchProjects(true)", true) + growthAction("\u53D6\u6D88\u9009\u62E9", "selectAllBatchProjects(false)", true) + '<span id="batch-project-count" aria-live="polite">\u5DF2\u90090\u9879</span></div><div id="batch-project-list" class="batch-object-list"></div><label class="growth-field">\u51C6\u5907\u505A\u4EC0\u4E48\uFF1F<select id="batch-project-action"><option value="paused">\u6682\u505C\u8FD9\u4E9B\u9879\u76EE</option><option value="active">\u6062\u590D\u5DF2\u6682\u505C\u7684\u9879\u76EE</option></select></label>' + growthAction("\u9884\u89C8\u9879\u76EE\u53D8\u66F4", "previewBatchProjects()") + growthAction("\u64A4\u9500\u6700\u8FD1\u4E00\u6B21\u9879\u76EE\u6279\u91CF\u64CD\u4F5C", "undoBatchProjects()", true) + '<div id="batch-project-preview" role="status"></div>');
+    renderBatchProjectRows();
+    return true;
+  }
+  function filteredBatchProjects() {
+    const filter = batchProjectSession.filter;
+    return getDomainState().projects.filter((p) => (!filter.query || p.title.toLocaleLowerCase().includes(filter.query)) && (filter.status === "all" || (p.status || "active") === filter.status && !p.isArchived));
+  }
+  function renderBatchProjectRows() {
+    const s = batchProjectSession;
+    if (!s)
+      return;
+    document.getElementById("batch-project-list").innerHTML = filteredBatchProjects().map((p) => batchSelectionLabel(p.id, "<strong>" + escapeIslandText(p.title) + "</strong><small>" + escapeIslandText(PAVILION_META[p.pavilion]?.name || p.pavilion) + " \xB7 " + (p.isArchived ? "\u5DF2\u5F52\u6863" : p.status === "paused" ? "\u5DF2\u6682\u505C" : p.status === "ended" ? "\u5DF2\u7ED3\u675F\u63A2\u7D22" : "\u53EF\u6267\u884C") + "</small>", "toggleBatchProject(" + JSON.stringify(p.id) + ",this.checked)", s.selected.has(p.id), "data-batch-project")).join("") || "<p>\u6CA1\u6709\u5339\u914D\u9879\u76EE\u3002</p>";
+    document.getElementById("batch-project-count").textContent = "\u5DF2\u9009" + s.selected.size + "\u9879";
+  }
+  function filterBatchProjects() {
+    const s = batchProjectSession;
+    if (!s)
+      return;
+    s.filter = { query: document.getElementById("batch-project-search").value.trim().toLocaleLowerCase(), status: document.getElementById("batch-project-filter").value };
+    s.selected.clear();
+    s.preview = null;
+    document.getElementById("batch-project-preview").replaceChildren();
+    renderBatchProjectRows();
+  }
+  function toggleBatchProject(id, checked) {
+    const s = batchProjectSession;
+    if (!s)
+      return;
+    s.selected[checked ? "add" : "delete"](id);
+    s.preview = null;
+    document.getElementById("batch-project-count").textContent = "\u5DF2\u9009" + s.selected.size + "\u9879";
+    document.getElementById("batch-project-preview").replaceChildren();
+  }
+  function selectAllBatchProjects(checked) {
+    for (const p of filteredBatchProjects())
+      batchProjectSession.selected[checked ? "add" : "delete"](p.id);
+    batchProjectSession.preview = null;
+    document.getElementById("batch-project-preview").replaceChildren();
+    renderBatchProjectRows();
+  }
+  function previewBatchProjects() {
+    const s = batchProjectSession;
+    if (!s)
+      return false;
+    const action = document.getElementById("batch-project-action").value, changes = [], skipped = [];
+    for (const id of s.selected) {
+      const p = getDomainState().projects.find((p2) => p2.id === id);
+      if (!p) {
+        skipped.push({ title: id, reason: "\u9879\u76EE\u4E0D\u5B58\u5728" });
+        continue;
+      }
+      const status = p.status || "active";
+      const reason = p.isArchived ? "\u5DF2\u5F52\u6863\uFF0C\u8BF7\u5355\u72EC\u5904\u7406" : status === "ended" || status === "cancelled" ? "\u5DF2\u7ED3\u675F\uFF0C\u8BF7\u5355\u72EC\u786E\u8BA4\u7EE7\u7EED\u63A2\u7D22" : action === "active" && status !== "paused" ? "\u5F53\u524D\u5E76\u672A\u6682\u505C" : action === "paused" && status === "paused" ? "\u5DF2\u7ECF\u6682\u505C" : "";
+      if (reason)
+        skipped.push({ title: p.title, reason });
+      else
+        changes.push({ projectId: id, title: p.title, beforeStatus: status, afterStatus: action, token: projectBatchToken(p) });
+    }
+    s.preview = { changes, skipped };
+    document.getElementById("batch-project-preview").innerHTML = "<h3>\u5C06\u53D8\u66F4" + changes.length + "\u4E2A\u9879\u76EE\uFF0C\u8DF3\u8FC7" + skipped.length + "\u4E2A</h3>" + changes.map((c) => "<p>" + escapeIslandText(c.title) + " \u2192 " + (c.afterStatus === "paused" ? "\u6682\u505C" : "\u6062\u590D\u6267\u884C") + "</p>").join("") + skipped.map((c) => "<p>" + escapeIslandText(c.title + "\uFF1A" + c.reason) + "</p>").join("") + (changes.length ? growthAction("\u786E\u8BA4\u8FD9" + changes.length + "\u4E2A\u9879\u76EE\u7684\u53D8\u66F4", "applyBatchProjects()") : "");
+    return s.preview;
+  }
+  function applyBatchProjects() {
+    const s = batchProjectSession, preview = s?.preview, state = getDomainState();
+    if (!preview?.changes.length)
+      return false;
+    if (preview.changes.some((c) => projectBatchToken(state.projects.find((p) => p.id === c.projectId) || {}) !== c.token)) {
+      document.getElementById("batch-project-preview").textContent = "\u9879\u76EE\u72B6\u6001\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u9884\u89C8\u3002";
+      return false;
+    }
+    const operation = { id: domainId("project-batch"), at: (/* @__PURE__ */ new Date()).toISOString(), changes: [] };
+    for (const c of preview.changes) {
+      const p = state.projects.find((p2) => p2.id === c.projectId);
+      p.status = c.afterStatus;
+      p.lifecycleUpdatedAt = operation.at;
+      p.managementMutationId = domainId("mutation");
+      p.lifecycleHistory = p.lifecycleHistory || [];
+      p.lifecycleHistory.push({ status: p.status, at: operation.at, operationId: operation.id });
+      operation.changes.push({ ...c, afterToken: projectBatchToken(p) });
+    }
+    managementData().projectUndo.push(operation);
+    if (managementData().projectUndo.length > 20)
+      managementData().projectUndo.shift();
+    refreshDomainProjections();
+    renderGanttChart();
+    domainEvent("project.batch-lifecycle", operation.id, "\u6279\u91CF\u53D8\u66F4 " + operation.changes.length + " \u4E2A\u9879\u76EE\u7684\u6682\u505C\u72B6\u6001", { projectIds: operation.changes.map((c) => c.projectId) });
+    s.selected.clear();
+    s.preview = null;
+    renderBatchProjectRows();
+    document.getElementById("batch-project-preview").textContent = "\u5DF2\u5B8C\u6210\uFF0C\u53EF\u64A4\u9500\u6700\u8FD1\u4E00\u6B21\u6279\u91CF\u64CD\u4F5C\u3002";
+    return operation;
+  }
+  function undoBatchProjects() {
+    const stack = managementData().projectUndo, operation = stack.at(-1), state = getDomainState();
+    if (!operation) {
+      showIslandToast("\u6CA1\u6709\u53EF\u64A4\u9500\u7684\u9879\u76EE\u6279\u91CF\u64CD\u4F5C\u3002");
+      return false;
+    }
+    if (operation.changes.some((c) => projectBatchToken(state.projects.find((p) => p.id === c.projectId) || {}) !== c.afterToken)) {
+      showIslandToast("\u5176\u4E2D\u7684\u9879\u76EE\u540E\u6765\u5DF2\u88AB\u4FEE\u6539\uFF0C\u4E0D\u80FD\u8986\u76D6\u8FD9\u4E9B\u4FEE\u6539\u3002");
+      return false;
+    }
+    const at = (/* @__PURE__ */ new Date()).toISOString();
+    for (const c of operation.changes) {
+      const p = state.projects.find((p2) => p2.id === c.projectId);
+      p.status = c.beforeStatus;
+      p.lifecycleUpdatedAt = at;
+      p.managementMutationId = domainId("mutation");
+      p.lifecycleHistory.push({ status: p.status, at, undoOf: operation.id });
+    }
+    stack.pop();
+    refreshDomainProjections();
+    renderGanttChart();
+    domainEvent("project.batch-undone", operation.id, "\u64A4\u9500\u6700\u8FD1\u4E00\u6B21\u9879\u76EE\u6279\u91CF\u64CD\u4F5C");
+    if (document.getElementById("batch-project-list"))
+      renderBatchProjectRows();
+    return true;
+  }
+  const managementSingleProjectStatus = setGrowthProjectStatus;
+  setGrowthProjectStatus = function(...args) {
+    const result = managementSingleProjectStatus(...args);
+    if (result) {
+      const p = getDomainState().projects.find((p2) => p2.id === args[0]);
+      if (p)
+        p.managementMutationId = domainId("mutation");
+      notifyIslandStateChanged();
+    }
+    return result;
+  };
+  function installManagementEntrypoints() {
+    const toolbar = document.querySelector("#tertiary-unified-topbar .tertiary-tools-dock");
+    if (toolbar && !document.getElementById("batch-schedule-launcher")) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.id = "batch-schedule-launcher";
+      button.className = "exec-subview-tab a-my-island-graph-tool";
+      button.textContent = "\u6279\u91CF\u6392\u671F";
+      button.onclick = openBatchScheduleManager;
+      toolbar.insertBefore(button, toolbar.children[1]);
+    }
+    const actions = document.querySelector(".gantt-toolbar-actions");
+    if (actions && !document.getElementById("batch-project-launcher")) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.id = "batch-project-launcher";
+      button.className = "ui-btn";
+      button.textContent = "\u6279\u91CF\u6682\u505C\uFF0F\u6062\u590D";
+      button.onclick = openBatchProjectManager;
+      actions.appendChild(button);
+    }
+  }
+  const managementRenderCanvas = renderDomainCanvas, managementRenderGantt = renderGanttChart;
+  renderDomainCanvas = function(...args) {
+    const result = managementRenderCanvas(...args);
+    installManagementEntrypoints();
+    return result;
+  };
+  renderGanttChart = function(...args) {
+    const result = managementRenderGantt(...args);
+    installManagementEntrypoints();
+    return result;
+  };
+  const managementUpdateNode = updateDomainNode;
+  updateDomainNode = function(id, key, value) {
+    const node = getDomainNode(id);
+    if (!node?.scheduleVersions?.length || !["plannedDate", "frequency"].includes(key))
+      return managementUpdateNode(id, key, value);
+    if (!planningWriteAllowed())
+      return false;
+    const request = { mode: key === "plannedDate" ? "fixed" : "shift", date: value, days: 0, fromDate: domainDate(), frequency: key === "frequency" ? value : "" };
+    const preview = previewScheduleBatch(getDomainState(), node.projectId, [id], request);
+    if (preview.errors.length || !preview.changes.length) {
+      showIslandToast(preview.errors[0] || preview.skipped[0]?.reason || "\u6CA1\u6709\u5F85\u8C03\u6574\u7684\u672A\u6765\u8BA1\u5212");
+      renderDomainCanvas(node.projectId);
+      return false;
+    }
+    recordDomainHistory();
+    Object.assign(node, preview.changes[0].after, { updatedAt: (/* @__PURE__ */ new Date()).toISOString() });
+    refreshPlanningCardSummary(id);
+    saveCurrentProjectCanvasSnapshot();
+    refreshDomainProjections();
+    notifyIslandStateChanged();
+    return true;
+  };
+  const managementOpenSchedule = openBatchScheduleManager;
+  openBatchScheduleManager = function() {
+    const result = managementOpenSchedule();
+    const modal = document.getElementById("batch-schedule-dialog");
+    if (modal) {
+      modal.addEventListener("input", invalidateBatchSchedulePreview);
+      modal.addEventListener("change", invalidateBatchSchedulePreview);
+    }
+    return result;
+  };
+  const managementOpenProjects = openBatchProjectManager;
+  openBatchProjectManager = function() {
+    const result = managementOpenProjects();
+    document.getElementById("batch-project-action")?.addEventListener("change", () => {
+      batchProjectSession.preview = null;
+      document.getElementById("batch-project-preview").replaceChildren();
+    });
+    return result;
+  };
+  let historyManagementSession = null;
+  const historyKindNames = { observation: "\u89C2\u5BDF\u4E0E\u53D1\u73B0", record: "\u6267\u884C\u4E0E\u5C1D\u8BD5", journal: "\u6BCF\u65E5\u968F\u8BB0", week: "\u6BCF\u5468\u56DE\u770B", highlight: "\u751F\u6D3B\u9AD8\u5149", achievement: "\u5DF2\u9A8C\u6536\u6210\u679C" };
+  const historyStatusNames = { passed: "\u5DF2\u9A8C\u6536\u901A\u8FC7", attempted: "\u771F\u5B9E\u5C1D\u8BD5", legacy: "\u5386\u53F2\u672A\u6838\u9A8C", draft: "\u8349\u7A3F", recorded: "\u5DF2\u8BB0\u5F55" };
+  function currentHistoryEntries() {
+    return historyEntries(getDomainState(), window2.NOTE_STATE, window2.ACHIEVEMENT_STATE);
+  }
+  openGrowthHistory = function() {
+    historyManagementSession = { entries: currentHistoryEntries(), filter: { query: "", from: "", to: "", kind: "all", topic: "all", status: "all" }, selected: /* @__PURE__ */ new Set(), selecting: false, page: 0, pageSize: 20, exporting: false, exportSnapshot: null };
+    const topics = [...new Set(historyManagementSession.entries.map((e) => e.topic).filter(Boolean))];
+    growthDialog("growth-history-dialog", "\u6211\u7684\u6210\u957F\u8BB0\u5F55", '<p>\u6309\u65E5\u671F\u3001\u4E3B\u9898\u548C\u7C7B\u578B\u627E\u56DE\u7ECF\u5386\u3002\u7B5B\u9009\u53D8\u5316\u4F1A\u6E05\u7A7A\u9009\u62E9\uFF0C\u7FFB\u9875\u4F1A\u4FDD\u7559\u5F53\u524D\u7B5B\u9009\u5185\u7684\u9009\u62E9\u3002</p><div class="history-filters"><label class="growth-field">\u641C\u7D22\u6587\u5B57<input type="search" id="history-search" placeholder="\u6807\u9898\u3001\u5185\u5BB9\u6216\u540E\u6765\u7684\u53D1\u73B0" oninput="applyHistoryFilters()"></label><label class="growth-field">\u8BB0\u5F55\u7C7B\u578B<select id="history-kind" onchange="applyHistoryFilters()"><option value="all">\u5168\u90E8\u7C7B\u578B</option>' + Object.entries(historyKindNames).map(([key, label]) => '<option value="' + key + '">' + label + "</option>").join("") + '</select></label><label class="growth-field">\u4E3B\u9898\uFF0F\u573A\u9986<select id="history-topic" onchange="applyHistoryFilters()"><option value="all">\u5168\u90E8\u4E3B\u9898</option>' + topics.map((topic) => '<option value="' + escapeIslandText(topic) + '">' + escapeIslandText(growthTopics[topic] || PAVILION_META[topic]?.name || topic) + "</option>").join("") + '</select></label><label class="growth-field">\u8BB0\u5F55\u72B6\u6001<select id="history-status" onchange="applyHistoryFilters()"><option value="all">\u5168\u90E8\u72B6\u6001</option>' + Object.entries(historyStatusNames).map(([key, label]) => '<option value="' + key + '">' + label + "</option>").join("") + "</select></label>" + growthInput("history-from", "\u4ECE\u54EA\u4E00\u5929", "", "date") + growthInput("history-to", "\u5230\u54EA\u4E00\u5929", "", "date") + '</div><p id="history-filter-error" role="alert"></p><div class="history-selection-toolbar">' + growthAction("\u5168\u9009\u5F53\u524D\u9875", "selectHistoryPage()", true) + growthAction("\u9009\u62E9\u5168\u90E8\u7B5B\u9009\u7ED3\u679C", "selectFilteredHistory()", true) + growthAction("\u53D6\u6D88\u9009\u62E9", "clearHistorySelection()", true) + growthAction("\u5BFC\u51FA\u6240\u9009\u8BB0\u5F55", "previewHistoryExport()") + '<span id="history-selection-count" role="status"></span></div><div id="history-results"></div><div id="history-pagination" class="batch-pagination"></div>');
+    const filters = document.querySelector("#growth-history-dialog .history-filters"), more = document.createElement("details"), summary = document.createElement("summary"), extra = document.createElement("div");
+    more.className = "history-more-filters";
+    summary.textContent = "\u66F4\u591A\u7B5B\u9009\uFF1A\u65E5\u671F\u3001\u4E3B\u9898\u548C\u72B6\u6001";
+    extra.className = "history-filters";
+    more.append(summary, extra);
+    for (const id of ["history-topic", "history-status", "history-from", "history-to"])
+      extra.appendChild(document.getElementById(id).closest("label"));
+    filters.after(more);
+    renderManagedHistoryRows();
+    return true;
+  };
+  function applyHistoryFilters() {
+    const s = historyManagementSession;
+    if (!s)
+      return;
+    s.filter = { query: document.getElementById("history-search").value, kind: document.getElementById("history-kind").value, topic: document.getElementById("history-topic").value, status: document.getElementById("history-status").value, from: document.getElementById("history-from").value, to: document.getElementById("history-to").value };
+    s.selected.clear();
+    s.page = 0;
+    renderManagedHistoryRows();
+  }
+  function managedHistoryMatches() {
+    const s = historyManagementSession;
+    if (!s)
+      return [];
+    const error = s.filter.from && s.filter.to && s.filter.from > s.filter.to ? "\u8D77\u59CB\u65E5\u671F\u4E0D\u80FD\u665A\u4E8E\u7ED3\u675F\u65E5\u671F\u3002" : "";
+    document.getElementById("history-filter-error").textContent = error;
+    return error ? [] : filterHistoryEntries(s.entries, s.filter);
+  }
+  function updateHistorySelectionCount() {
+    const s = historyManagementSession;
+    if (!s)
+      return;
+    document.getElementById("history-selection-count").textContent = s.selecting ? "\u5F53\u524D\u7B5B\u9009\u5DF2\u9009 " + s.selected.size + " \u9879\uFF08\u6700\u591A500\u9879\uFF09" : "";
+    document.querySelectorAll("#history-results [data-history-key]").forEach((input) => input.checked = s.selected.has(input.dataset.historyKey));
+  }
+  function renderManagedHistoryRows() {
+    const s = historyManagementSession;
+    if (!s || !document.getElementById("history-results"))
+      return;
+    const matches = managedHistoryMatches(), pages = Math.max(1, Math.ceil(matches.length / s.pageSize));
+    s.page = Math.max(0, Math.min(s.page, pages - 1));
+    const page = matches.slice(s.page * s.pageSize, (s.page + 1) * s.pageSize);
+    document.querySelector(".history-selection-toolbar").innerHTML = (s.selecting ? growthAction("\u5168\u9009\u5F53\u524D\u9875", "selectHistoryPage()", true) + growthAction("\u9009\u62E9\u5168\u90E8\u7B5B\u9009\u7ED3\u679C", "selectFilteredHistory()", true) + growthAction("\u6E05\u7A7A\u9009\u62E9", "clearHistorySelection()", true) + growthAction("\u9000\u51FA\u9009\u62E9", "exitHistorySelection()", true) + growthAction("\u5BFC\u51FA\u6240\u9009\u8BB0\u5F55", "previewHistoryExport()") : growthAction("\u9009\u62E9\u8BB0\u5F55\u5BFC\u51FA", "enterHistorySelection()", true)) + '<span id="history-selection-count" role="status"></span>';
+    document.getElementById("history-results").innerHTML = page.map((e) => '<article class="growth-story-card history-result"><' + (s.selecting ? "label" : "div") + ' class="batch-select-row">' + (s.selecting ? '<input type="checkbox" data-history-key="' + escapeIslandText(e.key) + '" aria-label="\u9009\u62E9' + escapeIslandText(e.title) + '" onchange="toggleHistorySelection(' + escapeIslandText(JSON.stringify(e.key)) + ',this.checked)">' : "") + "<span><small>" + escapeIslandText(e.date + " \xB7 " + historyKindNames[e.kind] + " \xB7 " + historyStatusNames[e.status]) + "</small><strong>" + escapeIslandText(e.title.slice(0, 140)) + "</strong></span></" + (s.selecting ? "label" : "div") + "><p>" + escapeIslandText(e.body.slice(0, 150)) + "</p>" + growthAction("\u67E5\u770B\u539F\u59CB\u5185\u5BB9", "openManagedHistoryItem(" + JSON.stringify(e.key) + ")", true) + "</article>").join("") || "<p>\u6CA1\u6709\u7B26\u5408\u6761\u4EF6\u7684\u8BB0\u5F55\uFF0C\u53EF\u4EE5\u6362\u4E2A\u5173\u952E\u8BCD\u6216\u65E5\u671F\u3002</p>";
+    document.getElementById("history-pagination").innerHTML = growthAction("\u4E0A\u4E00\u9875", "setHistoryPage(-1)", true) + '<span id="history-page-status" tabindex="-1">\u5171 ' + matches.length + " \u6761 \xB7 \u7B2C " + (s.page + 1) + " / " + pages + " \u9875</span>" + growthAction("\u4E0B\u4E00\u9875", "setHistoryPage(1)", true);
+    updateHistorySelectionCount();
+  }
+  function setHistoryPage(delta) {
+    historyManagementSession.page += delta;
+    renderManagedHistoryRows();
+    document.getElementById("history-page-status")?.focus();
+  }
+  function toggleHistorySelection(key, checked) {
+    const s = historyManagementSession;
+    if (!s)
+      return;
+    if (checked && s.selected.size >= 500) {
+      showIslandToast("\u4E00\u6B21\u6700\u591A\u5BFC\u51FA500\u9879\uFF0C\u8BF7\u5206\u6279\u9009\u62E9\u3002");
+      updateHistorySelectionCount();
+      return;
+    }
+    s.selected[checked ? "add" : "delete"](key);
+    updateHistorySelectionCount();
+  }
+  function selectHistoryPage() {
+    const s = historyManagementSession, matches = managedHistoryMatches().slice(s.page * s.pageSize, (s.page + 1) * s.pageSize), next = /* @__PURE__ */ new Set([...s.selected, ...matches.map((e) => e.key)]);
+    if (next.size > 500) {
+      showIslandToast("\u4E00\u6B21\u6700\u591A500\u9879\uFF0C\u8BF7\u7F29\u5C0F\u8303\u56F4\u3002");
+      return false;
+    }
+    s.selected = next;
+    updateHistorySelectionCount();
+    return true;
+  }
+  function selectFilteredHistory() {
+    const matches = managedHistoryMatches();
+    if (matches.length > 500) {
+      showIslandToast("\u7B5B\u9009\u7ED3\u679C\u8D85\u8FC7500\u9879\uFF0C\u8BF7\u7528\u65E5\u671F\u6216\u4E3B\u9898\u7F29\u5C0F\u8303\u56F4\u3002");
+      return false;
+    }
+    historyManagementSession.selected = new Set(matches.map((e) => e.key));
+    updateHistorySelectionCount();
+    return true;
+  }
+  function clearHistorySelection() {
+    historyManagementSession?.selected.clear();
+    updateHistorySelectionCount();
+  }
+  function enterHistorySelection() {
+    if (!historyManagementSession)
+      return;
+    historyManagementSession.selecting = true;
+    renderManagedHistoryRows();
+  }
+  function exitHistorySelection() {
+    if (!historyManagementSession)
+      return;
+    historyManagementSession.selected.clear();
+    historyManagementSession.selecting = false;
+    renderManagedHistoryRows();
+  }
+  function openManagedHistoryItem(key) {
+    const entry = currentHistoryEntries().find((e) => e.key === key);
+    if (!entry)
+      return false;
+    if (entry.kind === "record")
+      return openDomainRecord(entry.id);
+    if (entry.kind === "observation")
+      return openGrowthObservationDetail(entry.id);
+    if (entry.kind === "journal") {
+      closeGrowthDialog("growth-history-dialog");
+      return openGrowthJournalDate(entry.date);
+    }
+    if (entry.kind === "highlight" || entry.kind === "achievement") {
+      closeGrowthDialog("growth-history-dialog");
+      openAchievementDetailModal(entry.kind === "highlight" ? "accidental" : "cultivation", entry.id);
+      return true;
+    }
+    const w = entry.data;
+    growthDialog("history-week-detail", "\u8FD9\u4E00\u5468\u7684\u53D1\u73B0", "<p>" + escapeIslandText(w.weekStart) + " \u8D77\u7684\u4E00\u5468</p><h3>\u6211\u7684\u53D1\u73B0</h3><p>" + escapeIslandText(w.noticed || "\u672A\u586B\u5199") + "</p><h3>\u60F3\u6CD5\u7684\u53D8\u5316</h3><p>" + escapeIslandText(w.changed || "\u672A\u586B\u5199") + "</p><h3>\u63A5\u4E0B\u6765</h3><p>" + escapeIslandText(w.next || "\u672A\u586B\u5199") + "</p>" + (w.sourceRefs || []).map((ref) => growthAction(ref.date + " \xB7 \u770B\u770B\u5F53\u65F6\u7684\u6765\u6E90", "openManagedHistoryItem(" + JSON.stringify(({ observation: "observation", record: "record", journal: "journal" }[ref.kind] || ref.kind) + ":" + ref.id) + ")", true)).join(""));
+    return true;
+  }
+  function previewHistoryExport() {
+    const s = historyManagementSession;
+    if (!s?.selected.size) {
+      showIslandToast("\u5148\u9009\u62E9\u8981\u5BFC\u51FA\u7684\u8BB0\u5F55\u3002");
+      return false;
+    }
+    const current = currentHistoryEntries(), entries = [...s.selected].map((key) => current.find((e) => e.key === key));
+    if (entries.some((e) => !e)) {
+      showIslandToast("\u8BB0\u5F55\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u6253\u5F00\u5386\u53F2\u5217\u8868\u3002");
+      return false;
+    }
+    s.exportSnapshot = { entries: JSON.parse(JSON.stringify(entries)), fingerprint: JSON.stringify(entries.map((e) => ({ key: e.key, data: e.data }))), filter: { ...s.filter } };
+    const media = collectionMedia(entries), bytes = media.reduce((sum, m) => sum + (Number(m.size) || 0), 0);
+    growthDialog("history-export-dialog", "\u786E\u8BA4\u5BFC\u51FA\u8303\u56F4", "<p>\u6240\u9009 " + entries.length + " \u6761\u8BB0\u5F55\uFF0C\u6D89\u53CA " + media.length + " \u4EFD\u4E0D\u540C\u539F\u4EF6\uFF0C\u539F\u4EF6\u5DF2\u77E5\u5927\u5C0F\u7EA6 " + (bytes / 1048576).toFixed(1) + ' MB\u3002</p><div class="batch-object-list">' + entries.map((e) => "<p>" + escapeIslandText(e.date + " \xB7 " + historyKindNames[e.kind] + " \xB7 " + e.title.slice(0, 90)) + "</p>").join("") + '</div><label class="batch-select-row"><input id="history-export-media" type="checkbox"><span>\u628A\u6240\u9009\u8BB0\u5F55\u7684\u539F\u4EF6\u4E00\u8D77\u6253\u5305\uFF08\u603B\u5305\u6700\u591A100MB\uFF09</span></label><p class="growth-muted">\u4E0D\u52FE\u9009\u65F6\u53EA\u5BFC\u51FA\u6587\u6863\u3001\u539F\u59CB\u6570\u636E\u548C\u539F\u4EF6\u5F15\u7528\u3002\u4E0D\u4F1A\u81EA\u52A8\u52A0\u5165\u672A\u9009\u4E2D\u7684\u65E5\u8BB0\u6216\u6765\u6E90\u5185\u5BB9\uFF1B\u9047\u5230\u7F3A\u5931\u539F\u4EF6\u4F1A\u505C\u6B62\u542B\u539F\u4EF6\u5BFC\u51FA\uFF0C\u65B9\u4FBF\u4F60\u6838\u5B9E\u540E\u91CD\u8BD5\u3002</p>' + growthAction("\u751F\u6210ZIP\u5408\u96C6", "exportSelectedHistory()") + '<p id="history-export-result" role="status"></p>');
+    return s.exportSnapshot;
+  }
+  function exportArchiveSafeName(name) {
+    return String(name || "original").replace(/[\\/:*?"<>|\x00-\x1f]/g, "_").slice(0, 90) || "original";
+  }
+  async function performSelectedHistoryExport(session, includeMedia) {
+    const snapshot = session.exportSnapshot, entries = snapshot.entries, current = currentHistoryEntries(), latest = entries.map((e) => current.find((item) => item.key === e.key));
+    if (latest.some((e) => !e) || JSON.stringify(latest.map((e) => ({ key: e.key, data: e.data }))) !== snapshot.fingerprint)
+      throw Error("\u6240\u9009\u5185\u5BB9\u540E\u6765\u5DF2\u66F4\u65B0\uFF0C\u8BF7\u91CD\u65B0\u9884\u89C8\u540E\u518D\u5BFC\u51FA\u3002");
+    if (entries.length > 500)
+      throw Error("\u4E00\u6B21\u6700\u591A500\u9879\uFF0C\u8BF7\u5206\u6279\u5BFC\u51FA");
+    const files = [], targets = {}, media = collectionMedia(entries);
+    let mediaBytes = 0;
+    if (includeMedia) {
+      if (media.reduce((sum, m) => sum + (Number(m.size) || 0), 0) > 100 * 1024 * 1024)
+        throw Error("\u539F\u4EF6\u5DF2\u8D85\u8FC7100MB\uFF0C\u8BF7\u7F29\u5C0F\u8303\u56F4\u3002");
+      if (!window2.__readIslandAttachment && media.length)
+        throw Error("\u5F53\u524D\u73AF\u5883\u65E0\u6CD5\u8BFB\u53D6\u539F\u4EF6\uFF0C\u53EF\u660E\u786E\u9009\u62E9\u4EC5\u5BFC\u51FA\u6587\u6863\u3002");
+      for (let i = 0; i < media.length; i++) {
+        const m = media[i];
+        let data;
+        try {
+          data = new Uint8Array(await window2.__readIslandAttachment(m.path));
+        } catch {
+          throw Error("\u65E0\u6CD5\u8BFB\u53D6\u539F\u4EF6\u201C" + m.name + "\u201D\uFF0C\u672A\u751F\u6210\u5408\u96C6\uFF1B\u8BF7\u6838\u5B9E\u540E\u91CD\u8BD5\uFF0C\u6216\u53D6\u6D88\u5305\u542B\u539F\u4EF6\u3002");
+        }
+        mediaBytes += data.length;
+        if (mediaBytes > 100 * 1024 * 1024)
+          throw Error("\u539F\u4EF6\u5B9E\u9645\u5927\u5C0F\u8D85\u8FC7100MB\uFF0C\u8BF7\u5206\u6279\u5BFC\u51FA\u3002");
+        const name = "media/" + String(i + 1).padStart(4, "0") + "-" + exportArchiveSafeName(m.name);
+        targets[m.path] = name;
+        files.push({ name, data });
+        const status = document.getElementById("history-export-result");
+        if (status)
+          status.textContent = "\u6B63\u5728\u8BFB\u53D6\u539F\u4EF6 " + (i + 1) + " / " + media.length;
+      }
+    }
+    const generatedAt = (/* @__PURE__ */ new Date()).toISOString(), exportId = domainId("collection"), index = [];
+    for (let i = 0; i < entries.length; i++) {
+      const e = entries[i], name = "items/" + String(i + 1).padStart(4, "0") + "-" + e.kind + ".md";
+      files.push({ name, data: collectionItemMarkdown(e, targets) });
+      index.push("- [" + String(e.date + " " + e.title.slice(0, 80)).replace(/[\[\]\r\n]/g, " ") + "](" + name + ")");
+    }
+    const manifest = { schemaVersion: 1, exportId, generatedAt, includeOriginals: includeMedia, filters: snapshot.filter, selection: entries.map((e) => ({ kind: e.kind, id: e.id, date: e.date })), media: media.map((m) => ({ id: m.id, name: m.name, sourcePath: m.path, archivePath: targets[m.path] || null })), items: entries.map((e) => ({ kind: e.kind, id: e.id, date: e.date, data: e.data })) };
+    files.push({ name: "index.md", data: "# \u6210\u957F\u8BB0\u5F55\u5408\u96C6\n\n\u751F\u6210\u4E8E\uFF1A" + generatedAt + "\n\n" + (includeMedia ? "\u5305\u542B\u6240\u9009\u8BB0\u5F55\u53EF\u8BFB\u53D6\u7684\u539F\u4EF6\u3002" : "\u672C\u5305\u4EC5\u542B\u6587\u6863\u4E0E\u539F\u59CB\u6570\u636E\uFF0C\u539F\u4EF6\u672A\u968F\u5305\u5BFC\u51FA\u3002") + "\n\u672A\u9009\u62E9\u7684\u6765\u6E90\u5185\u5BB9\u4E0D\u4F1A\u81EA\u52A8\u52A0\u5165\u3002\n\n" + index.join("\n") + "\n" });
+    files.push({ name: "sources.json", data: JSON.stringify(manifest, null, 2) });
+    const bytes = buildStoredZip(files), fileName = "growth-" + domainDate() + "-" + exportId + ".zip";
+    if (window2.__exportIslandArchive) {
+      const path = await window2.__exportIslandArchive("exports/" + fileName, bytes);
+      return { path, fileName, items: entries.length, bytes: bytes.length, includeMedia };
+    }
+    const blob = new Blob([bytes], { type: "application/zip" }), url = URL.createObjectURL(blob), link = document.createElement("a");
+    link.href = url;
+    link.download = fileName;
+    link.click();
+    setTimeout2(() => URL.revokeObjectURL(url), 1e3);
+    return { downloadRequested: true, fileName, items: entries.length, bytes: bytes.length, includeMedia };
+  }
+  async function exportSelectedHistory() {
+    const s = historyManagementSession;
+    if (!s?.exportSnapshot || s.exporting)
+      return false;
+    s.exporting = true;
+    const dialog = document.getElementById("history-export-dialog");
+    dialog?.querySelectorAll("button,input").forEach((e) => e.disabled = true);
+    const includeMedia = document.getElementById("history-export-media").checked, job = performSelectedHistoryExport(s, includeMedia);
+    mediaPromises.add(job);
+    try {
+      const result = await job;
+      const output = document.getElementById("history-export-result");
+      if (output)
+        output.textContent = result.path ? "\u5408\u96C6\u5DF2\u4FDD\u5B58\u5230\uFF1A" + result.path : "\u5DF2\u53D1\u8D77\u6D4F\u89C8\u5668\u4E0B\u8F7D\uFF1A" + result.fileName;
+      return result;
+    } catch (error) {
+      const output = document.getElementById("history-export-result");
+      if (output)
+        output.textContent = "\u672A\u751F\u6210\u5408\u96C6\uFF1A" + error.message;
+      return false;
+    } finally {
+      s.exporting = false;
+      mediaPromises.delete(job);
+      dialog?.querySelectorAll("button,input").forEach((e) => e.disabled = false);
+    }
+  }
+  const managementCloseDialog = closeGrowthDialog;
+  closeGrowthDialog = function(id) {
+    if (id === "history-export-dialog" && historyManagementSession?.exporting) {
+      showIslandToast("\u6B63\u5728\u751F\u6210\u5408\u96C6\uFF0C\u5B8C\u6210\u540E\u53EF\u4EE5\u5173\u95ED\u3002");
+      return;
+    }
+    return managementCloseDialog(id);
+  };
   if (typeof applyIslandTransform === "function")
     window2.applyIslandTransform = applyIslandTransform;
   if (typeof zoomIslandCanvas === "function")
@@ -20735,6 +22587,10 @@ function bootPrototypeRuntime() {
     window2.domainType = domainType;
   if (typeof domainNode === "function")
     window2.domainNode = domainNode;
+  if (typeof domainBaseOccurrenceDates === "function")
+    window2.domainBaseOccurrenceDates = domainBaseOccurrenceDates;
+  if (typeof domainScheduleAt === "function")
+    window2.domainScheduleAt = domainScheduleAt;
   if (typeof occurrenceDates === "function")
     window2.occurrenceDates = occurrenceDates;
   if (typeof taskInstanceId === "function")
@@ -20745,10 +22601,44 @@ function bootPrototypeRuntime() {
     window2.projectProgress = projectProgress;
   if (typeof scheduleDomain === "function")
     window2.scheduleDomain = scheduleDomain;
+  if (typeof domainRecordTask === "function")
+    window2.domainRecordTask = domainRecordTask;
+  if (typeof domainCalendarTasks === "function")
+    window2.domainCalendarTasks = domainCalendarTasks;
   if (typeof evaluateMetric === "function")
     window2.evaluateMetric = evaluateMetric;
   if (typeof validateDomainExecution === "function")
     window2.validateDomainExecution = validateDomainExecution;
+  if (typeof normalizeGrowthState === "function")
+    window2.normalizeGrowthState = normalizeGrowthState;
+  if (typeof validateGrowthObservation === "function")
+    window2.validateGrowthObservation = validateGrowthObservation;
+  if (typeof growthWeekStart === "function")
+    window2.growthWeekStart = growthWeekStart;
+  if (typeof growthWeekSources === "function")
+    window2.growthWeekSources = growthWeekSources;
+  if (typeof repairCanClose === "function")
+    window2.repairCanClose = repairCanClose;
+  if (typeof normalizeManagement === "function")
+    window2.normalizeManagement = normalizeManagement;
+  if (typeof reusableNodePlan === "function")
+    window2.reusableNodePlan = reusableNodePlan;
+  if (typeof instantiateNodePlan === "function")
+    window2.instantiateNodePlan = instantiateNodePlan;
+  if (typeof scheduleBatchFingerprint === "function")
+    window2.scheduleBatchFingerprint = scheduleBatchFingerprint;
+  if (typeof previewScheduleBatch === "function")
+    window2.previewScheduleBatch = previewScheduleBatch;
+  if (typeof historyEntries === "function")
+    window2.historyEntries = historyEntries;
+  if (typeof filterHistoryEntries === "function")
+    window2.filterHistoryEntries = filterHistoryEntries;
+  if (typeof collectionMedia === "function")
+    window2.collectionMedia = collectionMedia;
+  if (typeof buildStoredZip === "function")
+    window2.buildStoredZip = buildStoredZip;
+  if (typeof collectionItemMarkdown === "function")
+    window2.collectionItemMarkdown = collectionItemMarkdown;
   if (typeof canvasWheelUnits === "function")
     window2.canvasWheelUnits = canvasWheelUnits;
   if (typeof canvasWheelFactor === "function")
@@ -20975,6 +22865,14 @@ function bootPrototypeRuntime() {
     window2.mediaPickerControls = mediaPickerControls;
   if (typeof mediaFileWithType === "function")
     window2.mediaFileWithType = mediaFileWithType;
+  if (typeof getHighlightDraftMedia === "function")
+    window2.getHighlightDraftMedia = getHighlightDraftMedia;
+  if (typeof renderHighlightDraftMedia === "function")
+    window2.renderHighlightDraftMedia = renderHighlightDraftMedia;
+  if (typeof removeHighlightDraftMedia === "function")
+    window2.removeHighlightDraftMedia = removeHighlightDraftMedia;
+  if (typeof moveHighlightDraftMedia === "function")
+    window2.moveHighlightDraftMedia = moveHighlightDraftMedia;
   if (typeof refreshMediaBusy === "function")
     window2.refreshMediaBusy = refreshMediaBusy;
   if (typeof processNativeMediaFiles === "function")
@@ -21081,6 +22979,156 @@ function bootPrototypeRuntime() {
     window2.enhanceIslandSelects = enhanceIslandSelects;
   if (typeof installIslandSelects === "function")
     window2.installIslandSelects = installIslandSelects;
+  if (typeof growthAction === "function")
+    window2.growthAction = growthAction;
+  if (typeof growthInput === "function")
+    window2.growthInput = growthInput;
+  if (typeof growthDialog === "function")
+    window2.growthDialog = growthDialog;
+  if (typeof closeGrowthDialog === "function")
+    window2.closeGrowthDialog = closeGrowthDialog;
+  if (typeof growthData === "function")
+    window2.growthData = growthData;
+  if (typeof openGrowthObservation === "function")
+    window2.openGrowthObservation = openGrowthObservation;
+  if (typeof captureGrowthObservationDraft === "function")
+    window2.captureGrowthObservationDraft = captureGrowthObservationDraft;
+  if (typeof renderGrowthDraftMedia === "function")
+    window2.renderGrowthDraftMedia = renderGrowthDraftMedia;
+  if (typeof saveGrowthObservation === "function")
+    window2.saveGrowthObservation = saveGrowthObservation;
+  if (typeof observationContent === "function")
+    window2.observationContent = observationContent;
+  if (typeof openGrowthObservationDetail === "function")
+    window2.openGrowthObservationDetail = openGrowthObservationDetail;
+  if (typeof openGrowthFollowup === "function")
+    window2.openGrowthFollowup = openGrowthFollowup;
+  if (typeof saveGrowthFollowup === "function")
+    window2.saveGrowthFollowup = saveGrowthFollowup;
+  if (typeof openGrowthReview === "function")
+    window2.openGrowthReview = openGrowthReview;
+  if (typeof saveGrowthWeekReview === "function")
+    window2.saveGrowthWeekReview = saveGrowthWeekReview;
+  if (typeof setGrowthMode === "function")
+    window2.setGrowthMode = setGrowthMode;
+  if (typeof openGrowthHistory === "function")
+    window2.openGrowthHistory = openGrowthHistory;
+  if (typeof openDomainRecord === "function")
+    window2.openDomainRecord = openDomainRecord;
+  if (typeof saveExecutionAttempt === "function")
+    window2.saveExecutionAttempt = saveExecutionAttempt;
+  if (typeof refreshGrowthAttemptHistory === "function")
+    window2.refreshGrowthAttemptHistory = refreshGrowthAttemptHistory;
+  if (typeof refreshGrowthHome === "function")
+    window2.refreshGrowthHome = refreshGrowthHome;
+  if (typeof openGrowthChallenges === "function")
+    window2.openGrowthChallenges = openGrowthChallenges;
+  if (typeof growthJournalWorking === "function")
+    window2.growthJournalWorking = growthJournalWorking;
+  if (typeof saveGrowthJournalDraft === "function")
+    window2.saveGrowthJournalDraft = saveGrowthJournalDraft;
+  if (typeof refreshGrowthJournal === "function")
+    window2.refreshGrowthJournal = refreshGrowthJournal;
+  if (typeof refreshGrowthJournalDate === "function")
+    window2.refreshGrowthJournalDate = refreshGrowthJournalDate;
+  if (typeof openGrowthJournalDate === "function")
+    window2.openGrowthJournalDate = openGrowthJournalDate;
+  if (typeof renderGrowthJournalMedia === "function")
+    window2.renderGrowthJournalMedia = renderGrowthJournalMedia;
+  if (typeof saveInquiryFeedback === "function")
+    window2.saveInquiryFeedback = saveInquiryFeedback;
+  if (typeof confirmFamilyRepair === "function")
+    window2.confirmFamilyRepair = confirmFamilyRepair;
+  if (typeof openGrowthProjectEnd === "function")
+    window2.openGrowthProjectEnd = openGrowthProjectEnd;
+  if (typeof setGrowthProjectStatus === "function")
+    window2.setGrowthProjectStatus = setGrowthProjectStatus;
+  if (typeof managementData === "function")
+    window2.managementData = managementData;
+  if (typeof openSaveNodeTemplate === "function")
+    window2.openSaveNodeTemplate = openSaveNodeTemplate;
+  if (typeof saveNodeTemplate === "function")
+    window2.saveNodeTemplate = saveNodeTemplate;
+  if (typeof openNodeTemplateLibrary === "function")
+    window2.openNodeTemplateLibrary = openNodeTemplateLibrary;
+  if (typeof applyNodeTemplate === "function")
+    window2.applyNodeTemplate = applyNodeTemplate;
+  if (typeof confirmDeleteNodeTemplate === "function")
+    window2.confirmDeleteNodeTemplate = confirmDeleteNodeTemplate;
+  if (typeof deleteNodeTemplate === "function")
+    window2.deleteNodeTemplate = deleteNodeTemplate;
+  if (typeof undoDeletedNodeTemplate === "function")
+    window2.undoDeletedNodeTemplate = undoDeletedNodeTemplate;
+  if (typeof batchSelectionLabel === "function")
+    window2.batchSelectionLabel = batchSelectionLabel;
+  if (typeof openBatchScheduleManager === "function")
+    window2.openBatchScheduleManager = openBatchScheduleManager;
+  if (typeof invalidateBatchSchedulePreview === "function")
+    window2.invalidateBatchSchedulePreview = invalidateBatchSchedulePreview;
+  if (typeof toggleBatchScheduleNode === "function")
+    window2.toggleBatchScheduleNode = toggleBatchScheduleNode;
+  if (typeof selectAllBatchSchedule === "function")
+    window2.selectAllBatchSchedule = selectAllBatchSchedule;
+  if (typeof previewBatchSchedule === "function")
+    window2.previewBatchSchedule = previewBatchSchedule;
+  if (typeof applyBatchSchedule === "function")
+    window2.applyBatchSchedule = applyBatchSchedule;
+  if (typeof projectBatchToken === "function")
+    window2.projectBatchToken = projectBatchToken;
+  if (typeof openBatchProjectManager === "function")
+    window2.openBatchProjectManager = openBatchProjectManager;
+  if (typeof filteredBatchProjects === "function")
+    window2.filteredBatchProjects = filteredBatchProjects;
+  if (typeof renderBatchProjectRows === "function")
+    window2.renderBatchProjectRows = renderBatchProjectRows;
+  if (typeof filterBatchProjects === "function")
+    window2.filterBatchProjects = filterBatchProjects;
+  if (typeof toggleBatchProject === "function")
+    window2.toggleBatchProject = toggleBatchProject;
+  if (typeof selectAllBatchProjects === "function")
+    window2.selectAllBatchProjects = selectAllBatchProjects;
+  if (typeof previewBatchProjects === "function")
+    window2.previewBatchProjects = previewBatchProjects;
+  if (typeof applyBatchProjects === "function")
+    window2.applyBatchProjects = applyBatchProjects;
+  if (typeof undoBatchProjects === "function")
+    window2.undoBatchProjects = undoBatchProjects;
+  if (typeof installManagementEntrypoints === "function")
+    window2.installManagementEntrypoints = installManagementEntrypoints;
+  if (typeof currentHistoryEntries === "function")
+    window2.currentHistoryEntries = currentHistoryEntries;
+  if (typeof applyHistoryFilters === "function")
+    window2.applyHistoryFilters = applyHistoryFilters;
+  if (typeof managedHistoryMatches === "function")
+    window2.managedHistoryMatches = managedHistoryMatches;
+  if (typeof updateHistorySelectionCount === "function")
+    window2.updateHistorySelectionCount = updateHistorySelectionCount;
+  if (typeof renderManagedHistoryRows === "function")
+    window2.renderManagedHistoryRows = renderManagedHistoryRows;
+  if (typeof setHistoryPage === "function")
+    window2.setHistoryPage = setHistoryPage;
+  if (typeof toggleHistorySelection === "function")
+    window2.toggleHistorySelection = toggleHistorySelection;
+  if (typeof selectHistoryPage === "function")
+    window2.selectHistoryPage = selectHistoryPage;
+  if (typeof selectFilteredHistory === "function")
+    window2.selectFilteredHistory = selectFilteredHistory;
+  if (typeof clearHistorySelection === "function")
+    window2.clearHistorySelection = clearHistorySelection;
+  if (typeof enterHistorySelection === "function")
+    window2.enterHistorySelection = enterHistorySelection;
+  if (typeof exitHistorySelection === "function")
+    window2.exitHistorySelection = exitHistorySelection;
+  if (typeof openManagedHistoryItem === "function")
+    window2.openManagedHistoryItem = openManagedHistoryItem;
+  if (typeof previewHistoryExport === "function")
+    window2.previewHistoryExport = previewHistoryExport;
+  if (typeof exportArchiveSafeName === "function")
+    window2.exportArchiveSafeName = exportArchiveSafeName;
+  if (typeof performSelectedHistoryExport === "function")
+    window2.performSelectedHistoryExport = performSelectedHistoryExport;
+  if (typeof exportSelectedHistory === "function")
+    window2.exportSelectedHistory = exportSelectedHistory;
   if (typeof USER_PROFILE_STATE !== "undefined")
     window2.USER_PROFILE_STATE = USER_PROFILE_STATE;
   if (typeof GANTT_PROJECTS !== "undefined")
@@ -21539,12 +23587,16 @@ var YouthGrowthIslandPlugin = class extends import_obsidian4.Plugin {
     window.__exportIslandDocument = (path, content) => this.vaultStorage.exportDocument(path, content);
     window.__islandProjectNotePath = (project) => this.settings.autoSyncVaultMarkdown ? this.vaultStorage.projectNotePath(project) : "";
     window.__islandDocumentPath = (path) => this.vaultStorage.documentPath(path);
+    window.__readIslandAttachment = (path) => this.vaultStorage.readAttachment(path);
+    window.__exportIslandArchive = (path, bytes) => this.vaultStorage.exportArchive(path, bytes);
     this.register(() => {
       delete window.__saveIslandAttachment;
       delete window.__islandAttachmentUrl;
       delete window.__exportIslandDocument;
       delete window.__islandProjectNotePath;
       delete window.__islandDocumentPath;
+      delete window.__readIslandAttachment;
+      delete window.__exportIslandArchive;
       delete window.__toggleObsidianSidebar;
     });
     window.__toggleObsidianSidebar = (side) => {

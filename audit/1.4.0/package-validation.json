@@ -1,0 +1,20 @@
+{
+  "version": "1.4.0",
+  "fileCount": 10,
+  "bytes": 13843035,
+  "sha256": "f8187b8b50ec1f34bf2d3dd36ac27dddd2523145d94ac09552dbb7e2451a2f98",
+  "crc": "passed",
+  "allFilesMatchWorkspace": true,
+  "files": [
+    "youth-holistic-growth-island/main.js",
+    "youth-holistic-growth-island/manifest.json",
+    "youth-holistic-growth-island/styles.css",
+    "youth-holistic-growth-island/versions.json",
+    "youth-holistic-growth-island/assets/scenes/scene-board.png",
+    "youth-holistic-growth-island/assets/scenes/scene-desk.png",
+    "youth-holistic-growth-island/assets/scenes/scene-plaza.png",
+    "youth-holistic-growth-island/assets/avatars/avatar-cat.png",
+    "youth-holistic-growth-island/assets/avatars/avatar-female.png",
+    "youth-holistic-growth-island/assets/avatars/avatar-male.png"
+  ]
+}

@@ -62,7 +62,9 @@ export default async function({evaluate,send,designMode}){
   await click('#node-creator-submit');await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab'});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab'});
   // Validation focuses title; verify the explicit end-of-dialog focus boundary.
   await evaluate(`document.getElementById('node-creator-submit').focus()`);await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab'});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab'});
-  check(await evaluate(`document.activeElement.classList.contains('node-creator-close')`),'Tab at the footer stays inside the modal');
+  check(await evaluate(`document.activeElement.getAttribute('onclick')==='openNodeTemplateLibrary()'&&document.getElementById('modal-tertiary-add-node').contains(document.activeElement)`),'Tab at the footer cycles to the first visible template action inside the modal');
+  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',modifiers:8});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',modifiers:8});
+  check(await evaluate(`document.activeElement.id==='node-creator-submit'`),'Shift Tab at the first action cycles back to the submit footer');
   await click(field('title'));await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape'});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape'});
   check(await evaluate(`!document.getElementById('modal-tertiary-add-node').classList.contains('open')`),'Escape closes the dialog even while editing an input');
   await open();await select('goal');await fill(field('title'),'下一阶段目标');await fill(field('description'),'在一次清晰的验收中展示自己的进步。');await click('.node-creator-add-row');await fill('[data-row-field="name"]','独立练习正确率');await fill('[data-row-field="targetValue"]','≥90%');

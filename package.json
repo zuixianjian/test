@@ -1,6 +1,6 @@
 {
   "name": "youth-holistic-growth-island",
-  "version": "1.2.4",
+  "version": "1.4.0",
   "description": "终身岛民 · 青少儿全人成长与自主进化系统 Obsidian Plugin",
   "main": "main.js",
   "scripts": {
@@ -8,7 +8,7 @@
     "build": "node scripts/sync_product_design.mjs && node scripts/extract_from_prototype.mjs && node esbuild.config.mjs production",
     "extract": "node scripts/sync_product_design.mjs && node scripts/extract_from_prototype.mjs",
     "package-android": "node scripts/package_android.mjs",
-    "test": "node scripts/verify_plugin.mjs && node scripts/test_business_rules.mjs && node scripts/test_domain_rules.mjs && node scripts/test_canvas_rules.mjs && node scripts/test_storage_rules.mjs",
+    "test": "node scripts/verify_plugin.mjs && node scripts/test_business_rules.mjs && node scripts/test_domain_rules.mjs && node scripts/test_canvas_rules.mjs && node scripts/test_storage_rules.mjs && node scripts/test_growth_rules.mjs && node scripts/test_batch_rules.mjs",
     "typecheck": "tsc --noEmit",
     "test:browser": "node scripts/audit_browser.mjs scripts/test_closed_loop_scenarios.js",
     "test:design": "node scripts/audit_browser.mjs scripts/test_design_scenario.js --design",
@@ -32,7 +32,11 @@
     "test:background": "node scripts/audit_browser.mjs scripts/test_background_scenarios.mjs",
     "test:background:design": "node scripts/audit_browser.mjs scripts/test_background_scenarios.mjs --design",
     "test:polish": "node scripts/audit_browser.mjs scripts/test_interaction_polish.mjs",
-    "test:polish:design": "node scripts/audit_browser.mjs scripts/test_interaction_polish.mjs --design"
+    "test:polish:design": "node scripts/audit_browser.mjs scripts/test_interaction_polish.mjs --design",
+    "test:growth": "node scripts/audit_browser.mjs scripts/test_growth_scenarios.mjs",
+    "test:growth:design": "node scripts/audit_browser.mjs scripts/test_growth_scenarios.mjs --design",
+    "test:batch": "node scripts/audit_browser.mjs scripts/test_batch_scenarios.mjs",
+    "test:batch:design": "node scripts/audit_browser.mjs scripts/test_batch_scenarios.mjs --design"
   },
   "keywords": [
     "obsidian-plugin",

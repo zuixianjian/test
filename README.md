@@ -1,8 +1,8 @@
 # 终身岛民 · Obsidian 成长工作台
 
-当前版本 **1.2.4**。修复脑图设置上下级后子级不跟随、开关状态显示不一致的问题；重排路线设置弹窗，长节点名换行、内容独立滚动；统一工作台下拉/上拉列表，支持窄屏、多选确认和键盘操作。保留已有节点卡片与默认网格背景。
+当前版本 **1.4.0**。修复生活高光多选只保留最后一份附件的问题，支持逐项查看、调序和移除；新增“添加并继续”、跨项目规划模板、未来计划批量排期、项目批量暂停/恢复与撤销；成长历史可组合搜索筛选、跨页选择并导出ZIP合集，原件可主动选择携带。所有批量管理保留孩子已经发生的经历与执行事实。
 
-产品契约见 [PRD](PRD_Youth_Holistic_Growth_System.md)，交互设计见 [高保真设计预览](high_fidelity_ui_preview.html)，修复与验收范围见 [1.1.0 交付记录](PLUGIN_REVIEW_1.1.0.md)。原始问题证据保留在 [审查报告](audit/PRD_DESIGN_PLUGIN_CLOSED_LOOP_AUDIT.md)。
+产品契约见 [PRD](PRD_Youth_Holistic_Growth_System.md)，交互设计见 [高保真设计预览](high_fidelity_ui_preview.html)，本版交付与验证见 [1.4.0 交付记录](PLUGIN_REVIEW_1.4.0.md)。日常记录与成长回看见 [1.3.0 交付记录](PLUGIN_REVIEW_1.3.0.md)。原始问题证据保留在 [审查报告](audit/PRD_DESIGN_PLUGIN_CLOSED_LOOP_AUDIT.md)。
 
 1.1.1补丁统一规划/脑图缩放与手势，修复线路不可点击、缺失默认样式、设置面板缩放裁切及反转依赖不同步。路线按节点边界绕行，样式和方向可以保存、撤销和恢复；说明见[画布修复记录](PLUGIN_REVIEW_1.1.1.md)。新增`npm.cmd run test:canvas`和`npm.cmd run test:canvas:design`，通过原生鼠标/滚轮/触控事件验证。
 
@@ -62,6 +62,10 @@ npm.cmd run test:background
 npm.cmd run test:background:design
 npm.cmd run test:polish
 npm.cmd run test:polish:design
+npm.cmd run test:growth
+npm.cmd run test:growth:design
+npm.cmd run test:batch
+npm.cmd run test:batch:design
 npm.cmd run test:closure
 npm.cmd run test:closure:design
 npm.cmd run audit:closure
@@ -72,10 +76,18 @@ npm.cmd run package-android
 
 浏览器测试默认使用 Windows Chrome，可通过 `CHROME_PATH` 指定浏览器可执行文件。它运行实际提取后的插件代码和内存 Vault 适配器；独立设计测试打开实际HTML并使用独立IndexedDB。浏览器验证不能替代 Obsidian 与 Android 真机验收。
 
+新增成长契约及已实现/后续范围见PRD第7～9章；批量和历史管理见第10章。每页20条，单次导出最多500条/100MB。绘画、语音转写、独立亲子账号和私密内容权限尚未实现，不提供教育效果或品德评分承诺。
+
 ## 维护入口
 
 | 文件 | 用途 |
 | --- | --- |
+| `src/core/batch.mjs` / `src/core/exportZip.mjs` | 模板字段边界、未来分段排期、历史索引筛选和标准ZIP格式 |
+| `src/runtime/batchPlanning.js` / `src/runtime/historyManagement.js` | 模板库、批量预览/提交/撤销、历史跨页选择与原件合集 |
+| `src/ui/batchManagement.css` | 选择工具、附件列表、高级筛选和窄屏管理布局 |
+| `src/core/growth.mjs` / `src/runtime/childGrowth.js` | 儿童轻量记录、真实尝试、成长观察、想法变化与周回看 |
+| `src/runtime/childJournal.js` / `src/runtime/childFamily.js` | 选日随记、完整版本、本人困惑反馈、双向约定与修复 |
+| `src/ui/childGrowth.css` | 新成长界面的响应式布局、焦点与触控尺寸 |
 | `src/core/domain.mjs` | 无DOM依赖的节点、实例、依赖、进度与验收规则 |
 | `src/core/canvas.mjs` / `src/runtime/canvasInteractions.js` | 共用缩放/手势、避障线路、线路设置事务及节点排布 |
 | `src/runtime/canvasNavigation.js` | 缓存地图投影、视口导航、按帧更新、折叠状态及触控 |
@@ -104,9 +116,9 @@ npm.cmd run package-android
 
 ## 安装
 
-解压 `release/youth-holistic-growth-island-1.2.4.zip`，将其中整个 `youth-holistic-growth-island` 文件夹复制到知识库的 `.obsidian/plugins/`。安装文件包括 `manifest.json`、`versions.json`、`main.js`、`styles.css`和ASCII命名的场景/头像资源。已有仓库升级前保留一份备份，然后重启或重载插件。
+解压 `release/youth-holistic-growth-island-1.4.0.zip`，将其中整个 `youth-holistic-growth-island` 文件夹复制到知识库的 `.obsidian/plugins/`。安装文件包括 `manifest.json`、`versions.json`、`main.js`、`styles.css`和ASCII命名的场景/头像资源。已有仓库升级前保留一份备份，然后重启或重载插件。
 
-BRAT用户需选择正式Release版本1.2.4或Latest，执行更新后**完全关闭并重新打开Obsidian**。旧版本在保存失败时可能未清理旧运行时，仅切换页面不能保证加载新代码；到插件设置确认当前版本v1.2.4和保存状态。发布需推送与manifest一致的数字标签，单独推送master不会产生BRAT更新；工作流发布前执行构建、类型检查和纯规则测试。
+远程安装包见[1.4.0 Release](https://github.com/zuixianjian/test/releases/tag/1.4.0)。带版本号的ZIP包含插件文件夹，解压到`.obsidian/plugins/`；不带版本号的ZIP为平铺包，解压到`.obsidian/plugins/youth-holistic-growth-island/`。BRAT仅能安装已经发布的Release。更新后**完全关闭并重新打开Obsidian**，到插件设置确认当前版本v1.4.0和保存状态。发布需推送与manifest一致的数字标签，单独推送master不会产生BRAT更新；工作流发布前执行构建、类型检查和纯规则测试，并上传完整资源及SHA256SUMS。
 
 通过侧栏指南针或命令打开。设置中可指定数据子目录、默认执行/规划视图以及是否随Obsidian启动。
 

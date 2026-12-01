@@ -1,6 +1,6 @@
 // Execution facts never write back the user-entered planning standard.
 function freezeExecutionPlanning(node,saved){
-  if(!node)return null;
+  if(!node&&!saved?.sourceSnapshot)return null;
   const snapshot=saved?.sourceSnapshot;
   return JSON.parse(JSON.stringify(snapshot?{...node,...snapshot,cardPayload:snapshot.cardPayload}:node));
 }

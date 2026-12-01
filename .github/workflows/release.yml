@@ -44,14 +44,17 @@ jobs:
 
       - name: Prepare release packages
         run: |
-          mkdir -p release/youth-holistic-growth-island
+          VERSION="${{ steps.manifest.outputs.version }}"
+          mkdir -p release/youth-holistic-growth-island/assets/{scenes,avatars}
           cp manifest.json main.js styles.css versions.json release/youth-holistic-growth-island/
-          if [ -d "assets" ]; then cp -r assets release/youth-holistic-growth-island/; fi
+          cp assets/scenes/scene-{plaza,desk,board}.png release/youth-holistic-growth-island/assets/scenes/
+          cp assets/avatars/avatar-{cat,female,male}.png release/youth-holistic-growth-island/assets/avatars/
           cd release
-          # 1. Folder zip (for extracting into .obsidian/plugins)
-          zip -r youth-holistic-growth-island-folder.zip youth-holistic-growth-island
+          # 1. Versioned folder zip (extract into .obsidian/plugins)
+          zip -r "youth-holistic-growth-island-$VERSION.zip" youth-holistic-growth-island
           # 2. Flat zip (for extracting into .obsidian/plugins/youth-holistic-growth-island)
           cd youth-holistic-growth-island && zip -r ../youth-holistic-growth-island.zip ./* && cd ..
+          sha256sum "youth-holistic-growth-island-$VERSION.zip" youth-holistic-growth-island.zip > SHA256SUMS
           cd ..
 
       - name: Create or Update GitHub Release for Obsidian / BRAT
@@ -64,7 +67,9 @@ jobs:
             ### 🏝️ 终身岛民 · 青少儿全人成长与自主进化系统 v${{ steps.manifest.outputs.version }}
             - 支持通过 **Obsidian BRAT** 插件输入本仓库地址一键远程拉取安装与自动更新
             - 包含标准 Obsidian Release 资产：`manifest.json`、`main.js`、`styles.css`、`versions.json`
-            - 包含即插即用完整离线离线资源包：`youth-holistic-growth-island.zip`（内含完整场景高精度离线插画与角色形象）
+            - 首次安装：下载 `youth-holistic-growth-island-${{ steps.manifest.outputs.version }}.zip`，解压到知识库 `.obsidian/plugins/`，保留包内插件文件夹
+            - `youth-holistic-growth-island.zip` 是平铺包，解压到 `.obsidian/plugins/youth-holistic-growth-island/`
+            - 两种安装包都包含场景与头像资源，校验值见 `SHA256SUMS`；完整更新内容见仓库的 PRD 与对应版本交付报告
           draft: false
           prerelease: false
           fail_on_unmatched_files: true
@@ -74,3 +79,5 @@ jobs:
             styles.css
             versions.json
             release/youth-holistic-growth-island.zip
+            release/youth-holistic-growth-island-${{ steps.manifest.outputs.version }}.zip
+            release/SHA256SUMS

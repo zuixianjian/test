@@ -1,0 +1,93 @@
+// Search, scoped selection and portable exports for factual history.
+let historyManagementSession=null;
+const historyKindNames={observation:'观察与发现',record:'执行与尝试',journal:'每日随记',week:'每周回看',highlight:'生活高光',achievement:'已验收成果'};
+const historyStatusNames={passed:'已验收通过',attempted:'真实尝试',legacy:'历史未核验',draft:'草稿',recorded:'已记录'};
+function currentHistoryEntries(){return historyEntries(getDomainState(),window.NOTE_STATE,window.ACHIEVEMENT_STATE);}
+openGrowthHistory=function(){
+  historyManagementSession={entries:currentHistoryEntries(),filter:{query:'',from:'',to:'',kind:'all',topic:'all',status:'all'},selected:new Set(),selecting:false,page:0,pageSize:20,exporting:false,exportSnapshot:null};
+  const topics=[...new Set(historyManagementSession.entries.map(e=>e.topic).filter(Boolean))];
+  growthDialog('growth-history-dialog','我的成长记录','<p>按日期、主题和类型找回经历。筛选变化会清空选择，翻页会保留当前筛选内的选择。</p><div class="history-filters"><label class="growth-field">搜索文字<input type="search" id="history-search" placeholder="标题、内容或后来的发现" oninput="applyHistoryFilters()"></label><label class="growth-field">记录类型<select id="history-kind" onchange="applyHistoryFilters()"><option value="all">全部类型</option>'+Object.entries(historyKindNames).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label><label class="growth-field">主题／场馆<select id="history-topic" onchange="applyHistoryFilters()"><option value="all">全部主题</option>'+topics.map(topic=>'<option value="'+escapeIslandText(topic)+'">'+escapeIslandText(growthTopics[topic]||PAVILION_META[topic]?.name||topic)+'</option>').join('')+'</select></label><label class="growth-field">记录状态<select id="history-status" onchange="applyHistoryFilters()"><option value="all">全部状态</option>'+Object.entries(historyStatusNames).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label>'+growthInput('history-from','从哪一天','','date')+growthInput('history-to','到哪一天','','date')+'</div><p id="history-filter-error" role="alert"></p><div class="history-selection-toolbar">'+growthAction('全选当前页','selectHistoryPage()',true)+growthAction('选择全部筛选结果','selectFilteredHistory()',true)+growthAction('取消选择','clearHistorySelection()',true)+growthAction('导出所选记录','previewHistoryExport()')+'<span id="history-selection-count" role="status"></span></div><div id="history-results"></div><div id="history-pagination" class="batch-pagination"></div>');
+  const filters=document.querySelector('#growth-history-dialog .history-filters'),more=document.createElement('details'),summary=document.createElement('summary'),extra=document.createElement('div');
+  more.className='history-more-filters';summary.textContent='更多筛选：日期、主题和状态';extra.className='history-filters';more.append(summary,extra);
+  for(const id of ['history-topic','history-status','history-from','history-to'])extra.appendChild(document.getElementById(id).closest('label'));
+  filters.after(more);renderManagedHistoryRows();return true;
+};
+function applyHistoryFilters(){
+  const s=historyManagementSession;if(!s)return;
+  s.filter={query:document.getElementById('history-search').value,kind:document.getElementById('history-kind').value,topic:document.getElementById('history-topic').value,status:document.getElementById('history-status').value,from:document.getElementById('history-from').value,to:document.getElementById('history-to').value};s.selected.clear();s.page=0;renderManagedHistoryRows();
+}
+function managedHistoryMatches(){
+  const s=historyManagementSession;if(!s)return [];
+  const error=s.filter.from&&s.filter.to&&s.filter.from>s.filter.to?'起始日期不能晚于结束日期。':'';
+  document.getElementById('history-filter-error').textContent=error;return error?[]:filterHistoryEntries(s.entries,s.filter);
+}
+function updateHistorySelectionCount(){
+  const s=historyManagementSession;if(!s)return;document.getElementById('history-selection-count').textContent=s.selecting?'当前筛选已选 '+s.selected.size+' 项（最多500项）':'';
+  document.querySelectorAll('#history-results [data-history-key]').forEach(input=>input.checked=s.selected.has(input.dataset.historyKey));
+}
+function renderManagedHistoryRows(){
+  const s=historyManagementSession;if(!s||!document.getElementById('history-results'))return;
+  const matches=managedHistoryMatches(),pages=Math.max(1,Math.ceil(matches.length/s.pageSize));s.page=Math.max(0,Math.min(s.page,pages-1));
+  const page=matches.slice(s.page*s.pageSize,(s.page+1)*s.pageSize);
+  document.querySelector('.history-selection-toolbar').innerHTML=(s.selecting?growthAction('全选当前页','selectHistoryPage()',true)+growthAction('选择全部筛选结果','selectFilteredHistory()',true)+growthAction('清空选择','clearHistorySelection()',true)+growthAction('退出选择','exitHistorySelection()',true)+growthAction('导出所选记录','previewHistoryExport()'):growthAction('选择记录导出','enterHistorySelection()',true))+'<span id="history-selection-count" role="status"></span>';
+  document.getElementById('history-results').innerHTML=page.map(e=>'<article class="growth-story-card history-result"><'+(s.selecting?'label':'div')+' class="batch-select-row">'+(s.selecting?'<input type="checkbox" data-history-key="'+escapeIslandText(e.key)+'" aria-label="选择'+escapeIslandText(e.title)+'" onchange="toggleHistorySelection('+escapeIslandText(JSON.stringify(e.key))+',this.checked)">':'')+'<span><small>'+escapeIslandText(e.date+' · '+historyKindNames[e.kind]+' · '+historyStatusNames[e.status])+'</small><strong>'+escapeIslandText(e.title.slice(0,140))+'</strong></span></'+(s.selecting?'label':'div')+'><p>'+escapeIslandText(e.body.slice(0,150))+'</p>'+growthAction('查看原始内容','openManagedHistoryItem('+JSON.stringify(e.key)+')',true)+'</article>').join('')||'<p>没有符合条件的记录，可以换个关键词或日期。</p>';
+  document.getElementById('history-pagination').innerHTML=growthAction('上一页','setHistoryPage(-1)',true)+'<span id="history-page-status" tabindex="-1">共 '+matches.length+' 条 · 第 '+(s.page+1)+' / '+pages+' 页</span>'+growthAction('下一页','setHistoryPage(1)',true);updateHistorySelectionCount();
+}
+function setHistoryPage(delta){historyManagementSession.page+=delta;renderManagedHistoryRows();document.getElementById('history-page-status')?.focus();}
+function toggleHistorySelection(key,checked){const s=historyManagementSession;if(!s)return;if(checked&&s.selected.size>=500){showIslandToast('一次最多导出500项，请分批选择。');updateHistorySelectionCount();return;}s.selected[checked?'add':'delete'](key);updateHistorySelectionCount();}
+function selectHistoryPage(){const s=historyManagementSession,matches=managedHistoryMatches().slice(s.page*s.pageSize,(s.page+1)*s.pageSize),next=new Set([...s.selected,...matches.map(e=>e.key)]);if(next.size>500){showIslandToast('一次最多500项，请缩小范围。');return false;}s.selected=next;updateHistorySelectionCount();return true;}
+function selectFilteredHistory(){const matches=managedHistoryMatches();if(matches.length>500){showIslandToast('筛选结果超过500项，请用日期或主题缩小范围。');return false;}historyManagementSession.selected=new Set(matches.map(e=>e.key));updateHistorySelectionCount();return true;}
+function clearHistorySelection(){historyManagementSession?.selected.clear();updateHistorySelectionCount();}
+function enterHistorySelection(){if(!historyManagementSession)return;historyManagementSession.selecting=true;renderManagedHistoryRows();}
+function exitHistorySelection(){if(!historyManagementSession)return;historyManagementSession.selected.clear();historyManagementSession.selecting=false;renderManagedHistoryRows();}
+function openManagedHistoryItem(key){
+  const entry=currentHistoryEntries().find(e=>e.key===key);if(!entry)return false;
+  if(entry.kind==='record')return openDomainRecord(entry.id);
+  if(entry.kind==='observation')return openGrowthObservationDetail(entry.id);
+  if(entry.kind==='journal'){closeGrowthDialog('growth-history-dialog');return openGrowthJournalDate(entry.date);}
+  if(entry.kind==='highlight'||entry.kind==='achievement'){closeGrowthDialog('growth-history-dialog');openAchievementDetailModal(entry.kind==='highlight'?'accidental':'cultivation',entry.id);return true;}
+  const w=entry.data;growthDialog('history-week-detail','这一周的发现','<p>'+escapeIslandText(w.weekStart)+' 起的一周</p><h3>我的发现</h3><p>'+escapeIslandText(w.noticed||'未填写')+'</p><h3>想法的变化</h3><p>'+escapeIslandText(w.changed||'未填写')+'</p><h3>接下来</h3><p>'+escapeIslandText(w.next||'未填写')+'</p>'+(w.sourceRefs||[]).map(ref=>growthAction(ref.date+' · 看看当时的来源','openManagedHistoryItem('+JSON.stringify(({observation:'observation',record:'record',journal:'journal'}[ref.kind]||ref.kind)+':'+ref.id)+')',true)).join(''));return true;
+}
+function previewHistoryExport(){
+  const s=historyManagementSession;if(!s?.selected.size){showIslandToast('先选择要导出的记录。');return false;}
+  const current=currentHistoryEntries(),entries=[...s.selected].map(key=>current.find(e=>e.key===key));
+  if(entries.some(e=>!e)){showIslandToast('记录已变化，请重新打开历史列表。');return false;}
+  s.exportSnapshot={entries:JSON.parse(JSON.stringify(entries)),fingerprint:JSON.stringify(entries.map(e=>({key:e.key,data:e.data}))),filter:{...s.filter}};
+  const media=collectionMedia(entries),bytes=media.reduce((sum,m)=>sum+(Number(m.size)||0),0);
+  growthDialog('history-export-dialog','确认导出范围','<p>所选 '+entries.length+' 条记录，涉及 '+media.length+' 份不同原件，原件已知大小约 '+(bytes/1048576).toFixed(1)+' MB。</p><div class="batch-object-list">'+entries.map(e=>'<p>'+escapeIslandText(e.date+' · '+historyKindNames[e.kind]+' · '+e.title.slice(0,90))+'</p>').join('')+'</div><label class="batch-select-row"><input id="history-export-media" type="checkbox"><span>把所选记录的原件一起打包（总包最多100MB）</span></label><p class="growth-muted">不勾选时只导出文档、原始数据和原件引用。不会自动加入未选中的日记或来源内容；遇到缺失原件会停止含原件导出，方便你核实后重试。</p>'+growthAction('生成ZIP合集','exportSelectedHistory()')+'<p id="history-export-result" role="status"></p>');return s.exportSnapshot;
+}
+function exportArchiveSafeName(name){return String(name||'original').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,90)||'original';}
+async function performSelectedHistoryExport(session,includeMedia){
+  const snapshot=session.exportSnapshot,entries=snapshot.entries,current=currentHistoryEntries(),latest=entries.map(e=>current.find(item=>item.key===e.key));
+  if(latest.some(e=>!e)||JSON.stringify(latest.map(e=>({key:e.key,data:e.data})))!==snapshot.fingerprint)throw Error('所选内容后来已更新，请重新预览后再导出。');
+  if(entries.length>500)throw Error('一次最多500项，请分批导出');
+  const files=[],targets={},media=collectionMedia(entries);let mediaBytes=0;
+  if(includeMedia){
+    if(media.reduce((sum,m)=>sum+(Number(m.size)||0),0)>100*1024*1024)throw Error('原件已超过100MB，请缩小范围。');
+    if(!window.__readIslandAttachment&&media.length)throw Error('当前环境无法读取原件，可明确选择仅导出文档。');
+    for(let i=0;i<media.length;i++){
+      const m=media[i];let data;try{data=new Uint8Array(await window.__readIslandAttachment(m.path));}catch{throw Error('无法读取原件“'+m.name+'”，未生成合集；请核实后重试，或取消包含原件。');}
+      mediaBytes+=data.length;if(mediaBytes>100*1024*1024)throw Error('原件实际大小超过100MB，请分批导出。');
+      const name='media/'+String(i+1).padStart(4,'0')+'-'+exportArchiveSafeName(m.name);targets[m.path]=name;files.push({name,data});
+      const status=document.getElementById('history-export-result');if(status)status.textContent='正在读取原件 '+(i+1)+' / '+media.length;
+    }
+  }
+  const generatedAt=new Date().toISOString(),exportId=domainId('collection'),index=[];
+  for(let i=0;i<entries.length;i++){const e=entries[i],name='items/'+String(i+1).padStart(4,'0')+'-'+e.kind+'.md';files.push({name,data:collectionItemMarkdown(e,targets)});index.push('- ['+String(e.date+' '+e.title.slice(0,80)).replace(/[\[\]\r\n]/g,' ')+']('+name+')');}
+  const manifest={schemaVersion:1,exportId,generatedAt,includeOriginals:includeMedia,filters:snapshot.filter,selection:entries.map(e=>({kind:e.kind,id:e.id,date:e.date})),media:media.map(m=>({id:m.id,name:m.name,sourcePath:m.path,archivePath:targets[m.path]||null})),items:entries.map(e=>({kind:e.kind,id:e.id,date:e.date,data:e.data}))};
+  files.push({name:'index.md',data:'# 成长记录合集\n\n生成于：'+generatedAt+'\n\n'+(includeMedia?'包含所选记录可读取的原件。':'本包仅含文档与原始数据，原件未随包导出。')+'\n未选择的来源内容不会自动加入。\n\n'+index.join('\n')+'\n'});
+  files.push({name:'sources.json',data:JSON.stringify(manifest,null,2)});
+  const bytes=buildStoredZip(files),fileName='growth-'+domainDate()+'-'+exportId+'.zip';
+  if(window.__exportIslandArchive){const path=await window.__exportIslandArchive('exports/'+fileName,bytes);return {path,fileName,items:entries.length,bytes:bytes.length,includeMedia};}
+  const blob=new Blob([bytes],{type:'application/zip'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=fileName;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return {downloadRequested:true,fileName,items:entries.length,bytes:bytes.length,includeMedia};
+}
+async function exportSelectedHistory(){
+  const s=historyManagementSession;if(!s?.exportSnapshot||s.exporting)return false;
+  s.exporting=true;const dialog=document.getElementById('history-export-dialog');dialog?.querySelectorAll('button,input').forEach(e=>e.disabled=true);
+  const includeMedia=document.getElementById('history-export-media').checked,job=performSelectedHistoryExport(s,includeMedia);mediaPromises.add(job);
+  try{const result=await job;const output=document.getElementById('history-export-result');if(output)output.textContent=result.path?'合集已保存到：'+result.path:'已发起浏览器下载：'+result.fileName;return result;}
+  catch(error){const output=document.getElementById('history-export-result');if(output)output.textContent='未生成合集：'+error.message;return false;}
+  finally{s.exporting=false;mediaPromises.delete(job);dialog?.querySelectorAll('button,input').forEach(e=>e.disabled=false);}
+}
+const managementCloseDialog=closeGrowthDialog;
+closeGrowthDialog=function(id){if(id==='history-export-dialog'&&historyManagementSession?.exporting){showIslandToast('正在生成合集，完成后可以关闭。');return;}return managementCloseDialog(id);};

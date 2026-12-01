@@ -2,7 +2,7 @@ import { App, normalizePath, Notice } from "obsidian";
 import { YouthIslandPluginSettings } from "../types/models";
 import { globalIslandEventBus } from "../core/EventBus";
 import { localDateKey, safeFileStem, validateVaultRoot } from "../core/GrowthMetrics";
-import { executionMarkdown, familyMarkdown, isNoteDate, planningMarkdown, projectNoteRelativePath } from "./MarkdownExport";
+import { executionMarkdown, familyMarkdown, isNoteDate, planningMarkdown, projectNoteRelativePath, observationMarkdown, weekReviewMarkdown } from "./MarkdownExport";
 
 const PAVILIONS: Record<string, string> = {
   study: "01_School_校史馆", dojo: "02_Dojo_武道馆",
@@ -339,6 +339,8 @@ export class VaultStorageAdapter {
     await this.writeJson("04_Classics_修身阁/01_Inquiry_Pool/inquiries.json", state.INQUIRY_POOL_STATE);
     await this.writeJson("08_Daily_每日随记/journal.json", state.NOTE_STATE);
     await this.writeJson("07_Baseline_个人行为规范/family_pact.json", state.DOMAIN_STATE?.family || null);
+    const growth = state.DOMAIN_STATE?.growth || {observations: [], weeklyReviews: []};
+    await this.writeJson("11_Growth_成长发现/growth.json", growth);
     if (this.getSettings().autoSyncVaultMarkdown) {
       let entries = [...(state.NOTE_STATE?.historyEntries || [])];
       const note = state.NOTE_STATE;
@@ -349,6 +351,9 @@ export class VaultStorageAdapter {
         entries = entries.map((entry: any) => entry.date === date ? { ...entry, text: note.journalText ?? entry.text, draft: entry.draft || note.journalText !== entry.text, autoLogs: note.todayAutoLogs, media: note.mediaList, mood: note.currentMood, energy: note.currentEnergy } : entry);
       }
       const written = new Set<string>();
+      for (const observation of growth.observations || []) {
+        if (isNoteDate(observation.date) && !entries.some((entry:any)=>entry.date===observation.date)) entries.push({date:observation.date,text:"",autoLogs:[],media:[]});
+      }
       for (const record of state.DOMAIN_STATE?.records || []) {
         if (isNoteDate(record.date) && !entries.some((entry: any) => entry.date === record.date)) entries.push({ date: record.date, text: "", autoLogs: [], media: [] });
       }
@@ -360,12 +365,22 @@ export class VaultStorageAdapter {
       const code = "07_Baseline_个人行为规范/personal_code.md";
       // The family's actual constitution must not be replaced by a hardcoded sample.
       if (!(await adapter.exists(this.resolvePath(code)))) await this.writeText(code, "---\ntype: personal-constitution\n---\n\n# 个人行为规范\n\n请在亲子共同讨论后，记录已确立的行为规范。\n");
-      await this.writeText("07_Baseline_个人行为规范/family_pact.md", familyMarkdown(state.DOMAIN_STATE?.family));
+      await this.writeText("07_Baseline_个人行为规范/family_pact.md", familyMarkdown(state.DOMAIN_STATE?.family, state.USER_PROFILE_STATE.violationRecords || []));
+      const growthNotes: any[] = [];
+      for (const item of growth.observations || []) {
+        const path = `11_Growth_成长发现/observation-${safeFileStem(item.id)}.md`;
+        await this.writeText(path, observationMarkdown(item)); growthNotes.push({id:item.id,kind:"observation",path:this.resolvePath(path)});
+      }
+      for (const item of growth.weeklyReviews || []) {
+        const path = `11_Growth_成长发现/week-${safeFileStem(item.weekStart)}.md`;
+        await this.writeText(path, weekReviewMarkdown(item)); growthNotes.push({id:item.id,kind:"week-review",path:this.resolvePath(path)});
+      }
+      await this.writeText("11_Growth_成长发现/index.md", "# 自己的成长发现\n\n" + growthNotes.map(item=>`- [[${item.path}]]；${item.id}`).join("\n"));
       const journals = [...written].map(date => ({ date, path: this.resolvePath(`08_Daily_每日随记/${date.slice(0, 4)}/${date}.md`), recordIds: (state.DOMAIN_STATE?.records || []).filter((record: any) => record.date === date).map((record: any) => record.id) }));
       const retiredProjects = [...(previousNotes?.retiredProjects || []), ...(previousNotes?.projects || [])].filter((item: any, index: number, all: any[]) => !projects.some((project: any) => project.id === item.projectId) && all.findIndex(other => other.projectId === item.projectId) === index);
       await this.writeJson("00_Island_Core/notes_index.json", {
         storageRevision: state.DOMAIN_STATE?.storageRevision || 0,
-        projects: projectNotes, retiredProjects, journals,
+        projects: projectNotes, retiredProjects, journals, growth: growthNotes,
         family: { version: state.DOMAIN_STATE?.family?.version || 0, path: this.resolvePath("07_Baseline_个人行为规范/family_pact.md") }
       });
       await this.writeText("00_Island_Core/notes_index.md", "# 成长笔记索引\n\n从稳定来源ID查询当前笔记。Markdown是导出投影，领域事实保存在domain_state.json。\n\n## 项目\n" + projectNotes.map(item => `- [[${item.path}]]；项目ID: ${item.projectId}`).join("\n") + "\n\n## 每日随记\n" + journals.map(item => `- [[${item.path}|${item.date}]]；记录ID: ${item.recordIds.join("、") || "无执行记录"}`).join("\n") + "\n\n## 保留的历史项目导出\n" + retiredProjects.map((item: any) => `- [[${item.path}]]；项目ID: ${item.projectId}（当前规划中已移除，历史文件保留）`).join("\n") + `\n\n[[${this.resolvePath("07_Baseline_个人行为规范/family_pact.md")}|当前共同签署公约]]\n`);
@@ -390,6 +405,21 @@ export class VaultStorageAdapter {
     return { path, url: this.app.vault.adapter.getResourcePath(path) };
   }
   public attachmentUrl(path: string): string { return this.app.vault.adapter.getResourcePath(path); }
+  public async readAttachment(path: string): Promise<Uint8Array> {
+    this.assertHydratedRoot();
+    const normalized=normalizePath(path),prefix=this.resolvePath('attachments')+'/';
+    if(!this.hydrated||this.blocked||path.replace(/\\/g,'/').split('/').includes('..')||!normalized.startsWith(prefix))throw new Error('原件不在当前成长档案附件目录中');
+    return new Uint8Array(await this.app.vault.adapter.readBinary(normalized));
+  }
+  public async exportArchive(relative: string, bytes: Uint8Array): Promise<string> {
+    this.assertHydratedRoot();
+    if(!/^exports\/[a-zA-Z0-9_-]+\.zip$/.test(relative))throw new Error('合集导出路径无效');
+    if(!await this.syncRuntimeToVault())throw new Error('成长档案尚未读取，未导出合集');
+    if(this.lastExportError)throw new Error('关联笔记导出未完成：'+this.lastExportError);
+    const path=this.resolvePath(relative);await this.ensureFolder(path.slice(0,path.lastIndexOf('/')));
+    await this.app.vault.adapter.writeBinary(path,Uint8Array.from(bytes).buffer as ArrayBuffer);
+    new Notice('合集已保存：'+path);return path;
+  }
   public projectNotePath(project: any): string { return this.resolvePath(projectNoteRelativePath(project, this.pavilionDir(project.pavilion))); }
   private async updateHistoricalNoteLink(path: string, current: string, id: string): Promise<void> {
     const normalized = normalizePath(path), prefix = this.resolvePath("");

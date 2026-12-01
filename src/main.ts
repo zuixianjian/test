@@ -24,12 +24,16 @@ export default class YouthGrowthIslandPlugin extends Plugin {
     (window as any).__exportIslandDocument = (path: string, content: string) => this.vaultStorage.exportDocument(path, content);
     (window as any).__islandProjectNotePath = (project: any) => this.settings.autoSyncVaultMarkdown ? this.vaultStorage.projectNotePath(project) : "";
     (window as any).__islandDocumentPath = (path: string) => this.vaultStorage.documentPath(path);
+    (window as any).__readIslandAttachment = (path: string) => this.vaultStorage.readAttachment(path);
+    (window as any).__exportIslandArchive = (path: string, bytes: Uint8Array) => this.vaultStorage.exportArchive(path, bytes);
     this.register(() => {
       delete (window as any).__saveIslandAttachment;
       delete (window as any).__islandAttachmentUrl;
       delete (window as any).__exportIslandDocument;
       delete (window as any).__islandProjectNotePath;
       delete (window as any).__islandDocumentPath;
+      delete (window as any).__readIslandAttachment;
+      delete (window as any).__exportIslandArchive;
       delete (window as any).__toggleObsidianSidebar;
     });
 

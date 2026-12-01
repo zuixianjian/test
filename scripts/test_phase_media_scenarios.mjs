@@ -68,7 +68,8 @@ export default async function({evaluate,send,designMode}){
   await fill('#bounty-parent-comment-input','已对照约定核验原始过程与观察结果，共同确认完成。');await click('#domain-parent-confirm');await click('#bounty-action-redeem-btn');
   check(await evaluate(`window.BOUNTY_STATE.status==='redeemed'&&document.getElementById('bounty-action-redeem-btn').disabled&&window.getDomainState().records.some(r=>r.bountyId===window.BOUNTY_STATE.id&&r.media[0].path)`),'parent verification creates a real record and locks the completed contract');
   await evaluate(`window.closeBountyModal();window.enterSecondaryWorkspace('note','specialized')`);
-  check(await evaluate(`document.querySelectorAll('[data-picker-context="journal"] [type=file]').length===3&&!document.querySelector('#note-photo-file-input')`),'journal offers the same gallery and separate photo/video capture controls');
+  check(await evaluate(`document.querySelectorAll('[data-picker-context="journal"] [type=file]').length===5&&!document.querySelector('#note-photo-file-input')&&!!document.querySelector('[data-picker-context="journal"] [data-media-source="recording"]')`),'journal offers gallery, separate photo/video capture and both audio selection and recording');
+  await evaluate(`document.querySelector('[data-picker-context="journal"]').closest('details').open=true`);
   await choose('[data-picker-context="journal"] [data-media-source="gallery"]',[png]);await settled();
   check(await evaluate(`window.NOTE_STATE.mediaList.some(m=>m.name==='camera-photo.png'&&m.path)`),'journal selection saves a real original into its own date');
   await evaluate(`window.openRegisterAccidentalAchievementModal()`);

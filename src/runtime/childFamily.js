@@ -1,0 +1,91 @@
+// A completed exercise is an action outcome. Only the child's feedback resolves a question.
+const inquiryFeedbackNames={unresolved:'还没有变化',improved:'有一点帮助',resolved:'我觉得解决了',new_question:'有了新的问题',resting:'先放一放'};
+const growthOpenInquiry=openInquiryModal;
+openInquiryModal=function(){growthOpenInquiry();const modal=document.getElementById('inquiry-pool-modal');if(!modal)return;
+  const heading=modal.querySelector('h2,h3');if(heading)heading.textContent='我的问题 · 一起想想';
+  const select=document.getElementById('inquiry-new-cat');if(select&&!select.querySelector('[value="观察世界"]'))for(const label of ['观察世界','辨别信息','选择与责任']){const option=document.createElement('option');option.value=label;option.textContent=label;select.appendChild(option);}
+  let hint=modal.querySelector('.growth-inquiry-hint');if(!hint){hint=document.createElement('p');hint.className='growth-inquiry-hint growth-muted';hint.textContent='这里是本地提问提示，不会自动理解问题或给出标准答案。经典是可讨论的参考；可以不同意，也可以暂时没有答案。';heading?.after(hint);}
+};
+submitNewInquiry=function(){
+  const text=document.getElementById('inquiry-new-text')?.value.trim(),category=document.getElementById('inquiry-new-cat')?.value||'观察世界';if(!text){showIslandToast('写下你想问的一句话。');return false;}
+  const guides={'同伴交往':'先分清发生了什么、自己的感受和希望守住的边界。你可以温和表达拒绝，遇到反复被侵犯或感到不安全时，请可信任的大人帮助。','情绪自控':'感受本身没有好坏。可以先休息，试着说出感受和需要，再决定要不要行动。','学业毅力':'先看看困难出在哪一步、方法是否合适，也可以请求帮助或休息。','生活自律':'看看身体、环境和已有约定，和家人商量一个愿意尝试的小改变。','观察世界':'哪些是你亲眼观察到的，哪些是猜测？还可以怎样观察或查证？','辨别信息':'谁说的？有什么依据？能找到另一个可靠来源吗？暂时不确定也可以。','选择与责任':'有哪些选择？会影响谁？你最在意什么？别人可能有怎样的需要？'};
+  const inquiry={id:domainId('inquiry'),date:domainDate(),createdAt:new Date().toISOString(),cat:category,question:text,guide:guides[category]||guides['观察世界'],classic:'',classicFull:'',converted:false,resolutionStatus:'pending',followups:[]};
+  window.INQUIRY_POOL_STATE.unshift(inquiry);document.getElementById('inquiry-new-text').value='';domainEvent('inquiry.created',inquiry.id,'记下一个想继续了解的问题');renderInquiryPoolList();return inquiry;
+};
+renderInquiryPoolList=function(){
+  const list=document.getElementById('inquiry-items-list');if(!list)return;
+  const items=window.INQUIRY_POOL_STATE||[],state=getDomainState(),badge=document.getElementById('inquiry-count-badge');if(badge)badge.textContent=items.filter(i=>!['resolved','resting'].includes(i.resolutionStatus)).length+' 个继续探索的问题';
+  list.innerHTML=items.map(inquiry=>{
+    const project=state.projects.find(p=>p.id===inquiry.linkedProjectId),progress=project?computeProjectProgressAndStatus(project):null;
+    if(inquiry.resolutionStatus==='resolved'&&!inquiry.followups?.some(f=>f.status==='resolved')){inquiry.legacyResolutionStatus='resolved';inquiry.resolutionStatus=project?'practicing':'pending';}
+    const status={pending:'还在想',practicing:'正在试一试',improved:'有一点帮助',resolved:'自己确认已解决',resting:'先放一放',unresolved:'还没有变化',new_question:'有了新的问题'}[inquiry.resolutionStatus]||'还在想';
+    return '<article class="growth-story-card"><h3>'+escapeIslandText(inquiry.question)+'</h3><p>'+escapeIslandText(inquiry.guide||'和可信任的人一起想一想，允许有不同看法。')+'</p>'+(inquiry.classicFull||inquiry.classic?'<details><summary>当时保存的经典参考（可讨论）</summary><p>'+escapeIslandText(inquiry.classicFull||inquiry.classic)+'</p></details>':'')+'<p><strong>'+status+'</strong>'+(progress?' · 行动'+(progress.complete?'已完成，问题是否改善由你决定':'进行中 '+progress.progress+'%'):'')+'</p>'+
+      (project?growthAction('看看关联行动','enterTertiaryWorkspace('+JSON.stringify(project.id)+')',true):growthInput('growth-inquiry-action-'+inquiry.id,'如果愿意，我想先试……（也可不建计划）','先观察一件相关的小事')+growthAction('把这个小行动放进计划','convertInquiryToPlan('+JSON.stringify(inquiry.id)+')',true))+
+      '<details><summary>后来有变化吗？</summary><label class="growth-field">我的感受<select id="growth-inquiry-status-'+inquiry.id+'"><option value="">请选择，也可以以后再答</option>'+Object.entries(inquiryFeedbackNames).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label>'+growthInput('growth-inquiry-feedback-'+inquiry.id,'想补充的话（选填）')+growthAction('保存我的反馈','saveInquiryFeedback('+JSON.stringify(inquiry.id)+')')+'</details>'+
+      (inquiry.followups||[]).map(f=>'<p class="growth-muted">'+escapeIslandText(f.date+' · '+inquiryFeedbackNames[f.status]+' '+(f.text||''))+'</p>').join('')+'</article>';
+  }).join('')||'<p>好奇、困惑和暂时不知道，都可以记录在这里。</p>';
+};
+convertInquiryToPlan=function(id){
+  const state=getDomainState(),inquiry=window.INQUIRY_POOL_STATE.find(i=>i.id===id||i.question===id);if(!inquiry)return false;
+  if(inquiry.linkedProjectId&&state.projects.some(p=>p.id===inquiry.linkedProjectId)){enterTertiaryWorkspace(inquiry.linkedProjectId);return inquiry.linkedProjectId;}
+  const action=document.getElementById('growth-inquiry-action-'+inquiry.id)?.value.trim()||'先观察一件相关的小事';
+  const project={id:domainId('project'),title:('试一试 · '+inquiry.question).slice(0,30),desc:'来自自己的问题：'+inquiry.question,pavilion:'cultivation',category:'修身立宪',startDate:domainDate(),endDate:domainShift(domainDate(),6),sourceInquiryId:inquiry.id,completedDays:[],isArchived:false,createdAt:new Date().toISOString()};
+  const node=domainNode({title:action.slice(0,30),nodeType:'custom',plannedDate:domainDate(),evidenceType:'none',description:action,customFieldsSchema:[{key:'observation',label:'我实际试了什么或观察到了什么',type:'text',required:true}]},project);
+  state.projects.push(project);state.nodesByProject[project.id]=[node];window.PROJECT_CANVAS_STORE[project.id]={nodes:[node],edges:[],cardsHtml:''};inquiry.converted=true;inquiry.linkedProjectId=project.id;if(!['resolved','resting'].includes(inquiry.resolutionStatus))inquiry.resolutionStatus='practicing';closeInquiryModal();refreshDomainProjections();enterTertiaryWorkspace(project.id);domainEvent('inquiry.converted',inquiry.id,'把自己的一个小行动放进计划',{projectId:project.id});return project.id;
+};
+function saveInquiryFeedback(id){
+  const inquiry=window.INQUIRY_POOL_STATE.find(i=>i.id===id),status=document.getElementById('growth-inquiry-status-'+id)?.value,text=document.getElementById('growth-inquiry-feedback-'+id)?.value.trim()||'';
+  if(!inquiry||!inquiryFeedbackNames[status]){showIslandToast('请选择自己的感受，也可以以后再答。');return false;}
+  const item={id:domainId('inquiry-feedback'),date:domainDate(),createdAt:new Date().toISOString(),status,text};inquiry.followups=inquiry.followups||[];inquiry.followups.push(item);inquiry.resolutionStatus=status;domainEvent('inquiry.feedback',inquiry.id,'为一个问题留下自己的反馈',{feedbackId:item.id});renderInquiryPoolList();return item;
+}
+const clauseActorNames={child:'孩子',guardian:'家长',together:'一起'};
+openFamilyProfile=function(){
+  const family=getDomainState().family;
+  growthDialog('domain-family-editor','一起约定，各自负责',growthInput('domain-child','孩子姓名',family.childName,'text')+growthInput('domain-guardians','家长姓名',family.guardianNames,'text')+growthInput('domain-clauses','每行一条，前面可写“孩子：”“家长：”或“一起：”',family.clauses.map(c=>(clauseActorNames[c.actor]||'孩子')+'：'+c.text).join('\n'))+'<p class="growth-muted">例如：家长：先听完孩子的想法。一起：发生分歧时先休息再讨论。未写主体的旧条款按孩子保留。</p><label><input id="domain-family-signed" type="checkbox">双方都理解、自愿同意本次约定</label>'+growthAction('共同确认这个版本','saveFamilyProfile()'));
+};
+saveFamilyProfile=function(){
+  const child=document.getElementById('domain-child').value.trim(),guardians=document.getElementById('domain-guardians').value.trim(),lines=document.getElementById('domain-clauses').value.split('\n').map(s=>s.trim()).filter(Boolean),confirmed=document.getElementById('domain-family-signed').checked;
+  if(!child||!guardians||!lines.length||!confirmed){showIslandToast('请填写双方姓名、约定，并一起确认。');return false;}
+  const old=getDomainState().family,clauses=lines.map(line=>{const match=line.match(/^(孩子|家长|一起)[:：]\s*(.+)$/),actor=match?({孩子:'child',家长:'guardian',一起:'together'}[match[1]]):'child',text=match?match[2]:line;return {id:old.clauses.find(c=>c.text===text&&(c.actor||'child')===actor)?.id||domainId('clause'),text,actor};});
+  getDomainState().family={childName:child,guardianNames:guardians,version:(old.version||0)+1,signedAt:new Date().toISOString(),clauses,versions:[...(old.versions||[]),...(old.signedAt?[{...old,versions:undefined}]:[])]};closeGrowthDialog('domain-family-editor');domainEvent('family.signed',String(getDomainState().family.version),'共同确认了一个新的家庭约定版本');openFamilyPactModal();return true;
+};
+openFamilyPactModal=function(){
+  const modal=document.getElementById('family-pact-modal'),state=getDomainState(),f=state.family,violations=window.USER_PROFILE_STATE.violationRecords||[];if(!modal)return;
+  const history=violations.map(v=>{
+    const status=v.repairStatus||'planned',canClose=repairCanClose(v,state),closed=status==='confirmed';
+    return '<article class="growth-story-card"><p>'+escapeIslandText(v.date||v.time?.slice(0,10)||'历史日期')+' · '+escapeIslandText(v.reason)+'</p><p>责任主体：'+escapeIslandText(clauseActorNames[v.actor]||'孩子')+' · '+(closed?'双方已确认修复':canClose?'行动已完成，等待一起回看':'还在沟通或尝试改善')+'</p>'+(v.remedyProjectId?growthAction('看看约定的改善行动','enterTertiaryWorkspace('+JSON.stringify(v.remedyProjectId)+')',true):'')+(!closed?'<label><input type="checkbox" id="repair-child-'+v.id+'">孩子确认已一起回看</label><label><input type="checkbox" id="repair-guardian-'+v.id+'">家长确认已一起回看</label>'+growthInput('repair-note-'+v.id,'我们怎样修复了影响？')+growthAction('共同确认这次修复','confirmFamilyRepair('+JSON.stringify(v.id)+')',true):'<p>'+escapeIslandText(v.repairNote||'')+'</p>')+'</article>';
+  }).join('');
+  modal.innerHTML='<div class="growth-sheet"><header><h2>我们的家庭约定 · '+(f.signedAt?'第'+f.version+'版':'尚未确认')+'</h2>'+growthAction('关闭','closeFamilyPactModal()',true)+'</header><div class="growth-sheet-body"><p>'+escapeIslandText((f.childName||'孩子')+' 与 '+(f.guardianNames||'家长'))+'</p><ul>'+f.clauses.map(c=>'<li>'+escapeIslandText((clauseActorNames[c.actor]||'孩子')+'：'+c.text)+'</li>').join('')+'</ul>'+growthAction('一起修改约定','openFamilyProfile()',true)+growthAction('导出约定','printFamilyPact()',true)+
+    '<details><summary>有件事没有按约定做到，想一起商量</summary><p>记录具体事实和需要修复的影响，不评价谁是“好孩子”。</p><label class="growth-field">这次涉及的约定<select id="pact-violation-clause">'+f.clauses.map(c=>'<option value="'+c.id+'">'+escapeIslandText((clauseActorNames[c.actor]||'孩子')+'：'+c.text)+'</option>').join('')+'</select></label>'+growthInput('pact-violation-reason','发生了什么？','', 'text')+growthInput('pact-remedy-action','我们商量愿意尝试的改善行动','', 'text')+growthInput('pact-remedy-days','尝试几天？（1～30天，可调整）',1,'number')+'<label><input id="pact-violation-confirm-chk" type="checkbox">双方已平静核实，并同意这个改善行动</label>'+growthAction('记录并试一试','submitPactViolationAdjudication()')+'</details><section id="pact-violation-history-list"><h3>以前的沟通与修复</h3>'+(history||'<p>还没有记录。</p>')+'</section><p class="growth-muted">这是本机共同记录，不提供家长身份认证，也不是法律签署。历史记录不会扣减今天的约定进度。</p></div></div>';
+  modal.classList.add('growth-modal');modal.style.display='flex';
+};
+submitPactViolationAdjudication=function(){
+  const state=getDomainState(),f=state.family,reason=document.getElementById('pact-violation-reason')?.value.trim(),clause=f.clauses.find(c=>c.id===document.getElementById('pact-violation-clause')?.value),action=document.getElementById('pact-remedy-action')?.value.trim(),days=Number(document.getElementById('pact-remedy-days')?.value??1);
+  if(!f.signedAt||!clause||!reason||!action||!Number.isInteger(days)||days<1||days>30||!document.getElementById('pact-violation-confirm-chk')?.checked){showIslandToast('请共同确认事实、具体改善行动和1～30天的安排。');return false;}
+  const id=domainId('repair'),project={id:domainId('project'),title:('一起改善 · '+action).slice(0,30),pavilion:'cultivation',category:'修身立宪',desc:reason,startDate:domainDate(),endDate:domainShift(domainDate(),days-1),completedDays:[],isArchived:false,sourceViolationId:id};
+  const node=domainNode({title:action.slice(0,30),nodeType:'habit',frequency:days===1?'once':'daily',evidenceType:'none',description:'责任主体：'+(clauseActorNames[clause.actor]||'孩子')+'。'+reason,checklistItems:[action]},project);
+  state.projects.push(project);state.nodesByProject[project.id]=[node];window.PROJECT_CANVAS_STORE[project.id]={nodes:[node],edges:[],cardsHtml:''};
+  const record={id,date:domainDate(),time:new Date().toISOString(),clauseId:clause.id,clause:clause.text,actor:clause.actor||'child',reason,familyVersion:f.version,remedyProjectId:project.id,repairStatus:'planned'};window.USER_PROFILE_STATE.violationRecords.unshift(record);window.USER_PROFILE_STATE.violationCount=window.USER_PROFILE_STATE.violationRecords.length;domainEvent('family.repair-planned',id,'共同约定了一个改善行动',{projectId:project.id});refreshDomainProjections();openFamilyPactModal();return record;
+};
+function confirmFamilyRepair(id){
+  const record=window.USER_PROFILE_STATE.violationRecords.find(v=>v.id===id);if(!record)return false;if(record.repairStatus==='confirmed')return record;
+  const note=document.getElementById('repair-note-'+id)?.value.trim();if(!repairCanClose(record,getDomainState())||!document.getElementById('repair-child-'+id)?.checked||!document.getElementById('repair-guardian-'+id)?.checked||!note){showIslandToast('先完成商量的行动，再由双方回看并各自确认怎样修复了影响。');return false;}
+  record.repairStatus='confirmed';record.repairNote=note;record.repairConfirmedAt=new Date().toISOString();record.repairConfirmedBy={child:true,guardian:true};domainEvent('family.repair-confirmed',id,'双方回看并确认了一次修复',{projectId:record.remedyProjectId});openFamilyPactModal();return record;
+}
+printFamilyPact=async function(){const f=getDomainState().family;if(!f.signedAt){showIslandToast('请先共同确认约定。');return false;}const repairs=window.USER_PROFILE_STATE.violationRecords||[];const body='# 我们的家庭约定\n\n孩子：'+f.childName+'\n家长：'+f.guardianNames+'\n版本：'+f.version+'\n共同确认时间：'+f.signedAt+'\n\n'+f.clauses.map(c=>'- '+(clauseActorNames[c.actor]||'孩子')+'：'+c.text+'（'+c.id+'）').join('\n')+'\n\n## 沟通与修复\n'+repairs.map(r=>'- '+r.date+' '+r.reason+'；责任主体：'+(clauseActorNames[r.actor]||'孩子')+'；原约定版本：'+r.familyVersion+'；改善项目：'+r.remedyProjectId+'；'+(r.repairStatus==='confirmed'?'双方确认修复':'待共同回看')+'；'+(r.repairNote||'')).join('\n');return exportDomainDocument('exports/family-pact-v'+f.version+'.md','我们的家庭约定',body);};
+const growthGanttRender=renderGanttChart;
+renderGanttChart=function(){growthGanttRender();document.querySelectorAll('#gantt-table-rows .gantt-project-row').forEach(row=>{
+  const open=row.querySelector('[onclick^="enterTertiaryWorkspace"]'),match=open?.getAttribute('onclick').match(/enterTertiaryWorkspace\('([^']+)'\)/),project=getDomainState().projects.find(p=>p.id===match?.[1]);if(!project||project.isArchived)return;
+  if(project.status==='paused'||project.status==='ended')row.children[3].textContent=project.status==='paused'?'已暂停':'已结束探索';
+  const cell=row.lastElementChild;
+  cell.insertAdjacentHTML('beforeend',growthAction(project.status==='paused'||project.status==='ended'?'继续探索':'暂停','setGrowthProjectStatus('+JSON.stringify(project.id)+','+JSON.stringify(project.status==='paused'||project.status==='ended'?'active':'paused')+')',true)+(project.status!=='ended'?growthAction('结束这次探索','openGrowthProjectEnd('+JSON.stringify(project.id)+')',true):''));
+});};
+function openGrowthProjectEnd(id){const p=getDomainState().projects.find(p=>p.id===id);if(!p)return;growthDialog('growth-project-end','结束这次探索','<p>会保留已有经历和记录，停止派发剩余任务。以后仍可以继续。</p>'+growthInput('growth-project-end-reason','为什么想先结束？（选填）')+growthAction('确认结束探索','setGrowthProjectStatus('+JSON.stringify(id)+',\'ended\')'));}
+function setGrowthProjectStatus(id,status){
+  const p=getDomainState().projects.find(p=>p.id===id);if(!p||!['active','paused','ended'].includes(status))return false;
+  if(evidenceSession?.projectId===id)closeExecCardPopupView();
+  p.status=status;p.lifecycleUpdatedAt=new Date().toISOString();p.lifecycleHistory=p.lifecycleHistory||[];p.lifecycleHistory.push({status,at:p.lifecycleUpdatedAt,reason:document.getElementById('growth-project-end-reason')?.value.trim()||''});
+  closeGrowthDialog('growth-project-end');refreshDomainProjections();renderGanttChart();domainEvent('project.lifecycle',id,({active:'继续探索',paused:'暂停探索',ended:'结束本次探索'})[status]+'《'+p.title+'》',{projectId:id});return true;
+}
+const growthHUD=recalcAndRenderGlobalHUD;
+recalcAndRenderGlobalHUD=function(){growthHUD();document.querySelectorAll('.hud-stat-item.rate > span:last-child').forEach(el=>el.textContent=window.USER_PROFILE_STATE.totalTodayCount?'今日约定 '+window.USER_PROFILE_STATE.fulfillmentRate+'%':'今天暂无约定');document.querySelectorAll('.hud-stat-item.rate').forEach(el=>el.title='今天的任务进展，与品德和历史违约无关；点击共同约定');};

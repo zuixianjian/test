@@ -11,9 +11,12 @@ assert.equal(localDateKey(new Date(2026, 10, 13, 0, 1)), '2026-11-13');
 assert.equal(computeStreak(['2026-11-11','2026-11-12'], [], [], '2026-11-13'), 2);
 assert.equal(computeStreak(['2026-11-10','2026-11-12','2026-11-13'], [], [], '2026-11-13'), 2);
 assert.equal(computeStreak(['2026-11-10','2026-11-12','2026-11-13'], [], ['2026-11-11'], '2026-11-13'), 3);
-assert.equal(computeStreak(['2026-11-12','2026-11-13'], ['2026-11-13'], [], '2026-11-13'), 0);
+assert.equal(computeStreak(['2026-11-12','2026-11-13'], ['2026-11-13'], [], '2026-11-13'), 2);
 assert.equal(computeStreak(['2026-11-10'], [], [], '2026-11-13'), 0);
-assert.equal(fulfillmentRate(1,2,0,1,1),25);
+assert.equal(fulfillmentRate(1,2,0,1,1),30);
+assert.equal(fulfillmentRate(1,1,1,1,20),100); // Repairs never create a permanent moral penalty.
+assert.equal(fulfillmentRate(0,5,0,0,0),0); // An absent contract category cannot grant 40% completion.
+assert.equal(fulfillmentRate(1,2,0,0,0),50);
 assert.equal(fulfillmentRate(0,0,0,0,0),100);
 assert.equal(fulfillmentRate(0,1,0,1,30),0);
 for (const path of ['../outside','a/../../b','C:\\vault','/root','.obsidian/data','.git/data']) assert.throws(() => validateVaultRoot(path));

@@ -1,0 +1,23 @@
+.node-template-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+.node-template-actions button { border:1px solid #c9d7bd; border-radius:8px; padding:8px 10px; min-height:36px; background:#f5f8ed; color:#3e634b; font:inherit; font-size:12px; }
+.node-creator-actions { flex-wrap:wrap; justify-content:flex-end; }
+.highlight-draft-item { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:8px 0; border-bottom:1px solid #d9dfd0; }
+.highlight-draft-item .growth-button { font-size:12px; padding:8px 10px; }
+.batch-select-row { display:flex; align-items:flex-start; gap:12px; min-height:44px; padding:10px 4px; color:#34513d; cursor:pointer; line-height:1.5; }
+.batch-select-row>input[type=checkbox] { margin-top:5px!important; width:18px!important; height:18px!important; flex-shrink:0; }
+.batch-select-row>span { display:flex; flex-direction:column; min-width:0; overflow-wrap:anywhere; }
+.batch-select-row small { font-size:12px; color:#6a7b66; margin:4px 0; }
+.batch-object-list { max-height:260px; overflow:auto; padding:6px 12px; border:1px solid #d5ddcb; border-radius:12px; background:#fcfcf6; overscroll-behavior:contain; }
+.batch-object-list .batch-select-row { border-bottom:1px solid #e7eadf; }
+.batch-select-tools,.history-selection-toolbar,.batch-pagination { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:8px 0; }
+.batch-error { color:#a74429; font-weight:650; }
+.history-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 16px; }
+.history-filters .growth-field { margin:8px 0; }
+.history-more-filters { margin:8px 0; }
+.history-more-filters summary { cursor:pointer; padding:10px 0; color:#476348; min-height:44px; box-sizing:border-box; }
+.history-selection-toolbar { position:sticky; top:-20px; z-index:4; background:#fffcf5f5; border-bottom:1px solid #dce3d0; }
+.history-selection-toolbar .growth-button { font-size:12px; padding:9px 10px; margin:3px 0; }
+.history-result p { font-size:14px; color:#687866; }
+#batch-schedule-preview,#batch-project-preview { overflow-wrap:anywhere; }
+#batch-schedule-launcher { flex-shrink:0; }
+@media(max-width:720px){.history-filters{grid-template-columns:minmax(0,1fr)}.history-selection-toolbar{top:-14px}.node-template-actions button{font-size:11px;padding:6px 8px}.node-creator-footer{gap:8px}.node-creator-actions{gap:6px}.node-creator-actions>button{padding:9px 10px;font-size:12px}.batch-object-list{max-height:220px}}

@@ -1,0 +1,86 @@
+import {domainId,domainDate,domainShift,domainValidDate,domainDefaultNodeDate,domainScheduleAt,occurrenceDates} from './domain.mjs';
+
+export function normalizeManagement(value={}){
+  value=value||{};return {...value,schemaVersion:1,templates:Array.isArray(value.templates)?value.templates:[],projectUndo:Array.isArray(value.projectUndo)?value.projectUndo:[]};
+}
+export function reusableNodePlan(nodeType,draft){
+  if(!['goal','drill','habit','review','custom','text'].includes(nodeType))throw Error('卡片类型无效');
+  const p=draft.cardPayload||draft,minutes=Number(p.plannedMinutes??20),frequency=draft.frequency==='workday'?'weekdays':draft.frequency||'once';
+  if(!['once','daily','weekly','weekdays'].includes(frequency))throw Error('频次无效');
+  if(nodeType==='drill'&&(!Number.isFinite(minutes)||minutes<0||minutes>120))throw Error('时长须为0～120分钟');
+  return {nodeType,frequency,isCheckinNode:nodeType!=='text'&&!!draft.isCheckinNode,
+    description:String(p.description||''),plannedMinutes:minutes,evidenceType:p.evidenceType||'none',acceptanceCriteria:String(p.acceptanceCriteria||''),textContent:String(p.textContent||''),
+    metrics:(p.metrics||[]).map(m=>({name:String(m.name||''),targetValue:String(m.targetValue??''),unit:m.unit||''})),
+    checklist:(p.checklist||[]).map(c=>({title:String(c.title||''),required:c.required!==false})),
+    improvementList:(p.improvementList||[]).map(a=>({actionItem:String(a.actionItem||''),isChecked:a.isChecked!==false})),
+    customFieldsSchema:(p.customFieldsSchema||[]).map(f=>({label:String(f.label||''),type:f.type||'text',required:f.required!==false}))};
+}
+export function instantiateNodePlan(plan,project,source=null){
+  const p=reusableNodePlan(plan.nodeType,plan),date=source?.plannedDate;
+  return {...p,id:domainId('node'),title:'',settingsOpen:!!source?.settingsOpen,plannedDate:date&&date>=project.startDate&&date<=project.endDate?date:domainDefaultNodeDate(project),targetDeadline:source?.targetDeadline||'',dependencies:source?[...(source.dependencies||[])]:[],
+    metrics:p.metrics.map(m=>({...m,id:domainId('metric')})),checklist:p.checklist.map(c=>({...c,id:domainId('item')})),improvementList:p.improvementList.map(a=>({...a,id:domainId('improvement')})),customFieldsSchema:p.customFieldsSchema.map(f=>({...f,key:domainId('field')}))};
+}
+export function scheduleBatchFingerprint(state,projectId,ids){
+  const p=state.projects.find(p=>p.id===projectId);
+  return JSON.stringify({ids:[...ids].sort(),project:p&&{id:p.id,startDate:p.startDate,endDate:p.endDate,isArchived:p.isArchived,status:p.status},nodes:(state.nodesByProject[projectId]||[]).map(n=>({id:n.id,title:n.title,plannedDate:n.plannedDate,frequency:n.frequency,scheduleVersions:n.scheduleVersions,dependencies:n.dependencies,isCheckinNode:n.isCheckinNode,status:n.status,updatedAt:n.updatedAt})),records:(state.records||[]).filter(r=>r.projectId===projectId).map(r=>({id:r.id,nodeId:r.nodeId,scheduledDate:r.scheduledDate,date:r.date,validated:r.validated,outcome:r.outcome}))});
+}
+export function previewScheduleBatch(state,projectId,ids,request,today=domainDate()){
+  const project=state.projects.find(p=>p.id===projectId),changes=[],skipped=[],errors=[];
+  if(!project||project.isArchived||['paused','ended','cancelled'].includes(project.status))errors.push('请在可执行、未归档的项目内排期');
+  if(!domainValidDate(request.fromDate)||request.fromDate<today)errors.push('生效日期必须是今天或以后');
+  if(!['shift','fixed'].includes(request.mode)||request.mode==='shift'&&!Number.isInteger(Number(request.days)))errors.push('请选择有效的排期方式和整数天数');
+  if(request.mode==='fixed'&&!domainValidDate(request.date))errors.push('请选择有效的新计划日期');
+  if(request.frequency&&!['once','daily','weekly','weekdays'].includes(request.frequency))errors.push('频次无效');
+  if(!ids.length)errors.push('请先选择节点');
+  if(errors.length)return {changes,skipped,errors,fingerprint:scheduleBatchFingerprint(state,projectId,ids)};
+  const nodes=state.nodesByProject[projectId]||[];
+  for(const id of new Set(ids)){
+    const node=nodes.find(n=>n.id===id),skip=reason=>skipped.push({nodeId:id,title:node?.title||id,reason});
+    if(!node){errors.push('节点已不存在：'+id);continue;}
+    if(!node.isCheckinNode||node.status==='archived'){skip('资料节点或已移出执行');continue;}
+    let effectiveFrom=request.fromDate;
+    const protectedDates=(state.records||[]).filter(r=>r.projectId===projectId&&r.nodeId===id).map(r=>r.scheduledDate||r.date).filter(d=>domainValidDate(d)&&d>=effectiveFrom).sort();
+    if(protectedDates.length){if(domainScheduleAt(node,effectiveFrom).frequency==='once'){skip('单次任务已有真实记录，不批量改写');continue;}effectiveFrom=domainShift(protectedDates.at(-1),1);}
+    const first=occurrenceDates(node,project,effectiveFrom,project.endDate)[0];
+    if(!first){skip('生效日期之后没有待调整的计划');continue;}
+    const target=request.mode==='fixed'?request.date:domainShift(first,Number(request.days)),frequency=request.frequency||domainScheduleAt(node,effectiveFrom).frequency;
+    if(target<effectiveFrom||target<project.startDate||target>project.endDate){errors.push(node.title+'：新日期必须在生效日之后且在项目周期内');continue;}
+    const base=node.scheduleVersions?.length?node.scheduleVersions:[{effectiveFrom:project.startDate,plannedDate:node.plannedDate,frequency:node.frequency}];
+    const scheduleVersions=[...base.filter(v=>v.effectiveFrom<effectiveFrom),{effectiveFrom,plannedDate:target,frequency}].map(v=>({...v}));
+    const after={plannedDate:target,frequency,scheduleVersions};
+    changes.push({nodeId:id,title:node.title,effectiveFrom,beforeDate:first,afterDate:target,frequency,beforeCount:occurrenceDates(node,project,effectiveFrom,project.endDate).length,afterCount:occurrenceDates({...node,...after},project,effectiveFrom,project.endDate).length,after});
+  }
+  const changed=new Map(changes.map(c=>[c.nodeId,c])),proposed=nodes.map(n=>changed.has(n.id)?{...n,...changed.get(n.id).after}:n),dates=new Map(proposed.map(n=>[n.id,occurrenceDates(n,project,request.fromDate,project.endDate)]));
+  for(const node of proposed.filter(n=>n.isCheckinNode&&(changed.has(n.id)||(n.dependencies||[]).some(id=>changed.has(id))))){
+    for(const dependencyId of node.dependencies||[]){
+      const dep=proposed.find(n=>n.id===dependencyId);if(!dep||!dep.isCheckinNode){errors.push(node.title+'：前置节点缺失或不可执行');continue;}
+      const depDates=new Set(dates.get(dep.id));
+      const conflict=(dates.get(node.id)||[]).find(date=>{
+        if(domainScheduleAt(dep,date).frequency!=='once')return !depDates.has(date);
+        return !state.records?.some(r=>r.nodeId===dep.id&&r.projectId===projectId&&r.validated)&&!occurrenceDates(dep,project,project.startDate,date).length;
+      });
+      if(conflict)errors.push(node.title+'：'+conflict+' 没有可满足的前置计划“'+dep.title+'”，请一起调整相关节点');
+    }
+  }
+  return {changes,skipped,errors,fingerprint:scheduleBatchFingerprint(state,projectId,ids)};
+}
+export function historyEntries(state,note,achievements={}){
+  const item=(kind,data,title,topic,body,status)=>({key:kind+':'+data.id,kind,id:data.id,date:data.date||data.weekStart,title:String(title||'未命名记录'),topic:topic||'',body:String(body||''),status:status||'',data});
+  return [
+    ...(state.growth?.observations||[]).map(o=>item('observation',o,o.event||'影像或录音记录',o.kind,[o.event,o.feeling,o.interpretation,o.evidence,o.alternative,o.choice,o.action,...(o.followups||[]).flatMap(f=>[f.result,f.understanding,f.nextAction])].filter(Boolean).join('\n'),'recorded')),
+    ...(state.records||[]).map(r=>item('record',r,r.title,r.pavilionId,r.reflection,r.validated?'passed':r.outcome==='attempted'?'attempted':'legacy')),
+    ...(note.historyEntries||[]).filter(e=>e.text||e.media?.length||e.mood!=null||e.energy!=null).map(e=>item('journal',{...e,id:e.id||'entry-'+e.date},e.text?.slice(0,90)||'影像或感受随记','',e.text,e.draft?'draft':'recorded')),
+    ...(state.growth?.weeklyReviews||[]).map(w=>item('week',w,'这一周的发现','',[w.noticed,w.changed,w.next].filter(Boolean).join('\n'),'recorded')),
+    ...(achievements.accidentalItems||[]).map(a=>item('highlight',a,a.title,a.category,a.desc,'recorded')),
+    ...(achievements.cultivationItems||[]).map(a=>item('achievement',a,a.title,a.projectType,a.desc,'passed'))
+  ].filter(e=>domainValidDate(e.date)).sort((a,b)=>b.date.localeCompare(a.date)||a.key.localeCompare(b.key));
+}
+export function filterHistoryEntries(entries,filter={}){
+  const query=String(filter.query||'').trim().toLocaleLowerCase();
+  return entries.filter(e=>(!filter.kind||filter.kind==='all'||e.kind===filter.kind)&&(!filter.topic||filter.topic==='all'||e.topic===filter.topic)&&(!filter.status||filter.status==='all'||e.status===filter.status)&&(!filter.from||e.date>=filter.from)&&(!filter.to||e.date<=filter.to)&&(!query||(e.title+'\n'+e.body).toLocaleLowerCase().includes(query)));
+}
+export function collectionMedia(entries){
+  const result=new Map();
+  for(const entry of entries){const data=entry.data;for(const media of [...(data.media||[]),...(data.versions||[]).flatMap(v=>v.media||[])])if(media?.path&&!result.has(media.path))result.set(media.path,media);}
+  return [...result.values()];
+}

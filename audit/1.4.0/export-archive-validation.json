@@ -1,0 +1,47 @@
+{
+  "reader": "Python zipfile",
+  "archives": [
+    {
+      "file": "scratch\\batch-validation\\design-export-0.zip",
+      "entries": 4,
+      "crc": "passed",
+      "sha256": "9a453b0b1be81376583b5b9bcd6b6c8b8671f2d35ed7e8c9748b7187b2a7dae3"
+    },
+    {
+      "file": "scratch\\batch-validation\\design-export-1.zip",
+      "entries": 5,
+      "crc": "passed",
+      "sha256": "8f0ef6e5d51a72da4c5e4398ecbdc42f604ee6e56a4d6cc0fc7d5473579d7e85"
+    },
+    {
+      "file": "scratch\\batch-validation\\design-export-2.zip",
+      "entries": 5,
+      "crc": "passed",
+      "sha256": "897c55f9f9c982c854838aab12aa69a332b8b79a13003d386457c06df5b395cf"
+    },
+    {
+      "file": "scratch\\batch-validation\\plugin-export-0.zip",
+      "entries": 4,
+      "crc": "passed",
+      "sha256": "afd197f3c92e0c685b3f7574b0561701c2a2e83c64ec09abd4c4a17eed13a5c9"
+    },
+    {
+      "file": "scratch\\batch-validation\\plugin-export-1.zip",
+      "entries": 5,
+      "crc": "passed",
+      "sha256": "c71e6bb2f22e46c4b897548cb94fe39c4fa948f60cb3641d9174ff213a85cb8d"
+    },
+    {
+      "file": "scratch\\batch-validation\\plugin-export-2.zip",
+      "entries": 5,
+      "crc": "passed",
+      "sha256": "3c97538018d11b02d0bd62f88eb78645b7ebc2f50c918b9eb15b0a939c227db3"
+    },
+    {
+      "file": "scratch\\batch-validation\\unit-export.zip",
+      "entries": 2,
+      "crc": "passed",
+      "sha256": "14d8f6c76f775515ab87a8465796d37685b1798a88648b22a4b40416adc54bdf"
+    }
+  ]
+}

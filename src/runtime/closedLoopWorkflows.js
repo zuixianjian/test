@@ -1,5 +1,6 @@
 function openDomainTask(key) {
   const task=resolveDomainTask(key);if(!task){showIslandToast('找不到对应任务，请刷新任务列表');return false;}
+  if(task.historical)return openDomainRecord(task.recordId);
   if(['blocked','scheduled'].includes(task.status)){showIslandToast('该任务尚未到期或前置节点未完成');return false;}
   saveExecutionDraft();
   switchMainSection('island');switchHomeGlobalView('exec');
@@ -58,7 +59,7 @@ triggerGlobalCheckinClosedLoop=function(input){
   const source=getDomainNode(task.nodeId);if(!source)return false;
   const standard=evidenceSession?.taskId===task.id?(evidenceSession.planningNode||source):source;
   const validation=validateDomainExecution(standard,input);if(!validation.valid){const area=document.getElementById('domain-exec-errors');if(area)area.textContent=validation.errors.join('；');showIslandToast(validation.errors[0]);return false;}
-  const record={...input,id:domainId('record'),taskInstanceId:task.id,taskId:task.id,nodeId:source.id,projectId:source.projectId,pavilionId:source.pavilionId,title:source.title,sourceSnapshot:JSON.parse(JSON.stringify({title:standard.title,nodeType:standard.nodeType,projectId:standard.projectId,cardPayload:standard.cardPayload})),date:domainDate(),scheduledDate:task.date,completedAt:new Date().toISOString(),validated:true,metrics:validation.metrics,media:(input.media||[]).map(m=>({...m})),focusSeconds:Math.max(0,Math.floor(Number(input.focusSeconds)||0))};
+  const record={...input,id:domainId('record'),taskInstanceId:task.id,taskId:task.id,nodeId:source.id,projectId:source.projectId,pavilionId:source.pavilionId,title:source.title,sourceSnapshot:JSON.parse(JSON.stringify({title:standard.title,nodeType:standard.nodeType,projectId:standard.projectId,cardPayload:standard.cardPayload})),sourceProjectSnapshot:{id:task.projectId,title:state.projects.find(p=>p.id===task.projectId)?.title||'',pavilionId:task.pavilionId},date:domainDate(),scheduledDate:task.date,completedAt:new Date().toISOString(),validated:true,outcome:'passed',metrics:validation.metrics,media:(input.media||[]).map(m=>({...m})),focusSeconds:Math.max(0,Math.floor(Number(input.focusSeconds)||0))};
   state.records.push(record);source.executionRecords.push(record.id);source.updatedAt=record.completedAt;source.status='completed';
   delete state.drafts[task.id];const project=state.projects.find(p=>p.id===source.projectId);project.completedDays=[...new Set(state.records.filter(r=>r.projectId===project.id).map(r=>r.date))];
   domainEvent('checkin.completed',record.id,'完成《'+source.title+'》：实际专注 '+Math.floor(record.focusSeconds/60)+' 分钟，物证 '+record.media.length+' 项',{projectId:project.id,nodeId:source.id,recordId:record.id});
@@ -77,7 +78,7 @@ function syncDomainMilestones(){
     add('project-complete:'+project.id,{title:project.title+' · 项目结业',sourceProjectId:project.id,projectName:project.title,projectType:project.pavilion,metrics:[{name:'执行节点验收',target:progress.totalNodesCount+'个',actual:progress.completedNodesCount+'个'}],desc:'结业时全部计划执行节点已通过；后续调整规划不改写本次达成事实。'},state.records.filter(r=>r.projectId===project.id&&r.validated===true));
   }
   const days=window.USER_PROFILE_STATE.continuousDays;
-  if(days>=19){const violationDates=new Set(window.USER_PROFILE_STATE.violationRecords.map(r=>(r.date||r.time||'').slice(0,10))),validRecords=state.records.filter(r=>r.validated===true&&!violationDates.has(r.date)),validDates=new Set(validRecords.map(r=>r.date)),protectedDates=new Set(window.USER_PROFILE_STATE.approvedFreezeDays||[]),chain=new Set();let cursor=domainDate();if(!validDates.has(cursor))cursor=domainShift(cursor,-1);
+  if(days>=19){const violationDates=new Set(),validRecords=state.records.filter(r=>r.validated===true&&!violationDates.has(r.date)),validDates=new Set(validRecords.map(r=>r.date)),protectedDates=new Set(window.USER_PROFILE_STATE.approvedFreezeDays||[]),chain=new Set();let cursor=domainDate();if(!validDates.has(cursor))cursor=domainShift(cursor,-1);
     for(let limit=0;limit<36600&&!violationDates.has(cursor)&&(validDates.has(cursor)||protectedDates.has(cursor));limit++,cursor=domainShift(cursor,-1))chain.add(cursor);
     const records=validRecords.filter(r=>chain.has(r.date));
     add('valid-streak:19',{title:'连续十九天真实践行',projectType:'cultivation',projectName:'真实执行台账',metrics:[{name:'连续有效日',target:'19天',actual:days+'天'}],desc:'依据有效执行日、共同确认违约及批准保护记录核验；保护日不增加有效天数。'},records);

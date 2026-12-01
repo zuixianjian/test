@@ -1,6 +1,6 @@
 /** schemaVersion 3. The runtime and standalone design implement these contracts. */
 export type NodeType = "goal" | "drill" | "habit" | "review" | "custom" | "text";
-export type TaskStatus = "scheduled" | "blocked" | "ready" | "overdue" | "completed";
+export type TaskStatus = "scheduled" | "blocked" | "ready" | "overdue" | "completed" | "attempted";
 /** Presentation state stored with the aggregate, independent of execution facts and undo history. */
 export interface CanvasViewport { x: number; y: number; zoom: number; }
 export interface CanvasViewports { planning: CanvasViewport | null; projects: Record<string, CanvasViewport>; }
@@ -16,6 +16,7 @@ export interface DomainWorkNode {
   dependencies: string[]; weight: number; canvasPosition: { x: number; y: number };
   groupId: string | null; groupRoot: string | null; createdAt: string; updatedAt: string;
   executionRecords: string[]; readCount: number; lastReadTime: string | null; achievementId: string | null;
+  scheduleVersions?: Array<{effectiveFrom: string; plannedDate: string; frequency: "once" | "daily" | "weekdays" | "weekly"}>;
   cardPayload: {
     description: string; plannedMinutes: number; evidenceType: "none" | "text" | "photo" | "video" | "audio";
     metrics: Array<{ id: string; name: string; targetValue: string; unit?: string }>;
@@ -29,7 +30,7 @@ export interface DomainWorkNode {
 export interface TaskInstance {
   id: string; nodeId: string | null; projectId: string | null; bountyId?: string;
   pavilionId: string; title: string; date: string; nodeType: NodeType | "bounty"; status: TaskStatus;
-  recordId?: string | null; contract: boolean;
+  recordId?: string | null; contract: boolean; historical?: boolean;
 }
 export interface CheckinRecord {
   id: string; taskInstanceId: string; nodeId: string | null; projectId: string | null; pavilionId: string; bountyId?: string;
@@ -41,12 +42,40 @@ export interface CheckinRecord {
   improvementList?: DomainWorkNode["cardPayload"]["improvementList"];
   sourceSnapshot?: Pick<DomainWorkNode, "title" | "nodeType" | "projectId" | "cardPayload">;
   legacyUnverified?: boolean;
+  outcome?: "passed" | "attempted";
+  assessmentErrors?: string[];
+  submissionSignature?: string;
+  sourceProjectSnapshot?: {id: string; title: string; pavilionId: string};
 }
 export interface FamilyPact {
   childName: string; guardianNames: string; version?: number; signedAt: string | null;
-  clauses: Array<{ id: string; text: string }>; versions?: FamilyPact[];
+  clauses: Array<{ id: string; text: string; actor?: "child" | "guardian" | "together" }>; versions?: FamilyPact[];
+}
+export interface GrowthObservation {
+  id: string; date: string; kind: "self" | "world" | "relationships" | "choice";
+  event: string; sourceKind?: "observed" | "reported" | "guess" | "unsure" | "";
+  feeling?: string; interpretation?: string; evidence?: string; alternative?: string;
+  choice?: string; action?: string; media: Attachment[]; createdAt: string;
+  followups: Array<{id: string; date: string; createdAt: string; result: string; understanding: string; nextAction: string}>;
+}
+export interface ChildGrowthState {
+  schemaVersion: 1; mode: "simple" | "guided" | "reflective";
+  observations: GrowthObservation[]; draft: Partial<GrowthObservation> | null;
+  weeklyReviews: Array<{id: string; weekStart: string; date: string; updatedAt: string;
+    noticed: string; changed: string; next: string;
+    sourceRefs: Array<{kind: "observation" | "record" | "journal"; id: string; date: string}>;
+    versions: unknown[]}>;
+}
+export interface InquiryFeedback {id: string; date: string; createdAt: string; status: "unresolved" | "improved" | "resolved" | "new_question" | "resting"; text: string;}
+export interface FamilyRepair {
+  id: string; clauseId: string; familyVersion: number; actor?: "child" | "guardian" | "together";
+  reason: string; date: string; remedyProjectId: string;
+  repairStatus?: "planned" | "confirmed"; repairNote?: string; repairConfirmedAt?: string;
+  repairConfirmedBy?: {child: boolean; guardian: boolean};
 }
 export interface DomainEvent {
   id: string; kind: string; sourceId: string | null; date: string; timestamp: string; text: string;
   projectId?: string; nodeId?: string; recordId?: string;
 }
+export interface PlanningTemplate {id: string; name: string; createdAt: string; plan: {nodeType: NodeType; frequency: string; isCheckinNode: boolean; [field: string]: unknown};}
+export interface ManagementState {schemaVersion: 1; templates: PlanningTemplate[]; projectUndo: Array<{id: string; at: string; changes: Array<{projectId: string; beforeStatus: string; afterStatus: string; afterToken: string}>}>;}

@@ -14,9 +14,9 @@ for(const [kind,names] of Object.entries({scenes:['scene-plaza.png','scene-desk.
   for(const name of names)fs.copyFileSync(path.join(root,'assets',kind,name),path.join(folder,'assets',kind,name));
 }
 const zip=path.join(release,manifest.id+'-'+manifest.version+'.zip');
-// Preserve other releases. Pass paths as environment values, never shell source.
-execFileSync('powershell.exe',['-NoProfile','-Command','Compress-Archive -LiteralPath $env:YOUTH_ISLAND_PACKAGE_FOLDER -DestinationPath $env:YOUTH_ISLAND_PACKAGE_ZIP -Force'],{
-  windowsHide:true,stdio:'inherit',env:{...process.env,YOUTH_ISLAND_PACKAGE_FOLDER:folder,YOUTH_ISLAND_PACKAGE_ZIP:zip}
+// Windows bsdtar selects ZIP from the suffix; no PowerShell module loading or shell interpolation.
+execFileSync('tar.exe',['-a','-c','-f',zip,'-C',path.dirname(folder),manifest.id],{
+  windowsHide:true,stdio:'inherit'
 });
 const hashes={version:manifest.version,files:{}};
 for(const file of ['manifest.json','versions.json','main.js','styles.css']){
