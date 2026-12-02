@@ -15535,6 +15535,55 @@ function confirmGrowthProjectEnd(id){const modal=document.getElementById('growth
 const projectRefreshProjections=refreshDomainProjections;
 refreshDomainProjections=function(...args){const result=projectRefreshProjections(...args);if(document.getElementById('ws-gantt-main-container')?.getClientRects().length&&projectWorkspaceDay!==domainDate())renderGanttChart();return result;};
 
+// Keep original fields alive; horizontal pages replace tall, nested scroll areas.
+const compactDialogPages=new Map();
+let compactExecutionPages=[];
+function createCompactPages(host,label){
+  const viewport=document.createElement('div'),flow=document.createElement('div'),nav=document.createElement('nav');
+  viewport.className='one-screen-viewport';flow.className='one-screen-flow';nav.className='one-screen-pagination';nav.setAttribute('aria-label',label+'分页');
+  while(host.firstChild)flow.appendChild(host.firstChild);
+  viewport.appendChild(flow);host.classList.add('one-screen-paged');host.append(viewport,nav);
+  const previous=document.createElement('button'),next=document.createElement('button'),counter=document.createElement('span');
+  for(const button of [previous,next]){button.type='button';button.className='modal-3d-btn parchment';}
+  previous.textContent='上一页';next.textContent='下一页';counter.setAttribute('aria-live','polite');nav.append(previous,counter,next);
+  let page=0,count=1,stride=1,frame=0,disposed=false;
+  function paint(){page=Math.max(0,Math.min(page,count-1));flow.style.transform='translateX('+(-page*stride)+'px)';viewport.scrollLeft=0;previous.disabled=page===0;next.disabled=page===count-1;counter.textContent=label+' '+(page+1)+' / '+count;}
+  function refresh(){if(disposed||!viewport.clientWidth)return;stride=viewport.clientWidth+20;flow.style.columnWidth=viewport.clientWidth+'px';count=Math.max(1,Math.ceil((flow.scrollWidth+19)/stride));paint();}
+  function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(refresh);}
+  function reveal(element){refresh();if(element&&flow.contains(element)&&viewport.clientWidth){page=Math.max(0,Math.floor((element.getBoundingClientRect().left-flow.getBoundingClientRect().left+1)/stride));paint();}}
+  previous.onclick=()=>{page--;paint();};next.onclick=()=>{page++;paint();};
+  const focus=event=>{reveal(event.target);requestAnimationFrame(()=>{viewport.scrollLeft=0;});};flow.addEventListener('focusin',focus);
+  const resize=new ResizeObserver(schedule),changes=new MutationObserver(schedule),additions=new MutationObserver(()=>{for(const node of [...host.childNodes])if(node!==viewport&&node!==nav)flow.appendChild(node);schedule();});resize.observe(viewport);changes.observe(flow,{childList:true,subtree:true,characterData:true});additions.observe(host,{childList:true});schedule();
+  return {refresh:schedule,reveal,reset:()=>{page=0;schedule();},dispose:()=>{disposed=true;cancelAnimationFrame(frame);resize.disconnect();changes.disconnect();additions.disconnect();flow.removeEventListener('focusin',focus);}};
+}
+function installCompactExecution(){
+  const form=document.querySelector('.island-real-execution-form'),entry=form?.querySelector('.island-real-execution-entry'),standard=form?.querySelector('#island-execution-standard');if(!entry||!standard)return;
+  form.classList.add('compact-execution');form.dataset.compactView='entry';
+  const title=form.querySelector(':scope > h3');if(title){title.hidden=true;document.getElementById('exec-popup-title').title=title.textContent;}
+  const standardHeading=standard.querySelector('h4');if(standardHeading)standardHeading.textContent='规划标准 · '+(title?.textContent||'只读');
+  const tabs=document.createElement('div');tabs.className='compact-execution-tabs';tabs.setAttribute('role','group');tabs.setAttribute('aria-label','任务内容');
+  for(const [key,label]of [['entry','填写与交付'],['standard','规划标准']]){const button=document.createElement('button');button.type='button';button.className='modal-3d-btn parchment';button.textContent=label;button.setAttribute('aria-pressed',String(key==='entry'));button.onclick=()=>{form.dataset.compactView=key;tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));compactExecutionPages.forEach(p=>p.refresh());};tabs.appendChild(button);}
+  form.prepend(tabs);
+  const timer=entry.querySelector('.domain-planning-row'),actions=document.createElement('div'),body=document.createElement('div');actions.className='compact-execution-actions';body.className='compact-execution-fields';
+  for(const button of [...entry.children].filter(e=>e.matches('button'))){actions.appendChild(button);}
+  const errors=entry.querySelector('#domain-exec-errors');
+  for(const element of [...entry.childNodes])if(element!==timer)body.appendChild(element);
+  entry.replaceChildren(...(timer?[timer]:[]),body,actions);
+  standard.classList.add('compact-planning-standard');compactExecutionPages=[createCompactPages(standard,'规划'),createCompactPages(body,'填写')];
+  if(errors?.textContent)compactExecutionPages[1].reveal(errors);
+}
+const compactRenderExecution=renderDomainExecution;
+renderDomainExecution=function(...args){compactExecutionPages.forEach(p=>p.dispose());compactExecutionPages=[];const result=compactRenderExecution(...args);installCompactExecution();return result;};
+const compactSubmitExecution=submitRealExecution;
+submitRealExecution=function(...args){const result=compactSubmitExecution(...args);if(!result)requestAnimationFrame(()=>compactExecutionPages[1]?.reveal(document.getElementById('domain-exec-errors')));return result;};
+const compactCloseExecution=closeExecCardPopupView;
+closeExecCardPopupView=function(...args){const result=compactCloseExecution(...args);compactExecutionPages.forEach(p=>p.dispose());compactExecutionPages=[];return result;};
+const compactGrowthDialog=growthDialog,compactGrowthClose=closeGrowthDialog;
+growthDialog=function(id,...args){const modal=compactGrowthDialog(id,...args);if(['growth-record-dialog','domain-day-records'].includes(id)){modal.classList.add('compact-record-dialog');compactDialogPages.set(id,createCompactPages(modal.querySelector('.growth-sheet-body'),'记录'));}return modal;};
+closeGrowthDialog=function(id,...args){compactDialogPages.get(id)?.dispose();compactDialogPages.delete(id);return compactGrowthClose(id,...args);};
+const compactWeekDetail=showWeekTaskDetail;
+showWeekTaskDetail=function(...args){const result=compactWeekDetail(...args),modal=document.getElementById('task-detail-inspector-modal');if(modal){modal.classList.add('compact-task-detail');const body=modal.firstElementChild?.children[1];if(body){if(!compactDialogPages.has(modal.id))compactDialogPages.set(modal.id,createCompactPages(body,'详情'));compactDialogPages.get(modal.id).reset();}}return result;};
+
 // PRODUCT_RULES_END
 
   // Expose all top-level functions to window for inline HTML handlers
@@ -16328,6 +16377,12 @@ refreshDomainProjections=function(...args){const result=projectRefreshProjection
   if (typeof scrollProjectTimelineToday === "function") (window as any).scrollProjectTimelineToday = scrollProjectTimelineToday;
   if (typeof openProjectTimelinePeriod === "function") (window as any).openProjectTimelinePeriod = openProjectTimelinePeriod;
   if (typeof confirmGrowthProjectEnd === "function") (window as any).confirmGrowthProjectEnd = confirmGrowthProjectEnd;
+  if (typeof createCompactPages === "function") (window as any).createCompactPages = createCompactPages;
+  if (typeof paint === "function") (window as any).paint = paint;
+  if (typeof refresh === "function") (window as any).refresh = refresh;
+  if (typeof schedule === "function") (window as any).schedule = schedule;
+  if (typeof reveal === "function") (window as any).reveal = reveal;
+  if (typeof installCompactExecution === "function") (window as any).installCompactExecution = installCompactExecution;
 
   // Expose core state stores on window for VaultStorageAdapter bidirectional sync
   if (typeof USER_PROFILE_STATE !== "undefined") (window as any).USER_PROFILE_STATE = USER_PROFILE_STATE;

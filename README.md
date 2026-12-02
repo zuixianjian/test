@@ -1,8 +1,8 @@
 # 终身岛民 · Obsidian 成长工作台
 
-当前版本 **1.6.6**。移除沉浸模式的入口、设置、双击触发、退出浮条和隐藏界面逻辑，自动忽略旧配置并清理历史隐藏状态。正常全屏切换保留在背景设置，侧栏切换与专注计时保持。
+当前版本 **1.6.7**。待办/目标验收改为有界分栏窗口，手机分区切换，计时、尝试和提交始终可见；较长内容改用分页，原始记录与任务详情同步适配，减少整页上下滑动。
 
-产品契约见 [PRD](PRD_Youth_Holistic_Growth_System.md)第21章，本次交付见 [1.6.6 交付记录](PLUGIN_REVIEW_1.6.6.md)，关闭按钮见 [1.6.5 交付记录](PLUGIN_REVIEW_1.6.5.md)，悬赏弹窗见 [1.6.4 交付记录](PLUGIN_REVIEW_1.6.4.md)，项目模块见 [1.6.3 交付记录](PLUGIN_REVIEW_1.6.3.md)，节点删除与按钮材质见 [1.6.2 交付记录](PLUGIN_REVIEW_1.6.2.md)，紧凑导航见 [1.6.1 交付记录](PLUGIN_REVIEW_1.6.1.md)，个人原则见 [1.6.0 交付记录](PLUGIN_REVIEW_1.6.0.md)。此前检查结论见[模块联动检查](audit/1.5.3/REVIEW.md)，交付见 [1.5.3 交付记录](PLUGIN_REVIEW_1.5.3.md)。交互设计见 [高保真设计预览](high_fidelity_ui_preview.html)，按钮风格见 [1.5.2 交付记录](PLUGIN_REVIEW_1.5.2.md)，删除恢复规则见 [1.5.1 交付记录](PLUGIN_REVIEW_1.5.1.md)，成就馆重构见 [1.5.0 交付记录](PLUGIN_REVIEW_1.5.0.md)。此前改进见 [1.4.0 批量管理](PLUGIN_REVIEW_1.4.0.md)和[1.3.0 成长回看](PLUGIN_REVIEW_1.3.0.md)。原始问题证据保留在 [审查报告](audit/PRD_DESIGN_PLUGIN_CLOSED_LOOP_AUDIT.md)。
+产品契约见 [PRD](PRD_Youth_Holistic_Growth_System.md)第22章，本次交付见 [1.6.7 交付记录](PLUGIN_REVIEW_1.6.7.md)，沉浸模式移除见 [1.6.6 交付记录](PLUGIN_REVIEW_1.6.6.md)，关闭按钮见 [1.6.5 交付记录](PLUGIN_REVIEW_1.6.5.md)，悬赏弹窗见 [1.6.4 交付记录](PLUGIN_REVIEW_1.6.4.md)，项目模块见 [1.6.3 交付记录](PLUGIN_REVIEW_1.6.3.md)，节点删除与按钮材质见 [1.6.2 交付记录](PLUGIN_REVIEW_1.6.2.md)，紧凑导航见 [1.6.1 交付记录](PLUGIN_REVIEW_1.6.1.md)，个人原则见 [1.6.0 交付记录](PLUGIN_REVIEW_1.6.0.md)。此前检查结论见[模块联动检查](audit/1.5.3/REVIEW.md)，交付见 [1.5.3 交付记录](PLUGIN_REVIEW_1.5.3.md)。交互设计见 [高保真设计预览](high_fidelity_ui_preview.html)，按钮风格见 [1.5.2 交付记录](PLUGIN_REVIEW_1.5.2.md)，删除恢复规则见 [1.5.1 交付记录](PLUGIN_REVIEW_1.5.1.md)，成就馆重构见 [1.5.0 交付记录](PLUGIN_REVIEW_1.5.0.md)。此前改进见 [1.4.0 批量管理](PLUGIN_REVIEW_1.4.0.md)和[1.3.0 成长回看](PLUGIN_REVIEW_1.3.0.md)。原始问题证据保留在 [审查报告](audit/PRD_DESIGN_PLUGIN_CLOSED_LOOP_AUDIT.md)。
 
 1.1.1补丁统一规划/脑图缩放与手势，修复线路不可点击、缺失默认样式、设置面板缩放裁切及反转依赖不同步。路线按节点边界绕行，样式和方向可以保存、撤销和恢复；说明见[画布修复记录](PLUGIN_REVIEW_1.1.1.md)。新增`npm.cmd run test:canvas`和`npm.cmd run test:canvas:design`，通过原生鼠标/滚轮/触控事件验证。
 

@@ -998,7 +998,7 @@ ${executions || "\u5C1A\u65E0\u6267\u884C\u8BB0\u5F55"}
 var import_obsidian2 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.6.6 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.6.7 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -23291,6 +23291,191 @@ function bootPrototypeRuntime() {
       renderGanttChart();
     return result;
   };
+  const compactDialogPages = /* @__PURE__ */ new Map();
+  let compactExecutionPages = [];
+  function createCompactPages(host, label) {
+    const viewport = document.createElement("div"), flow = document.createElement("div"), nav = document.createElement("nav");
+    viewport.className = "one-screen-viewport";
+    flow.className = "one-screen-flow";
+    nav.className = "one-screen-pagination";
+    nav.setAttribute("aria-label", label + "\u5206\u9875");
+    while (host.firstChild)
+      flow.appendChild(host.firstChild);
+    viewport.appendChild(flow);
+    host.classList.add("one-screen-paged");
+    host.append(viewport, nav);
+    const previous = document.createElement("button"), next = document.createElement("button"), counter = document.createElement("span");
+    for (const button of [previous, next]) {
+      button.type = "button";
+      button.className = "modal-3d-btn parchment";
+    }
+    previous.textContent = "\u4E0A\u4E00\u9875";
+    next.textContent = "\u4E0B\u4E00\u9875";
+    counter.setAttribute("aria-live", "polite");
+    nav.append(previous, counter, next);
+    let page = 0, count = 1, stride = 1, frame = 0, disposed = false;
+    function paint2() {
+      page = Math.max(0, Math.min(page, count - 1));
+      flow.style.transform = "translateX(" + -page * stride + "px)";
+      viewport.scrollLeft = 0;
+      previous.disabled = page === 0;
+      next.disabled = page === count - 1;
+      counter.textContent = label + " " + (page + 1) + " / " + count;
+    }
+    function refresh2() {
+      if (disposed || !viewport.clientWidth)
+        return;
+      stride = viewport.clientWidth + 20;
+      flow.style.columnWidth = viewport.clientWidth + "px";
+      count = Math.max(1, Math.ceil((flow.scrollWidth + 19) / stride));
+      paint2();
+    }
+    function schedule2() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(refresh2);
+    }
+    function reveal2(element) {
+      refresh2();
+      if (element && flow.contains(element) && viewport.clientWidth) {
+        page = Math.max(0, Math.floor((element.getBoundingClientRect().left - flow.getBoundingClientRect().left + 1) / stride));
+        paint2();
+      }
+    }
+    previous.onclick = () => {
+      page--;
+      paint2();
+    };
+    next.onclick = () => {
+      page++;
+      paint2();
+    };
+    const focus = (event) => {
+      reveal2(event.target);
+      requestAnimationFrame(() => {
+        viewport.scrollLeft = 0;
+      });
+    };
+    flow.addEventListener("focusin", focus);
+    const resize = new ResizeObserver(schedule2), changes = new MutationObserver(schedule2), additions = new MutationObserver(() => {
+      for (const node of [...host.childNodes])
+        if (node !== viewport && node !== nav)
+          flow.appendChild(node);
+      schedule2();
+    });
+    resize.observe(viewport);
+    changes.observe(flow, { childList: true, subtree: true, characterData: true });
+    additions.observe(host, { childList: true });
+    schedule2();
+    return { refresh: schedule2, reveal: reveal2, reset: () => {
+      page = 0;
+      schedule2();
+    }, dispose: () => {
+      disposed = true;
+      cancelAnimationFrame(frame);
+      resize.disconnect();
+      changes.disconnect();
+      additions.disconnect();
+      flow.removeEventListener("focusin", focus);
+    } };
+  }
+  function installCompactExecution() {
+    const form = document.querySelector(".island-real-execution-form"), entry = form?.querySelector(".island-real-execution-entry"), standard = form?.querySelector("#island-execution-standard");
+    if (!entry || !standard)
+      return;
+    form.classList.add("compact-execution");
+    form.dataset.compactView = "entry";
+    const title = form.querySelector(":scope > h3");
+    if (title) {
+      title.hidden = true;
+      document.getElementById("exec-popup-title").title = title.textContent;
+    }
+    const standardHeading = standard.querySelector("h4");
+    if (standardHeading)
+      standardHeading.textContent = "\u89C4\u5212\u6807\u51C6 \xB7 " + (title?.textContent || "\u53EA\u8BFB");
+    const tabs = document.createElement("div");
+    tabs.className = "compact-execution-tabs";
+    tabs.setAttribute("role", "group");
+    tabs.setAttribute("aria-label", "\u4EFB\u52A1\u5185\u5BB9");
+    for (const [key, label] of [["entry", "\u586B\u5199\u4E0E\u4EA4\u4ED8"], ["standard", "\u89C4\u5212\u6807\u51C6"]]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "modal-3d-btn parchment";
+      button.textContent = label;
+      button.setAttribute("aria-pressed", String(key === "entry"));
+      button.onclick = () => {
+        form.dataset.compactView = key;
+        tabs.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+        compactExecutionPages.forEach((p) => p.refresh());
+      };
+      tabs.appendChild(button);
+    }
+    form.prepend(tabs);
+    const timer = entry.querySelector(".domain-planning-row"), actions = document.createElement("div"), body = document.createElement("div");
+    actions.className = "compact-execution-actions";
+    body.className = "compact-execution-fields";
+    for (const button of [...entry.children].filter((e) => e.matches("button"))) {
+      actions.appendChild(button);
+    }
+    const errors = entry.querySelector("#domain-exec-errors");
+    for (const element of [...entry.childNodes])
+      if (element !== timer)
+        body.appendChild(element);
+    entry.replaceChildren(...timer ? [timer] : [], body, actions);
+    standard.classList.add("compact-planning-standard");
+    compactExecutionPages = [createCompactPages(standard, "\u89C4\u5212"), createCompactPages(body, "\u586B\u5199")];
+    if (errors?.textContent)
+      compactExecutionPages[1].reveal(errors);
+  }
+  const compactRenderExecution = renderDomainExecution;
+  renderDomainExecution = function(...args) {
+    compactExecutionPages.forEach((p) => p.dispose());
+    compactExecutionPages = [];
+    const result = compactRenderExecution(...args);
+    installCompactExecution();
+    return result;
+  };
+  const compactSubmitExecution = submitRealExecution;
+  submitRealExecution = function(...args) {
+    const result = compactSubmitExecution(...args);
+    if (!result)
+      requestAnimationFrame(() => compactExecutionPages[1]?.reveal(document.getElementById("domain-exec-errors")));
+    return result;
+  };
+  const compactCloseExecution = closeExecCardPopupView;
+  closeExecCardPopupView = function(...args) {
+    const result = compactCloseExecution(...args);
+    compactExecutionPages.forEach((p) => p.dispose());
+    compactExecutionPages = [];
+    return result;
+  };
+  const compactGrowthDialog = growthDialog, compactGrowthClose = closeGrowthDialog;
+  growthDialog = function(id, ...args) {
+    const modal = compactGrowthDialog(id, ...args);
+    if (["growth-record-dialog", "domain-day-records"].includes(id)) {
+      modal.classList.add("compact-record-dialog");
+      compactDialogPages.set(id, createCompactPages(modal.querySelector(".growth-sheet-body"), "\u8BB0\u5F55"));
+    }
+    return modal;
+  };
+  closeGrowthDialog = function(id, ...args) {
+    compactDialogPages.get(id)?.dispose();
+    compactDialogPages.delete(id);
+    return compactGrowthClose(id, ...args);
+  };
+  const compactWeekDetail = showWeekTaskDetail;
+  showWeekTaskDetail = function(...args) {
+    const result = compactWeekDetail(...args), modal = document.getElementById("task-detail-inspector-modal");
+    if (modal) {
+      modal.classList.add("compact-task-detail");
+      const body = modal.firstElementChild?.children[1];
+      if (body) {
+        if (!compactDialogPages.has(modal.id))
+          compactDialogPages.set(modal.id, createCompactPages(body, "\u8BE6\u60C5"));
+        compactDialogPages.get(modal.id).reset();
+      }
+    }
+    return result;
+  };
   if (typeof applyIslandTransform === "function")
     window2.applyIslandTransform = applyIslandTransform;
   if (typeof zoomIslandCanvas === "function")
@@ -24871,6 +25056,18 @@ function bootPrototypeRuntime() {
     window2.openProjectTimelinePeriod = openProjectTimelinePeriod;
   if (typeof confirmGrowthProjectEnd === "function")
     window2.confirmGrowthProjectEnd = confirmGrowthProjectEnd;
+  if (typeof createCompactPages === "function")
+    window2.createCompactPages = createCompactPages;
+  if (typeof paint === "function")
+    window2.paint = paint;
+  if (typeof refresh === "function")
+    window2.refresh = refresh;
+  if (typeof schedule === "function")
+    window2.schedule = schedule;
+  if (typeof reveal === "function")
+    window2.reveal = reveal;
+  if (typeof installCompactExecution === "function")
+    window2.installCompactExecution = installCompactExecution;
   if (typeof USER_PROFILE_STATE !== "undefined")
     window2.USER_PROFILE_STATE = USER_PROFILE_STATE;
   if (typeof GANTT_PROJECTS !== "undefined")
