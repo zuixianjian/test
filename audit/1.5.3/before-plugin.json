@@ -1,0 +1,110 @@
+{
+  "checks": [
+    "planning execution writes one accepted record and exact project progress",
+    "execution reaches journal and calendar through stable record and occurrence IDs",
+    "guardian verification creates one bounty record and a linked achievement"
+  ],
+  "probes": [
+    {
+      "label": "planning execution writes one accepted record and exact project progress",
+      "passed": true
+    },
+    {
+      "label": "execution reaches journal and calendar through stable record and occurrence IDs",
+      "passed": true
+    },
+    {
+      "label": "goal archive preserves the accepted record titles after the plan is renamed",
+      "passed": false,
+      "actual": {
+        "awardTitle": "后来修改的观察目标",
+        "projectName": "后来修改的学习项目"
+      }
+    },
+    {
+      "label": "cross-module events roll over the journal before assigning new-day activity",
+      "passed": false,
+      "actual": {
+        "dateKey": "2026-12-01",
+        "todayLogs": [
+          "event-4da55bbf-41c6-48bb-82bc-2c7c9a4ce649",
+          "previous-day-log"
+        ]
+      }
+    },
+    {
+      "label": "weekly review includes a formally saved mood-only journal",
+      "passed": false,
+      "actual": [
+        "record-59768412-2a13-4859-8f07-0282673d3942",
+        "entry-2026-12-01"
+      ]
+    },
+    {
+      "label": "history search sees a follow-up saved while the history list stays open",
+      "passed": false,
+      "actual": "没有符合条件的记录，可以换个关键词或日期。"
+    },
+    {
+      "label": "execution-side bounty evidence replacement invalidates guardian confirmation",
+      "passed": false,
+      "actual": true
+    },
+    {
+      "label": "guardian verification creates one bounty record and a linked achievement",
+      "passed": true
+    },
+    {
+      "label": "redeemed bounty appears on its verification day without a duplicate on the old due day",
+      "passed": false,
+      "actual": {
+        "today": [
+          {
+            "id": "bounty-link-bounty-acc3bea8-3ba8-4389-aee7-6f143bce6ca0@2026-12-02",
+            "taskInstanceId": "bounty-link-bounty-acc3bea8-3ba8-4389-aee7-6f143bce6ca0@2026-12-02",
+            "sourceNodeId": null,
+            "projectId": null,
+            "pavilion": "校史馆",
+            "pavilionBadge": "🏫 校史馆",
+            "title": "一起完成的亲子挑战",
+            "status": "done",
+            "duration": "0 分钟",
+            "time": "计划 2026-12-02；实际交付 2026-12-02",
+            "instruction": "（已完成）",
+            "evidence": "linkage/attachments/2026-12-02/1796172073059-u25qsw-linkage.jpg",
+            "reflection": "已经共同看过原始照片",
+            "domainStatus": "completed"
+          }
+        ],
+        "due": [
+          {
+            "id": "bounty-link-bounty-acc3bea8-3ba8-4389-aee7-6f143bce6ca0@2026-12-02",
+            "taskInstanceId": "bounty-link-bounty-acc3bea8-3ba8-4389-aee7-6f143bce6ca0@2026-12-02",
+            "sourceNodeId": null,
+            "projectId": null,
+            "pavilion": "校史馆",
+            "pavilionBadge": "🏫 校史馆",
+            "title": "一起完成的亲子挑战",
+            "status": "done",
+            "duration": "0 分钟",
+            "time": "计划 2026-12-04；实际交付 2026-12-02",
+            "instruction": "（已完成）",
+            "evidence": "linkage/attachments/2026-12-02/1796172073059-u25qsw-linkage.jpg",
+            "reflection": "已经共同看过原始照片",
+            "domainStatus": "completed"
+          }
+        ]
+      }
+    }
+  ],
+  "ids": {
+    "projectId": "link-project-e974f1fa-cf0f-475a-a3dd-4d765f727078",
+    "nodeId": "link-goal-ece53a70-03d1-4f48-a937-70deb1deabbd",
+    "recordId": "record-59768412-2a13-4859-8f07-0282673d3942",
+    "awardId": "achievement-1025baf7-ffd3-4d08-8bad-56582d478363",
+    "bountyId": "link-bounty-acc3bea8-3ba8-4389-aee7-6f143bce6ca0",
+    "observationId": "link-observation-ca22734e-9826-4aec-a6d0-45278be67328",
+    "moodJournalId": "mood-journal-1795829d-8eca-43df-9216-86bc49701b56"
+  },
+  "mediaPath": "linkage/attachments/2026-12-02/1796172073059-u25qsw-linkage.jpg"
+}

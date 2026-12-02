@@ -102,7 +102,7 @@ export function scheduleDomain(state,today=domainDate()) {
 export function domainRecordTask(record) {
   return {id:record.taskInstanceId||record.taskId||record.id,nodeId:record.nodeId||null,
     projectId:record.projectId||null,bountyId:record.bountyId,pavilionId:record.pavilionId||'study',
-    title:record.title||record.sourceSnapshot?.title||'历史记录',date:record.scheduledDate||record.date,
+    title:record.title||record.sourceSnapshot?.title||'历史记录',date:record.bountyId?record.date:(record.scheduledDate||record.date),
     nodeType:record.sourceSnapshot?.nodeType||(record.bountyId?'bounty':'custom'),
     status:record.validated===true?'completed':'attempted',recordId:record.id,historical:true,
     contract:!!record.bountyId||record.pavilionId==='cultivation'};
@@ -110,8 +110,8 @@ export function domainRecordTask(record) {
 export function domainCalendarTasks(state,date,today=domainDate()) {
   const tasks=scheduleDomain(state,today).filter(t=>t.date===date),byId=new Map(tasks.map(t=>[t.id,t]));
   for(const record of state.records||[]){
-    if((record.scheduledDate||record.date)!==date)continue;
-    const history=domainRecordTask(record),current=byId.get(history.id);
+    const history=domainRecordTask(record);if(history.date!==date)continue;
+    const current=byId.get(history.id);
     if(!current||record.validated===true)byId.set(history.id,{...history,historical:!current||current.historical===true});
   }
   return [...byId.values()];

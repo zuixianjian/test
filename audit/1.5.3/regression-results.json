@@ -1,0 +1,243 @@
+{
+  "version": "1.5.3",
+  "date": "2026-12-02",
+  "status": "passed",
+  "suiteCount": 31,
+  "assertionCount": 1101,
+  "suites": [
+    {
+      "name": "business",
+      "checks": 85,
+      "status": "passed",
+      "evidence": "audit/validation-1.5.3.json"
+    },
+    {
+      "name": "design",
+      "checks": 10,
+      "status": "passed",
+      "evidence": "audit/design-validation-1.5.3.json"
+    },
+    {
+      "name": "canvas",
+      "checks": 44,
+      "status": "passed",
+      "evidence": "audit/canvas-validation-1.5.3.json"
+    },
+    {
+      "name": "canvas-design",
+      "checks": 43,
+      "status": "passed",
+      "evidence": "audit/canvas-design-validation-1.5.3.json"
+    },
+    {
+      "name": "navigation",
+      "checks": 41,
+      "status": "passed",
+      "evidence": "audit/navigation-validation-1.5.3.json"
+    },
+    {
+      "name": "navigation-design",
+      "checks": 42,
+      "status": "passed",
+      "evidence": "audit/navigation-design-validation-1.5.3.json"
+    },
+    {
+      "name": "node_cards",
+      "checks": 24,
+      "status": "passed",
+      "evidence": "audit/cards-validation-1.5.3.json"
+    },
+    {
+      "name": "node_cards-design",
+      "checks": 23,
+      "status": "passed",
+      "evidence": "audit/cards-design-validation-1.5.3.json"
+    },
+    {
+      "name": "execution_queue",
+      "checks": 34,
+      "status": "passed",
+      "evidence": "audit/execution-validation-1.5.3.json"
+    },
+    {
+      "name": "execution_queue-design",
+      "checks": 32,
+      "status": "passed",
+      "evidence": "audit/execution-design-validation-1.5.3.json"
+    },
+    {
+      "name": "node_creator",
+      "checks": 32,
+      "status": "passed",
+      "evidence": "audit/creator-validation-1.5.3.json"
+    },
+    {
+      "name": "node_creator-design",
+      "checks": 33,
+      "status": "passed",
+      "evidence": "audit/creator-design-validation-1.5.3.json"
+    },
+    {
+      "name": "phase_media",
+      "checks": 37,
+      "status": "passed",
+      "evidence": "audit/phase-media-validation-1.5.3.json"
+    },
+    {
+      "name": "phase_media-design",
+      "checks": 34,
+      "status": "passed",
+      "evidence": "audit/phase-media-design-validation-1.5.3.json"
+    },
+    {
+      "name": "closure_audit",
+      "checks": 30,
+      "status": "passed",
+      "evidence": "audit/closure-validation-1.5.3.json"
+    },
+    {
+      "name": "closure_audit-design",
+      "checks": 13,
+      "status": "passed",
+      "evidence": "audit/closure-design-validation-1.5.3.json"
+    },
+    {
+      "name": "background",
+      "checks": 28,
+      "status": "passed",
+      "evidence": "audit/background-validation-1.5.3.json"
+    },
+    {
+      "name": "background-design",
+      "checks": 27,
+      "status": "passed",
+      "evidence": "audit/background-design-validation-1.5.3.json"
+    },
+    {
+      "name": "mobile",
+      "checks": 31,
+      "status": "passed",
+      "evidence": "audit/mobile-validation-1.5.3.json"
+    },
+    {
+      "name": "growth",
+      "checks": 50,
+      "status": "passed",
+      "evidence": "audit/growth-validation-1.5.3.json"
+    },
+    {
+      "name": "growth-design",
+      "checks": 49,
+      "status": "passed",
+      "evidence": "audit/growth-design-validation-1.5.3.json"
+    },
+    {
+      "name": "batch",
+      "checks": 52,
+      "status": "passed",
+      "evidence": "audit/batch-validation-1.5.3.json"
+    },
+    {
+      "name": "batch-design",
+      "checks": 52,
+      "status": "passed",
+      "evidence": "audit/batch-design-validation-1.5.3.json"
+    },
+    {
+      "name": "modules",
+      "checks": 31,
+      "status": "passed",
+      "evidence": "audit/modules-validation-1.5.3.json"
+    },
+    {
+      "name": "modules-design",
+      "checks": 31,
+      "status": "passed",
+      "evidence": "audit/modules-design-validation-1.5.3.json"
+    },
+    {
+      "name": "portfolio",
+      "checks": 48,
+      "status": "passed",
+      "evidence": "audit/portfolio-validation-1.5.3.json"
+    },
+    {
+      "name": "portfolio-design",
+      "checks": 48,
+      "status": "passed",
+      "evidence": "audit/portfolio-design-validation-1.5.3.json"
+    },
+    {
+      "name": "polish",
+      "checks": 26,
+      "status": "passed",
+      "evidence": "audit/polish-validation-1.5.3.json"
+    },
+    {
+      "name": "polish-design",
+      "checks": 25,
+      "status": "passed",
+      "evidence": "audit/polish-design-validation-1.5.3.json"
+    },
+    {
+      "name": "linkage",
+      "checks": 23,
+      "status": "passed",
+      "evidence": "audit/linkage-validation-1.5.3.json"
+    },
+    {
+      "name": "linkage-design",
+      "checks": 23,
+      "status": "passed",
+      "evidence": "audit/linkage-design-validation-1.5.3.json"
+    }
+  ],
+  "commands": [
+    "npm.cmd run build",
+    "npm.cmd test",
+    "npm.cmd run typecheck",
+    "npm.cmd run test:browser:all",
+    "npm.cmd run package-android"
+  ],
+  "reproducedDefectsFixed": 7,
+  "validationScope": "All 31 suites passed on final generated plugin and standalone design; includes 23 cross-module checks per environment and independent selected-export ZIP verification.",
+  "limitations": [
+    "Isolated memory Vault and standalone IndexedDB; no user knowledge-base access",
+    "Obsidian/Android actual-device acceptance and large-data stress tests remain manual",
+    "Existing missing originals or historical snapshots are not inferred or rewritten"
+  ],
+  "independentExports": [
+    {
+      "mode": "plugin",
+      "crc": "passed",
+      "selectedItems": 3,
+      "fileCount": 6,
+      "mediaOriginalBytesMatch": true,
+      "sourceIdsMatch": true,
+      "originalTitlesRetained": true,
+      "followupSnapshotRetained": true,
+      "unselectedJournalsExcluded": true,
+      "sha256": "5bc943ec2632fe9a987bef8fa78bee8b44f13cdfa793a40101b8fc6d9af687a3"
+    },
+    {
+      "mode": "design",
+      "crc": "passed",
+      "selectedItems": 3,
+      "fileCount": 6,
+      "mediaOriginalBytesMatch": true,
+      "sourceIdsMatch": true,
+      "originalTitlesRetained": true,
+      "followupSnapshotRetained": true,
+      "unselectedJournalsExcluded": true,
+      "sha256": "fdba99833e0c1cc5c03e17f75ecc468961aed9f56f448538055d1ceaf78c98d5"
+    }
+  ],
+  "package": {
+    "version": "1.5.3",
+    "fileCount": 10,
+    "bytes": 13862957,
+    "sha256": "5f512e20a18e2c8e8133738b035369e98cf689383796b3ecaa441dc401546ab9",
+    "crc": "passed",
+    "allFilesMatchWorkspace": true
+  }
+}

@@ -1,0 +1,107 @@
+{
+  "checks": [
+    "planning execution writes one accepted record and exact project progress",
+    "execution reaches journal and calendar through stable record and occurrence IDs",
+    "goal archive preserves the accepted record titles after the plan is renamed",
+    "cross-module events roll over the journal before assigning new-day activity",
+    "weekly review includes a formally saved mood-only journal",
+    "history search sees a follow-up saved while the history list stays open",
+    "execution-side bounty evidence replacement invalidates guardian confirmation",
+    "guardian verification creates one bounty record and a linked achievement",
+    "redeemed bounty appears on its verification day without a duplicate on the old due day"
+  ],
+  "probes": [
+    {
+      "label": "planning execution writes one accepted record and exact project progress",
+      "passed": true
+    },
+    {
+      "label": "execution reaches journal and calendar through stable record and occurrence IDs",
+      "passed": true
+    },
+    {
+      "label": "goal archive preserves the accepted record titles after the plan is renamed",
+      "passed": true,
+      "actual": {
+        "awardTitle": "验收时的观察目标",
+        "projectName": "验收时的学习项目"
+      }
+    },
+    {
+      "label": "calendar completed-task summary uses the recorded standard after planning edits",
+      "passed": false,
+      "actual": "后来规划改用另一种观察方法（已完成）"
+    },
+    {
+      "label": "cross-module events roll over the journal before assigning new-day activity",
+      "passed": true,
+      "actual": {
+        "dateKey": "2026-12-02",
+        "todayLogs": [
+          "event-945fcd6a-edbd-4c3d-be5a-eabe2c0a3393"
+        ],
+        "previousLogs": [
+          "previous-day-log"
+        ]
+      }
+    },
+    {
+      "label": "weekly review includes a formally saved mood-only journal",
+      "passed": true,
+      "actual": [
+        "mood-journal-afc2e0e0-0eb9-4a1a-8436-711837634317",
+        "record-23c41a86-2380-4789-957d-80266e5a56f5",
+        "entry-2026-12-01"
+      ]
+    },
+    {
+      "label": "history search sees a follow-up saved while the history list stays open",
+      "passed": true,
+      "actual": "2026-12-02 · 观察与发现 · 已记录第一次观察小植物第一次观察小植物\n新增线索向阳的一面长得更快查看原始内容"
+    },
+    {
+      "label": "execution-side bounty evidence replacement invalidates guardian confirmation",
+      "passed": true,
+      "actual": false
+    },
+    {
+      "label": "guardian verification creates one bounty record and a linked achievement",
+      "passed": true
+    },
+    {
+      "label": "redeemed bounty appears on its verification day without a duplicate on the old due day",
+      "passed": true,
+      "actual": {
+        "today": [
+          {
+            "id": "bounty-link-bounty-a9a534b9-3970-45cb-8b7e-0cfce25ad117@2026-12-02",
+            "taskInstanceId": "bounty-link-bounty-a9a534b9-3970-45cb-8b7e-0cfce25ad117@2026-12-02",
+            "sourceNodeId": null,
+            "projectId": null,
+            "pavilion": "校史馆",
+            "pavilionBadge": "🏫 校史馆",
+            "title": "一起完成的亲子挑战",
+            "status": "done",
+            "duration": "0 分钟",
+            "time": "计划 2026-12-02；实际交付 2026-12-02",
+            "instruction": "（已完成）",
+            "evidence": "linkage/attachments/2026-12-02/1796172254480-2ncrwd-linkage.jpg",
+            "reflection": "已经共同看过原始照片",
+            "domainStatus": "completed"
+          }
+        ],
+        "due": []
+      }
+    }
+  ],
+  "ids": {
+    "projectId": "link-project-dc9f18d6-9096-47e7-871a-c31f1bc74dd7",
+    "nodeId": "link-goal-2bef5db1-52af-44ec-b5c2-5aa5a7b05089",
+    "recordId": "record-23c41a86-2380-4789-957d-80266e5a56f5",
+    "awardId": "achievement-1ae5487d-863f-4421-89bf-b9185d9bfae1",
+    "bountyId": "link-bounty-a9a534b9-3970-45cb-8b7e-0cfce25ad117",
+    "observationId": "link-observation-c4b77954-d252-48fc-8328-25840183d72d",
+    "moodJournalId": "mood-journal-afc2e0e0-0eb9-4a1a-8436-711837634317"
+  },
+  "mediaPath": "linkage/attachments/2026-12-02/1796172254480-2ncrwd-linkage.jpg"
+}

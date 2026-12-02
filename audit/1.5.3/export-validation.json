@@ -1,0 +1,30 @@
+{
+  "version": "1.5.3",
+  "reader": "Python zipfile independent of application ZIP writer",
+  "exports": [
+    {
+      "mode": "plugin",
+      "crc": "passed",
+      "selectedItems": 3,
+      "fileCount": 6,
+      "mediaOriginalBytesMatch": true,
+      "sourceIdsMatch": true,
+      "originalTitlesRetained": true,
+      "followupSnapshotRetained": true,
+      "unselectedJournalsExcluded": true,
+      "sha256": "5bc943ec2632fe9a987bef8fa78bee8b44f13cdfa793a40101b8fc6d9af687a3"
+    },
+    {
+      "mode": "design",
+      "crc": "passed",
+      "selectedItems": 3,
+      "fileCount": 6,
+      "mediaOriginalBytesMatch": true,
+      "sourceIdsMatch": true,
+      "originalTitlesRetained": true,
+      "followupSnapshotRetained": true,
+      "unselectedJournalsExcluded": true,
+      "sha256": "fdba99833e0c1cc5c03e17f75ecc468961aed9f56f448538055d1ceaf78c98d5"
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "checks": [
+    "planning execution writes one accepted record and exact project progress",
+    "execution reaches journal and calendar through stable record and occurrence IDs",
+    "guardian verification creates one bounty record and a linked achievement"
+  ],
+  "probes": [
+    {
+      "label": "planning execution writes one accepted record and exact project progress",
+      "passed": true
+    },
+    {
+      "label": "execution reaches journal and calendar through stable record and occurrence IDs",
+      "passed": true
+    },
+    {
+      "label": "goal archive preserves the accepted record titles after the plan is renamed",
+      "passed": false,
+      "actual": {
+        "awardTitle": "后来修改的观察目标",
+        "projectName": "后来修改的学习项目"
+      }
+    },
+    {
+      "label": "cross-module events roll over the journal before assigning new-day activity",
+      "passed": false,
+      "actual": {
+        "dateKey": "2026-12-01",
+        "todayLogs": [
+          "event-48467099-22bc-4264-b0b8-1cdf7e2db955",
+          "previous-day-log"
+        ]
+      }
+    },
+    {
+      "label": "weekly review includes a formally saved mood-only journal",
+      "passed": false,
+      "actual": [
+        "record-3ad39f10-0789-4101-af9e-ba4738c87e6d",
+        "entry-2026-12-01"
+      ]
+    },
+    {
+      "label": "history search sees a follow-up saved while the history list stays open",
+      "passed": false,
+      "actual": "没有符合条件的记录，可以换个关键词或日期。"
+    },
+    {
+      "label": "execution-side bounty evidence replacement invalidates guardian confirmation",
+      "passed": false,
+      "actual": true
+    },
+    {
+      "label": "guardian verification creates one bounty record and a linked achievement",
+      "passed": true
+    },
+    {
+      "label": "redeemed bounty appears on its verification day without a duplicate on the old due day",
+      "passed": false,
+      "actual": {
+        "today": [
+          {
+            "id": "bounty-link-bounty-b7731c93-bf7f-4dfa-8007-279f08acf0d2@2026-12-02",
+            "taskInstanceId": "bounty-link-bounty-b7731c93-bf7f-4dfa-8007-279f08acf0d2@2026-12-02",
+            "sourceNodeId": null,
+            "projectId": null,
+            "pavilion": "校史馆",
+            "pavilionBadge": "🏫 校史馆",
+            "title": "一起完成的亲子挑战",
+            "status": "done",
+            "duration": "0 分钟",
+            "time": "计划 2026-12-02；实际交付 2026-12-02",
+            "instruction": "（已完成）",
+            "evidence": "attachments/design/file-815e7de1-0f84-4518-b5ba-03ec764e7015-linkage.jpg",
+            "reflection": "已经共同看过原始照片",
+            "domainStatus": "completed"
+          }
+        ],
+        "due": [
+          {
+            "id": "bounty-link-bounty-b7731c93-bf7f-4dfa-8007-279f08acf0d2@2026-12-02",
+            "taskInstanceId": "bounty-link-bounty-b7731c93-bf7f-4dfa-8007-279f08acf0d2@2026-12-02",
+            "sourceNodeId": null,
+            "projectId": null,
+            "pavilion": "校史馆",
+            "pavilionBadge": "🏫 校史馆",
+            "title": "一起完成的亲子挑战",
+            "status": "done",
+            "duration": "0 分钟",
+            "time": "计划 2026-12-04；实际交付 2026-12-02",
+            "instruction": "（已完成）",
+            "evidence": "attachments/design/file-815e7de1-0f84-4518-b5ba-03ec764e7015-linkage.jpg",
+            "reflection": "已经共同看过原始照片",
+            "domainStatus": "completed"
+          }
+        ]
+      }
+    }
+  ],
+  "ids": {
+    "projectId": "link-project-b3a864f6-a587-40e3-a797-10f31ff95399",
+    "nodeId": "link-goal-960a5d4b-4ff9-4301-91c8-2e260d308084",
+    "recordId": "record-3ad39f10-0789-4101-af9e-ba4738c87e6d",
+    "awardId": "achievement-d8e8a37e-9014-482c-b4ae-14941078e811",
+    "bountyId": "link-bounty-b7731c93-bf7f-4dfa-8007-279f08acf0d2",
+    "observationId": "link-observation-209075d5-f65c-4b2b-9990-ff9aa7e16dbf",
+    "moodJournalId": "mood-journal-f248a969-42ab-4202-81a1-d0d23ad0f225"
+  },
+  "mediaPath": "attachments/design/file-815e7de1-0f84-4518-b5ba-03ec764e7015-linkage.jpg"
+}

@@ -1,0 +1,145 @@
+{
+  "checks": [
+    "planning execution writes one accepted record and exact project progress",
+    "execution reaches journal and calendar through stable record and occurrence IDs",
+    "goal archive preserves the accepted record titles after the plan is renamed",
+    "calendar completed-task summary uses the recorded standard after planning edits",
+    "cross-module events roll over the journal before assigning new-day activity",
+    "weekly review includes a formally saved mood-only journal",
+    "history search sees a follow-up saved while the history list stays open",
+    "execution-side bounty evidence replacement invalidates guardian confirmation",
+    "guardian verification creates one bounty record and a linked achievement",
+    "redeemed bounty appears on its verification day without a duplicate on the old due day",
+    "bounty and achievement completion do not create treasury income",
+    "collecting a revisited observation retains its original source and saved follow-up",
+    "project pause stops dispatch while keeping completed history visible",
+    "project resume restores the future plan without duplicating execution facts",
+    "deleting a planning node leaves its accepted record and original standard readable",
+    "achievement remains linked to a verified record after its planning node is deleted",
+    "combined achievement and collection selection exports three exact items with originals"
+  ],
+  "probes": [
+    {
+      "label": "planning execution writes one accepted record and exact project progress",
+      "passed": true
+    },
+    {
+      "label": "execution reaches journal and calendar through stable record and occurrence IDs",
+      "passed": true
+    },
+    {
+      "label": "goal archive preserves the accepted record titles after the plan is renamed",
+      "passed": true,
+      "actual": {
+        "awardTitle": "验收时的观察目标",
+        "projectName": "验收时的学习项目"
+      }
+    },
+    {
+      "label": "calendar completed-task summary uses the recorded standard after planning edits",
+      "passed": true,
+      "actual": "验收当时采用逐项观察的方法（已完成）"
+    },
+    {
+      "label": "cross-module events roll over the journal before assigning new-day activity",
+      "passed": true,
+      "actual": {
+        "dateKey": "2026-12-02",
+        "todayLogs": [
+          "event-b9e99397-0059-4cd6-910d-bd40ffe126ad"
+        ],
+        "previousLogs": [
+          "previous-day-log"
+        ]
+      }
+    },
+    {
+      "label": "weekly review includes a formally saved mood-only journal",
+      "passed": true,
+      "actual": [
+        "mood-journal-f041f125-3ff0-4091-bbdc-95ea0f8adec5",
+        "record-75a61aa3-998c-44a3-8fec-3f7309e9af62",
+        "entry-2026-12-01"
+      ]
+    },
+    {
+      "label": "history search sees a follow-up saved while the history list stays open",
+      "passed": true,
+      "actual": "2026-12-02 · 观察与发现 · 已记录第一次观察小植物第一次观察小植物\n新增线索向阳的一面长得更快查看原始内容"
+    },
+    {
+      "label": "execution-side bounty evidence replacement invalidates guardian confirmation",
+      "passed": true,
+      "actual": false
+    },
+    {
+      "label": "guardian verification creates one bounty record and a linked achievement",
+      "passed": true
+    },
+    {
+      "label": "redeemed bounty appears on its verification day without a duplicate on the old due day",
+      "passed": true,
+      "actual": {
+        "today": [
+          {
+            "id": "bounty-link-bounty-509a878f-bd4c-4b52-b00c-18eb26c9cec4@2026-12-02",
+            "taskInstanceId": "bounty-link-bounty-509a878f-bd4c-4b52-b00c-18eb26c9cec4@2026-12-02",
+            "sourceNodeId": null,
+            "projectId": null,
+            "pavilion": "校史馆",
+            "pavilionBadge": "🏫 校史馆",
+            "title": "一起完成的亲子挑战",
+            "status": "done",
+            "duration": "0 分钟",
+            "time": "计划 2026-12-02；实际交付 2026-12-02",
+            "instruction": "（已完成）",
+            "evidence": "linkage/attachments/2026-12-02/1796172542169-df6b7i-linkage.jpg",
+            "reflection": "已经共同看过原始照片",
+            "domainStatus": "completed"
+          }
+        ],
+        "due": []
+      }
+    },
+    {
+      "label": "bounty and achievement completion do not create treasury income",
+      "passed": true
+    },
+    {
+      "label": "collecting a revisited observation retains its original source and saved follow-up",
+      "passed": true
+    },
+    {
+      "label": "project pause stops dispatch while keeping completed history visible",
+      "passed": true
+    },
+    {
+      "label": "project resume restores the future plan without duplicating execution facts",
+      "passed": true
+    },
+    {
+      "label": "deleting a planning node leaves its accepted record and original standard readable",
+      "passed": true
+    },
+    {
+      "label": "achievement remains linked to a verified record after its planning node is deleted",
+      "passed": true
+    },
+    {
+      "label": "combined achievement and collection selection exports three exact items with originals",
+      "passed": true
+    }
+  ],
+  "ids": {
+    "projectId": "link-project-d2cf3fa0-5bd1-426a-9b0d-60df00b4a7e6",
+    "nodeId": "link-goal-f58d252a-8f00-4705-9b37-a9c9b7367d88",
+    "futureNodeId": "node-239fb7a8-ffa7-4ed4-baef-658f5073816b",
+    "recordId": "record-75a61aa3-998c-44a3-8fec-3f7309e9af62",
+    "awardId": "achievement-85df7897-2e1d-45f3-b33f-230cf42eefb9",
+    "bountyId": "link-bounty-509a878f-bd4c-4b52-b00c-18eb26c9cec4",
+    "observationId": "link-observation-841fa18a-7b44-44c3-8228-6bb6ecde65b5",
+    "moodJournalId": "mood-journal-f041f125-3ff0-4091-bbdc-95ea0f8adec5",
+    "collectionId": "collection-8ba8a049-0190-4719-bd44-f99ca3e5eb19"
+  },
+  "mediaPath": "linkage/attachments/2026-12-02/1796172542169-df6b7i-linkage.jpg"
+}

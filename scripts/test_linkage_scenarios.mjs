@@ -1,0 +1,84 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+export default async function({evaluate,send,designMode}) {
+  if(!designMode)await evaluate(`(async()=>{
+    const root=document.querySelector('.youth-island-plugin-root');root.innerHTML=Harness.ISLAND_UI_HTML;root.style.width='100vw';root.style.height='100vh';document.body.style.margin='0';
+    const files=new Map();window.__linkFiles=files;
+    const adapter={exists:async p=>files.has(p),read:async p=>files.get(p),readBinary:async p=>files.get(p),write:async(p,t)=>files.set(p,t),writeBinary:async(p,b)=>files.set(p,b),remove:async p=>files.delete(p),getResourcePath:p=>p};
+    window.__linkApp={vault:{adapter,createFolder:async p=>files.set(p,'folder')}};window.__linkSettings={vaultRootFolder:'linkage',autoSyncVaultMarkdown:true};
+    window.__linkStorage=new Harness.VaultStorageAdapter(window.__linkApp,()=>window.__linkSettings);
+    window.__saveIslandAttachment=f=>window.__linkStorage.saveAttachment(f);window.__islandAttachmentUrl=p=>p;window.__readIslandAttachment=p=>window.__linkStorage.readAttachment(p);
+    window.__exportIslandArchive=(p,b)=>window.__linkStorage.exportArchive(p,b);
+    window.__linkDispose=Harness.bootPrototypeRuntime();await window.__linkStorage.hydrateRuntimeFromVault();window.restoreBusinessViews();
+  })()`);
+  const result=await evaluate(`(async()=>{
+    const checks=[],probes=[],check=(ok,label,actual)=>{probes.push({label,passed:!!ok,actual});if(ok)checks.push(label);};
+    const today=window.domainDate(),yesterday=window.domainShift(today,-1),state=window.getDomainState(),note=window.NOTE_STATE;
+    window.switchMainSection('island');window.switchHomeGlobalView('plan');
+    const project={id:window.domainId('link-project'),pavilion:'study',category:'学业攻坚',title:'验收时的学习项目',startDate:today,endDate:window.domainShift(today,3),completedDays:[],isArchived:false};
+    const goal=window.domainNode({id:window.domainId('link-goal'),nodeType:'goal',title:'验收时的观察目标',description:'验收当时采用逐项观察的方法',plannedDate:today,isCheckinNode:true,evidenceType:'none',metrics:[{id:'accuracy',name:'正确率',targetValue:'>=90'}]},project);
+    state.projects.push(project);state.nodesByProject[project.id]=[goal];window.PROJECT_CANVAS_STORE[project.id]={nodes:[goal],edges:[]};
+    const task=window.domainTasks().find(t=>t.nodeId===goal.id);
+    const record=window.triggerGlobalCheckinClosedLoop({taskInstanceId:task.id,focusSeconds:0,reflection:'用实际测量的结果核对这一次学习的方法。',media:[],metricValues:{accuracy:'95'}});
+    check(record?.validated&&window.computeProjectProgressAndStatus(project).complete,'planning execution writes one accepted record and exact project progress');
+    check(window.NOTE_STATE.todayAutoLogs.some(e=>e.recordId===record.id)&&window.getRecordsForDate(today).some(t=>t.taskInstanceId===task.id),'execution reaches journal and calendar through stable record and occurrence IDs');
+    window.closeExecCardPopupView();const titleBefore=goal.title,projectBefore=project.title;goal.title='后来修改的观察目标';project.title='后来修改的学习项目';goal.cardPayload.description='后来规划改用另一种观察方法';
+    window.depositGoalToAchievement(goal.id);const award=window.ACHIEVEMENT_STATE.cultivationItems.find(a=>a.sourceNodeId===goal.id&&!a.milestoneKey);
+    check(award?.title===titleBefore&&award.projectName===projectBefore,'goal archive preserves the accepted record titles after the plan is renamed',{awardTitle:award?.title,projectName:award?.projectName});
+    check(window.getRecordsForDate(today).find(t=>t.taskInstanceId===task.id)?.instruction.includes('验收当时采用逐项观察的方法'),'calendar completed-task summary uses the recorded standard after planning edits',window.getRecordsForDate(today).find(t=>t.taskInstanceId===task.id)?.instruction);
+    const previousLog={id:'previous-day-log',text:'昨天已发生的活动'};note.dateKey=yesterday;note.journalText='昨天的真实感受';note.todayAutoLogs=[previousLog];note.mediaList=[];
+    const event=window.domainEvent('audit.linked-event','source-after-midnight','跨日后新的模块活动');
+    const previous=note.historyEntries.find(e=>e.date===yesterday);
+    check(note.dateKey===today&&note.todayAutoLogs.some(e=>e.id===event.id)&&!note.todayAutoLogs.some(e=>e.id===previousLog.id)&&previous?.autoLogs.some(e=>e.id===previousLog.id)&&!previous.autoLogs.some(e=>e.id===event.id),'cross-module events roll over the journal before assigning new-day activity',{dateKey:note.dateKey,todayLogs:note.todayAutoLogs.map(e=>e.id),previousLogs:previous?.autoLogs?.map(e=>e.id)});
+    window.ensureBusinessDate();
+    const moodEntry={id:window.domainId('mood-journal'),date:today,text:'',mood:'好奇',energy:3,media:[],autoLogs:[],draft:false};note.historyEntries=note.historyEntries.filter(e=>e.date!==today);note.historyEntries.push(moodEntry);
+    check(window.growthWeekSources(state,note,today).some(s=>s.kind==='journal'&&s.id===moodEntry.id),'weekly review includes a formally saved mood-only journal',window.growthWeekSources(state,note,today).map(s=>s.id));
+    const observation={id:window.domainId('link-observation'),date:today,kind:'world',event:'第一次观察小植物',media:[],followups:[]};state.growth.observations.push(observation);
+    window.openGrowthHistory();window.openGrowthFollowup(observation.id);document.getElementById('growth-result').value='新增线索向阳的一面长得更快';window.saveGrowthFollowup(observation.id);
+    document.getElementById('history-search').value='新增线索';window.applyHistoryFilters();
+    check(document.getElementById('history-results').textContent.includes(observation.event),'history search sees a follow-up saved while the history list stays open',document.getElementById('history-results').textContent);
+    window.closeGrowthDialog('growth-observation-detail');window.closeGrowthDialog('growth-history-dialog');
+    const saved=await window.__saveIslandAttachment(new File(['original-linkage-image'],'linkage.jpg',{type:'image/jpeg'}));
+    const media={id:window.domainId('link-media'),name:'linkage.jpg',path:saved.path,type:'image',mime:'image/jpeg',size:22};
+    const balanceBefore=window.TREASURY_STATE.totalBalance,bounty={id:window.domainId('link-bounty'),title:'一起完成的亲子挑战',criteria:'完成实际观察并共同回看',reward:'一起参观',pavilionId:'study',pavilionLabel:'校史馆',status:'accepted',createdDate:today,acceptedDate:today,endDate:window.domainShift(today,2),evidence:[media]};state.bounties.push(bounty);
+    window.selectDomainBounty(bounty.id);window.openBountyModal();document.getElementById('bounty-parent-comment-input').value='已经共同看过原始照片';document.getElementById('domain-parent-confirm').checked=true;
+    const bountyTask=window.domainTasks().find(t=>t.bountyId===bounty.id),newMedia={...media,id:window.domainId('replacement-media'),name:'second-evidence.jpg'};
+    window.triggerGlobalCheckinClosedLoop({taskInstanceId:bountyTask.id,focusSeconds:0,reflection:'换成了重新拍摄的交付证据',media:[newMedia]});
+    check(document.getElementById('domain-parent-confirm').checked===false,'execution-side bounty evidence replacement invalidates guardian confirmation',document.getElementById('domain-parent-confirm').checked);
+    document.getElementById('domain-parent-confirm').checked=true;window.completeBountyDemo();
+    check(bounty.status==='redeemed'&&state.records.filter(r=>r.bountyId===bounty.id).length===1&&window.ACHIEVEMENT_STATE.cultivationItems.some(a=>a.bountyId===bounty.id),'guardian verification creates one bounty record and a linked achievement');
+    check(window.getRecordsForDate(today).some(t=>t.taskInstanceId===bountyTask.id)&&!window.getRecordsForDate(bounty.endDate).some(t=>t.taskInstanceId===bountyTask.id),'redeemed bounty appears on its verification day without a duplicate on the old due day',{today:window.getRecordsForDate(today).filter(t=>t.taskInstanceId===bountyTask.id),due:window.getRecordsForDate(bounty.endDate).filter(t=>t.taskInstanceId===bountyTask.id)});
+    window.closeBountyModal();
+    check(window.TREASURY_STATE.totalBalance===balanceBefore,'bounty and achievement completion do not create treasury income');
+    window.openPortfolioSourcePicker();window.previewPortfolioSource('observation:'+observation.id);const collection=window.savePortfolioSource();
+    check(collection.sourceRef.id===observation.id&&collection.sourceSnapshot.data.followups[0].result.includes('新增线索'),'collecting a revisited observation retains its original source and saved follow-up');
+    window.closeGrowthDialog('portfolio-entry-dialog');window.enterTertiaryWorkspace(project.id);
+    const future=window.createTertiaryCustomPlanningCard({nodeType:'drill',title:'后续真实观察',plannedDate:window.domainShift(today,1),duration:0,evidenceType:'none'});
+    const count=state.records.length;window.setGrowthProjectStatus(project.id,'paused');
+    check(!window.domainTasks().some(t=>t.projectId===project.id)&&window.getRecordsForDate(today).some(t=>t.taskInstanceId===task.id),'project pause stops dispatch while keeping completed history visible');
+    window.setGrowthProjectStatus(project.id,'active');
+    check(window.domainTasks().some(t=>t.nodeId===future.id)&&state.records.length===count,'project resume restores the future plan without duplicating execution facts');
+    document.querySelectorAll('#tertiary-canvas-world .is-selected').forEach(e=>e.classList.remove('is-selected'));document.getElementById(goal.id).classList.add('is-selected');window.handleTertiaryDeleteNode();
+    check(!window.getDomainNode(goal.id)&&window.openDomainRecord(record.id)&&document.getElementById('growth-record-dialog').textContent.includes(titleBefore),'deleting a planning node leaves its accepted record and original standard readable');
+    check(window.currentPortfolioEntries().some(e=>e.id===award.id&&e.status==='passed'),'achievement remains linked to a verified record after its planning node is deleted');
+    window.closeGrowthDialog('growth-record-dialog');
+    window.__linkExport=null;const exportBridge=window.__exportIslandArchive;window.__exportIslandArchive=async(p,b)=>{const result=exportBridge?await exportBridge(p,b):p;window.__linkExport={path:result,bytes:Array.from(b)};return result;};
+    window.exportPortfolioKeys(['achievement:'+award.id,'achievement:'+bounty.achievementId,'collection:'+collection.id]);document.getElementById('history-export-media').checked=true;
+    const exported=await window.exportSelectedHistory();
+    check(exported?.items===3&&exported.includeMedia&&window.__linkExport?.bytes.length>0,'combined achievement and collection selection exports three exact items with originals');
+    window.closeGrowthDialog('history-export-dialog');
+    return {checks,probes,ids:{projectId:project.id,nodeId:goal.id,futureNodeId:future.id,recordId:record.id,awardId:award.id,bountyId:bounty.id,observationId:observation.id,moodJournalId:moodEntry.id,collectionId:collection.id},mediaPath:media.path};
+  })()`);
+  const directory=path.resolve('scratch/linkage-validation');fs.mkdirSync(directory,{recursive:true});
+  fs.writeFileSync(path.join(directory,(designMode?'design':'plugin')+'-probes.json'),JSON.stringify(result,null,2));
+  const failed=result.probes.filter(p=>!p.passed);
+  if(failed.length)throw Error(failed.length+' cross-module failures: '+failed.map(p=>p.label+' '+JSON.stringify(p.actual)).join('\n'));
+  const exported=await evaluate('window.__linkExport');fs.writeFileSync(path.join(directory,(designMode?'design':'plugin')+'-collection.zip'),Buffer.from(exported.bytes));
+  if(!designMode)await evaluate(`(async()=>{await window.__linkStorage.syncRuntimeToVault();await window.__linkStorage.dispose();window.__linkDispose();document.querySelector('.youth-island-plugin-root').innerHTML=Harness.ISLAND_UI_HTML;window.__linkDispose=Harness.bootPrototypeRuntime();window.__linkStorage=new Harness.VaultStorageAdapter(window.__linkApp,()=>window.__linkSettings);await window.__linkStorage.hydrateRuntimeFromVault();window.restoreBusinessViews();})()`);
+  else{await evaluate('window.notifyIslandStateChanged();new Promise(r=>setTimeout(r,500))');await send('Page.reload');for(let i=0;i<65;i++){if(await evaluate('window.__YOUTH_ISLAND_DESIGN_READY__===true'))break;await new Promise(r=>setTimeout(r,100));}}
+  const restored=await evaluate(`(()=>{const ids=${JSON.stringify(result.ids)},state=window.getDomainState(),today=window.domainDate(),b=state.bounties.find(b=>b.id===ids.bountyId),record=state.records.find(r=>r.id===ids.recordId),collection=window.currentPortfolioEntries().find(e=>e.id===ids.collectionId);return {record:!!record?.validated&&!window.getDomainNode(ids.nodeId),source:collection?.sourceRef?.id===ids.observationId&&collection.sourceSnapshot.data.followups[0].result.includes('新增线索'),calendar:window.getRecordsForDate(today).some(t=>t.taskInstanceId===record.taskInstanceId)&&!window.getRecordsForDate(b.endDate).some(t=>t.taskInstanceId==='bounty-'+b.id+'@'+b.acceptedDate),mood:window.growthWeekSources(state,window.NOTE_STATE).some(s=>s.id===ids.moodJournalId),award:window.currentPortfolioEntries().find(e=>e.id===ids.awardId)?.title==='验收时的观察目标',plan:window.domainTasks().some(t=>t.nodeId===ids.futureNodeId)};})()`);
+  for(const [key,label]of Object.entries({record:'restarting preserves a verified record whose source node was deleted',source:'restarting preserves collected observation sources and original follow-ups',calendar:'restarting keeps the original occurrence and verified bounty calendar dates',mood:'restarting retains mood-only journals in weekly sources',award:'restarting retains the accepted goal title in its achievement',plan:'restarting retains the resumed future project plan'})){if(!restored[key])throw Error(label);result.checks.push(label);}
+  fs.writeFileSync(path.join(directory,(designMode?'design':'plugin')+'-restored.json'),JSON.stringify({checks:result.checks,restored},null,2));
+  return {suite:'linkage',checks:result.checks};
+}

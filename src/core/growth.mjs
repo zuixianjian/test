@@ -23,7 +23,7 @@ export function growthWeekSources(state,note,date=domainDate()) {
   return [
     ...(state.growth?.observations||[]).filter(o=>within(o.date)).map(o=>({kind:'observation',id:o.id,date:o.date,title:o.event||'一段影像或录音'})),
     ...(state.records||[]).filter(r=>within(r.date)&&(r.validated===true||r.outcome==='attempted')).map(r=>({kind:'record',id:r.id,date:r.date,title:r.title||'一次尝试'})),
-    ...(note.historyEntries||[]).filter(e=>within(e.date)&&(e.text||(e.media||[]).length)).map(e=>({kind:'journal',id:e.id||'entry-'+e.date,date:e.date,title:e.text||'一段影像或录音'}))
+    ...(note.historyEntries||[]).filter(e=>within(e.date)&&(e.text||(e.media||[]).length||e.mood!=null||e.energy!=null)).map(e=>({kind:'journal',id:e.id||'entry-'+e.date,date:e.date,title:e.text||((e.media||[]).length?'一段影像或录音':'一份感受随记')}))
   ].sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));
 }
 /** Family repairs have their own lifecycle; they never reduce a child's daily rate. */

@@ -957,7 +957,7 @@ ${executions || "\u5C1A\u65E0\u6267\u884C\u8BB0\u5F55"}
 var import_obsidian2 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.5.2 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.5.3 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -14684,7 +14684,7 @@ function bootPrototypeRuntime() {
       bountyId: record.bountyId,
       pavilionId: record.pavilionId || "study",
       title: record.title || record.sourceSnapshot?.title || "\u5386\u53F2\u8BB0\u5F55",
-      date: record.scheduledDate || record.date,
+      date: record.bountyId ? record.date : record.scheduledDate || record.date,
       nodeType: record.sourceSnapshot?.nodeType || (record.bountyId ? "bounty" : "custom"),
       status: record.validated === true ? "completed" : "attempted",
       recordId: record.id,
@@ -14695,9 +14695,10 @@ function bootPrototypeRuntime() {
   function domainCalendarTasks(state, date, today = domainDate2()) {
     const tasks = scheduleDomain(state, today).filter((t) => t.date === date), byId = new Map(tasks.map((t) => [t.id, t]));
     for (const record of state.records || []) {
-      if ((record.scheduledDate || record.date) !== date)
+      const history = domainRecordTask(record);
+      if (history.date !== date)
         continue;
-      const history = domainRecordTask(record), current = byId.get(history.id);
+      const current = byId.get(history.id);
       if (!current || record.validated === true)
         byId.set(history.id, { ...history, historical: !current || current.historical === true });
     }
@@ -14797,7 +14798,7 @@ function bootPrototypeRuntime() {
     return [
       ...(state.growth?.observations || []).filter((o) => within(o.date)).map((o) => ({ kind: "observation", id: o.id, date: o.date, title: o.event || "\u4E00\u6BB5\u5F71\u50CF\u6216\u5F55\u97F3" })),
       ...(state.records || []).filter((r) => within(r.date) && (r.validated === true || r.outcome === "attempted")).map((r) => ({ kind: "record", id: r.id, date: r.date, title: r.title || "\u4E00\u6B21\u5C1D\u8BD5" })),
-      ...(note.historyEntries || []).filter((e) => within(e.date) && (e.text || (e.media || []).length)).map((e) => ({ kind: "journal", id: e.id || "entry-" + e.date, date: e.date, title: e.text || "\u4E00\u6BB5\u5F71\u50CF\u6216\u5F55\u97F3" }))
+      ...(note.historyEntries || []).filter((e) => within(e.date) && (e.text || (e.media || []).length || e.mood != null || e.energy != null)).map((e) => ({ kind: "journal", id: e.id || "entry-" + e.date, date: e.date, title: e.text || ((e.media || []).length ? "\u4E00\u6BB5\u5F71\u50CF\u6216\u5F55\u97F3" : "\u4E00\u4EFD\u611F\u53D7\u968F\u8BB0") }))
     ].sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
   }
   function repairCanClose(violation, state) {
@@ -16257,8 +16258,8 @@ function bootPrototypeRuntime() {
     return null;
   }
   function domainEvent(kind, sourceId, text, extra = {}) {
-    const state = getDomainState();
-    const event = { id: domainId2("event"), kind, sourceId, date: domainDate2(), timestamp: (/* @__PURE__ */ new Date()).toISOString(), text, ...extra };
+    const today = ensureBusinessDate(), state = getDomainState();
+    const event = { id: domainId2("event"), kind, sourceId, date: today, timestamp: (/* @__PURE__ */ new Date()).toISOString(), text, ...extra };
     state.events.push(event);
     window2.NOTE_STATE.todayAutoLogs.unshift({ id: event.id, time: (/* @__PURE__ */ new Date()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), text, sourceId, kind, projectId: extra.projectId || null, nodeId: extra.nodeId || null, recordId: extra.recordId || null });
     const entry = window2.NOTE_STATE.historyEntries?.find((e) => e.date === event.date);
@@ -16719,9 +16720,9 @@ function bootPrototypeRuntime() {
     notifyIslandStateChanged();
   };
   function taskForCalendar(task) {
-    const state = getDomainState(), record = state.records.find((r) => r.id === task.recordId), node = getDomainNode(task.nodeId), meta = PAVILION_META[task.pavilionId] || { name: task.pavilionId, icon: "\u{1F3AF}" };
+    const state = getDomainState(), record = state.records.find((r) => r.id === task.recordId), node = getDomainNode(task.nodeId), standard = record ? record.sourceSnapshot?.cardPayload : node?.cardPayload, meta = PAVILION_META[task.pavilionId] || { name: task.pavilionId, icon: "\u{1F3AF}" };
     const status = { blocked: "\u524D\u7F6E\u672A\u5B8C\u6210", ready: "\u5C31\u7EEA", scheduled: "\u672A\u5230\u671F", completed: "\u5DF2\u5B8C\u6210", overdue: "\u903E\u671F", attempted: "\u5DF2\u7559\u4E0B\u5C1D\u8BD5" }[task.status];
-    return { id: task.id, taskInstanceId: task.id, sourceNodeId: task.nodeId, projectId: task.projectId, pavilion: meta.name, pavilionBadge: meta.icon + " " + meta.name, title: task.title, status: task.status === "completed" ? "done" : task.status === "overdue" ? "overdue" : "pending", duration: record ? Math.round(record.focusSeconds / 60) + " \u5206\u949F" : (node?.cardPayload.plannedMinutes || 0) + " \u5206\u949F", time: "\u8BA1\u5212 " + task.date + (record ? "\uFF1B\u5B9E\u9645\u4EA4\u4ED8 " + record.date : ""), instruction: (node?.cardPayload.description || "") + "\uFF08" + status + "\uFF09", evidence: record?.media?.map((m) => m.path).join("\n") || record?.reflection || "", reflection: record?.reflection || "", domainStatus: task.status };
+    return { id: task.id, taskInstanceId: task.id, sourceNodeId: task.nodeId, projectId: task.projectId, pavilion: meta.name, pavilionBadge: meta.icon + " " + meta.name, title: task.title, status: task.status === "completed" ? "done" : task.status === "overdue" ? "overdue" : "pending", duration: record ? Math.round((record.focusSeconds || 0) / 60) + " \u5206\u949F" : (standard?.plannedMinutes || 0) + " \u5206\u949F", time: "\u8BA1\u5212 " + task.date + (record ? "\uFF1B\u5B9E\u9645\u4EA4\u4ED8 " + record.date : ""), instruction: (standard?.description || "") + "\uFF08" + status + "\uFF09", evidence: record?.media?.map((m) => m.path).join("\n") || record?.reflection || "", reflection: record?.reflection || "", domainStatus: task.status };
   }
   getRecordsForDate = function(date) {
     return domainCalendarTasks(getDomainState(), date).map(taskForCalendar);
@@ -16920,11 +16921,12 @@ function bootPrototypeRuntime() {
         showIslandToast("\u8BF7\u63D0\u4EA4\u6311\u6218\u7167\u7247\u6216\u89C6\u9891");
         return false;
       }
-      b.evidence = input.media;
+      b.evidence = input.media.map((m) => ({ ...m }));
       b.evidencePath = input.media[0].path;
       b.evidenceName = input.media[0].name;
       b.evidenceUploaded = true;
       b.childReport = input.reflection || "";
+      invalidateBountyVerification(b.id);
       domainEvent("bounty.evidence", b.id, "\u60AC\u8D4F\u7269\u8BC1\u5DF2\u4EA4\u4ED8\uFF0C\u7B49\u5F85\u5BB6\u957F\u6838\u9A8C");
       renderBountyModalAndBillboard();
       showIslandToast("\u7269\u8BC1\u5DF2\u4FDD\u5B58\uFF0C\u8BF7\u5BB6\u957F\u586B\u5199\u5BC4\u8BED\u5E76\u6838\u51C6\u5151\u73B0");
@@ -16942,7 +16944,7 @@ function bootPrototypeRuntime() {
       showIslandToast(validation.errors[0]);
       return false;
     }
-    const record = { ...input, id: domainId2("record"), taskInstanceId: task.id, taskId: task.id, nodeId: source.id, projectId: source.projectId, pavilionId: source.pavilionId, title: source.title, sourceSnapshot: JSON.parse(JSON.stringify({ title: standard.title, nodeType: standard.nodeType, projectId: standard.projectId, cardPayload: standard.cardPayload })), sourceProjectSnapshot: { id: task.projectId, title: state.projects.find((p) => p.id === task.projectId)?.title || "", pavilionId: task.pavilionId }, date: domainDate2(), scheduledDate: task.date, completedAt: (/* @__PURE__ */ new Date()).toISOString(), validated: true, outcome: "passed", metrics: validation.metrics, media: (input.media || []).map((m) => ({ ...m })), focusSeconds: Math.max(0, Math.floor(Number(input.focusSeconds) || 0)) };
+    const record = { ...input, id: domainId2("record"), taskInstanceId: task.id, taskId: task.id, nodeId: source.id, projectId: source.projectId, pavilionId: source.pavilionId, title: standard.title, sourceSnapshot: JSON.parse(JSON.stringify({ title: standard.title, nodeType: standard.nodeType, projectId: standard.projectId, cardPayload: standard.cardPayload })), sourceProjectSnapshot: { id: task.projectId, title: state.projects.find((p) => p.id === task.projectId)?.title || "", pavilionId: task.pavilionId }, date: domainDate2(), scheduledDate: task.date, completedAt: (/* @__PURE__ */ new Date()).toISOString(), validated: true, outcome: "passed", metrics: validation.metrics, media: (input.media || []).map((m) => ({ ...m })), focusSeconds: Math.max(0, Math.floor(Number(input.focusSeconds) || 0)) };
     state.records.push(record);
     source.executionRecords.push(record.id);
     source.updatedAt = record.completedAt;
@@ -17113,11 +17115,11 @@ function bootPrototypeRuntime() {
       openAchievementDetailModal("cultivation", node.achievementId);
       return true;
     }
-    const project = state.projects.find((p) => p.id === node.projectId);
-    const award = { id: domainId2("achievement"), date: record.date, title: node.title, projectType: project.pavilion, projectTypeLabel: PAVILION_META[project.pavilion]?.name || project.pavilion, projectName: project.title, sourceProjectId: project.id, sourceNodeId: node.id, sourceRecordId: record.id, icon: "\u{1F3C6}", metrics: record.metrics.map((m) => ({ name: m.name, target: m.targetValue, actual: m.actual })), media: record.media, proof: record.media.map((m) => m.path).join("\n") || record.reflection, issuer: state.family.guardianNames || "\u81EA\u4E3B\u5B9E\u6D4B\u8BB0\u5F55", desc: record.reflection };
+    const project = state.projects.find((p) => p.id === record.projectId), pavilion = record.sourceProjectSnapshot?.pavilionId || record.pavilionId || project?.pavilion, media = (record.media || []).map((m) => ({ ...m }));
+    const award = { id: domainId2("achievement"), date: record.date, title: record.sourceSnapshot?.title || record.title, projectType: pavilion, projectTypeLabel: PAVILION_META[pavilion]?.name || pavilion, projectName: record.sourceProjectSnapshot?.title || project?.title || "\u5386\u53F2\u9879\u76EE", sourceProjectId: record.projectId, sourceNodeId: record.nodeId, sourceRecordId: record.id, icon: "\u{1F3C6}", metrics: (record.metrics || []).map((m) => ({ name: m.name, target: m.targetValue, actual: m.actual })), media, proof: media.map((m) => m.path).join("\n") || record.reflection, issuer: state.family.guardianNames || "\u81EA\u4E3B\u5B9E\u6D4B\u8BB0\u5F55", desc: record.reflection };
     window2.ACHIEVEMENT_STATE.cultivationItems.unshift(award);
     node.achievementId = award.id;
-    domainEvent("achievement.created", award.id, "\u6210\u679C\u5DF2\u5F52\u6863\u300A" + node.title + "\u300B", { projectId: project.id, nodeId: node.id, recordId: record.id });
+    domainEvent("achievement.created", award.id, "\u6210\u679C\u5DF2\u5F52\u6863\u300A" + award.title + "\u300B", { projectId: record.projectId, nodeId: record.nodeId, recordId: record.id });
     updateAchieveWorkspaceLiveDOM();
     notifyIslandStateChanged();
     return true;
@@ -21676,6 +21678,7 @@ function bootPrototypeRuntime() {
     const s = historyManagementSession;
     if (!s)
       return [];
+    s.entries = currentHistoryEntries();
     const error = s.filter.from && s.filter.to && s.filter.from > s.filter.to ? "\u8D77\u59CB\u65E5\u671F\u4E0D\u80FD\u665A\u4E8E\u7ED3\u675F\u65E5\u671F\u3002" : "";
     document.getElementById("history-filter-error").textContent = error;
     return error ? [] : filterHistoryEntries(s.entries, s.filter);

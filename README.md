@@ -1,8 +1,8 @@
 # 终身岛民 · Obsidian 成长工作台
 
-当前版本 **1.5.2**。将新增的模块管理控件对齐原有工作台风格：卡片使用内嵌纸色“删除”按钮，管理及确认弹窗复用纸色窗体、金色标题栏和浮雕操作按钮。小按钮保留扩大的点击范围，窄屏操作按钮至少44px高。自定义模块仍可搜索、删除和恢复；删除停止所属项目派发并保留全部历史资料。
+当前版本 **1.5.3**。检查模块联动并修复7处边界问题：跨日随记归集、已兑现悬赏的重复日期、证据替换后的核验失效、成果归档与日历摘要的历史快照、历史搜索即时更新和感受随记周回看。新增贯穿暂停恢复、源节点删除、原件导出及完整重启的跨模块专项。
 
-产品契约见 [PRD](PRD_Youth_Holistic_Growth_System.md)第11～12章，交互设计见 [高保真设计预览](high_fidelity_ui_preview.html)，本版交付与验证见 [1.5.2 交付记录](PLUGIN_REVIEW_1.5.2.md)，删除恢复规则见 [1.5.1 交付记录](PLUGIN_REVIEW_1.5.1.md)，成就馆重构见 [1.5.0 交付记录](PLUGIN_REVIEW_1.5.0.md)。此前改进见 [1.4.0 批量管理](PLUGIN_REVIEW_1.4.0.md)和[1.3.0 成长回看](PLUGIN_REVIEW_1.3.0.md)。原始问题证据保留在 [审查报告](audit/PRD_DESIGN_PLUGIN_CLOSED_LOOP_AUDIT.md)。
+产品契约见 [PRD](PRD_Youth_Holistic_Growth_System.md)第11～13章，本次检查结论见[模块联动检查](audit/1.5.3/REVIEW.md)，交付与验证见 [1.5.3 交付记录](PLUGIN_REVIEW_1.5.3.md)。交互设计见 [高保真设计预览](high_fidelity_ui_preview.html)，按钮风格见 [1.5.2 交付记录](PLUGIN_REVIEW_1.5.2.md)，删除恢复规则见 [1.5.1 交付记录](PLUGIN_REVIEW_1.5.1.md)，成就馆重构见 [1.5.0 交付记录](PLUGIN_REVIEW_1.5.0.md)。此前改进见 [1.4.0 批量管理](PLUGIN_REVIEW_1.4.0.md)和[1.3.0 成长回看](PLUGIN_REVIEW_1.3.0.md)。原始问题证据保留在 [审查报告](audit/PRD_DESIGN_PLUGIN_CLOSED_LOOP_AUDIT.md)。
 
 1.1.1补丁统一规划/脑图缩放与手势，修复线路不可点击、缺失默认样式、设置面板缩放裁切及反转依赖不同步。路线按节点边界绕行，样式和方向可以保存、撤销和恢复；说明见[画布修复记录](PLUGIN_REVIEW_1.1.1.md)。新增`npm.cmd run test:canvas`和`npm.cmd run test:canvas:design`，通过原生鼠标/滚轮/触控事件验证。
 
@@ -70,6 +70,8 @@ npm.cmd run test:portfolio
 npm.cmd run test:portfolio:design
 npm.cmd run test:modules
 npm.cmd run test:modules:design
+npm.cmd run test:linkage
+npm.cmd run test:linkage:design
 npm.cmd run test:closure
 npm.cmd run test:closure:design
 npm.cmd run audit:closure
@@ -123,9 +125,9 @@ npm.cmd run package-android
 
 ## 安装
 
-解压 `release/youth-holistic-growth-island-1.5.2.zip`，将其中整个 `youth-holistic-growth-island` 文件夹复制到知识库的 `.obsidian/plugins/`。安装文件包括 `manifest.json`、`versions.json`、`main.js`、`styles.css`和ASCII命名的场景/头像资源。已有仓库升级前保留一份备份，然后重启或重载插件。
+解压 `release/youth-holistic-growth-island-1.5.3.zip`，将其中整个 `youth-holistic-growth-island` 文件夹复制到知识库的 `.obsidian/plugins/`。安装文件包括 `manifest.json`、`versions.json`、`main.js`、`styles.css`和ASCII命名的场景/头像资源。已有仓库升级前保留一份备份，然后重启或重载插件。
 
-远程安装包见[1.5.2 Release](https://github.com/zuixianjian/test/releases/tag/1.5.2)，发布状态以该页面为准。带版本号的ZIP包含插件文件夹，解压到`.obsidian/plugins/`；不带版本号的ZIP为平铺包，解压到`.obsidian/plugins/youth-holistic-growth-island/`。BRAT仅能安装已经发布的Release。更新后**完全关闭并重新打开Obsidian**，到插件设置确认当前版本v1.5.2和保存状态。发布需推送与manifest一致的数字标签，单独推送master不会产生BRAT更新；工作流发布前执行构建、类型检查和纯规则测试，并上传完整资源及SHA256SUMS。
+远程安装包见[1.5.3 Release](https://github.com/zuixianjian/test/releases/tag/1.5.3)，发布状态以该页面为准。带版本号的ZIP包含插件文件夹，解压到`.obsidian/plugins/`；不带版本号的ZIP为平铺包，解压到`.obsidian/plugins/youth-holistic-growth-island/`。BRAT仅能安装已经发布的Release。更新后**完全关闭并重新打开Obsidian**，到插件设置确认当前版本v1.5.3和保存状态。发布需推送与manifest一致的数字标签，单独推送master不会产生BRAT更新；工作流发布前执行构建、类型检查和纯规则测试，并上传完整资源及SHA256SUMS。
 
 通过侧栏指南针或命令打开。设置中可指定数据子目录、默认执行/规划视图以及是否随Obsidian启动。
 

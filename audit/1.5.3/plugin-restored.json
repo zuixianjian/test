@@ -1,0 +1,35 @@
+{
+  "checks": [
+    "planning execution writes one accepted record and exact project progress",
+    "execution reaches journal and calendar through stable record and occurrence IDs",
+    "goal archive preserves the accepted record titles after the plan is renamed",
+    "calendar completed-task summary uses the recorded standard after planning edits",
+    "cross-module events roll over the journal before assigning new-day activity",
+    "weekly review includes a formally saved mood-only journal",
+    "history search sees a follow-up saved while the history list stays open",
+    "execution-side bounty evidence replacement invalidates guardian confirmation",
+    "guardian verification creates one bounty record and a linked achievement",
+    "redeemed bounty appears on its verification day without a duplicate on the old due day",
+    "bounty and achievement completion do not create treasury income",
+    "collecting a revisited observation retains its original source and saved follow-up",
+    "project pause stops dispatch while keeping completed history visible",
+    "project resume restores the future plan without duplicating execution facts",
+    "deleting a planning node leaves its accepted record and original standard readable",
+    "achievement remains linked to a verified record after its planning node is deleted",
+    "combined achievement and collection selection exports three exact items with originals",
+    "restarting preserves a verified record whose source node was deleted",
+    "restarting preserves collected observation sources and original follow-ups",
+    "restarting keeps the original occurrence and verified bounty calendar dates",
+    "restarting retains mood-only journals in weekly sources",
+    "restarting retains the accepted goal title in its achievement",
+    "restarting retains the resumed future project plan"
+  ],
+  "restored": {
+    "record": true,
+    "source": true,
+    "calendar": true,
+    "mood": true,
+    "award": true,
+    "plan": true
+  }
+}

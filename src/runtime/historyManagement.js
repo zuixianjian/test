@@ -18,6 +18,7 @@ function applyHistoryFilters(){
 }
 function managedHistoryMatches(){
   const s=historyManagementSession;if(!s)return [];
+  s.entries=currentHistoryEntries();
   const error=s.filter.from&&s.filter.to&&s.filter.from>s.filter.to?'起始日期不能晚于结束日期。':'';
   document.getElementById('history-filter-error').textContent=error;return error?[]:filterHistoryEntries(s.entries,s.filter);
 }
