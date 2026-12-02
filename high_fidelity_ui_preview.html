@@ -12822,11 +12822,80 @@ select.island-select-native { display:none!important; }
 @media(max-width:540px){.principles-workspace{padding:12px}.principle-card,.principle-classics,.principle-source{padding:14px}.principle-dialog button,.principles-workspace button{min-height:44px}.principles-page-header{align-items:flex-start}}
 @media(max-width:620px){.is-principles #ws-unified-topbar .hud-profile-container,.is-principles #ws-unified-topbar .topbar-center-zone,.is-principles #ws-unified-topbar .topbar-stat-pill,.is-principles #ws-unified-topbar .top-tool-divider{display:none!important}.is-principles #ws-unified-topbar .topbar-left-zone{flex:1;min-width:0}.is-principles #ws-unified-topbar{gap:8px!important;padding:6px 10px!important}.is-principles #ws-unified-topbar .topbar-right-zone{flex-shrink:0}}
 
+/* Shared paper/raised button materials from the original workbench dialogs. */
+:root,.youth-island-plugin-root {
+  --workbench-button-paper:linear-gradient(135deg,#fffdf9 0%,#fef3c7 100%);
+  --workbench-button-paper-border:#d97706;
+  --workbench-button-paper-ink:#78350f;
+  --workbench-button-paper-shadow:0 3px 10px #b453092e,inset 0 1px 0 #fff;
+  --workbench-button-primary:linear-gradient(135deg,#a81c1c 0%,#7f1d1d 100%);
+  --workbench-button-primary-border:#fecaca;
+  --workbench-button-primary-ink:#fffbeb;
+  --workbench-button-primary-shadow:0 3px 10px #991b1b61,inset 0 1px 0 #ffffff4d;
+}
+:is(.growth-button,.growth-moods button,.portfolio-views button,.portfolio-themes button,.portfolio-favorite-filter,.domain-modal .ui-btn,.note-card-box .ui-btn,.note-history-card .ui-btn,.node-creator-modal button:not([data-creator-type],.node-creator-close),.bounty-dialog button:not(.bounty-close),.island-media-source) {
+  --control-background:var(--workbench-button-paper);
+  --control-border:var(--workbench-button-paper-border);
+  --control-ink:var(--workbench-button-paper-ink);
+  --control-shadow:var(--workbench-button-paper-shadow);
+  background:var(--control-background); border:1.5px solid var(--control-border); color:var(--control-ink);
+  box-shadow:var(--control-shadow)!important; border-radius:12px; min-height:44px; box-sizing:border-box;
+  font-weight:800; line-height:1.4; cursor:pointer;
+  transition:transform .15s,box-shadow .15s,filter .15s,border-color .15s;
+}
+:is(.growth-button:not(.is-secondary),.domain-modal .ui-btn.primary,.note-card-box .ui-btn.primary,.node-creator-modal .node-creator-submit,.bounty-dialog button.bounty-primary) {
+  --control-background:var(--workbench-button-primary);
+  --control-border:var(--workbench-button-primary-border);
+  --control-ink:var(--workbench-button-primary-ink);
+  --control-shadow:var(--workbench-button-primary-shadow);
+  text-shadow:0 1px 1px #0006;
+}
+:is(.growth-moods button,.portfolio-views button,.portfolio-themes button,.portfolio-favorite-filter)[aria-pressed=true] {
+  --control-background:linear-gradient(155deg,#fff8e5,#ffe7bd 58%,#f7cd91);
+  --control-border:#f2773f; --control-ink:#7c2d12;
+  --control-shadow:0 1.5px 0 #c0542640,0 0 0 2px #ff945b2e,inset 0 1px 0 #fffffff2;
+  background:var(--control-background); border-color:var(--control-border); color:var(--control-ink); box-shadow:var(--control-shadow)!important;
+}
+:is(.growth-button,.growth-moods button,.portfolio-views button,.portfolio-themes button,.portfolio-favorite-filter,.domain-modal .ui-btn,.note-card-box .ui-btn,.note-history-card .ui-btn,.node-creator-modal button:not([data-creator-type],.node-creator-close),.bounty-dialog button:not(.bounty-close),.island-media-source):hover:not(:disabled) {
+  background:var(--control-background); color:var(--control-ink); border-color:var(--control-border);
+  filter:brightness(1.04); transform:translateY(-1.5px); box-shadow:var(--control-shadow),0 3px 8px #78350f20!important;
+}
+:is(.growth-button,.growth-moods button,.portfolio-views button,.portfolio-themes button,.portfolio-favorite-filter,.domain-modal .ui-btn,.note-card-box .ui-btn,.note-history-card .ui-btn,.node-creator-modal button:not([data-creator-type],.node-creator-close),.bounty-dialog button:not(.bounty-close),.island-media-source):active:not(:disabled) { transform:translateY(1px); filter:none; }
+:is(.growth-button,.growth-moods button,.portfolio-views button,.portfolio-themes button,.portfolio-favorite-filter,.domain-modal .ui-btn,.note-card-box .ui-btn,.note-history-card .ui-btn,.node-creator-modal button:not([data-creator-type],.node-creator-close),.bounty-dialog button:not(.bounty-close),.island-media-source,.modal-3d-btn):focus-visible { outline:3px solid #b45309; outline-offset:3px; }
+:is(.growth-button,.growth-moods button,.portfolio-views button,.portfolio-themes button,.portfolio-favorite-filter,.domain-modal .ui-btn,.note-card-box .ui-btn,.note-history-card .ui-btn,.node-creator-modal button:not([data-creator-type],.node-creator-close),.bounty-dialog button:not(.bounty-close),.island-media-source,.modal-3d-btn):disabled { opacity:.5; cursor:not-allowed; transform:none; filter:none; }
+.domain-node-card .planning-node-delete { box-shadow:var(--workbench-button-paper-shadow)!important; flex:none; min-width:44px; min-height:44px; height:44px; padding:0 6px; font-size:11px; margin:0; }
+.planning-delete-scope { border:1px solid #e6cc9d; border-radius:12px; padding:12px 16px; margin:16px 0; }
+.planning-delete-scope legend { padding:0 6px; font-weight:800; }
+.planning-delete-scope label { display:flex; align-items:center; gap:10px; min-height:44px; cursor:pointer; }
+.planning-delete-scope input { width:20px; height:20px; flex:none; accent-color:#a81c1c; }
+#planning-node-delete-error { color:#991b1b; }
+@media(prefers-reduced-motion:reduce) {
+  :is(.growth-button,.growth-moods button,.portfolio-views button,.portfolio-themes button,.portfolio-favorite-filter,.domain-modal .ui-btn,.note-card-box .ui-btn,.note-history-card .ui-btn,.node-creator-modal button:not([data-creator-type],.node-creator-close),.bounty-dialog button:not(.bounty-close),.island-media-source) { transition:none; }
+}
+
+/* Route swatches retain their actual line color; ordinary route actions share the paper material. */
+#tertiary-edge-popover button:not(.route-settings-close,.a-my-island-work-edge-color) {
+  background:var(--workbench-button-paper); border:1.5px solid var(--workbench-button-paper-border); color:var(--workbench-button-paper-ink);
+  box-shadow:var(--workbench-button-paper-shadow)!important; border-radius:12px; min-height:44px;
+}
+#tertiary-edge-popover button.is-active:not(.a-my-island-work-edge-color) {
+  background:linear-gradient(155deg,#fff8e5,#ffe7bd 58%,#f7cd91); border-color:#f2773f; color:#7c2d12;
+  box-shadow:0 1.5px 0 #c0542640,0 0 0 2px #ff945b2e,inset 0 1px 0 #fffffff2!important;
+}
+#tertiary-edge-popover .a-my-island-work-edge-popover-delete { color:#991b1b; }
+#tertiary-edge-popover button:not(.route-settings-close,.a-my-island-work-edge-color):hover:not(:disabled) { filter:brightness(1.04); }
+.island-media-source:focus-within { outline:3px solid #b45309; outline-offset:3px; }
+/* Original workspace ID rules force flat buttons; override only ordinary controls. */
+:is(#secondary-workspace-view,#exec-task-workspace,#exec-popup-task-view) :is(.growth-button,.portfolio-views button,.portfolio-themes button,.portfolio-favorite-filter,.ui-btn) { box-shadow:var(--control-shadow,var(--workbench-button-paper-shadow))!important; }
+#tertiary-canvas-stage .planning-node-delete { box-shadow:var(--workbench-button-paper-shadow)!important; }
+.bounty-dialog #bounty-publish-form-box { flex-direction:column; align-items:stretch; gap:12px; }
+.bounty-dialog #bounty-publish-form-box > .bounty-primary { align-self:flex-end; min-width:112px; }
+
 /* PRODUCT_CSS_END */
 </style>
 </head>
 <body>
-<div class="global-header product-contract-banner" data-product-contract="3">1.6.1 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
+<div class="global-header product-contract-banner" data-product-contract="3">1.6.2 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
   <!-- 顶部主控导航栏 (设备控制与主模态切换) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -28494,8 +28563,10 @@ appendDailyAutoLog=function(text,minutes){ensureBusinessDate();const event=domai
 function domainNodeHtml(node) { return renderPlanningNodeCard(node); }
 function renderDomainCanvas(projectId) {
   const world=document.getElementById('tertiary-canvas-world');if(!world)return;
+  const selectedId=world.dataset.projectId===projectId?world.querySelector('.tertiary-card.is-selected')?.id:null;
   world.querySelectorAll('.tertiary-card,.tertiary-node-card').forEach(c=>c.remove());
   for(const node of getDomainState().nodesByProject[projectId]||[]){world.insertAdjacentHTML('beforeend',domainNodeHtml(node));}
+  if(selectedId)document.getElementById(selectedId)?.classList.add('is-selected');
   world.dataset.projectId=projectId||'';window.currentTertiaryProjId=projectId||null;
   window.TERTIARY_EDGES=window.PROJECT_CANVAS_STORE[projectId]?.edges||[];bindTertiaryCardsDrag();renderTertiaryEdges();updateTertiaryNodeCountBadge();
 }
@@ -28588,7 +28659,7 @@ function editDomainList(id,key){
 function openDomainEditor(title,text,onSave){document.getElementById('domain-editor')?.remove();const modal=document.createElement('div');modal.id='domain-editor';modal.className='domain-modal';modal.innerHTML='<div class="note-card-box"><h3>'+escapeIslandText(title)+'</h3><textarea id="domain-editor-text" style="width:100%;min-height:240px;"></textarea><div id="domain-editor-error" role="alert"></div><button class="ui-btn primary" id="domain-editor-save">保存</button><button class="ui-btn" onclick="document.getElementById(\'domain-editor\').remove()">取消</button></div>';document.querySelector('.youth-island-plugin-root')?.appendChild(modal)||document.body.appendChild(modal);modal.querySelector('textarea').value=text;modal.querySelector('#domain-editor-save').onclick=()=>{try{onSave(modal.querySelector('textarea').value);modal.remove();notifyIslandStateChanged();}catch(error){modal.querySelector('#domain-editor-error').textContent=error.message;}};}
 createTertiaryCustomPlanningCard=function(config){const state=getDomainState(),project=state.projects.find(p=>p.id===window.currentTertiaryProjId);if(!project){showIslandToast('请先选择项目再新增节点');return null;}recordDomainHistory();const nodes=state.nodesByProject[project.id]||(state.nodesByProject[project.id]=[]);const node=domainNode({...config,plannedDate:config.plannedDate||domainDefaultNodeDate(project)},project);node.canvasPosition=config.canvasPosition||{x:80+(nodes.length%3)*400,y:90+Math.floor(nodes.length/3)*440};nodes.push(node);renderDomainCanvas(project.id);saveCurrentProjectCanvasSnapshot();refreshDomainProjections();domainEvent('node.created',node.id,'新增规划节点《'+node.title+'》',{projectId:project.id});return document.getElementById(node.id);};
 buildStarterCanvasForProject=function(project){const a=domainNode({id:'projnode-'+project.id+'-1',archetype:'goal',title:project.title+' · 阶段验收',isCheckinNode:false,evidenceType:'text'},project),b=domainNode({id:'projnode-'+project.id+'-2',archetype:'drill',title:project.title+' · 实训',duration:20,evidenceType:'photo'},project),c=domainNode({id:'projnode-'+project.id+'-3',archetype:'review',title:project.title+' · 复盘',dependencies:[b.id],evidenceType:'text'},project);a.canvasPosition={x:80,y:90};b.canvasPosition={x:480,y:90};c.canvasPosition={x:880,y:90};return {nodes:[a,b,c],edges:[{id:domainId('edge'),sourceId:b.id,targetId:c.id,label:'前置完成',type:'前置'}],cardsHtml:''};};
-handleTertiaryDeleteNode=function(){const world=document.getElementById('tertiary-canvas-world'),target=world?.querySelector('.tertiary-card.is-selected');if(!target){showIslandToast('请先选择节点');return;}const state=getDomainState(),node=getDomainNode(target.id);if(!node)return;if(node.groupId&&node.groupRoot!==node.id){showIslandToast('请选择主节点操作整组');return;}recordDomainHistory();const nodes=state.nodesByProject[node.projectId],ids=new Set(nodes.filter(n=>n.id===node.id||(node.groupId&&n.groupId===node.groupId)).map(n=>n.id));state.nodesByProject[node.projectId]=nodes.filter(n=>!ids.has(n.id));for(const n of state.nodesByProject[node.projectId])n.dependencies=n.dependencies.filter(id=>!ids.has(id));window.PROJECT_CANVAS_STORE[node.projectId].edges=(window.TERTIARY_EDGES||[]).filter(e=>!ids.has(e.sourceId)&&!ids.has(e.targetId));renderDomainCanvas(node.projectId);saveCurrentProjectCanvasSnapshot();refreshDomainProjections();notifyIslandStateChanged();};
+handleTertiaryDeleteNode=function(id,scope='node'){return deletePlanningNode(id,scope);};
 
 computeProjectProgressAndStatus=function(project){const state=getDomainState();const result=projectProgress(project,state.nodesByProject[project.id]||[],state.records);const today=domainDate();let status=project.isArchived?'已归档':result.complete?'已完成':today<project.startDate?(diffGanttDays(today,project.startDate)>5?'待规划':'待执行'):today>project.endDate?'待执行':'进行中';Object.assign(project,{progressPercent:result.progress,completedNodesCount:result.completedNodesCount,totalNodesCount:result.totalNodesCount});return {...result,status,totalDays:result.totalNodesCount,completedCount:result.completedNodesCount};};
 const domainOldOpenProject=openAddProjectModal;
@@ -28711,7 +28782,7 @@ completeCheckinPageCard=submitRealExecution;handleExecPopupMainCheckin=submitRea
 showWeekTaskDetail=function(el){const task=resolveDomainTask(el.dataset.id||el.dataset.taskInstanceId);if(!task){showIslandToast('任务已调整，请刷新');return;}const row=taskForCalendar(task),modal=document.getElementById('task-detail-inspector-modal');for(const [id,value] of [['td-modal-title',task.title],['td-modal-pavilion-badge',row.pavilionBadge],['td-modal-instruction',row.instruction],['td-modal-evidence-content',row.evidence||'尚未提交'],['td-modal-reflection-content',row.reflection||'尚未提交'],['td-modal-time',row.time],['td-modal-duration',row.duration]]){const target=document.getElementById(id);if(target)target.textContent=value;}const actions=document.getElementById('td-modal-actions-right');actions.innerHTML='<button class="ui-btn primary" onclick="closeTaskDetailModal();openDomainTask(\''+task.id+'\')">'+(task.status==='completed'?'查看执行原件':'前往同一任务执行')+'</button>';modal.style.display='flex';};
 toggleExecPopupProjectNodesView=function(){const id=evidenceSession?.projectId;if(!id){showIslandToast('此契约没有规划项目');return;}const taskView=document.getElementById('exec-popup-task-view'),projectView=document.getElementById('exec-popup-project-view');isExecProjectNodesViewActive=!isExecProjectNodesViewActive;taskView.style.display=isExecProjectNodesViewActive?'none':'flex';projectView.style.display=isExecProjectNodesViewActive?'flex':'none';if(isExecProjectNodesViewActive)renderExecProjectAssociatedNodes();};
 renderExecProjectAssociatedNodes=function(){const id=evidenceSession?.projectId,state=getDomainState(),container=document.getElementById('exec-project-cards-container');if(!container||!id)return;container.innerHTML=(state.nodesByProject[id]||[]).map(n=>'<div class="note-card-box"><h4>'+escapeIslandText(n.title)+'</h4><p>'+escapeIslandText(n.cardPayload.description)+'</p><p>前置：'+escapeIslandText(n.dependencies.map(dep=>getDomainNode(dep)?.title||dep).join('、')||'无')+'</p><button class="ui-btn" onclick="jumpToDomainSource(\''+id+'\',\''+n.id+'\')">查看源节点</button></div>').join('');document.getElementById('exec-project-svg-lines-group')?.replaceChildren();document.getElementById('exec-project-labels-layer')?.replaceChildren();};
-function jumpToDomainSource(projectId,nodeId){closeExecCardPopupView();enterTertiaryWorkspace(projectId);const card=document.getElementById(nodeId);card?.classList.add('is-selected');if(card){card.style.boxShadow='0 0 0 4px #f59e0b';window.tertiaryPanX=40-parseFloat(card.style.left);window.tertiaryPanY=60-parseFloat(card.style.top);applyTertiaryTransform();}}
+function jumpToDomainSource(projectId,nodeId){closeExecCardPopupView();enterTertiaryWorkspace(projectId);const card=document.getElementById(nodeId);selectPlanningNode(card);if(card){card.style.boxShadow='0 0 0 4px #f59e0b';window.tertiaryPanX=40-parseFloat(card.style.left);window.tertiaryPanY=60-parseFloat(card.style.top);applyTertiaryTransform();}}
 deriveNodesFromReflectionCard=function(id,event){event?.stopPropagation();const node=getDomainNode(id);if(!node||node.nodeType!=='review')return false;if(evidenceSession?.nodeId===id&&!evidenceSession.saved){showIslandToast('请先保存复盘与提升行动');return false;}recordDomainHistory();const state=getDomainState(),project=state.projects.find(p=>p.id===node.projectId),nodes=state.nodesByProject[project.id];node.groupId=node.groupId||domainId('group');node.groupRoot=node.id;let count=0;for(const item of node.cardPayload.improvementList.filter(x=>x.isChecked!==false)){if(item.derivedNodeId&&nodes.some(n=>n.id===item.derivedNodeId))continue;const plannedDate=project.startDate>domainDate()?project.startDate:domainDate();if(project.endDate<plannedDate)project.endDate=plannedDate;const child=domainNode({title:item.actionItem.slice(0,30),archetype:'drill',duration:20,evidenceType:'photo',plannedDate,groupId:node.groupId,groupRoot:node.id,description:item.actionItem},project);child.canvasPosition={x:node.canvasPosition.x+400,y:node.canvasPosition.y+count*400};item.derivedNodeId=child.id;nodes.push(child);window.PROJECT_CANVAS_STORE[project.id].edges.push({id:domainId('edge'),sourceId:node.id,targetId:child.id,type:'派生',label:'提升行动'});count++;}renderDomainCanvas(project.id);saveCurrentProjectCanvasSnapshot();refreshDomainProjections();if(count)domainEvent('review.derived',id,'从复盘派生 '+count+' 项实训',{projectId:project.id});else showIslandToast('选中提升项已派生，无需重复创建');return count;};
 depositGoalToAchievement=function(id,event){event?.stopPropagation();const node=getDomainNode(id);if(!node||node.nodeType!=='goal')return false;const state=getDomainState(),record=[...state.records].reverse().find(r=>r.nodeId===id&&r.validated);if(!record){openGoalAcceptance(id);return false;}if(node.achievementId){openAchievementDetailModal('cultivation',node.achievementId);return true;}const project=state.projects.find(p=>p.id===record.projectId),pavilion=record.sourceProjectSnapshot?.pavilionId||record.pavilionId||project?.pavilion,media=(record.media||[]).map(m=>({...m}));const award={id:domainId('achievement'),date:record.date,title:record.sourceSnapshot?.title||record.title,projectType:pavilion,projectTypeLabel:PAVILION_META[pavilion]?.name||pavilion,projectName:record.sourceProjectSnapshot?.title||project?.title||'历史项目',sourceProjectId:record.projectId,sourceNodeId:record.nodeId,sourceRecordId:record.id,icon:'🏆',metrics:(record.metrics||[]).map(m=>({name:m.name,target:m.targetValue,actual:m.actual})),media,proof:media.map(m=>m.path).join('\n')||record.reflection,issuer:state.family.guardianNames||'自主实测记录',desc:record.reflection};window.ACHIEVEMENT_STATE.cultivationItems.unshift(award);node.achievementId=award.id;domainEvent('achievement.created',award.id,'成果已归档《'+award.title+'》',{projectId:record.projectId,nodeId:record.nodeId,recordId:record.id});updateAchieveWorkspaceLiveDOM();notifyIslandStateChanged();return true;};
 renderCultivationGroupsHtml=function(items){const keys=[...new Set(['study','dojo','cognition','cultivation',...Object.keys(PAVILION_META).filter(k=>k.startsWith('custom-')),...items.map(x=>x.projectType).filter(k=>k!=='treasury')])];return '<div class="achieve-projects-grid">'+keys.map(key=>{const meta=PAVILION_META[key]||{name:key,icon:'🏆'},list=items.filter(x=>x.projectType===key).sort((a,b)=>b.date.localeCompare(a.date));return '<section class="achieve-grid-cabinet"><h3>'+escapeIslandText(meta.icon+' '+meta.name)+' · '+list.length+'项</h3>'+list.map(a=>'<div class="achieve-compact-tile"><strong>'+escapeIslandText(a.title)+'</strong><p>'+escapeIslandText(a.date)+'</p><button class="ui-btn" onclick="openAchievementDetailModal(\'cultivation\',\''+a.id+'\')">原件与指标</button><button class="ui-btn" onclick="jumpFromAchieveToProjectWorkspace(\''+a.projectType+'\',\''+a.id+'\')">定位源项目</button></div>').join('')+'</section>';}).join('')+'</div>';};
@@ -28934,7 +29005,7 @@ function renderPlanningNodeCard(node){
     footer='<span>资料与想法 · 不计入履约</span><span class="node-footer-chip">规划便签</span>';
   }
   body+=planningCardSettings(node);
-  return '<article class="a-my-island-work-node-card tertiary-card tertiary-'+legacy+'-card domain-node-card'+(getDomainState().navigation?.projects?.[node.projectId]?.collapsedNodeIds?.includes(node.id)?' is-minimized':'')+'" id="'+escapeIslandText(node.id)+'" data-domain-node="true" data-node-type="'+type+'" data-label="'+escapeIslandText(node.title)+'" data-group-id="'+escapeIslandText(node.groupId||'')+'" data-group-root="'+escapeIslandText(node.groupRoot||'')+'" style="position:absolute;left:'+Number(node.canvasPosition.x)+'px;top:'+Number(node.canvasPosition.y)+'px;width:340px;"><header class="work-node-card-header" ondblclick="'+planningCardAction('toggleTertiaryCardMinimize('+JSON.stringify(node.id)+',event)')+'" title="拖动标题栏移动；双击折叠或展开"><div class="node-card-kicker"><span class="work-node-badge">'+meta[0]+' '+meta[1]+'</span><span class="node-card-status" id="status-text-'+escapeIslandText(node.id)+'">'+status+'</span><button type="button" class="node-card-collapse-toggle" aria-label="折叠或展开节点" onclick="'+planningCardAction('toggleTertiaryCardMinimize('+JSON.stringify(node.id)+',event)')+'">⌃</button></div><div class="node-card-title-row"><span class="work-node-title">'+escapeIslandText(node.title)+'</span><button type="button" class="node-title-edit" aria-label="编辑节点名称" onclick="'+planningCardAction('editPlanningCardTitle('+JSON.stringify(node.id)+',event)')+'">✎</button></div><p class="node-card-subtitle">'+meta[2]+'</p></header><div class="work-node-body domain-planning-body">'+body+'</div><footer class="node-card-footer">'+footer+'</footer><button type="button" class="work-card-connect-handle" data-card-id="'+escapeIslandText(node.id)+'" aria-label="从此节点连接路线" title="拖向目标节点，或点击选择连线起点" onclick="startOrFinishConnecting(this.dataset.cardId,event)">🔗</button></article>';
+  return '<article class="a-my-island-work-node-card tertiary-card tertiary-'+legacy+'-card domain-node-card'+(getDomainState().navigation?.projects?.[node.projectId]?.collapsedNodeIds?.includes(node.id)?' is-minimized':'')+'" id="'+escapeIslandText(node.id)+'" data-domain-node="true" data-node-type="'+type+'" data-label="'+escapeIslandText(node.title)+'" data-group-id="'+escapeIslandText(node.groupId||'')+'" data-group-root="'+escapeIslandText(node.groupRoot||'')+'" style="position:absolute;left:'+Number(node.canvasPosition.x)+'px;top:'+Number(node.canvasPosition.y)+'px;width:340px;"><header class="work-node-card-header" ondblclick="'+planningCardAction('toggleTertiaryCardMinimize('+JSON.stringify(node.id)+',event)')+'" title="拖动标题栏移动；双击折叠或展开"><div class="node-card-kicker"><span class="work-node-badge">'+meta[0]+' '+meta[1]+'</span><span class="node-card-status" id="status-text-'+escapeIslandText(node.id)+'">'+status+'</span><button type="button" class="modal-3d-btn parchment planning-node-delete" aria-label="删除节点《'+escapeIslandText(node.title)+'》" onpointerdown="event.stopPropagation()" ondblclick="event.stopPropagation()" onclick="'+planningCardAction('openPlanningNodeDeletion('+JSON.stringify(node.id)+',event)')+'">删除</button><button type="button" class="node-card-collapse-toggle" aria-label="折叠或展开节点" onclick="'+planningCardAction('toggleTertiaryCardMinimize('+JSON.stringify(node.id)+',event)')+'">⌃</button></div><div class="node-card-title-row"><span class="work-node-title">'+escapeIslandText(node.title)+'</span><button type="button" class="node-title-edit" aria-label="编辑节点名称" onclick="'+planningCardAction('editPlanningCardTitle('+JSON.stringify(node.id)+',event)')+'">✎</button></div><p class="node-card-subtitle">'+meta[2]+'</p></header><div class="work-node-body domain-planning-body">'+body+'</div><footer class="node-card-footer">'+footer+'</footer><button type="button" class="work-card-connect-handle" data-card-id="'+escapeIslandText(node.id)+'" aria-label="从此节点连接路线" title="拖向目标节点，或点击选择连线起点" onclick="startOrFinishConnecting(this.dataset.cardId,event)">🔗</button></article>';
 }
 
 // Today's coverflow cards share the original five-type design and canonical task instances.
@@ -29134,7 +29205,7 @@ function submitNodeCreator(continueAdding=false){
   const card=createTertiaryCustomPlanningCard(config);
   if(!card){session.busy=false;document.getElementById('node-creator-submit').disabled=false;return fail('节点未能创建，请重试。');}
   if(continueAdding){session.drafts[session.type]=instantiateNodePlan(reusableNodePlan(session.type,d),project,d);session.busy=false;document.getElementById('node-creator-submit').disabled=false;renderNodeCreatorCard();document.querySelector('[data-creator-field="title"]')?.focus();}
-  else closeNodeCreator();card.classList.add('is-selected');
+  else closeNodeCreator();selectPlanningNode(card);
   const stage=document.getElementById('tertiary-canvas-stage'),v=readMindmapViewport();
   if(stage)writeMindmapViewport({x:stage.clientWidth/2-(parseFloat(card.style.left)+card.offsetWidth/2)*v.zoom,y:Math.max(30,(stage.clientHeight-card.offsetHeight*v.zoom)/2)-parseFloat(card.style.top)*v.zoom,zoom:v.zoom});
   showIslandToast('已添加节点《'+config.title+'》');return true;
@@ -29468,6 +29539,8 @@ function bindCanvasViewport(config){
   let wheelUnits=0,wheelFrame=null,wheelPivot=null;
   stage._cancelCanvasWheel=()=>{if(wheelFrame!==null)cancelAnimationFrame(wheelFrame);wheelFrame=null;wheelUnits=0;};
   const interactive=target=>target.closest('button,input,textarea,select,a,[contenteditable=true],.work-card-connect-handle,[data-edge-id],#tertiary-edge-popover,.a-my-island-work-navigation-dock,.a-my-island-work-minimap,.hud-profile-container,.a-my-island-plugin-launcher,.a-my-island-graph-toolbar,.parent-bounty-billboard,.a-my-island-island-settings-panel');
+  // Editing a card selects it without turning its controls into drag handles.
+  stage.addEventListener('focusin',event=>{if(config.active()){const node=event.target.closest(config.nodes);if(node)config.select?.(node);}});
   const finishDrag=()=>{if(!drag)return;drag.node.classList.remove(config.dragClass);if(drag.moved){config.finish?.();suppressClick=true;setTimeout(()=>{suppressClick=false;window._islandNodeDragMoved=false;},220);}drag=null;};
   stage.addEventListener('click',event=>{if(suppressClick){event.preventDefault();event.stopImmediatePropagation();}},true);
   stage.addEventListener('wheel',event=>{
@@ -29482,12 +29555,15 @@ function bindCanvasViewport(config){
     }else{stage._cancelCanvasWheel();const before=config.read(),unit=event.deltaMode===1?16:event.deltaMode===2?stage.clientHeight:1;config.write({...before,x:before.x-(event.shiftKey&&!event.deltaX?event.deltaY:event.deltaX)*unit,y:before.y-(event.shiftKey?0:event.deltaY)*unit});}
   },{passive:false});
   stage.addEventListener('pointerdown',event=>{
-    if(!config.active()||event.button>0||interactive(event.target))return;
+    if(!config.active()||event.button>0)return;
+    const node=event.target.closest(config.nodes);
+    if(node)config.select?.(node);
+    if(interactive(event.target))return;
     stage._cancelCanvasWheel();
     const point=canvasLocalPoint(stage,event.clientX,event.clientY);pointers.set(event.pointerId,point);
     if(pointers.size===2){finishDrag();const [a,b]=[...pointers.values()];gesture={kind:'pinch',start:config.read(),middle:{x:(a.x+b.x)/2,y:(a.y+b.y)/2},distance:Math.hypot(a.x-b.x,a.y-b.y)};return;}
     if(pointers.size!==1)return;
-    const node=event.target.closest(config.nodes);config.select?.(node);
+    if(!node)config.select?.(null);
     if(node&&config.canDrag()){
       drag={node,start:point,x:node.offsetLeft,y:node.offsetTop,moved:false,followers:config.followers?.(node)||[]};node.classList.add(config.dragClass);gesture={kind:'node'};
     }else if(node){gesture={kind:'tap'};return;}
@@ -29536,7 +29612,7 @@ toggleChildrenFollowSetting=setCanvasChildrenFollow;
 initTertiaryCanvasPanZoom=function(){
   const stage=document.getElementById('tertiary-canvas-stage');applyTertiaryTransform();
   bindCanvasViewport({stage,read:readMindmapViewport,write:writeMindmapViewport,active:()=>stage.getBoundingClientRect().width>0,nodes:'.tertiary-card',canDrag:()=>true,dragClass:'is-card-dragging',start:recordDomainHistory,
-    select:node=>{document.querySelectorAll('#tertiary-canvas-world .tertiary-card.is-selected').forEach(c=>c.classList.remove('is-selected'));node?.classList.add('is-selected');},
+    select:selectPlanningNode,
     followers:node=>childrenFollowEnabled?getDownstreamChildCardIds(node.id).map(id=>document.getElementById(id)).filter(Boolean).map(child=>({node:child,x:child.offsetLeft,y:child.offsetTop})):[],
     move:scheduleTertiaryEdgeRefresh,finish:()=>{saveCurrentProjectCanvasSnapshot();updateTertiaryEdgesFast();notifyIslandStateChanged();}});
 };
@@ -30756,6 +30832,78 @@ const principlesRenderWorkspace=renderWorkspaceContent;
 renderWorkspaceContent=function(...args){const result=principlesRenderWorkspace(...args),active=currentWsPavilion==='tree';document.getElementById('secondary-workspace-view')?.classList.toggle('is-principles',active);const button=document.getElementById('ws-top-action-btn');if(button&&active){button.setAttribute('onclick','openPrincipleEditor()');button.title='写下自己目前重视的想法';const label=button.querySelector('.a-my-island-graph-tool-label');if(label)label.textContent='写个原则';}else if(button?.getAttribute('onclick')==='openPrincipleEditor()')button.setAttribute('onclick','openAddProjectModal()');refreshPrincipleList();return result;};
 const principlesRestoreViews=restoreBusinessViews;
 restoreBusinessViews=function(...args){const result=principlesRestoreViews(...args);if(PAVILION_META.tree)PAVILION_META.tree.specializedTitle='我的原则 · 个人行为规范';refreshPrincipleList();return result;};
+
+// A selection is always one card, including when its form fields receive focus.
+let planningNodeDeletePreview=null;
+function selectPlanningNode(card){
+  document.querySelectorAll('#tertiary-canvas-world .tertiary-card.is-selected').forEach(node=>node.classList.remove('is-selected'));
+  card?.classList.add('is-selected');
+}
+function planningNodeDeletionImpact(id,scope='node'){
+  const state=getDomainState(),projectId=window.currentTertiaryProjId,nodes=state.nodesByProject[projectId]||[],node=nodes.find(n=>n.id===id);
+  if(!node)throw new Error('节点已变化，请关闭后重新选择。');
+  const group=node.groupId?nodes.filter(n=>n.groupId===node.groupId):[node];
+  const ids=new Set((scope==='group'?group:[node]).map(n=>n.id)),edges=window.PROJECT_CANVAS_STORE[projectId]?.edges||[];
+  const records=state.records.filter(r=>ids.has(r.nodeId));
+  return {projectId,id,scope,title:node.title,count:ids.size,groupCount:group.length,ids:[...ids],edges:edges.filter(e=>ids.has(e.sourceId)||ids.has(e.targetId)).length,records:records.length,
+    // Include graph and affected facts so an old confirmation cannot act on changed data.
+    fingerprint:JSON.stringify({projectId,id,scope,nodes,edges,records})};
+}
+function openPlanningNodeDeletion(id,event){
+  event?.stopPropagation();if(!planningWriteAllowed())return false;
+  id=id||document.querySelector('#tertiary-canvas-world .tertiary-card.is-selected')?.id;
+  if(!id){showIslandToast('请先点击要删除的节点，也可使用卡片上的“删除”。');return false;}
+  let impact;try{impact=planningNodeDeletionImpact(id);}catch(error){showIslandToast(error.message);return false;}
+  selectPlanningNode(document.getElementById(id));captureDomainLayout();planningNodeDeletePreview={id,projectId:impact.projectId,scope:'node'};
+  const modal=moduleManagementDialog('planning-node-delete-dialog','删除规划节点？','<h3 id="planning-node-delete-name"></h3>'+(impact.groupCount>1?'<fieldset class="planning-delete-scope"><legend>删除范围</legend><label><input type="radio" name="planning-delete-scope" value="node" checked onchange="setPlanningNodeDeleteScope(this.value)">仅此节点</label><label><input type="radio" name="planning-delete-scope" value="group" onchange="setPlanningNodeDeleteScope(this.value)">整组 '+impact.groupCount+' 个节点</label></fieldset>':'')+'<p id="planning-node-delete-impact"></p><p>原始执行记录、照片、录音和成长日志会保留。删除后可用工具栏“撤销”恢复规划。</p><p id="planning-node-delete-error" role="alert"></p><div class="module-delete-actions">'+moduleManagementAction('取消','closeGrowthDialog(\'planning-node-delete-dialog\')',true)+moduleManagementAction('删除此节点','confirmPlanningNodeDeletion()')+'</div>');
+  modal.querySelector('.wb-icon').textContent='🗑️';setPlanningNodeDeleteScope('node');modal.querySelector('.module-delete-actions button').focus();return true;
+}
+function setPlanningNodeDeleteScope(scope){
+  const preview=planningNodeDeletePreview;if(!preview||!document.getElementById('planning-node-delete-dialog'))return false;
+  try{
+    if(preview.projectId!==window.currentTertiaryProjId)throw new Error('当前项目已切换，请关闭后重新选择。');
+    const impact=planningNodeDeletionImpact(preview.id,scope==='group'?'group':'node');
+    Object.assign(preview,{scope:impact.scope,fingerprint:impact.fingerprint});
+    document.getElementById('planning-node-delete-name').textContent=impact.title;
+    document.getElementById('planning-node-delete-impact').textContent='将删除 '+impact.count+' 个规划节点，移除 '+impact.edges+' 条相关路线，保留 '+impact.records+' 条原始执行记录。';
+    document.getElementById('planning-node-delete-error').textContent='';
+    document.querySelector('#planning-node-delete-dialog .module-delete-actions button:last-child').textContent=impact.scope==='group'?'删除整组 '+impact.count+' 个节点':'删除此节点';return true;
+  }catch(error){document.getElementById('planning-node-delete-error').textContent=error.message;return false;}
+}
+function confirmPlanningNodeDeletion(){
+  const preview=planningNodeDeletePreview;if(!preview||!document.getElementById('planning-node-delete-dialog')||!planningWriteAllowed())return false;
+  try{
+    if(preview.projectId!==window.currentTertiaryProjId)throw new Error('当前项目已切换，请关闭后重新选择。');
+    const impact=planningNodeDeletionImpact(preview.id,preview.scope);
+    if(impact.fingerprint!==preview.fingerprint)throw new Error('节点或关联资料已更新，请关闭并重新查看删除范围。');
+    if(!deletePlanningNode(preview.id,preview.scope))return false;
+    planningNodeDeletePreview=null;closeGrowthDialog('planning-node-delete-dialog');showIslandToast('已删除规划节点；原始记录保留，可撤销恢复。');return true;
+  }catch(error){document.getElementById('planning-node-delete-error').textContent=error.message;return false;}
+}
+function deletePlanningNode(id,scope='node'){
+  if(!planningWriteAllowed())return false;
+  id=id||document.querySelector('#tertiary-canvas-world .tertiary-card.is-selected')?.id;
+  if(!id){showIslandToast('请先选择节点');return false;}
+  let impact;try{impact=planningNodeDeletionImpact(id,scope);}catch(error){showIslandToast(error.message);return false;}
+  const state=getDomainState(),ids=new Set(impact.ids),nodes=state.nodesByProject[impact.projectId];recordDomainHistory();
+  state.nodesByProject[impact.projectId]=nodes.filter(n=>!ids.has(n.id));
+  for(const node of state.nodesByProject[impact.projectId]){
+    node.dependencies=node.dependencies.filter(id=>!ids.has(id));
+    if(ids.has(node.groupRoot)){node.groupId=null;node.groupRoot=null;}
+    for(const item of node.cardPayload.improvementList||[])if(ids.has(item.derivedNodeId))delete item.derivedNodeId;
+  }
+  const store=window.PROJECT_CANVAS_STORE[impact.projectId];
+  store.edges=(store.edges||[]).filter(e=>!ids.has(e.sourceId)&&!ids.has(e.targetId));
+  cancelCanvasConnection();
+  if(!store.edges.some(edge=>edge.id===currentActiveEdgeId)){closeRouteSettings();currentActiveEdgeId=null;}
+  renderDomainCanvas(impact.projectId);saveCurrentProjectCanvasSnapshot();refreshDomainProjections();notifyIslandStateChanged();return true;
+}
+function installPlanningDeleteControl(){
+  const button=document.querySelector('#tertiary-unified-topbar button[onclick^="handleTertiaryDeleteNode"]');
+  if(button){button.dataset.planningNodeDeleteLauncher='true';button.setAttribute('onclick','openPlanningNodeDeletion()');button.title='删除选中的规划节点';}
+}
+const controlsRenderCanvas=renderDomainCanvas;
+renderDomainCanvas=function(...args){const result=controlsRenderCanvas(...args);installPlanningDeleteControl();return result;};
 
 // PRODUCT_RULES_END
 </script>

@@ -1,0 +1,68 @@
+/* Shared paper/raised button materials from the original workbench dialogs. */
+:root,.youth-island-plugin-root {
+  --workbench-button-paper:linear-gradient(135deg,#fffdf9 0%,#fef3c7 100%);
+  --workbench-button-paper-border:#d97706;
+  --workbench-button-paper-ink:#78350f;
+  --workbench-button-paper-shadow:0 3px 10px #b453092e,inset 0 1px 0 #fff;
+  --workbench-button-primary:linear-gradient(135deg,#a81c1c 0%,#7f1d1d 100%);
+  --workbench-button-primary-border:#fecaca;
+  --workbench-button-primary-ink:#fffbeb;
+  --workbench-button-primary-shadow:0 3px 10px #991b1b61,inset 0 1px 0 #ffffff4d;
+}
+:is(.growth-button,.growth-moods button,.portfolio-views button,.portfolio-themes button,.portfolio-favorite-filter,.domain-modal .ui-btn,.note-card-box .ui-btn,.note-history-card .ui-btn,.node-creator-modal button:not([data-creator-type],.node-creator-close),.bounty-dialog button:not(.bounty-close),.island-media-source) {
+  --control-background:var(--workbench-button-paper);
+  --control-border:var(--workbench-button-paper-border);
+  --control-ink:var(--workbench-button-paper-ink);
+  --control-shadow:var(--workbench-button-paper-shadow);
+  background:var(--control-background); border:1.5px solid var(--control-border); color:var(--control-ink);
+  box-shadow:var(--control-shadow)!important; border-radius:12px; min-height:44px; box-sizing:border-box;
+  font-weight:800; line-height:1.4; cursor:pointer;
+  transition:transform .15s,box-shadow .15s,filter .15s,border-color .15s;
+}
+:is(.growth-button:not(.is-secondary),.domain-modal .ui-btn.primary,.note-card-box .ui-btn.primary,.node-creator-modal .node-creator-submit,.bounty-dialog button.bounty-primary) {
+  --control-background:var(--workbench-button-primary);
+  --control-border:var(--workbench-button-primary-border);
+  --control-ink:var(--workbench-button-primary-ink);
+  --control-shadow:var(--workbench-button-primary-shadow);
+  text-shadow:0 1px 1px #0006;
+}
+:is(.growth-moods button,.portfolio-views button,.portfolio-themes button,.portfolio-favorite-filter)[aria-pressed=true] {
+  --control-background:linear-gradient(155deg,#fff8e5,#ffe7bd 58%,#f7cd91);
+  --control-border:#f2773f; --control-ink:#7c2d12;
+  --control-shadow:0 1.5px 0 #c0542640,0 0 0 2px #ff945b2e,inset 0 1px 0 #fffffff2;
+  background:var(--control-background); border-color:var(--control-border); color:var(--control-ink); box-shadow:var(--control-shadow)!important;
+}
+:is(.growth-button,.growth-moods button,.portfolio-views button,.portfolio-themes button,.portfolio-favorite-filter,.domain-modal .ui-btn,.note-card-box .ui-btn,.note-history-card .ui-btn,.node-creator-modal button:not([data-creator-type],.node-creator-close),.bounty-dialog button:not(.bounty-close),.island-media-source):hover:not(:disabled) {
+  background:var(--control-background); color:var(--control-ink); border-color:var(--control-border);
+  filter:brightness(1.04); transform:translateY(-1.5px); box-shadow:var(--control-shadow),0 3px 8px #78350f20!important;
+}
+:is(.growth-button,.growth-moods button,.portfolio-views button,.portfolio-themes button,.portfolio-favorite-filter,.domain-modal .ui-btn,.note-card-box .ui-btn,.note-history-card .ui-btn,.node-creator-modal button:not([data-creator-type],.node-creator-close),.bounty-dialog button:not(.bounty-close),.island-media-source):active:not(:disabled) { transform:translateY(1px); filter:none; }
+:is(.growth-button,.growth-moods button,.portfolio-views button,.portfolio-themes button,.portfolio-favorite-filter,.domain-modal .ui-btn,.note-card-box .ui-btn,.note-history-card .ui-btn,.node-creator-modal button:not([data-creator-type],.node-creator-close),.bounty-dialog button:not(.bounty-close),.island-media-source,.modal-3d-btn):focus-visible { outline:3px solid #b45309; outline-offset:3px; }
+:is(.growth-button,.growth-moods button,.portfolio-views button,.portfolio-themes button,.portfolio-favorite-filter,.domain-modal .ui-btn,.note-card-box .ui-btn,.note-history-card .ui-btn,.node-creator-modal button:not([data-creator-type],.node-creator-close),.bounty-dialog button:not(.bounty-close),.island-media-source,.modal-3d-btn):disabled { opacity:.5; cursor:not-allowed; transform:none; filter:none; }
+.domain-node-card .planning-node-delete { box-shadow:var(--workbench-button-paper-shadow)!important; flex:none; min-width:44px; min-height:44px; height:44px; padding:0 6px; font-size:11px; margin:0; }
+.planning-delete-scope { border:1px solid #e6cc9d; border-radius:12px; padding:12px 16px; margin:16px 0; }
+.planning-delete-scope legend { padding:0 6px; font-weight:800; }
+.planning-delete-scope label { display:flex; align-items:center; gap:10px; min-height:44px; cursor:pointer; }
+.planning-delete-scope input { width:20px; height:20px; flex:none; accent-color:#a81c1c; }
+#planning-node-delete-error { color:#991b1b; }
+@media(prefers-reduced-motion:reduce) {
+  :is(.growth-button,.growth-moods button,.portfolio-views button,.portfolio-themes button,.portfolio-favorite-filter,.domain-modal .ui-btn,.note-card-box .ui-btn,.note-history-card .ui-btn,.node-creator-modal button:not([data-creator-type],.node-creator-close),.bounty-dialog button:not(.bounty-close),.island-media-source) { transition:none; }
+}
+
+/* Route swatches retain their actual line color; ordinary route actions share the paper material. */
+#tertiary-edge-popover button:not(.route-settings-close,.a-my-island-work-edge-color) {
+  background:var(--workbench-button-paper); border:1.5px solid var(--workbench-button-paper-border); color:var(--workbench-button-paper-ink);
+  box-shadow:var(--workbench-button-paper-shadow)!important; border-radius:12px; min-height:44px;
+}
+#tertiary-edge-popover button.is-active:not(.a-my-island-work-edge-color) {
+  background:linear-gradient(155deg,#fff8e5,#ffe7bd 58%,#f7cd91); border-color:#f2773f; color:#7c2d12;
+  box-shadow:0 1.5px 0 #c0542640,0 0 0 2px #ff945b2e,inset 0 1px 0 #fffffff2!important;
+}
+#tertiary-edge-popover .a-my-island-work-edge-popover-delete { color:#991b1b; }
+#tertiary-edge-popover button:not(.route-settings-close,.a-my-island-work-edge-color):hover:not(:disabled) { filter:brightness(1.04); }
+.island-media-source:focus-within { outline:3px solid #b45309; outline-offset:3px; }
+/* Original workspace ID rules force flat buttons; override only ordinary controls. */
+:is(#secondary-workspace-view,#exec-task-workspace,#exec-popup-task-view) :is(.growth-button,.portfolio-views button,.portfolio-themes button,.portfolio-favorite-filter,.ui-btn) { box-shadow:var(--control-shadow,var(--workbench-button-paper-shadow))!important; }
+#tertiary-canvas-stage .planning-node-delete { box-shadow:var(--workbench-button-paper-shadow)!important; }
+.bounty-dialog #bounty-publish-form-box { flex-direction:column; align-items:stretch; gap:12px; }
+.bounty-dialog #bounty-publish-form-box > .bounty-primary { align-self:flex-end; min-width:112px; }

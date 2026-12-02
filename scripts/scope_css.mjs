@@ -1,5 +1,18 @@
 // Scope qualified rules while preserving keyframes, declarations and nested media.
 export function scopeCss(css, root = '.youth-island-plugin-root') {
+  function selectorList(text) {
+    const result=[];let quote='',depth=0,start=0;
+    for(let i=0;i<text.length;i++){
+      const c=text[i];
+      if(c==='\\'){i++;continue;}
+      if(quote){if(c===quote)quote='';continue;}
+      if(c==='"'||c==="'"){quote=c;continue;}
+      if(c==='('||c==='[')depth++;
+      else if(c===')'||c===']')depth--;
+      else if(c===','&&!depth){result.push(text.slice(start,i));start=i+1;}
+    }
+    result.push(text.slice(start));return result;
+  }
   function boundary(start, target) {
     let quote = '', comment = false, depth = 0;
     for (let i = start; i < css.length; i++) {
@@ -26,7 +39,7 @@ export function scopeCss(css, root = '.youth-island-plugin-root') {
     if (/^@(media|supports|container|layer)\b/.test(clean)) output += header + '{' + scopeCss(body, root) + '}';
     else if (clean.startsWith('@')) output += header + '{' + body + '}';
     else {
-      const selectors = clean.split(',').map(raw => {
+      const selectors = selectorList(clean).map(raw => {
         const selector = raw.trim();
         if (/^(:root|body|html)$/.test(selector)) return root;
         const host = selector.match(/^(body|html)((?:\.[\w-]+)+)(.*)$/);

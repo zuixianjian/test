@@ -39,6 +39,8 @@ function bindCanvasViewport(config){
   let wheelUnits=0,wheelFrame=null,wheelPivot=null;
   stage._cancelCanvasWheel=()=>{if(wheelFrame!==null)cancelAnimationFrame(wheelFrame);wheelFrame=null;wheelUnits=0;};
   const interactive=target=>target.closest('button,input,textarea,select,a,[contenteditable=true],.work-card-connect-handle,[data-edge-id],#tertiary-edge-popover,.a-my-island-work-navigation-dock,.a-my-island-work-minimap,.hud-profile-container,.a-my-island-plugin-launcher,.a-my-island-graph-toolbar,.parent-bounty-billboard,.a-my-island-island-settings-panel');
+  // Editing a card selects it without turning its controls into drag handles.
+  stage.addEventListener('focusin',event=>{if(config.active()){const node=event.target.closest(config.nodes);if(node)config.select?.(node);}});
   const finishDrag=()=>{if(!drag)return;drag.node.classList.remove(config.dragClass);if(drag.moved){config.finish?.();suppressClick=true;setTimeout(()=>{suppressClick=false;window._islandNodeDragMoved=false;},220);}drag=null;};
   stage.addEventListener('click',event=>{if(suppressClick){event.preventDefault();event.stopImmediatePropagation();}},true);
   stage.addEventListener('wheel',event=>{
@@ -53,12 +55,15 @@ function bindCanvasViewport(config){
     }else{stage._cancelCanvasWheel();const before=config.read(),unit=event.deltaMode===1?16:event.deltaMode===2?stage.clientHeight:1;config.write({...before,x:before.x-(event.shiftKey&&!event.deltaX?event.deltaY:event.deltaX)*unit,y:before.y-(event.shiftKey?0:event.deltaY)*unit});}
   },{passive:false});
   stage.addEventListener('pointerdown',event=>{
-    if(!config.active()||event.button>0||interactive(event.target))return;
+    if(!config.active()||event.button>0)return;
+    const node=event.target.closest(config.nodes);
+    if(node)config.select?.(node);
+    if(interactive(event.target))return;
     stage._cancelCanvasWheel();
     const point=canvasLocalPoint(stage,event.clientX,event.clientY);pointers.set(event.pointerId,point);
     if(pointers.size===2){finishDrag();const [a,b]=[...pointers.values()];gesture={kind:'pinch',start:config.read(),middle:{x:(a.x+b.x)/2,y:(a.y+b.y)/2},distance:Math.hypot(a.x-b.x,a.y-b.y)};return;}
     if(pointers.size!==1)return;
-    const node=event.target.closest(config.nodes);config.select?.(node);
+    if(!node)config.select?.(null);
     if(node&&config.canDrag()){
       drag={node,start:point,x:node.offsetLeft,y:node.offsetTop,moved:false,followers:config.followers?.(node)||[]};node.classList.add(config.dragClass);gesture={kind:'node'};
     }else if(node){gesture={kind:'tap'};return;}
@@ -107,7 +112,7 @@ toggleChildrenFollowSetting=setCanvasChildrenFollow;
 initTertiaryCanvasPanZoom=function(){
   const stage=document.getElementById('tertiary-canvas-stage');applyTertiaryTransform();
   bindCanvasViewport({stage,read:readMindmapViewport,write:writeMindmapViewport,active:()=>stage.getBoundingClientRect().width>0,nodes:'.tertiary-card',canDrag:()=>true,dragClass:'is-card-dragging',start:recordDomainHistory,
-    select:node=>{document.querySelectorAll('#tertiary-canvas-world .tertiary-card.is-selected').forEach(c=>c.classList.remove('is-selected'));node?.classList.add('is-selected');},
+    select:selectPlanningNode,
     followers:node=>childrenFollowEnabled?getDownstreamChildCardIds(node.id).map(id=>document.getElementById(id)).filter(Boolean).map(child=>({node:child,x:child.offsetLeft,y:child.offsetTop})):[],
     move:scheduleTertiaryEdgeRefresh,finish:()=>{saveCurrentProjectCanvasSnapshot();updateTertiaryEdgesFast();notifyIslandStateChanged();}});
 };

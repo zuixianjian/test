@@ -8,6 +8,7 @@ suites.push(['portfolio','test_portfolio_scenarios.mjs'],['portfolio-design','te
 suites.push(['polish','test_interaction_polish.mjs'],['polish-design','test_interaction_polish.mjs','--design']);
 suites.push(['linkage','test_linkage_scenarios.mjs'],['linkage-design','test_linkage_scenarios.mjs','--design']);
 suites.push(['principles','test_principle_scenarios.mjs'],['principles-design','test_principle_scenarios.mjs','--design']);
+suites.push(['controls','test_planning_controls.mjs'],['controls-design','test_planning_controls.mjs','--design']);
 for(const item of suites)if(item[1]==='test_closure_audit_scenarios.mjs')item[1]='test_closure_audit.mjs';
 const dir='scratch/browser-regression';fs.mkdirSync(dir,{recursive:true});let cursor=0,failed=false;
 async function worker(){while(cursor<suites.length){const [name,file,mode]=suites[cursor++];await new Promise(resolve=>execFile(process.execPath,['scripts/audit_browser.mjs','scripts/'+file,...(mode?[mode]:[])],{windowsHide:true,timeout:180000,maxBuffer:4*1024*1024},(error,stdout,stderr)=>{fs.writeFileSync(`${dir}/${name}.log`,stdout+'\n'+stderr);if(error){failed=true;console.log('FAIL '+name+'\n'+(stderr||stdout).slice(-2200));}else console.log('PASS '+name+' '+(stdout.match(/Passed \d+ domain and integration checks/)?.[0]||''));resolve();}));}}

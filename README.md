@@ -1,8 +1,8 @@
 # 终身岛民 · Obsidian 成长工作台
 
-当前版本 **1.6.1**。规划与项目脑图的导航地图缩小并放到右下角：常规宽180px，手机宽156px，收起后为44px地图按钮；仅在实际遮挡底部导航时向上避让。点击定位、鼠标/触控拖动、独立展开状态与原有纸色风格保持。个人原则与三纲八目的经历联动继续生效，亲子邮件仍待明确收发形态与接入。
+当前版本 **1.6.2**。规划节点新增卡片内删除与范围确认，修复点击输入框后不能删除、误删旧选中项及派生子节点无法单独删除的问题。默认只删除当前节点，整组需明确选择；保留原始执行记录与附件，支持撤销和重启恢复。成长记录、成就馆、批量管理、新增节点、悬赏和路线设置的普通按钮统一沿用纸色浮雕及朱红提交风格。
 
-产品契约见 [PRD](PRD_Youth_Holistic_Growth_System.md)第16章，本次交付与验证见 [1.6.1 交付记录](PLUGIN_REVIEW_1.6.1.md)，个人原则见 [1.6.0 交付记录](PLUGIN_REVIEW_1.6.0.md)。此前检查结论见[模块联动检查](audit/1.5.3/REVIEW.md)，交付见 [1.5.3 交付记录](PLUGIN_REVIEW_1.5.3.md)。交互设计见 [高保真设计预览](high_fidelity_ui_preview.html)，按钮风格见 [1.5.2 交付记录](PLUGIN_REVIEW_1.5.2.md)，删除恢复规则见 [1.5.1 交付记录](PLUGIN_REVIEW_1.5.1.md)，成就馆重构见 [1.5.0 交付记录](PLUGIN_REVIEW_1.5.0.md)。此前改进见 [1.4.0 批量管理](PLUGIN_REVIEW_1.4.0.md)和[1.3.0 成长回看](PLUGIN_REVIEW_1.3.0.md)。原始问题证据保留在 [审查报告](audit/PRD_DESIGN_PLUGIN_CLOSED_LOOP_AUDIT.md)。
+产品契约见 [PRD](PRD_Youth_Holistic_Growth_System.md)第17章，本次交付与验证见 [1.6.2 交付记录](PLUGIN_REVIEW_1.6.2.md)，紧凑导航见 [1.6.1 交付记录](PLUGIN_REVIEW_1.6.1.md)，个人原则见 [1.6.0 交付记录](PLUGIN_REVIEW_1.6.0.md)。此前检查结论见[模块联动检查](audit/1.5.3/REVIEW.md)，交付见 [1.5.3 交付记录](PLUGIN_REVIEW_1.5.3.md)。交互设计见 [高保真设计预览](high_fidelity_ui_preview.html)，按钮风格见 [1.5.2 交付记录](PLUGIN_REVIEW_1.5.2.md)，删除恢复规则见 [1.5.1 交付记录](PLUGIN_REVIEW_1.5.1.md)，成就馆重构见 [1.5.0 交付记录](PLUGIN_REVIEW_1.5.0.md)。此前改进见 [1.4.0 批量管理](PLUGIN_REVIEW_1.4.0.md)和[1.3.0 成长回看](PLUGIN_REVIEW_1.3.0.md)。原始问题证据保留在 [审查报告](audit/PRD_DESIGN_PLUGIN_CLOSED_LOOP_AUDIT.md)。
 
 1.1.1补丁统一规划/脑图缩放与手势，修复线路不可点击、缺失默认样式、设置面板缩放裁切及反转依赖不同步。路线按节点边界绕行，样式和方向可以保存、撤销和恢复；说明见[画布修复记录](PLUGIN_REVIEW_1.1.1.md)。新增`npm.cmd run test:canvas`和`npm.cmd run test:canvas:design`，通过原生鼠标/滚轮/触控事件验证。
 
@@ -78,6 +78,8 @@ npm.cmd run test:closure
 npm.cmd run test:closure:design
 npm.cmd run audit:closure
 # 一次运行全部浏览器场景，可替代上方各项浏览器命令
+npm.cmd run test:controls
+npm.cmd run test:controls:design
 npm.cmd run test:browser:all
 npm.cmd run package-android
 ```

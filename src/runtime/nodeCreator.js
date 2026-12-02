@@ -113,7 +113,7 @@ function submitNodeCreator(continueAdding=false){
   const card=createTertiaryCustomPlanningCard(config);
   if(!card){session.busy=false;document.getElementById('node-creator-submit').disabled=false;return fail('节点未能创建，请重试。');}
   if(continueAdding){session.drafts[session.type]=instantiateNodePlan(reusableNodePlan(session.type,d),project,d);session.busy=false;document.getElementById('node-creator-submit').disabled=false;renderNodeCreatorCard();document.querySelector('[data-creator-field="title"]')?.focus();}
-  else closeNodeCreator();card.classList.add('is-selected');
+  else closeNodeCreator();selectPlanningNode(card);
   const stage=document.getElementById('tertiary-canvas-stage'),v=readMindmapViewport();
   if(stage)writeMindmapViewport({x:stage.clientWidth/2-(parseFloat(card.style.left)+card.offsetWidth/2)*v.zoom,y:Math.max(30,(stage.clientHeight-card.offsetHeight*v.zoom)/2)-parseFloat(card.style.top)*v.zoom,zoom:v.zoom});
   showIslandToast('已添加节点《'+config.title+'》');return true;

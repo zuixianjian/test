@@ -1,6 +1,6 @@
 {
   "name": "youth-holistic-growth-island",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "description": "终身岛民 · 青少儿全人成长与自主进化系统 Obsidian Plugin",
   "main": "main.js",
   "scripts": {
@@ -43,6 +43,8 @@
     "test:modules:design": "node scripts/audit_browser.mjs scripts/test_module_scenarios.mjs --design",
     "test:linkage": "node scripts/audit_browser.mjs scripts/test_linkage_scenarios.mjs",
     "test:linkage:design": "node scripts/audit_browser.mjs scripts/test_linkage_scenarios.mjs --design",
+    "test:controls": "node scripts/audit_browser.mjs scripts/test_planning_controls.mjs",
+    "test:controls:design": "node scripts/audit_browser.mjs scripts/test_planning_controls.mjs --design",
     "test:principles": "node scripts/audit_browser.mjs scripts/test_principle_scenarios.mjs",
     "test:principles:design": "node scripts/audit_browser.mjs scripts/test_principle_scenarios.mjs --design"
   },
