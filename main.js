@@ -998,7 +998,7 @@ ${executions || "\u5C1A\u65E0\u6267\u884C\u8BB0\u5F55"}
 var import_obsidian2 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.6.2 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.6.3 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -14807,6 +14807,132 @@ function bootPrototypeRuntime() {
       errors.push("\u8BF7\u4FDD\u7559\u771F\u5B9E\u6267\u884C\u5185\u5BB9");
     return { valid: errors.length === 0, errors, metrics };
   }
+  const projectStateLabels = { planned: "\u5F85\u89C4\u5212", pending: "\u5F85\u6267\u884C", exec: "\u8FDB\u884C\u4E2D", adjustment: "\u5F85\u8C03\u6574", paused: "\u5DF2\u6682\u505C", ended: "\u5DF2\u7ED3\u675F\u63A2\u7D22", done: "\u5DF2\u5B8C\u6210", archived: "\u5DF2\u5F52\u6863" };
+  function projectRecordPlanDate(record) {
+    const date = String(record.taskInstanceId || "").split("@").pop();
+    return domainValidDate2(date) ? date : record.scheduledDate || record.date;
+  }
+  function projectStateKey(value) {
+    return Object.keys(projectStateLabels).find((key) => key === value || projectStateLabels[key] === value) || "all";
+  }
+  function projectBelongsToModule(project, moduleId, metadata = {}) {
+    if (project.pavilion)
+      return project.pavilion === moduleId;
+    const matches = Object.keys(metadata).filter((id) => metadata[id].hasGantt && !metadata[id].isDeleted && metadata[id].cat === project.category);
+    return matches.length === 1 && matches[0] === moduleId;
+  }
+  function projectState(project, nodes = [], records = [], today = domainDate2()) {
+    const result = projectProgress(project, nodes, records), required = nodes.filter((n) => n.isCheckinNode && n.status !== "archived");
+    const facts = records.filter((r) => r.projectId === project.id && (r.validated === true || r.outcome === "attempted"));
+    let key, reason;
+    if (project.isArchived || project.status === "archived") {
+      key = "archived";
+      reason = "\u89C4\u5212\u5DF2\u6536\u8D77\uFF0C\u539F\u59CB\u8BB0\u5F55\u4ECD\u53EF\u56DE\u770B\u3002";
+    } else if (["ended", "cancelled"].includes(project.status)) {
+      key = "ended";
+      reason = "\u5DF2\u505C\u6B62\u6D3E\u53D1\u540E\u7EED\u4EFB\u52A1\uFF1B\u53EF\u4EE5\u7EE7\u7EED\u63A2\u7D22\u3002";
+    } else if (project.status === "paused") {
+      key = "paused";
+      reason = "\u6682\u65F6\u505C\u6B62\u6D3E\u53D1\uFF0C\u5DF2\u6709\u7ECF\u5386\u4FDD\u6301\u3002";
+    } else if (result.complete) {
+      key = "done";
+      reason = "\u5168\u90E8\u6267\u884C\u8282\u70B9\u7684\u8BA1\u5212\u5B9E\u4F8B\u5747\u5DF2\u901A\u8FC7\u9A8C\u6536\uFF0C\u53EF\u5F52\u6863\u3002";
+    } else if (!domainValidDate2(project.startDate) || !domainValidDate2(project.endDate) || project.endDate < project.startDate) {
+      key = "planned";
+      reason = "\u8BF7\u5B8C\u5584\u6709\u6548\u7684\u9879\u76EE\u8D77\u6B62\u65E5\u671F\u3002";
+    } else if (!required.length) {
+      key = "planned";
+      reason = "\u8FD8\u6CA1\u6709\u6267\u884C\u8282\u70B9\uFF1B\u76EE\u6807\u8BF4\u660E\u4E0E\u8D44\u6599\u4FBF\u7B7E\u4E0D\u81EA\u52A8\u751F\u6210\u4EFB\u52A1\u3002";
+    } else if (required.some((node) => !occurrenceDates(node, project).length)) {
+      key = "planned";
+      reason = "\u6709\u6267\u884C\u8282\u70B9\u672A\u80FD\u6392\u5165\u9879\u76EE\u5468\u671F\uFF0C\u8BF7\u5B8C\u5584\u65E5\u671F\u548C\u9891\u6B21\u3002";
+    } else if (today > project.endDate) {
+      key = "adjustment";
+      reason = "\u8BA1\u5212\u5468\u671F\u5DF2\u7ED3\u675F\u4E14\u5C1A\u672A\u5B8C\u6210\uFF0C\u8BF7\u8C03\u6574\u8BA1\u5212\uFF0C\u6216\u7ED3\u675F\u8FD9\u6B21\u63A2\u7D22\u3002";
+    } else if (today < project.startDate || !facts.length) {
+      key = "pending";
+      reason = today < project.startDate ? "\u5DF2\u5B89\u6392\u8BA1\u5212\uFF0C\u7B49\u5F85\u5F00\u59CB\u3002" : "\u5DF2\u6709\u6267\u884C\u8BA1\u5212\uFF0C\u8FD8\u6CA1\u6709\u4FDD\u5B58\u771F\u5B9E\u6267\u884C\u6216\u5C1D\u8BD5\u3002";
+    } else {
+      key = "exec";
+      reason = "\u5DF2\u6709\u771F\u5B9E\u6267\u884C\u6216\u5C1D\u8BD5\uFF0C\u8FD8\u6709\u8BA1\u5212\u5B9E\u4F8B\u5C1A\u672A\u5B8C\u6210\u3002";
+    }
+    return { ...result, key, status: projectStateLabels[key], reason, hasStarted: !!facts.length };
+  }
+  function projectLifecycleError(project, next, summary) {
+    if (!project || !["active", "paused", "ended"].includes(next))
+      return "\u9879\u76EE\u6216\u64CD\u4F5C\u65E0\u6548\u3002";
+    if (project.moduleRemoved)
+      return "\u6240\u5C5E\u6A21\u5757\u5DF2\u5220\u9664\uFF0C\u8BF7\u5148\u6062\u590D\u6A21\u5757\u3002";
+    if (project.isArchived || project.status === "archived")
+      return "\u8BF7\u5148\u89E3\u9664\u5F52\u6863\uFF0C\u518D\u8C03\u6574\u63A2\u7D22\u72B6\u6001\u3002";
+    if (summary.complete && next !== "active")
+      return "\u9879\u76EE\u5DF2\u5B8C\u6210\uFF0C\u53EF\u5F52\u6863\uFF0C\u65E0\u9700\u6682\u505C\u6216\u7ED3\u675F\u3002";
+    const current = project.status === "cancelled" ? "ended" : project.status || "active";
+    if (current === next)
+      return "\u9879\u76EE\u5DF2\u7ECF\u5904\u4E8E\u8FD9\u4E2A\u72B6\u6001\u3002";
+    if (current === "ended" && next === "paused")
+      return "\u8BF7\u5148\u7EE7\u7EED\u63A2\u7D22\uFF0C\u518D\u51B3\u5B9A\u662F\u5426\u6682\u505C\u3002";
+    return "";
+  }
+  function projectTimelineRange(projects, records = [], today = domainDate2()) {
+    let start = today, end = today;
+    const ids = new Set(projects.map((p) => p.id));
+    for (const date of [...projects.flatMap((p) => [p.startDate, p.endDate]), ...records.filter((r) => ids.has(r.projectId)).flatMap((r) => [r.date, projectRecordPlanDate(r)])])
+      if (domainValidDate2(date)) {
+        if (date < start)
+          start = date;
+        if (date > end)
+          end = date;
+      }
+    const days = Math.round((Date.parse(end + "T12:00:00Z") - Date.parse(start + "T12:00:00Z")) / 864e5) + 1;
+    const unit = days <= 180 ? "day" : days <= 732 ? "week" : days <= 3660 ? "month" : "year", buckets = [];
+    let cursor = start;
+    while (cursor <= end) {
+      const [year, month] = cursor.split("-").map(Number);
+      let next = unit === "day" ? domainShift(cursor, 1) : unit === "week" ? domainShift(cursor, 7) : unit === "month" ? domainDate2(new Date(year, month, 1, 12)) : String(year + 1).padStart(4, "0") + "-01-01";
+      const last = domainShift(next, -1), bucketEnd = last < end ? last : end;
+      buckets.push({ start: cursor, end: bucketEnd, label: unit === "year" ? cursor.slice(0, 4) : unit === "month" ? cursor.slice(0, 7) : cursor.slice(5).replace("-", "/"), today: cursor <= today && bucketEnd >= today });
+      if (bucketEnd === end)
+        break;
+      cursor = next;
+    }
+    return { start, end, unit, unitLabel: { day: "\u5929", week: "\u5468", month: "\u6708", year: "\u5E74" }[unit], buckets };
+  }
+  function projectTimelineCells(project, nodes, records, range) {
+    const facts = records.filter((r) => r.projectId === project.id), valid = new Set(facts.filter((r) => r.validated === true).map((r) => r.nodeId + "|" + (r.taskInstanceId || taskInstanceId(r.nodeId, r.scheduledDate || r.date))));
+    const cells = range.buckets.map((bucket) => ({ ...bucket, planned: 0, completed: 0, recordIds: [], actual: 0, inside: bucket.end >= project.startDate && bucket.start <= project.endDate }));
+    const index = (date) => {
+      let left = 0, right = cells.length - 1;
+      while (left <= right) {
+        const middle = left + right >> 1, c = cells[middle];
+        if (date < c.start)
+          right = middle - 1;
+        else if (date > c.end)
+          left = middle + 1;
+        else
+          return middle;
+      }
+      return -1;
+    };
+    for (const node of nodes.filter((n) => n.isCheckinNode && n.status !== "archived"))
+      for (const date of occurrenceDates(node, project)) {
+        const i = index(date);
+        if (i >= 0) {
+          cells[i].planned++;
+          if (valid.has(node.id + "|" + taskInstanceId(node.id, date)))
+            cells[i].completed++;
+        }
+      }
+    for (const record of facts) {
+      const actual = index(record.date), scheduled = index(projectRecordPlanDate(record));
+      for (const i of /* @__PURE__ */ new Set([actual, scheduled]))
+        if (i >= 0)
+          cells[i].recordIds.push(record.id);
+      if (actual >= 0)
+        cells[actual].actual++;
+    }
+    return cells;
+  }
   function normalizeGrowthState(value = {}) {
     value = value || {};
     return {
@@ -16730,12 +16856,9 @@ function bootPrototypeRuntime() {
     return deletePlanningNode(id, scope);
   };
   computeProjectProgressAndStatus = function(project) {
-    const state = getDomainState();
-    const result = projectProgress(project, state.nodesByProject[project.id] || [], state.records);
-    const today = domainDate2();
-    let status = project.isArchived ? "\u5DF2\u5F52\u6863" : result.complete ? "\u5DF2\u5B8C\u6210" : today < project.startDate ? diffGanttDays(today, project.startDate) > 5 ? "\u5F85\u89C4\u5212" : "\u5F85\u6267\u884C" : today > project.endDate ? "\u5F85\u6267\u884C" : "\u8FDB\u884C\u4E2D";
+    const state = getDomainState(), result = projectState(project, state.nodesByProject[project.id] || [], state.records, domainDate2());
     Object.assign(project, { progressPercent: result.progress, completedNodesCount: result.completedNodesCount, totalNodesCount: result.totalNodesCount });
-    return { ...result, status, totalDays: result.totalNodesCount, completedCount: result.completedNodesCount };
+    return { ...result, totalDays: result.totalNodesCount, completedCount: result.completedNodesCount };
   };
   const domainOldOpenProject = openAddProjectModal;
   openAddProjectModal = function() {
@@ -17593,33 +17716,7 @@ function bootPrototypeRuntime() {
     return record;
   };
   renderGanttChart = function() {
-    const state = getDomainState(), all = state.projects.filter((p) => !p.moduleRemoved), labels = { "\u5F85\u89C4\u5212": "planned", "\u5F85\u6267\u884C": "pending", "\u8FDB\u884C\u4E2D": "exec", "\u5DF2\u5B8C\u6210": "done", "\u5DF2\u5F52\u6863": "archived" }, counts = { all: all.length, planned: 0, pending: 0, exec: 0, done: 0, archived: 0 };
-    for (const p of all)
-      counts[labels[computeProjectProgressAndStatus(p).status]]++;
-    for (const [key, value] of Object.entries(counts)) {
-      const el = document.getElementById("count-" + key);
-      if (el)
-        el.textContent = value;
-    }
-    const projects = all.filter((p) => (currentGanttCategory === "all" || p.category === currentGanttCategory) && (currentGanttStatus === "all" || labels[computeProjectProgressAndStatus(p).status] === currentGanttStatus));
-    const table = document.getElementById("gantt-table-rows"), header = document.getElementById("gantt-timeline-header"), rows = document.getElementById("gantt-timeline-rows");
-    if (!table || !header || !rows)
-      return;
-    table.innerHTML = projects.map((p) => {
-      const r = computeProjectProgressAndStatus(p);
-      return '<div class="gantt-project-row"><div>' + escapeIslandText(p.category || PAVILION_META[p.pavilion]?.name || "\u89C4\u5212") + "</div><div><strong>" + escapeIslandText(p.title) + "</strong><p>" + escapeIslandText(p.desc || p.description || "") + "</p></div><div>" + p.startDate + " \uFF5E " + p.endDate + "<p>\u8282\u70B9\u9A8C\u6536 " + r.progress + "%\uFF08" + r.completedNodesCount + "/" + r.totalNodesCount + "\uFF09</p></div><div>" + r.status + `</div><div><button class="gantt-op-btn" onclick="openEditProjectModal('` + p.id + `')">\u7F16\u8F91</button><button class="gantt-op-btn" onclick="enterTertiaryWorkspace('` + p.id + `')">\u8111\u56FE</button><button class="gantt-op-btn" onclick="toggleProjectArchive('` + p.id + `')">` + (p.isArchived ? "\u6062\u590D" : "\u5F52\u6863") + "</button></div></div>";
-    }).join("") || "<p>\u6682\u65E0\u9879\u76EE</p>";
-    const start = projects.reduce((date, p) => p.startDate < date ? p.startDate : date, domainDate2()), end = projects.reduce((date, p) => p.endDate > date ? p.endDate : date, domainDate2());
-    const count = Math.min(3660, diffGanttDays(start, end) + 1), width = count * 38;
-    window2.domainGanttRangeStart = start;
-    header.innerHTML = '<div class="gantt-timeline-inner" style="width:' + width + 'px"><div class="gantt-month-row">' + start + " \uFF5E " + end + '</div><div class="gantt-day-row">' + Array.from({ length: count }, (_, i) => '<div class="gantt-day-cell" style="width:38px">' + domainShift(start, i).slice(5) + "</div>").join("") + "</div></div>";
-    rows.innerHTML = '<div class="gantt-timeline-inner" style="width:' + width + 'px">' + projects.map((p) => '<div class="gantt-timeline-row">' + Array.from({ length: count }, (_, i) => {
-      const date = domainShift(start, i);
-      if (date < p.startDate || date > p.endDate)
-        return "";
-      const records = state.records.filter((r) => r.projectId === p.id && r.date === date && r.validated === true), done = records.length > 0;
-      return '<div class="gantt-day-square ' + (done ? "sq-done" : "sq-pending") + '" data-id="' + p.id + '" data-date="' + date + '" style="position:absolute;left:' + (i * 38 + 4) + 'px" title="' + date + "\uFF1A\u771F\u5B9E\u6267\u884C\u8BB0\u5F55 " + records.length + ` \u9879" onclick="openDomainProjectDay('` + p.id + "','" + date + `')">` + (done ? "\u2713" : date.slice(-2)) + "</div>";
-    }).join("") + "</div>").join("") + "</div>";
+    return renderProjectWorkspace();
   };
   const domainDataGantt = renderGanttChart;
   renderGanttChart = function() {
@@ -17633,9 +17730,7 @@ function bootPrototypeRuntime() {
     });
   };
   scrollGanttToToday = function() {
-    const col = document.getElementById("gantt-timeline-col");
-    if (col)
-      col.scrollTo({ left: Math.max(0, diffGanttDays(window2.domainGanttRangeStart || domainDate2(), domainDate2()) * 38 - col.clientWidth / 2), behavior: "smooth" });
+    return scrollProjectTimelineToday();
   };
   function openDomainProjectDay(projectId, date) {
     const records = getDomainState().records.filter((r) => r.projectId === projectId && r.date === date);
@@ -21352,29 +21447,29 @@ function bootPrototypeRuntime() {
     const body = "# \u6211\u4EEC\u7684\u5BB6\u5EAD\u7EA6\u5B9A\n\n\u5B69\u5B50\uFF1A" + f.childName + "\n\u5BB6\u957F\uFF1A" + f.guardianNames + "\n\u7248\u672C\uFF1A" + f.version + "\n\u5171\u540C\u786E\u8BA4\u65F6\u95F4\uFF1A" + f.signedAt + "\n\n" + f.clauses.map((c) => "- " + (clauseActorNames[c.actor] || "\u5B69\u5B50") + "\uFF1A" + c.text + "\uFF08" + c.id + "\uFF09").join("\n") + "\n\n## \u6C9F\u901A\u4E0E\u4FEE\u590D\n" + repairs.map((r) => "- " + r.date + " " + r.reason + "\uFF1B\u8D23\u4EFB\u4E3B\u4F53\uFF1A" + (clauseActorNames[r.actor] || "\u5B69\u5B50") + "\uFF1B\u539F\u7EA6\u5B9A\u7248\u672C\uFF1A" + r.familyVersion + "\uFF1B\u6539\u5584\u9879\u76EE\uFF1A" + r.remedyProjectId + "\uFF1B" + (r.repairStatus === "confirmed" ? "\u53CC\u65B9\u786E\u8BA4\u4FEE\u590D" : "\u5F85\u5171\u540C\u56DE\u770B") + "\uFF1B" + (r.repairNote || "")).join("\n");
     return exportDomainDocument("exports/family-pact-v" + f.version + ".md", "\u6211\u4EEC\u7684\u5BB6\u5EAD\u7EA6\u5B9A", body);
   };
-  const growthGanttRender = renderGanttChart;
-  renderGanttChart = function() {
-    growthGanttRender();
-    document.querySelectorAll("#gantt-table-rows .gantt-project-row").forEach((row) => {
-      const open = row.querySelector('[onclick^="enterTertiaryWorkspace"]'), match = open?.getAttribute("onclick").match(/enterTertiaryWorkspace\('([^']+)'\)/), project = getDomainState().projects.find((p) => p.id === match?.[1]);
-      if (!project || project.isArchived)
-        return;
-      if (project.status === "paused" || project.status === "ended")
-        row.children[3].textContent = project.status === "paused" ? "\u5DF2\u6682\u505C" : "\u5DF2\u7ED3\u675F\u63A2\u7D22";
-      const cell = row.lastElementChild;
-      cell.insertAdjacentHTML("beforeend", growthAction(project.status === "paused" || project.status === "ended" ? "\u7EE7\u7EED\u63A2\u7D22" : "\u6682\u505C", "setGrowthProjectStatus(" + JSON.stringify(project.id) + "," + JSON.stringify(project.status === "paused" || project.status === "ended" ? "active" : "paused") + ")", true) + (project.status !== "ended" ? growthAction("\u7ED3\u675F\u8FD9\u6B21\u63A2\u7D22", "openGrowthProjectEnd(" + JSON.stringify(project.id) + ")", true) : ""));
-    });
-  };
   function openGrowthProjectEnd(id) {
     const p = getDomainState().projects.find((p2) => p2.id === id);
     if (!p)
-      return;
-    growthDialog("growth-project-end", "\u7ED3\u675F\u8FD9\u6B21\u63A2\u7D22", "<p>\u4F1A\u4FDD\u7559\u5DF2\u6709\u7ECF\u5386\u548C\u8BB0\u5F55\uFF0C\u505C\u6B62\u6D3E\u53D1\u5269\u4F59\u4EFB\u52A1\u3002\u4EE5\u540E\u4ECD\u53EF\u4EE5\u7EE7\u7EED\u3002</p>" + growthInput("growth-project-end-reason", "\u4E3A\u4EC0\u4E48\u60F3\u5148\u7ED3\u675F\uFF1F\uFF08\u9009\u586B\uFF09") + growthAction("\u786E\u8BA4\u7ED3\u675F\u63A2\u7D22", "setGrowthProjectStatus(" + JSON.stringify(id) + ",'ended')"));
+      return false;
+    const error = projectLifecycleError(p, "ended", computeProjectProgressAndStatus(p));
+    if (error) {
+      showIslandToast(error);
+      return false;
+    }
+    const modal = growthDialog("growth-project-end", "\u7ED3\u675F\u8FD9\u6B21\u63A2\u7D22", "<p>\u4F1A\u4FDD\u7559\u5DF2\u6709\u7ECF\u5386\u548C\u8BB0\u5F55\uFF0C\u505C\u6B62\u6D3E\u53D1\u5269\u4F59\u4EFB\u52A1\u3002\u4EE5\u540E\u4ECD\u53EF\u4EE5\u7EE7\u7EED\uFF1B\u6062\u590D\u4E0D\u4F1A\u81EA\u52A8\u5EF6\u957F\u539F\u8BA1\u5212\u5468\u671F\u3002</p>" + growthInput("growth-project-end-reason", "\u4E3A\u4EC0\u4E48\u60F3\u5148\u7ED3\u675F\uFF1F\uFF08\u9009\u586B\uFF09") + growthAction("\u786E\u8BA4\u7ED3\u675F\u63A2\u7D22", "confirmGrowthProjectEnd(" + JSON.stringify(id) + ")"));
+    modal.dataset.projectId = id;
+    modal.dataset.projectToken = projectBatchToken(p);
+    return true;
   }
   function setGrowthProjectStatus(id, status) {
     const p = getDomainState().projects.find((p2) => p2.id === id);
     if (!p || !["active", "paused", "ended"].includes(status))
       return false;
+    const error = projectLifecycleError(p, status, computeProjectProgressAndStatus(p));
+    if (error) {
+      showIslandToast(error);
+      return false;
+    }
     if (evidenceSession?.projectId === id)
       closeExecCardPopupView();
     p.status = status;
@@ -21558,25 +21653,25 @@ function bootPrototypeRuntime() {
     return true;
   }
   function projectBatchToken(project) {
-    return JSON.stringify({ id: project.id, status: project.status || "active", isArchived: !!project.isArchived, lifecycleUpdatedAt: project.lifecycleUpdatedAt || "", managementMutationId: project.managementMutationId || "" });
+    return JSON.stringify({ id: project.id, status: project.status || "active", isArchived: !!project.isArchived, pavilion: project.pavilion || "", lifecycleUpdatedAt: project.lifecycleUpdatedAt || "", managementMutationId: project.managementMutationId || "" });
   }
-  function openBatchProjectManager() {
+  function openBatchProjectManager(pavilionId = null) {
     if (evidenceSession)
       closeExecCardPopupView();
-    batchProjectSession = { selected: /* @__PURE__ */ new Set(), preview: null, filter: { query: "", status: "all" } };
-    growthDialog("batch-project-dialog", "\u9879\u76EE\u6682\u505C\u4E0E\u6062\u590D", '<p>\u6682\u505C\u548C\u6062\u590D\u53EA\u6539\u53D8\u540E\u7EED\u4EFB\u52A1\u6D3E\u53D1\u3002\u5386\u53F2\u8BB0\u5F55\u3001\u9644\u4EF6\u548C\u6210\u679C\u4FDD\u7559\uFF1B\u7ED3\u675F\u63A2\u7D22\u3001\u5F52\u6863\u53CA\u9A8C\u6536\u4ECD\u6309\u5404\u81EA\u89C4\u5219\u5904\u7406\u3002</p><div class="growth-two-col"><label class="growth-field">\u641C\u7D22\u9879\u76EE<input type="search" id="batch-project-search" oninput="filterBatchProjects()"></label><label class="growth-field">\u9879\u76EE\u72B6\u6001<select id="batch-project-filter" onchange="filterBatchProjects()"><option value="all">\u5168\u90E8\u9879\u76EE</option><option value="active">\u53EF\u6267\u884C\u9879\u76EE</option><option value="paused">\u5DF2\u6682\u505C</option></select></label></div><div class="batch-select-tools">' + growthAction("\u9009\u62E9\u5F53\u524D\u7B5B\u9009\u7ED3\u679C", "selectAllBatchProjects(true)", true) + growthAction("\u53D6\u6D88\u9009\u62E9", "selectAllBatchProjects(false)", true) + '<span id="batch-project-count" aria-live="polite">\u5DF2\u90090\u9879</span></div><div id="batch-project-list" class="batch-object-list"></div><label class="growth-field">\u51C6\u5907\u505A\u4EC0\u4E48\uFF1F<select id="batch-project-action"><option value="paused">\u6682\u505C\u8FD9\u4E9B\u9879\u76EE</option><option value="active">\u6062\u590D\u5DF2\u6682\u505C\u7684\u9879\u76EE</option></select></label>' + growthAction("\u9884\u89C8\u9879\u76EE\u53D8\u66F4", "previewBatchProjects()") + growthAction("\u64A4\u9500\u6700\u8FD1\u4E00\u6B21\u9879\u76EE\u6279\u91CF\u64CD\u4F5C", "undoBatchProjects()", true) + '<div id="batch-project-preview" role="status"></div>');
+    batchProjectSession = { pavilionId: PAVILION_META[pavilionId]?.hasGantt ? pavilionId : null, selected: /* @__PURE__ */ new Set(), preview: null, filter: { query: "", status: "all" } };
+    growthDialog("batch-project-dialog", "\u9879\u76EE\u6682\u505C\u4E0E\u6062\u590D", "<p>" + escapeIslandText(batchProjectSession.pavilionId ? "\u5F53\u524D\u6A21\u5757\uFF1A" + PAVILION_META[batchProjectSession.pavilionId].name : "\u5168\u90E8\u6A21\u5757") + '</p><p>\u6682\u505C\u548C\u6062\u590D\u53EA\u6539\u53D8\u540E\u7EED\u4EFB\u52A1\u6D3E\u53D1\u3002\u5386\u53F2\u8BB0\u5F55\u3001\u9644\u4EF6\u548C\u6210\u679C\u4FDD\u7559\uFF1B\u7ED3\u675F\u63A2\u7D22\u3001\u5F52\u6863\u53CA\u9A8C\u6536\u4ECD\u6309\u5404\u81EA\u89C4\u5219\u5904\u7406\u3002</p><div class="growth-two-col"><label class="growth-field">\u641C\u7D22\u9879\u76EE<input type="search" id="batch-project-search" oninput="filterBatchProjects()"></label><label class="growth-field">\u9879\u76EE\u72B6\u6001<select id="batch-project-filter" onchange="filterBatchProjects()"><option value="all">\u5168\u90E8\u9879\u76EE</option><option value="active">\u53EF\u6267\u884C\u9879\u76EE</option><option value="paused">\u5DF2\u6682\u505C</option></select></label></div><div class="batch-select-tools">' + growthAction("\u9009\u62E9\u5F53\u524D\u7B5B\u9009\u7ED3\u679C", "selectAllBatchProjects(true)", true) + growthAction("\u53D6\u6D88\u9009\u62E9", "selectAllBatchProjects(false)", true) + '<span id="batch-project-count" aria-live="polite">\u5DF2\u90090\u9879</span></div><div id="batch-project-list" class="batch-object-list"></div><label class="growth-field">\u51C6\u5907\u505A\u4EC0\u4E48\uFF1F<select id="batch-project-action"><option value="paused">\u6682\u505C\u8FD9\u4E9B\u9879\u76EE</option><option value="active">\u6062\u590D\u5DF2\u6682\u505C\u7684\u9879\u76EE</option></select></label>' + growthAction("\u9884\u89C8\u9879\u76EE\u53D8\u66F4", "previewBatchProjects()") + growthAction("\u64A4\u9500\u6700\u8FD1\u4E00\u6B21\u9879\u76EE\u6279\u91CF\u64CD\u4F5C", "undoBatchProjects()", true) + '<div id="batch-project-preview" role="status"></div>');
     renderBatchProjectRows();
     return true;
   }
   function filteredBatchProjects() {
     const filter = batchProjectSession.filter;
-    return getDomainState().projects.filter((p) => (!filter.query || p.title.toLocaleLowerCase().includes(filter.query)) && (filter.status === "all" || !p.moduleRemoved && (p.status || "active") === filter.status && !p.isArchived));
+    return getDomainState().projects.filter((p) => (!batchProjectSession.pavilionId || projectBelongsToModule(p, batchProjectSession.pavilionId, PAVILION_META)) && (!filter.query || p.title.toLocaleLowerCase().includes(filter.query)) && (filter.status === "all" || !p.moduleRemoved && (p.status || "active") === filter.status && !p.isArchived && (filter.status !== "active" || !computeProjectProgressAndStatus(p).complete)));
   }
   function renderBatchProjectRows() {
     const s = batchProjectSession;
     if (!s)
       return;
-    document.getElementById("batch-project-list").innerHTML = filteredBatchProjects().map((p) => batchSelectionLabel(p.id, "<strong>" + escapeIslandText(p.title) + "</strong><small>" + escapeIslandText(PAVILION_META[p.pavilion]?.name || p.pavilion) + " \xB7 " + (p.moduleRemoved ? "\u6240\u5C5E\u6A21\u5757\u5DF2\u5220\u9664" : p.isArchived ? "\u5DF2\u5F52\u6863" : p.status === "paused" ? "\u5DF2\u6682\u505C" : p.status === "ended" ? "\u5DF2\u7ED3\u675F\u63A2\u7D22" : "\u53EF\u6267\u884C") + "</small>", "toggleBatchProject(" + JSON.stringify(p.id) + ",this.checked)", s.selected.has(p.id), "data-batch-project")).join("") || "<p>\u6CA1\u6709\u5339\u914D\u9879\u76EE\u3002</p>";
+    document.getElementById("batch-project-list").innerHTML = filteredBatchProjects().map((p) => batchSelectionLabel(p.id, "<strong>" + escapeIslandText(p.title) + "</strong><small>" + escapeIslandText(PAVILION_META[p.pavilion]?.name || p.pavilion) + " \xB7 " + (p.moduleRemoved ? "\u6240\u5C5E\u6A21\u5757\u5DF2\u5220\u9664" : computeProjectProgressAndStatus(p).status) + "</small>", "toggleBatchProject(" + JSON.stringify(p.id) + ",this.checked)", s.selected.has(p.id), "data-batch-project")).join("") || "<p>\u6CA1\u6709\u5339\u914D\u9879\u76EE\u3002</p>";
     document.getElementById("batch-project-count").textContent = "\u5DF2\u9009" + s.selected.size + "\u9879";
   }
   function filterBatchProjects() {
@@ -21617,7 +21712,7 @@ function bootPrototypeRuntime() {
         continue;
       }
       const status = p.status || "active";
-      const reason = p.moduleRemoved ? "\u6240\u5C5E\u6A21\u5757\u5DF2\u5220\u9664\uFF0C\u8BF7\u5148\u6062\u590D\u6A21\u5757" : p.isArchived ? "\u5DF2\u5F52\u6863\uFF0C\u8BF7\u5355\u72EC\u5904\u7406" : status === "ended" || status === "cancelled" ? "\u5DF2\u7ED3\u675F\uFF0C\u8BF7\u5355\u72EC\u786E\u8BA4\u7EE7\u7EED\u63A2\u7D22" : action === "active" && status !== "paused" ? "\u5F53\u524D\u5E76\u672A\u6682\u505C" : action === "paused" && status === "paused" ? "\u5DF2\u7ECF\u6682\u505C" : "";
+      const reason = batchProjectSession.pavilionId && !projectBelongsToModule(p, batchProjectSession.pavilionId, PAVILION_META) ? "\u4E0D\u5C5E\u4E8E\u5F53\u524D\u6A21\u5757" : p.moduleRemoved ? "\u6240\u5C5E\u6A21\u5757\u5DF2\u5220\u9664\uFF0C\u8BF7\u5148\u6062\u590D\u6A21\u5757" : p.isArchived || status === "archived" ? "\u5DF2\u5F52\u6863\uFF0C\u8BF7\u5355\u72EC\u5904\u7406" : computeProjectProgressAndStatus(p).complete ? "\u9879\u76EE\u5DF2\u5B8C\u6210\uFF0C\u53EF\u5F52\u6863" : status === "ended" || status === "cancelled" ? "\u5DF2\u7ED3\u675F\uFF0C\u8BF7\u5355\u72EC\u786E\u8BA4\u7EE7\u7EED\u63A2\u7D22" : action === "active" && status !== "paused" ? "\u5F53\u524D\u5E76\u672A\u6682\u505C" : action === "paused" && status === "paused" ? "\u5DF2\u7ECF\u6682\u505C" : "";
       if (reason)
         skipped.push({ title: p.title, reason });
       else
@@ -21631,8 +21726,8 @@ function bootPrototypeRuntime() {
     const s = batchProjectSession, preview = s?.preview, state = getDomainState();
     if (!preview?.changes.length)
       return false;
-    if (preview.changes.some((c) => projectBatchToken(state.projects.find((p) => p.id === c.projectId) || {}) !== c.token)) {
-      document.getElementById("batch-project-preview").textContent = "\u9879\u76EE\u72B6\u6001\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u9884\u89C8\u3002";
+    if (preview.changes.some((c) => projectBatchToken(state.projects.find((p) => p.id === c.projectId) || {}) !== c.token || computeProjectProgressAndStatus(state.projects.find((p) => p.id === c.projectId) || {}).complete)) {
+      document.getElementById("batch-project-preview").textContent = "\u9879\u76EE\u72B6\u6001\u6216\u9A8C\u6536\u8BB0\u5F55\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u9884\u89C8\u3002";
       return false;
     }
     const operation = { id: domainId2("project-batch"), at: (/* @__PURE__ */ new Date()).toISOString(), changes: [] };
@@ -21663,7 +21758,7 @@ function bootPrototypeRuntime() {
       showIslandToast("\u6CA1\u6709\u53EF\u64A4\u9500\u7684\u9879\u76EE\u6279\u91CF\u64CD\u4F5C\u3002");
       return false;
     }
-    if (operation.changes.some((c) => projectBatchToken(state.projects.find((p) => p.id === c.projectId) || {}) !== c.afterToken)) {
+    if (operation.changes.some((c) => projectBatchToken(state.projects.find((p) => p.id === c.projectId) || {}) !== c.afterToken || c.beforeStatus === "paused" && computeProjectProgressAndStatus(state.projects.find((p) => p.id === c.projectId) || {}).complete)) {
       showIslandToast("\u5176\u4E2D\u7684\u9879\u76EE\u540E\u6765\u5DF2\u88AB\u4FEE\u6539\uFF0C\u4E0D\u80FD\u8986\u76D6\u8FD9\u4E9B\u4FEE\u6539\u3002");
       return false;
     }
@@ -21710,9 +21805,9 @@ function bootPrototypeRuntime() {
       const button = document.createElement("button");
       button.type = "button";
       button.id = "batch-project-launcher";
-      button.className = "ui-btn";
+      button.className = "gantt-action-tool modal-3d-btn parchment";
       button.textContent = "\u6279\u91CF\u6682\u505C\uFF0F\u6062\u590D";
-      button.onclick = openBatchProjectManager;
+      button.onclick = () => openBatchProjectManager(currentWsPavilion);
       actions.appendChild(button);
     }
   }
@@ -21760,8 +21855,8 @@ function bootPrototypeRuntime() {
     return result;
   };
   const managementOpenProjects = openBatchProjectManager;
-  openBatchProjectManager = function() {
-    const result = managementOpenProjects();
+  openBatchProjectManager = function(...args) {
+    const result = managementOpenProjects(...args);
     document.getElementById("batch-project-action")?.addEventListener("change", () => {
       batchProjectSession.preview = null;
       document.getElementById("batch-project-preview").replaceChildren();
@@ -23128,6 +23223,170 @@ function bootPrototypeRuntime() {
     installPlanningDeleteControl();
     return result;
   };
+  let projectWorkspaceScope = null, projectWorkspaceRange = null, projectWorkspaceView = "list", projectWorkspaceDay = null;
+  function scopedWorkspaceProjects() {
+    return getDomainState().projects.filter((p) => !p.moduleRemoved && projectBelongsToModule(p, currentWsPavilion, PAVILION_META));
+  }
+  function projectRowAction(label, action, extra = "", disabled = false) {
+    return '<button type="button" class="gantt-op-btn modal-3d-btn parchment project-row-action ' + extra + '" onclick="' + escapeIslandText(action) + '"' + (disabled ? ' disabled title="\u5168\u90E8\u6267\u884C\u8282\u70B9\u9A8C\u6536\u901A\u8FC7\u540E\u53EF\u5F52\u6863"' : "") + ">" + escapeIslandText(label) + "</button>";
+  }
+  function renderProjectWorkspace() {
+    const main = document.getElementById("ws-gantt-main-container"), table = document.getElementById("gantt-table-rows"), header = document.getElementById("gantt-timeline-header"), rows = document.getElementById("gantt-timeline-rows");
+    if (!main || !table || !header || !rows)
+      return;
+    const changed = projectWorkspaceScope !== currentWsPavilion;
+    if (changed) {
+      projectWorkspaceScope = currentWsPavilion;
+      currentGanttStatus = "all";
+    }
+    currentGanttCategory = "all";
+    main.classList.add("module-project-workspace");
+    main.dataset.pavilionId = currentWsPavilion;
+    main.dataset.projectView = projectWorkspaceView;
+    document.getElementById("gantt-category-filters").hidden = true;
+    const state = getDomainState(), all = scopedWorkspaceProjects(), summary = new Map(all.map((p) => [p.id, computeProjectProgressAndStatus(p)])), counts = { all: all.length };
+    for (const key of Object.keys(projectStateLabels))
+      counts[key] = all.filter((p) => summary.get(p.id).key === key).length;
+    const selected = projectStateKey(currentGanttStatus), filters = document.getElementById("gantt-status-filters");
+    filters.innerHTML = '<span class="gantt-filter-label">\u72B6\u6001</span>' + [["all", "\u5168\u90E8"], ...Object.entries(projectStateLabels)].map(([key, label]) => '<button type="button" class="gantt-status-pill modal-3d-btn parchment' + (key === selected ? " is-active" : "") + '" data-status="' + (key === "all" ? "all" : label) + '" data-status-key="' + key + '" aria-pressed="' + (key === selected) + '" onclick="filterGanttStatus(' + escapeIslandText(JSON.stringify(label === "\u5168\u90E8" ? "all" : label)) + ')">' + label + ' (<span id="count-' + key + '">' + counts[key] + "</span>)</button>").join("");
+    const active = document.getElementById("ws-top-active-count");
+    if (active)
+      active.textContent = counts.exec + " \u4E2A";
+    const projects = all.filter((p) => selected === "all" || summary.get(p.id).key === selected), left = document.getElementById("gantt-table-rows"), right = document.getElementById("gantt-timeline-col"), oldTop = changed ? 0 : left.scrollTop, oldLeft = changed ? 0 : right.scrollLeft;
+    document.querySelector("#gantt-table-col .gantt-table-header").innerHTML = "<div>\u9879\u76EE\u4E0E\u8BF4\u660E</div><div>\u5468\u671F\u4E0E\u8FDB\u5EA6</div><div>\u72B6\u6001</div><div>\u64CD\u4F5C</div>";
+    table.innerHTML = projects.map((p) => {
+      const s = summary.get(p.id), archived = s.key === "archived", stopped = ["paused", "ended"].includes(s.key);
+      let actions = projectRowAction(s.key === "adjustment" ? "\u8C03\u6574\u8BA1\u5212" : "\u7F16\u8F91", "openEditProjectModal(" + JSON.stringify(p.id) + ")") + projectRowAction("\u8111\u56FE", "enterTertiaryWorkspace(" + JSON.stringify(p.id) + ")") + (!stopped || s.complete ? projectRowAction(archived ? "\u89E3\u9664\u5F52\u6863" : "\u5F52\u6863", "toggleProjectArchive(" + JSON.stringify(p.id) + ")", archived ? "is-wide" : "", !archived && !s.complete) : "");
+      if (!archived && !s.complete)
+        actions += projectRowAction(stopped ? "\u7EE7\u7EED\u63A2\u7D22" : "\u6682\u505C", "setGrowthProjectStatus(" + JSON.stringify(p.id) + "," + JSON.stringify(stopped ? "active" : "paused") + ")", stopped ? "is-wide" : "") + (s.key !== "ended" ? projectRowAction("\u7ED3\u675F\u8FD9\u6B21\u63A2\u7D22", "openGrowthProjectEnd(" + JSON.stringify(p.id) + ")", "is-wide is-end") : "");
+      return '<article class="gantt-project-row" data-project-id="' + escapeIslandText(p.id) + '" data-project-state="' + s.key + '"><div class="project-row-title"><strong>' + escapeIslandText(p.title) + '</strong><p title="' + escapeIslandText(p.desc || p.description || "") + '">' + escapeIslandText(p.desc || p.description || "\u5C1A\u672A\u586B\u5199\u8BF4\u660E") + '</p></div><div class="project-row-dates"><time>' + escapeIslandText(p.startDate || "\u672A\u8BBE\u7F6E") + "</time><span>\u81F3 " + escapeIslandText(p.endDate || "\u672A\u8BBE\u7F6E") + "</span><strong>\u9A8C\u6536 " + s.progress + "%</strong><small>" + s.completedNodesCount + "/" + s.totalNodesCount + " \u6267\u884C\u8282\u70B9<br>" + s.completedInstances + "/" + s.totalInstances + ' \u8BA1\u5212\u5B9E\u4F8B</small></div><div class="project-row-status"><span class="project-state-pill state-' + s.key + '">' + s.status + "</span><small>" + escapeIslandText(s.reason) + '</small></div><div class="project-row-actions">' + actions + "</div></article>";
+    }).join("") || '<p class="project-list-empty">' + (all.length ? "\u5F53\u524D\u72B6\u6001\u6CA1\u6709\u9879\u76EE\uFF0C\u53EF\u9009\u62E9\u201C\u5168\u90E8\u201D\u67E5\u770B\u3002" : "\u8FD9\u4E2A\u6A21\u5757\u8FD8\u6CA1\u6709\u9879\u76EE\uFF0C\u53EF\u4EE5\u4ECE\u4E0A\u65B9\u65B0\u589E\u4E00\u4E2A\u63A2\u7D22\u8BA1\u5212\u3002") + "</p>";
+    const range = projectWorkspaceRange = projectTimelineRange(projects, state.records, domainDate2()), width = range.buckets.length * 38;
+    main.style.setProperty("--project-timeline-width", width + "px");
+    window2.domainGanttRangeStart = range.start;
+    header.innerHTML = '<div class="project-timeline-name project-timeline-name-header">\u9879\u76EE</div><div class="gantt-month-row">' + escapeIslandText(range.start + " \uFF5E " + range.end + " \xB7 \u6BCF\u683C\u4E00" + range.unitLabel) + '</div><div class="gantt-day-row">' + range.buckets.map((b) => '<div class="gantt-day-cell' + (b.today ? " is-today" : "") + '" title="' + b.start + " \uFF5E " + b.end + '">' + b.label + "</div>").join("") + "</div>";
+    rows.innerHTML = projects.map((p) => '<div class="gantt-timeline-row" data-project-id="' + escapeIslandText(p.id) + '"><div class="project-timeline-name" title="' + escapeIslandText(p.title) + '">' + escapeIslandText(p.title) + "</div>" + projectTimelineCells(p, state.nodesByProject[p.id] || [], state.records, range).map((cell, index) => {
+      if (!cell.inside && !cell.recordIds.length)
+        return "";
+      const done = cell.planned > 0 && cell.completed === cell.planned, partial = cell.completed > 0 && !done, inactive = ["paused", "ended", "archived"].includes(summary.get(p.id).key), label = done ? "\u2713" : partial ? cell.completed + "/" + cell.planned : cell.planned ? range.unit === "day" ? cell.start.slice(-2) : "\u2026" : cell.recordIds.length ? "\xB7" : "\u2014";
+      const title = cell.start + (cell.end !== cell.start ? " \uFF5E " + cell.end : "") + "\uFF1A\u8BA1\u5212\u9A8C\u6536 " + cell.completed + "/" + cell.planned + " \u9879\uFF0C\u5B9E\u9645\u63D0\u4EA4 " + cell.actual + " \u6761" + (inactive ? "\uFF1B\u5F53\u524D\u505C\u6B62\u6D3E\u53D1" : "");
+      return '<button type="button" class="gantt-day-square ' + (done ? "sq-done" : partial ? "sq-partial" : cell.planned ? "sq-pending" : "sq-no-plan") + (cell.today ? " sq-today" : "") + (inactive && !done ? " sq-inactive" : "") + '" data-id="' + escapeIslandText(p.id) + '" data-date="' + cell.start + '" data-period-end="' + cell.end + '" style="left:calc(var(--project-name-gutter) + ' + (index * 38 + 4) + 'px)" title="' + escapeIslandText(title) + '" aria-label="' + escapeIslandText(p.title + "\uFF0C" + title) + '" onclick="openProjectTimelinePeriod(' + escapeIslandText(JSON.stringify(p.id) + "," + JSON.stringify(cell.start) + "," + JSON.stringify(cell.end)) + ')">' + label + "</button>";
+    }).join("") + "</div>").join("");
+    installProjectWorkspaceControls(main);
+    bindProjectPaneScrolling();
+    left.scrollTop = right.scrollTop = oldTop;
+    right.scrollLeft = oldLeft;
+    if (changed)
+      requestAnimationFrame(() => {
+        if (projectWorkspaceScope === currentWsPavilion)
+          scrollProjectTimelineToday(false);
+      });
+    const tip = main.querySelector(".gantt-footer-tips");
+    if (tip)
+      tip.textContent = "\u6BCF\u683C\u4E00" + range.unitLabel + "\uFF1B\u6A2A\u5411\u6EDA\u52A8\u53EF\u67E5\u770B\u5B8C\u6574\u5468\u671F\u3002\u2713 \u8868\u793A\u8BE5\u683C\u8BA1\u5212\u5B9E\u4F8B\u5168\u90E8\u901A\u8FC7\uFF0C\u90E8\u5206\u5B8C\u6210\u5355\u72EC\u6807\u8BB0\uFF1B\u70B9\u51FB\u53EF\u56DE\u770B\u539F\u59CB\u8BB0\u5F55\u3002";
+    projectWorkspaceDay = domainDate2();
+    return { scope: currentWsPavilion, counts, projectIds: projects.map((p) => p.id), range };
+  }
+  function installProjectWorkspaceControls(main) {
+    if (!main.querySelector(".project-mobile-views")) {
+      const views = document.createElement("div");
+      views.className = "project-mobile-views";
+      views.setAttribute("role", "tablist");
+      views.setAttribute("aria-label", "\u9879\u76EE\u663E\u793A\u65B9\u5F0F");
+      views.innerHTML = ["list", "timeline"].map((mode, index) => '<button type="button" class="modal-3d-btn parchment" role="tab" data-project-view="' + mode + `" onclick="setProjectWorkspaceView('` + mode + `')">` + (index ? "\u7518\u7279\u56FE" : "\u9879\u76EE\u5217\u8868") + "</button>").join("");
+      main.querySelector(".ws-gantt-toolbar").appendChild(views);
+    }
+    main.querySelectorAll(".project-mobile-views button").forEach((button) => button.setAttribute("aria-selected", String(button.dataset.projectView === projectWorkspaceView)));
+    const launcher = document.getElementById("batch-project-launcher");
+    if (launcher) {
+      launcher.className = "gantt-action-tool modal-3d-btn parchment";
+      launcher.onclick = () => openBatchProjectManager(currentWsPavilion);
+    }
+  }
+  function setProjectWorkspaceView(view) {
+    const before = projectWorkspaceView, from = document.getElementById(before === "timeline" ? "gantt-timeline-col" : "gantt-table-rows"), top = from.getBoundingClientRect().top + (before === "timeline" ? 54 : 0);
+    const visible = [...from.querySelectorAll("[data-project-id]")].find((row2) => row2.getBoundingClientRect().bottom > top + 1), id = visible?.dataset.projectId;
+    projectWorkspaceView = view === "timeline" ? "timeline" : "list";
+    const main = document.getElementById("ws-gantt-main-container");
+    main.dataset.projectView = projectWorkspaceView;
+    installProjectWorkspaceControls(main);
+    const target = document.getElementById(projectWorkspaceView === "timeline" ? "gantt-timeline-col" : "gantt-table-rows"), row = [...target.querySelectorAll("[data-project-id]")].find((r) => r.dataset.projectId === id);
+    if (row)
+      target.scrollTop += row.getBoundingClientRect().top - target.getBoundingClientRect().top - (projectWorkspaceView === "timeline" ? 54 : 0);
+  }
+  function bindProjectPaneScrolling() {
+    const left = document.getElementById("gantt-table-rows"), right = document.getElementById("gantt-timeline-col");
+    if (!left || !right || left.dataset.projectScrollBound)
+      return;
+    left.dataset.projectScrollBound = "true";
+    for (const [source, target] of [[left, right], [right, left]])
+      source.addEventListener("scroll", () => {
+        if (source.getClientRects().length && target.getClientRects().length && Math.abs(target.scrollTop - source.scrollTop) > 1)
+          target.scrollTop = source.scrollTop;
+      }, { passive: true });
+  }
+  function scrollProjectTimelineToday(smooth = true) {
+    const column = document.getElementById("gantt-timeline-col"), range = projectWorkspaceRange;
+    if (!column || !range)
+      return;
+    const index = range.buckets.findIndex((b) => b.today), gutter = parseFloat(getComputedStyle(column).getPropertyValue("--project-name-gutter")) || 0;
+    column.scrollTo({ left: Math.max(0, gutter + Math.max(0, index) * 38 - column.clientWidth / 2), behavior: smooth ? "smooth" : "instant" });
+  }
+  function openProjectTimelinePeriod(projectId, start, end) {
+    const state = getDomainState(), project = state.projects.find((p) => p.id === projectId);
+    if (!project || !domainValidDate2(start) || !domainValidDate2(end) || end < start)
+      return false;
+    const records = state.records.filter((r) => r.projectId === projectId && (r.date >= start && r.date <= end || projectRecordPlanDate(r) >= start && projectRecordPlanDate(r) <= end));
+    growthDialog("domain-day-records", project.title + " \xB7 " + start + (end !== start ? " \uFF5E " + end : ""), "<p>\u8BA1\u5212\u65E5\u4E0E\u5B9E\u9645\u63D0\u4EA4\u65E5\u5206\u522B\u4FDD\u7559\uFF0C\u8865\u505A\u4E0D\u4F1A\u6539\u6210\u53E6\u4E00\u65E5\u5B8C\u6210\u3002</p>" + records.map((r) => '<article class="growth-story-card"><h3>' + escapeIslandText(r.title || r.sourceSnapshot?.title || "\u4E00\u6B21\u6267\u884C") + "</h3><p>\u8BA1\u5212\u65E5 " + escapeIslandText(projectRecordPlanDate(r)) + " \xB7 \u5B9E\u9645\u63D0\u4EA4 " + escapeIslandText(r.date) + "</p><p>" + escapeIslandText(r.reflection || "") + "</p>" + growthAction("\u67E5\u770B\u539F\u59CB\u8BB0\u5F55", "openDomainRecord(" + JSON.stringify(r.id) + ")", true) + "</article>").join("") + (!records.length ? "<p>\u8FD9\u4E2A\u65F6\u6BB5\u5C1A\u65E0\u539F\u59CB\u6267\u884C\u8BB0\u5F55\u3002</p>" : ""));
+    return true;
+  }
+  filterGanttStatus = function(value) {
+    currentGanttStatus = projectStateKey(value);
+    renderGanttChart();
+  };
+  filterGanttCategory = function() {
+    currentGanttCategory = "all";
+    renderGanttChart();
+  };
+  const projectEnterSecondary = enterSecondaryWorkspace;
+  enterSecondaryWorkspace = function(id, ...args) {
+    if (id !== currentWsPavilion)
+      currentGanttStatus = "all";
+    return projectEnterSecondary(id, ...args);
+  };
+  toggleProjectArchive = function(id) {
+    const p = getDomainState().projects.find((p2) => p2.id === id);
+    if (!p || !planningWriteAllowed())
+      return false;
+    const archived = p.isArchived || p.status === "archived";
+    if (!archived && !computeProjectProgressAndStatus(p).complete) {
+      showIslandToast("\u5168\u90E8\u6267\u884C\u8282\u70B9\u9A8C\u6536\u901A\u8FC7\u540E\u624D\u53EF\u5F52\u6863\uFF1B\u4E5F\u53EF\u4EE5\u6682\u505C\u6216\u7ED3\u675F\u63A2\u7D22\u3002");
+      return false;
+    }
+    p.isArchived = !archived;
+    p.archivedAt = p.isArchived ? (/* @__PURE__ */ new Date()).toISOString() : null;
+    if (archived && p.status === "archived")
+      p.status = p.lifecycleBeforeArchive || "active";
+    refreshDomainProjections();
+    renderGanttChart();
+    domainEvent("project.archived", id, p.isArchived ? "\u5F52\u6863\u9879\u76EE\u300A" + p.title + "\u300B" : "\u89E3\u9664\u9879\u76EE\u5F52\u6863\u300A" + p.title + "\u300B", { projectId: id });
+    return true;
+  };
+  function confirmGrowthProjectEnd(id) {
+    const modal = document.getElementById("growth-project-end"), p = getDomainState().projects.find((p2) => p2.id === id);
+    if (!modal || modal.dataset.projectId !== id || !p || modal.dataset.projectToken !== projectBatchToken(p)) {
+      showIslandToast("\u9879\u76EE\u72B6\u6001\u5DF2\u53D8\u5316\uFF0C\u8BF7\u5173\u95ED\u540E\u91CD\u65B0\u786E\u8BA4\u3002");
+      return false;
+    }
+    return setGrowthProjectStatus(id, "ended");
+  }
+  const projectRefreshProjections = refreshDomainProjections;
+  refreshDomainProjections = function(...args) {
+    const result = projectRefreshProjections(...args);
+    if (document.getElementById("ws-gantt-main-container")?.getClientRects().length && projectWorkspaceDay !== domainDate2())
+      renderGanttChart();
+    return result;
+  };
   if (typeof applyIslandTransform === "function")
     window2.applyIslandTransform = applyIslandTransform;
   if (typeof zoomIslandCanvas === "function")
@@ -23950,6 +24209,20 @@ function bootPrototypeRuntime() {
     window2.evaluateMetric = evaluateMetric;
   if (typeof validateDomainExecution === "function")
     window2.validateDomainExecution = validateDomainExecution;
+  if (typeof projectRecordPlanDate === "function")
+    window2.projectRecordPlanDate = projectRecordPlanDate;
+  if (typeof projectStateKey === "function")
+    window2.projectStateKey = projectStateKey;
+  if (typeof projectBelongsToModule === "function")
+    window2.projectBelongsToModule = projectBelongsToModule;
+  if (typeof projectState === "function")
+    window2.projectState = projectState;
+  if (typeof projectLifecycleError === "function")
+    window2.projectLifecycleError = projectLifecycleError;
+  if (typeof projectTimelineRange === "function")
+    window2.projectTimelineRange = projectTimelineRange;
+  if (typeof projectTimelineCells === "function")
+    window2.projectTimelineCells = projectTimelineCells;
   if (typeof normalizeGrowthState === "function")
     window2.normalizeGrowthState = normalizeGrowthState;
   if (typeof validateGrowthObservation === "function")
@@ -24684,6 +24957,24 @@ function bootPrototypeRuntime() {
     window2.deletePlanningNode = deletePlanningNode;
   if (typeof installPlanningDeleteControl === "function")
     window2.installPlanningDeleteControl = installPlanningDeleteControl;
+  if (typeof scopedWorkspaceProjects === "function")
+    window2.scopedWorkspaceProjects = scopedWorkspaceProjects;
+  if (typeof projectRowAction === "function")
+    window2.projectRowAction = projectRowAction;
+  if (typeof renderProjectWorkspace === "function")
+    window2.renderProjectWorkspace = renderProjectWorkspace;
+  if (typeof installProjectWorkspaceControls === "function")
+    window2.installProjectWorkspaceControls = installProjectWorkspaceControls;
+  if (typeof setProjectWorkspaceView === "function")
+    window2.setProjectWorkspaceView = setProjectWorkspaceView;
+  if (typeof bindProjectPaneScrolling === "function")
+    window2.bindProjectPaneScrolling = bindProjectPaneScrolling;
+  if (typeof scrollProjectTimelineToday === "function")
+    window2.scrollProjectTimelineToday = scrollProjectTimelineToday;
+  if (typeof openProjectTimelinePeriod === "function")
+    window2.openProjectTimelinePeriod = openProjectTimelinePeriod;
+  if (typeof confirmGrowthProjectEnd === "function")
+    window2.confirmGrowthProjectEnd = confirmGrowthProjectEnd;
   if (typeof USER_PROFILE_STATE !== "undefined")
     window2.USER_PROFILE_STATE = USER_PROFILE_STATE;
   if (typeof GANTT_PROJECTS !== "undefined")

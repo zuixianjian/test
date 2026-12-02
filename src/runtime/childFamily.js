@@ -73,16 +73,13 @@ function confirmFamilyRepair(id){
   record.repairStatus='confirmed';record.repairNote=note;record.repairConfirmedAt=new Date().toISOString();record.repairConfirmedBy={child:true,guardian:true};domainEvent('family.repair-confirmed',id,'双方回看并确认了一次修复',{projectId:record.remedyProjectId});openFamilyPactModal();return record;
 }
 printFamilyPact=async function(){const f=getDomainState().family;if(!f.signedAt){showIslandToast('请先共同确认约定。');return false;}const repairs=window.USER_PROFILE_STATE.violationRecords||[];const body='# 我们的家庭约定\n\n孩子：'+f.childName+'\n家长：'+f.guardianNames+'\n版本：'+f.version+'\n共同确认时间：'+f.signedAt+'\n\n'+f.clauses.map(c=>'- '+(clauseActorNames[c.actor]||'孩子')+'：'+c.text+'（'+c.id+'）').join('\n')+'\n\n## 沟通与修复\n'+repairs.map(r=>'- '+r.date+' '+r.reason+'；责任主体：'+(clauseActorNames[r.actor]||'孩子')+'；原约定版本：'+r.familyVersion+'；改善项目：'+r.remedyProjectId+'；'+(r.repairStatus==='confirmed'?'双方确认修复':'待共同回看')+'；'+(r.repairNote||'')).join('\n');return exportDomainDocument('exports/family-pact-v'+f.version+'.md','我们的家庭约定',body);};
-const growthGanttRender=renderGanttChart;
-renderGanttChart=function(){growthGanttRender();document.querySelectorAll('#gantt-table-rows .gantt-project-row').forEach(row=>{
-  const open=row.querySelector('[onclick^="enterTertiaryWorkspace"]'),match=open?.getAttribute('onclick').match(/enterTertiaryWorkspace\('([^']+)'\)/),project=getDomainState().projects.find(p=>p.id===match?.[1]);if(!project||project.isArchived)return;
-  if(project.status==='paused'||project.status==='ended')row.children[3].textContent=project.status==='paused'?'已暂停':'已结束探索';
-  const cell=row.lastElementChild;
-  cell.insertAdjacentHTML('beforeend',growthAction(project.status==='paused'||project.status==='ended'?'继续探索':'暂停','setGrowthProjectStatus('+JSON.stringify(project.id)+','+JSON.stringify(project.status==='paused'||project.status==='ended'?'active':'paused')+')',true)+(project.status!=='ended'?growthAction('结束这次探索','openGrowthProjectEnd('+JSON.stringify(project.id)+')',true):''));
-});};
-function openGrowthProjectEnd(id){const p=getDomainState().projects.find(p=>p.id===id);if(!p)return;growthDialog('growth-project-end','结束这次探索','<p>会保留已有经历和记录，停止派发剩余任务。以后仍可以继续。</p>'+growthInput('growth-project-end-reason','为什么想先结束？（选填）')+growthAction('确认结束探索','setGrowthProjectStatus('+JSON.stringify(id)+',\'ended\')'));}
+function openGrowthProjectEnd(id){
+  const p=getDomainState().projects.find(p=>p.id===id);if(!p)return false;const error=projectLifecycleError(p,'ended',computeProjectProgressAndStatus(p));if(error){showIslandToast(error);return false;}
+  const modal=growthDialog('growth-project-end','结束这次探索','<p>会保留已有经历和记录，停止派发剩余任务。以后仍可以继续；恢复不会自动延长原计划周期。</p>'+growthInput('growth-project-end-reason','为什么想先结束？（选填）')+growthAction('确认结束探索','confirmGrowthProjectEnd('+JSON.stringify(id)+')'));modal.dataset.projectId=id;modal.dataset.projectToken=projectBatchToken(p);return true;
+}
 function setGrowthProjectStatus(id,status){
   const p=getDomainState().projects.find(p=>p.id===id);if(!p||!['active','paused','ended'].includes(status))return false;
+  const error=projectLifecycleError(p,status,computeProjectProgressAndStatus(p));if(error){showIslandToast(error);return false;}
   if(evidenceSession?.projectId===id)closeExecCardPopupView();
   p.status=status;p.lifecycleUpdatedAt=new Date().toISOString();p.lifecycleHistory=p.lifecycleHistory||[];p.lifecycleHistory.push({status,at:p.lifecycleUpdatedAt,reason:document.getElementById('growth-project-end-reason')?.value.trim()||''});
   closeGrowthDialog('growth-project-end');refreshDomainProjections();renderGanttChart();domainEvent('project.lifecycle',id,({active:'继续探索',paused:'暂停探索',ended:'结束本次探索'})[status]+'《'+p.title+'》',{projectId:id});return true;

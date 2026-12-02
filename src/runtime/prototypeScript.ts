@@ -12129,6 +12129,71 @@ function validateDomainExecution(node,input) {
 
 
 
+const projectStateLabels={planned:'待规划',pending:'待执行',exec:'进行中',adjustment:'待调整',paused:'已暂停',ended:'已结束探索',done:'已完成',archived:'已归档'};
+function projectRecordPlanDate(record){const date=String(record.taskInstanceId||'').split('@').pop();return domainValidDate(date)?date:record.scheduledDate||record.date;}
+function projectStateKey(value){return Object.keys(projectStateLabels).find(key=>key===value||projectStateLabels[key]===value)||'all';}
+function projectBelongsToModule(project,moduleId,metadata={}){
+  if(project.pavilion)return project.pavilion===moduleId;
+  const matches=Object.keys(metadata).filter(id=>metadata[id].hasGantt&&!metadata[id].isDeleted&&metadata[id].cat===project.category);
+  return matches.length===1&&matches[0]===moduleId;
+}
+function projectState(project,nodes=[],records=[],today=domainDate()){
+  const result=projectProgress(project,nodes,records),required=nodes.filter(n=>n.isCheckinNode&&n.status!=='archived');
+  const facts=records.filter(r=>r.projectId===project.id&&(r.validated===true||r.outcome==='attempted'));
+  let key,reason;
+  if(project.isArchived||project.status==='archived'){key='archived';reason='规划已收起，原始记录仍可回看。';}
+  else if(['ended','cancelled'].includes(project.status)){key='ended';reason='已停止派发后续任务；可以继续探索。';}
+  else if(project.status==='paused'){key='paused';reason='暂时停止派发，已有经历保持。';}
+  else if(result.complete){key='done';reason='全部执行节点的计划实例均已通过验收，可归档。';}
+  else if(!domainValidDate(project.startDate)||!domainValidDate(project.endDate)||project.endDate<project.startDate){key='planned';reason='请完善有效的项目起止日期。';}
+  else if(!required.length){key='planned';reason='还没有执行节点；目标说明与资料便签不自动生成任务。';}
+  else if(required.some(node=>!occurrenceDates(node,project).length)){key='planned';reason='有执行节点未能排入项目周期，请完善日期和频次。';}
+  else if(today>project.endDate){key='adjustment';reason='计划周期已结束且尚未完成，请调整计划，或结束这次探索。';}
+  else if(today<project.startDate||!facts.length){key='pending';reason=today<project.startDate?'已安排计划，等待开始。':'已有执行计划，还没有保存真实执行或尝试。';}
+  else {key='exec';reason='已有真实执行或尝试，还有计划实例尚未完成。';}
+  return {...result,key,status:projectStateLabels[key],reason,hasStarted:!!facts.length};
+}
+function projectLifecycleError(project,next,summary){
+  if(!project||!['active','paused','ended'].includes(next))return '项目或操作无效。';
+  if(project.moduleRemoved)return '所属模块已删除，请先恢复模块。';
+  if(project.isArchived||project.status==='archived')return '请先解除归档，再调整探索状态。';
+  if(summary.complete&&next!=='active')return '项目已完成，可归档，无需暂停或结束。';
+  const current=project.status==='cancelled'?'ended':project.status||'active';
+  if(current===next)return '项目已经处于这个状态。';
+  if(current==='ended'&&next==='paused')return '请先继续探索，再决定是否暂停。';
+  return '';
+}
+/** Cover the whole period; long ranges change scale instead of truncating dates. */
+function projectTimelineRange(projects,records=[],today=domainDate()){
+  let start=today,end=today;
+  const ids=new Set(projects.map(p=>p.id));
+  for(const date of [...projects.flatMap(p=>[p.startDate,p.endDate]),...records.filter(r=>ids.has(r.projectId)).flatMap(r=>[r.date,projectRecordPlanDate(r)])])if(domainValidDate(date)){if(date<start)start=date;if(date>end)end=date;}
+  const days=Math.round((Date.parse(end+'T12:00:00Z')-Date.parse(start+'T12:00:00Z'))/86400000)+1;
+  const unit=days<=180?'day':days<=732?'week':days<=3660?'month':'year',buckets=[];
+  let cursor=start;
+  while(cursor<=end){
+    const [year,month]=cursor.split('-').map(Number);
+    let next=unit==='day'?domainShift(cursor,1):unit==='week'?domainShift(cursor,7):unit==='month'?domainDate(new Date(year,month,1,12)):String(year+1).padStart(4,'0')+'-01-01';
+    const last=domainShift(next,-1),bucketEnd=last<end?last:end;
+    buckets.push({start:cursor,end:bucketEnd,label:unit==='year'?cursor.slice(0,4):unit==='month'?cursor.slice(0,7):cursor.slice(5).replace('-','/'),today:cursor<=today&&bucketEnd>=today});if(bucketEnd===end)break;cursor=next;
+  }
+  return {start,end,unit,unitLabel:{day:'天',week:'周',month:'月',year:'年'}[unit],buckets};
+}
+function projectTimelineCells(project,nodes,records,range){
+  const facts=records.filter(r=>r.projectId===project.id),valid=new Set(facts.filter(r=>r.validated===true).map(r=>r.nodeId+'|'+(r.taskInstanceId||taskInstanceId(r.nodeId,r.scheduledDate||r.date))));
+  const cells=range.buckets.map(bucket=>({...bucket,planned:0,completed:0,recordIds:[],actual:0,inside:bucket.end>=project.startDate&&bucket.start<=project.endDate}));
+  const index=date=>{let left=0,right=cells.length-1;while(left<=right){const middle=(left+right)>>1,c=cells[middle];if(date<c.start)right=middle-1;else if(date>c.end)left=middle+1;else return middle;}return -1;};
+  for(const node of nodes.filter(n=>n.isCheckinNode&&n.status!=='archived'))for(const date of occurrenceDates(node,project)){const i=index(date);if(i>=0){cells[i].planned++;if(valid.has(node.id+'|'+taskInstanceId(node.id,date)))cells[i].completed++;}}
+  for(const record of facts){
+    const actual=index(record.date),scheduled=index(projectRecordPlanDate(record));
+    for(const i of new Set([actual,scheduled]))if(i>=0)cells[i].recordIds.push(record.id);
+    if(actual>=0)cells[actual].actual++;
+  }
+  return cells;
+}
+
+
+
 function normalizeGrowthState(value={}) {
   value=value||{};
   return {...value,schemaVersion:1,mode:['simple','guided','reflective'].includes(value.mode)?value.mode:'guided',
@@ -13184,7 +13249,7 @@ createTertiaryCustomPlanningCard=function(config){const state=getDomainState(),p
 buildStarterCanvasForProject=function(project){const a=domainNode({id:'projnode-'+project.id+'-1',archetype:'goal',title:project.title+' · 阶段验收',isCheckinNode:false,evidenceType:'text'},project),b=domainNode({id:'projnode-'+project.id+'-2',archetype:'drill',title:project.title+' · 实训',duration:20,evidenceType:'photo'},project),c=domainNode({id:'projnode-'+project.id+'-3',archetype:'review',title:project.title+' · 复盘',dependencies:[b.id],evidenceType:'text'},project);a.canvasPosition={x:80,y:90};b.canvasPosition={x:480,y:90};c.canvasPosition={x:880,y:90};return {nodes:[a,b,c],edges:[{id:domainId('edge'),sourceId:b.id,targetId:c.id,label:'前置完成',type:'前置'}],cardsHtml:''};};
 handleTertiaryDeleteNode=function(id,scope='node'){return deletePlanningNode(id,scope);};
 
-computeProjectProgressAndStatus=function(project){const state=getDomainState();const result=projectProgress(project,state.nodesByProject[project.id]||[],state.records);const today=domainDate();let status=project.isArchived?'已归档':result.complete?'已完成':today<project.startDate?(diffGanttDays(today,project.startDate)>5?'待规划':'待执行'):today>project.endDate?'待执行':'进行中';Object.assign(project,{progressPercent:result.progress,completedNodesCount:result.completedNodesCount,totalNodesCount:result.totalNodesCount});return {...result,status,totalDays:result.totalNodesCount,completedCount:result.completedNodesCount};};
+computeProjectProgressAndStatus=function(project){const state=getDomainState(),result=projectState(project,state.nodesByProject[project.id]||[],state.records,domainDate());Object.assign(project,{progressPercent:result.progress,completedNodesCount:result.completedNodesCount,totalNodesCount:result.totalNodesCount});return {...result,totalDays:result.totalNodesCount,completedCount:result.completedNodesCount};};
 const domainOldOpenProject=openAddProjectModal;
 openAddProjectModal=function(){domainOldOpenProject();document.getElementById('input-proj-end').value=domainShift(domainDate(),13);handleProjDateChange();};
 const domainOldConfirmProject=confirmAddNewProject;
@@ -13368,14 +13433,7 @@ openFamilyPactModal=function(){const modal=document.getElementById('family-pact-
 renderTreeSpecializedWorkspace=function(){const f=getDomainState().family;return '<div class="note-card-box"><h2>已共同确立的行为规范</h2><p>'+(f.signedAt?'公约版本 '+f.version+'，双方共同签署于 '+escapeIslandText(f.signedAt):'尚未共同确立家庭条款。经典资料可供讨论，不代表已签署。')+'</p><ol>'+f.clauses.map(c=>'<li>'+escapeIslandText(c.text)+'</li>').join('')+'</ol><button class="ui-btn" onclick="openFamilyPactModal()">公约全文与共同裁决</button><button class="ui-btn" onclick="openDaxuePhilosophyModal()">经典参考资料</button></div>';};
 submitPactViolationAdjudication=function(){const s=getDomainState(),f=s.family,reason=document.getElementById('pact-violation-reason')?.value.trim(),clauseId=document.getElementById('pact-violation-clause')?.value,clause=f.clauses.find(c=>c.id===clauseId);if(!f.signedAt||!clause||!reason||!document.getElementById('pact-violation-confirm-chk')?.checked){showIslandToast('请先共同确立条款，再核实事实并确认');return false;}const id=domainId('violation'),project={id:domainId('project'),title:'七日修身弥补 · '+clause.text.slice(0,12),pavilion:'cultivation',category:'修身立宪',desc:reason,startDate:domainDate(),endDate:domainShift(domainDate(),6),completedDays:[],isArchived:false,sourceViolationId:id};s.projects.push(project);const node=domainNode({title:'每日慎独践行与复盘',archetype:'habit',frequency:'daily',evidenceType:'text',checklistItems:['核验已约定条款：'+clause.text,'落实当天改善行动'],description:reason},project);s.nodesByProject[project.id]=[node];window.PROJECT_CANVAS_STORE[project.id]={nodes:[node],edges:[],cardsHtml:''};const record={id,date:domainDate(),time:new Date().toISOString(),clauseId,clause:clause.text,reason,familyVersion:f.version,remedyProjectId:project.id};window.USER_PROFILE_STATE.violationRecords.unshift(record);window.USER_PROFILE_STATE.violationCount=window.USER_PROFILE_STATE.violationRecords.length;domainEvent('pact.violation',id,'共同确认违约并派发七日补救：'+reason,{projectId:project.id});refreshDomainProjections();openFamilyPactModal();return record;};
 
-renderGanttChart=function(){const state=getDomainState(),all=state.projects.filter(p=>!p.moduleRemoved),labels={'待规划':'planned','待执行':'pending','进行中':'exec','已完成':'done','已归档':'archived'},counts={all:all.length,planned:0,pending:0,exec:0,done:0,archived:0};for(const p of all)counts[labels[computeProjectProgressAndStatus(p).status]]++;for(const [key,value]of Object.entries(counts)){const el=document.getElementById('count-'+key);if(el)el.textContent=value;}
-  const projects=all.filter(p=>(currentGanttCategory==='all'||p.category===currentGanttCategory)&&(currentGanttStatus==='all'||labels[computeProjectProgressAndStatus(p).status]===currentGanttStatus));
-  const table=document.getElementById('gantt-table-rows'),header=document.getElementById('gantt-timeline-header'),rows=document.getElementById('gantt-timeline-rows');if(!table||!header||!rows)return;
-  table.innerHTML=projects.map(p=>{const r=computeProjectProgressAndStatus(p);return '<div class="gantt-project-row"><div>'+escapeIslandText(p.category||PAVILION_META[p.pavilion]?.name||'规划')+'</div><div><strong>'+escapeIslandText(p.title)+'</strong><p>'+escapeIslandText(p.desc||p.description||'')+'</p></div><div>'+p.startDate+' ～ '+p.endDate+'<p>节点验收 '+r.progress+'%（'+r.completedNodesCount+'/'+r.totalNodesCount+'）</p></div><div>'+r.status+'</div><div><button class="gantt-op-btn" onclick="openEditProjectModal(\''+p.id+'\')">编辑</button><button class="gantt-op-btn" onclick="enterTertiaryWorkspace(\''+p.id+'\')">脑图</button><button class="gantt-op-btn" onclick="toggleProjectArchive(\''+p.id+'\')">'+(p.isArchived?'恢复':'归档')+'</button></div></div>';}).join('')||'<p>暂无项目</p>';
-  const start=projects.reduce((date,p)=>p.startDate<date?p.startDate:date,domainDate()),end=projects.reduce((date,p)=>p.endDate>date?p.endDate:date,domainDate());const count=Math.min(3660,diffGanttDays(start,end)+1),width=count*38;
-  window.domainGanttRangeStart=start;header.innerHTML='<div class="gantt-timeline-inner" style="width:'+width+'px"><div class="gantt-month-row">'+start+' ～ '+end+'</div><div class="gantt-day-row">'+Array.from({length:count},(_,i)=>'<div class="gantt-day-cell" style="width:38px">'+domainShift(start,i).slice(5)+'</div>').join('')+'</div></div>';
-  rows.innerHTML='<div class="gantt-timeline-inner" style="width:'+width+'px">'+projects.map(p=>'<div class="gantt-timeline-row">'+Array.from({length:count},(_,i)=>{const date=domainShift(start,i);if(date<p.startDate||date>p.endDate)return '';const records=state.records.filter(r=>r.projectId===p.id&&r.date===date&&r.validated===true),done=records.length>0;return '<div class="gantt-day-square '+(done?'sq-done':'sq-pending')+'" data-id="'+p.id+'" data-date="'+date+'" style="position:absolute;left:'+(i*38+4)+'px" title="'+date+'：真实执行记录 '+records.length+' 项" onclick="openDomainProjectDay(\''+p.id+'\',\''+date+'\')">'+(done?'✓':date.slice(-2))+'</div>';}).join('')+'</div>').join('')+'</div>';
-};
+renderGanttChart=function(){return renderProjectWorkspace();};
 const domainDataGantt=renderGanttChart;
 renderGanttChart=function(){
   domainDataGantt();
@@ -13385,7 +13443,7 @@ renderGanttChart=function(){
     if(action.includes('openInquiryModal'))button.textContent='❓ 问道池 · '+(window.INQUIRY_POOL_STATE||[]).filter(i=>!i.linkedProjectId).length+'个待规划';
   });
 };
-scrollGanttToToday=function(){const col=document.getElementById('gantt-timeline-col');if(col)col.scrollTo({left:Math.max(0,diffGanttDays(window.domainGanttRangeStart||domainDate(),domainDate())*38-col.clientWidth/2),behavior:'smooth'});};
+scrollGanttToToday=function(){return scrollProjectTimelineToday();};
 function openDomainProjectDay(projectId,date){const records=getDomainState().records.filter(r=>r.projectId===projectId&&r.date===date);document.getElementById('domain-day-records')?.remove();const modal=document.createElement('div');modal.id='domain-day-records';modal.className='domain-modal';modal.innerHTML='<div class="note-card-box"><h3>'+escapeIslandText(date)+' 原始执行记录</h3>'+records.map(r=>'<article><h4>'+escapeIslandText(r.title)+'</h4><p>实际专注 '+Math.floor(r.focusSeconds/60)+' 分钟 · '+escapeIslandText(r.completedAt||'历史记录')+'</p><p>'+escapeIslandText(r.reflection||'')+'</p>'+(r.media||[]).map(m=>'<button class="ui-btn" onclick="openDomainMedia(\''+m.id+'\')">'+escapeIslandText(m.name)+'</button>').join('')+'</article>').join('')+'<button class="ui-btn" onclick="document.getElementById(\'domain-day-records\').remove()">关闭</button></div>';if(!records.length)modal.querySelector('h3').insertAdjacentHTML('afterend','<p>当日尚无真实执行记录</p>');(document.querySelector('.youth-island-plugin-root')||document.body).appendChild(modal);}
 async function exportDomainDocument(path,title,content){if(window.__exportIslandDocument)return window.__exportIslandDocument(path,content);const url=URL.createObjectURL(new Blob([content],{type:'text/markdown;charset=utf-8'}));const link=document.createElement('a');link.href=url;link.download=title+'.md';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return true;}
 printFamilyPact=async function(){const f=getDomainState().family;if(!f.signedAt){showIslandToast('请先共同签署公约');return false;}return exportDomainDocument('exports/family-pact-v'+f.version+'.md','亲子公约','# 亲子共同公约\n\n孩子：'+f.childName+'\n监护人：'+f.guardianNames+'\n版本：'+f.version+'\n签署时间：'+f.signedAt+'\n\n'+f.clauses.map(c=>'- '+c.text).join('\n'));};
@@ -14911,16 +14969,13 @@ function confirmFamilyRepair(id){
   record.repairStatus='confirmed';record.repairNote=note;record.repairConfirmedAt=new Date().toISOString();record.repairConfirmedBy={child:true,guardian:true};domainEvent('family.repair-confirmed',id,'双方回看并确认了一次修复',{projectId:record.remedyProjectId});openFamilyPactModal();return record;
 }
 printFamilyPact=async function(){const f=getDomainState().family;if(!f.signedAt){showIslandToast('请先共同确认约定。');return false;}const repairs=window.USER_PROFILE_STATE.violationRecords||[];const body='# 我们的家庭约定\n\n孩子：'+f.childName+'\n家长：'+f.guardianNames+'\n版本：'+f.version+'\n共同确认时间：'+f.signedAt+'\n\n'+f.clauses.map(c=>'- '+(clauseActorNames[c.actor]||'孩子')+'：'+c.text+'（'+c.id+'）').join('\n')+'\n\n## 沟通与修复\n'+repairs.map(r=>'- '+r.date+' '+r.reason+'；责任主体：'+(clauseActorNames[r.actor]||'孩子')+'；原约定版本：'+r.familyVersion+'；改善项目：'+r.remedyProjectId+'；'+(r.repairStatus==='confirmed'?'双方确认修复':'待共同回看')+'；'+(r.repairNote||'')).join('\n');return exportDomainDocument('exports/family-pact-v'+f.version+'.md','我们的家庭约定',body);};
-const growthGanttRender=renderGanttChart;
-renderGanttChart=function(){growthGanttRender();document.querySelectorAll('#gantt-table-rows .gantt-project-row').forEach(row=>{
-  const open=row.querySelector('[onclick^="enterTertiaryWorkspace"]'),match=open?.getAttribute('onclick').match(/enterTertiaryWorkspace\('([^']+)'\)/),project=getDomainState().projects.find(p=>p.id===match?.[1]);if(!project||project.isArchived)return;
-  if(project.status==='paused'||project.status==='ended')row.children[3].textContent=project.status==='paused'?'已暂停':'已结束探索';
-  const cell=row.lastElementChild;
-  cell.insertAdjacentHTML('beforeend',growthAction(project.status==='paused'||project.status==='ended'?'继续探索':'暂停','setGrowthProjectStatus('+JSON.stringify(project.id)+','+JSON.stringify(project.status==='paused'||project.status==='ended'?'active':'paused')+')',true)+(project.status!=='ended'?growthAction('结束这次探索','openGrowthProjectEnd('+JSON.stringify(project.id)+')',true):''));
-});};
-function openGrowthProjectEnd(id){const p=getDomainState().projects.find(p=>p.id===id);if(!p)return;growthDialog('growth-project-end','结束这次探索','<p>会保留已有经历和记录，停止派发剩余任务。以后仍可以继续。</p>'+growthInput('growth-project-end-reason','为什么想先结束？（选填）')+growthAction('确认结束探索','setGrowthProjectStatus('+JSON.stringify(id)+',\'ended\')'));}
+function openGrowthProjectEnd(id){
+  const p=getDomainState().projects.find(p=>p.id===id);if(!p)return false;const error=projectLifecycleError(p,'ended',computeProjectProgressAndStatus(p));if(error){showIslandToast(error);return false;}
+  const modal=growthDialog('growth-project-end','结束这次探索','<p>会保留已有经历和记录，停止派发剩余任务。以后仍可以继续；恢复不会自动延长原计划周期。</p>'+growthInput('growth-project-end-reason','为什么想先结束？（选填）')+growthAction('确认结束探索','confirmGrowthProjectEnd('+JSON.stringify(id)+')'));modal.dataset.projectId=id;modal.dataset.projectToken=projectBatchToken(p);return true;
+}
 function setGrowthProjectStatus(id,status){
   const p=getDomainState().projects.find(p=>p.id===id);if(!p||!['active','paused','ended'].includes(status))return false;
+  const error=projectLifecycleError(p,status,computeProjectProgressAndStatus(p));if(error){showIslandToast(error);return false;}
   if(evidenceSession?.projectId===id)closeExecCardPopupView();
   p.status=status;p.lifecycleUpdatedAt=new Date().toISOString();p.lifecycleHistory=p.lifecycleHistory||[];p.lifecycleHistory.push({status,at:p.lifecycleUpdatedAt,reason:document.getElementById('growth-project-end-reason')?.value.trim()||''});
   closeGrowthDialog('growth-project-end');refreshDomainProjections();renderGanttChart();domainEvent('project.lifecycle',id,({active:'继续探索',paused:'暂停探索',ended:'结束本次探索'})[status]+'《'+p.title+'》',{projectId:id});return true;
@@ -14981,42 +15036,42 @@ function applyBatchSchedule(){
   recordDomainHistory();const now=new Date().toISOString();for(const c of p.changes){const node=getDomainNode(c.nodeId);Object.assign(node,JSON.parse(JSON.stringify(c.after)),{updatedAt:now});}
   renderDomainCanvas(s.projectId);saveCurrentProjectCanvasSnapshot();refreshDomainProjections();closeGrowthDialog('batch-schedule-dialog');batchScheduleSession=null;domainEvent('planning.batch-scheduled',domainId('batch'), '批量调整 '+p.changes.length+' 个节点的未来计划',{projectId:s.projectId,nodeIds:p.changes.map(c=>c.nodeId)});showIslandToast('已调整未来计划，可用画布撤销一次恢复整批。');return true;
 }
-function projectBatchToken(project){return JSON.stringify({id:project.id,status:project.status||'active',isArchived:!!project.isArchived,lifecycleUpdatedAt:project.lifecycleUpdatedAt||'',managementMutationId:project.managementMutationId||''});}
-function openBatchProjectManager(){
+function projectBatchToken(project){return JSON.stringify({id:project.id,status:project.status||'active',isArchived:!!project.isArchived,pavilion:project.pavilion||'',lifecycleUpdatedAt:project.lifecycleUpdatedAt||'',managementMutationId:project.managementMutationId||''});}
+function openBatchProjectManager(pavilionId=null){
   if(evidenceSession)closeExecCardPopupView();
-  batchProjectSession={selected:new Set(),preview:null,filter:{query:'',status:'all'}};
-  growthDialog('batch-project-dialog','项目暂停与恢复','<p>暂停和恢复只改变后续任务派发。历史记录、附件和成果保留；结束探索、归档及验收仍按各自规则处理。</p><div class="growth-two-col"><label class="growth-field">搜索项目<input type="search" id="batch-project-search" oninput="filterBatchProjects()"></label><label class="growth-field">项目状态<select id="batch-project-filter" onchange="filterBatchProjects()"><option value="all">全部项目</option><option value="active">可执行项目</option><option value="paused">已暂停</option></select></label></div><div class="batch-select-tools">'+growthAction('选择当前筛选结果','selectAllBatchProjects(true)',true)+growthAction('取消选择','selectAllBatchProjects(false)',true)+'<span id="batch-project-count" aria-live="polite">已选0项</span></div><div id="batch-project-list" class="batch-object-list"></div><label class="growth-field">准备做什么？<select id="batch-project-action"><option value="paused">暂停这些项目</option><option value="active">恢复已暂停的项目</option></select></label>'+growthAction('预览项目变更','previewBatchProjects()')+growthAction('撤销最近一次项目批量操作','undoBatchProjects()',true)+'<div id="batch-project-preview" role="status"></div>');renderBatchProjectRows();return true;
+  batchProjectSession={pavilionId:PAVILION_META[pavilionId]?.hasGantt?pavilionId:null,selected:new Set(),preview:null,filter:{query:'',status:'all'}};
+  growthDialog('batch-project-dialog','项目暂停与恢复','<p>'+escapeIslandText(batchProjectSession.pavilionId?'当前模块：'+PAVILION_META[batchProjectSession.pavilionId].name:'全部模块')+'</p><p>暂停和恢复只改变后续任务派发。历史记录、附件和成果保留；结束探索、归档及验收仍按各自规则处理。</p><div class="growth-two-col"><label class="growth-field">搜索项目<input type="search" id="batch-project-search" oninput="filterBatchProjects()"></label><label class="growth-field">项目状态<select id="batch-project-filter" onchange="filterBatchProjects()"><option value="all">全部项目</option><option value="active">可执行项目</option><option value="paused">已暂停</option></select></label></div><div class="batch-select-tools">'+growthAction('选择当前筛选结果','selectAllBatchProjects(true)',true)+growthAction('取消选择','selectAllBatchProjects(false)',true)+'<span id="batch-project-count" aria-live="polite">已选0项</span></div><div id="batch-project-list" class="batch-object-list"></div><label class="growth-field">准备做什么？<select id="batch-project-action"><option value="paused">暂停这些项目</option><option value="active">恢复已暂停的项目</option></select></label>'+growthAction('预览项目变更','previewBatchProjects()')+growthAction('撤销最近一次项目批量操作','undoBatchProjects()',true)+'<div id="batch-project-preview" role="status"></div>');renderBatchProjectRows();return true;
 }
-function filteredBatchProjects(){const filter=batchProjectSession.filter;return getDomainState().projects.filter(p=>(!filter.query||p.title.toLocaleLowerCase().includes(filter.query))&&(filter.status==='all'||!p.moduleRemoved&&(p.status||'active')===filter.status&&!p.isArchived));}
-function renderBatchProjectRows(){const s=batchProjectSession;if(!s)return;document.getElementById('batch-project-list').innerHTML=filteredBatchProjects().map(p=>batchSelectionLabel(p.id,'<strong>'+escapeIslandText(p.title)+'</strong><small>'+escapeIslandText(PAVILION_META[p.pavilion]?.name||p.pavilion)+' · '+(p.moduleRemoved?'所属模块已删除':p.isArchived?'已归档':p.status==='paused'?'已暂停':p.status==='ended'?'已结束探索':'可执行')+'</small>','toggleBatchProject('+JSON.stringify(p.id)+',this.checked)',s.selected.has(p.id),'data-batch-project')).join('')||'<p>没有匹配项目。</p>';document.getElementById('batch-project-count').textContent='已选'+s.selected.size+'项';}
+function filteredBatchProjects(){const filter=batchProjectSession.filter;return getDomainState().projects.filter(p=>(!batchProjectSession.pavilionId||projectBelongsToModule(p,batchProjectSession.pavilionId,PAVILION_META))&&(!filter.query||p.title.toLocaleLowerCase().includes(filter.query))&&(filter.status==='all'||!p.moduleRemoved&&(p.status||'active')===filter.status&&!p.isArchived&&(filter.status!=='active'||!computeProjectProgressAndStatus(p).complete)));}
+function renderBatchProjectRows(){const s=batchProjectSession;if(!s)return;document.getElementById('batch-project-list').innerHTML=filteredBatchProjects().map(p=>batchSelectionLabel(p.id,'<strong>'+escapeIslandText(p.title)+'</strong><small>'+escapeIslandText(PAVILION_META[p.pavilion]?.name||p.pavilion)+' · '+(p.moduleRemoved?'所属模块已删除':computeProjectProgressAndStatus(p).status)+'</small>','toggleBatchProject('+JSON.stringify(p.id)+',this.checked)',s.selected.has(p.id),'data-batch-project')).join('')||'<p>没有匹配项目。</p>';document.getElementById('batch-project-count').textContent='已选'+s.selected.size+'项';}
 function filterBatchProjects(){const s=batchProjectSession;if(!s)return;s.filter={query:document.getElementById('batch-project-search').value.trim().toLocaleLowerCase(),status:document.getElementById('batch-project-filter').value};s.selected.clear();s.preview=null;document.getElementById('batch-project-preview').replaceChildren();renderBatchProjectRows();}
 function toggleBatchProject(id,checked){const s=batchProjectSession;if(!s)return;s.selected[checked?'add':'delete'](id);s.preview=null;document.getElementById('batch-project-count').textContent='已选'+s.selected.size+'项';document.getElementById('batch-project-preview').replaceChildren();}
 function selectAllBatchProjects(checked){for(const p of filteredBatchProjects())batchProjectSession.selected[checked?'add':'delete'](p.id);batchProjectSession.preview=null;document.getElementById('batch-project-preview').replaceChildren();renderBatchProjectRows();}
 function previewBatchProjects(){
   const s=batchProjectSession;if(!s)return false;const action=document.getElementById('batch-project-action').value,changes=[],skipped=[];
   for(const id of s.selected){const p=getDomainState().projects.find(p=>p.id===id);if(!p){skipped.push({title:id,reason:'项目不存在'});continue;}const status=p.status||'active';
-    const reason=p.moduleRemoved?'所属模块已删除，请先恢复模块':p.isArchived?'已归档，请单独处理':status==='ended'||status==='cancelled'?'已结束，请单独确认继续探索':action==='active'&&status!=='paused'?'当前并未暂停':action==='paused'&&status==='paused'?'已经暂停':'';
+    const reason=batchProjectSession.pavilionId&&!projectBelongsToModule(p,batchProjectSession.pavilionId,PAVILION_META)?'不属于当前模块':p.moduleRemoved?'所属模块已删除，请先恢复模块':p.isArchived||status==='archived'?'已归档，请单独处理':computeProjectProgressAndStatus(p).complete?'项目已完成，可归档':status==='ended'||status==='cancelled'?'已结束，请单独确认继续探索':action==='active'&&status!=='paused'?'当前并未暂停':action==='paused'&&status==='paused'?'已经暂停':'';
     if(reason)skipped.push({title:p.title,reason});else changes.push({projectId:id,title:p.title,beforeStatus:status,afterStatus:action,token:projectBatchToken(p)});
   }
   s.preview={changes,skipped};document.getElementById('batch-project-preview').innerHTML='<h3>将变更'+changes.length+'个项目，跳过'+skipped.length+'个</h3>'+changes.map(c=>'<p>'+escapeIslandText(c.title)+' → '+(c.afterStatus==='paused'?'暂停':'恢复执行')+'</p>').join('')+skipped.map(c=>'<p>'+escapeIslandText(c.title+'：'+c.reason)+'</p>').join('')+(changes.length?growthAction('确认这'+changes.length+'个项目的变更','applyBatchProjects()'):'');return s.preview;
 }
 function applyBatchProjects(){
   const s=batchProjectSession,preview=s?.preview,state=getDomainState();if(!preview?.changes.length)return false;
-  if(preview.changes.some(c=>projectBatchToken(state.projects.find(p=>p.id===c.projectId)||{})!==c.token)){document.getElementById('batch-project-preview').textContent='项目状态已变化，请重新预览。';return false;}
+  if(preview.changes.some(c=>projectBatchToken(state.projects.find(p=>p.id===c.projectId)||{})!==c.token||computeProjectProgressAndStatus(state.projects.find(p=>p.id===c.projectId)||{}).complete)){document.getElementById('batch-project-preview').textContent='项目状态或验收记录已变化，请重新预览。';return false;}
   const operation={id:domainId('project-batch'),at:new Date().toISOString(),changes:[]};
   for(const c of preview.changes){const p=state.projects.find(p=>p.id===c.projectId);p.status=c.afterStatus;p.lifecycleUpdatedAt=operation.at;p.managementMutationId=domainId('mutation');p.lifecycleHistory=p.lifecycleHistory||[];p.lifecycleHistory.push({status:p.status,at:operation.at,operationId:operation.id});operation.changes.push({...c,afterToken:projectBatchToken(p)});}
   managementData().projectUndo.push(operation);if(managementData().projectUndo.length>20)managementData().projectUndo.shift();refreshDomainProjections();renderGanttChart();domainEvent('project.batch-lifecycle',operation.id,'批量变更 '+operation.changes.length+' 个项目的暂停状态',{projectIds:operation.changes.map(c=>c.projectId)});s.selected.clear();s.preview=null;renderBatchProjectRows();document.getElementById('batch-project-preview').textContent='已完成，可撤销最近一次批量操作。';return operation;
 }
 function undoBatchProjects(){
   const stack=managementData().projectUndo,operation=stack.at(-1),state=getDomainState();if(!operation){showIslandToast('没有可撤销的项目批量操作。');return false;}
-  if(operation.changes.some(c=>projectBatchToken(state.projects.find(p=>p.id===c.projectId)||{})!==c.afterToken)){showIslandToast('其中的项目后来已被修改，不能覆盖这些修改。');return false;}
+  if(operation.changes.some(c=>projectBatchToken(state.projects.find(p=>p.id===c.projectId)||{})!==c.afterToken||(c.beforeStatus==='paused'&&computeProjectProgressAndStatus(state.projects.find(p=>p.id===c.projectId)||{}).complete))){showIslandToast('其中的项目后来已被修改，不能覆盖这些修改。');return false;}
   const at=new Date().toISOString();for(const c of operation.changes){const p=state.projects.find(p=>p.id===c.projectId);p.status=c.beforeStatus;p.lifecycleUpdatedAt=at;p.managementMutationId=domainId('mutation');p.lifecycleHistory.push({status:p.status,at,undoOf:operation.id});}stack.pop();refreshDomainProjections();renderGanttChart();domainEvent('project.batch-undone',operation.id,'撤销最近一次项目批量操作');if(document.getElementById('batch-project-list'))renderBatchProjectRows();return true;
 }
 const managementSingleProjectStatus=setGrowthProjectStatus;
 setGrowthProjectStatus=function(...args){const result=managementSingleProjectStatus(...args);if(result){const p=getDomainState().projects.find(p=>p.id===args[0]);if(p)p.managementMutationId=domainId('mutation');notifyIslandStateChanged();}return result;};
 function installManagementEntrypoints(){
   const toolbar=document.querySelector('#tertiary-unified-topbar .tertiary-tools-dock');if(toolbar&&!document.getElementById('batch-schedule-launcher')){const button=document.createElement('button');button.type='button';button.id='batch-schedule-launcher';button.className='exec-subview-tab a-my-island-graph-tool';button.textContent='批量排期';button.onclick=openBatchScheduleManager;toolbar.insertBefore(button,toolbar.children[1]);}
-  const actions=document.querySelector('.gantt-toolbar-actions');if(actions&&!document.getElementById('batch-project-launcher')){const button=document.createElement('button');button.type='button';button.id='batch-project-launcher';button.className='ui-btn';button.textContent='批量暂停／恢复';button.onclick=openBatchProjectManager;actions.appendChild(button);}
+  const actions=document.querySelector('.gantt-toolbar-actions');if(actions&&!document.getElementById('batch-project-launcher')){const button=document.createElement('button');button.type='button';button.id='batch-project-launcher';button.className='gantt-action-tool modal-3d-btn parchment';button.textContent='批量暂停／恢复';button.onclick=()=>openBatchProjectManager(currentWsPavilion);actions.appendChild(button);}
 }
 const managementRenderCanvas=renderDomainCanvas,managementRenderGantt=renderGanttChart;
 renderDomainCanvas=function(...args){const result=managementRenderCanvas(...args);installManagementEntrypoints();return result;};
@@ -15034,7 +15089,7 @@ updateDomainNode=function(id,key,value){
 const managementOpenSchedule=openBatchScheduleManager;
 openBatchScheduleManager=function(){const result=managementOpenSchedule();const modal=document.getElementById('batch-schedule-dialog');if(modal){modal.addEventListener('input',invalidateBatchSchedulePreview);modal.addEventListener('change',invalidateBatchSchedulePreview);}return result;};
 const managementOpenProjects=openBatchProjectManager;
-openBatchProjectManager=function(){const result=managementOpenProjects();document.getElementById('batch-project-action')?.addEventListener('change',()=>{batchProjectSession.preview=null;document.getElementById('batch-project-preview').replaceChildren();});return result;};
+openBatchProjectManager=function(...args){const result=managementOpenProjects(...args);document.getElementById('batch-project-action')?.addEventListener('change',()=>{batchProjectSession.preview=null;document.getElementById('batch-project-preview').replaceChildren();});return result;};
 
 // Search, scoped selection and portable exports for factual history.
 let historyManagementSession=null;
@@ -15427,6 +15482,81 @@ function installPlanningDeleteControl(){
 }
 const controlsRenderCanvas=renderDomainCanvas;
 renderDomainCanvas=function(...args){const result=controlsRenderCanvas(...args);installPlanningDeleteControl();return result;};
+
+// Module-scoped project lists, lifecycle projections and synchronized timeline panes.
+let projectWorkspaceScope=null,projectWorkspaceRange=null,projectWorkspaceView='list',projectWorkspaceDay=null;
+function scopedWorkspaceProjects(){return getDomainState().projects.filter(p=>!p.moduleRemoved&&projectBelongsToModule(p,currentWsPavilion,PAVILION_META));}
+function projectRowAction(label,action,extra='',disabled=false){return '<button type="button" class="gantt-op-btn modal-3d-btn parchment project-row-action '+extra+'" onclick="'+escapeIslandText(action)+'"'+(disabled?' disabled title="全部执行节点验收通过后可归档"':'')+'>'+escapeIslandText(label)+'</button>';}
+function renderProjectWorkspace(){
+  const main=document.getElementById('ws-gantt-main-container'),table=document.getElementById('gantt-table-rows'),header=document.getElementById('gantt-timeline-header'),rows=document.getElementById('gantt-timeline-rows');if(!main||!table||!header||!rows)return;
+  const changed=projectWorkspaceScope!==currentWsPavilion;if(changed){projectWorkspaceScope=currentWsPavilion;currentGanttStatus='all';}
+  currentGanttCategory='all';main.classList.add('module-project-workspace');main.dataset.pavilionId=currentWsPavilion;main.dataset.projectView=projectWorkspaceView;
+  document.getElementById('gantt-category-filters').hidden=true;
+  const state=getDomainState(),all=scopedWorkspaceProjects(),summary=new Map(all.map(p=>[p.id,computeProjectProgressAndStatus(p)])),counts={all:all.length};
+  for(const key of Object.keys(projectStateLabels))counts[key]=all.filter(p=>summary.get(p.id).key===key).length;
+  const selected=projectStateKey(currentGanttStatus),filters=document.getElementById('gantt-status-filters');
+  filters.innerHTML='<span class="gantt-filter-label">状态</span>'+[['all','全部'],...Object.entries(projectStateLabels)].map(([key,label])=>'<button type="button" class="gantt-status-pill modal-3d-btn parchment'+(key===selected?' is-active':'')+'" data-status="'+(key==='all'?'all':label)+'" data-status-key="'+key+'" aria-pressed="'+(key===selected)+'" onclick="filterGanttStatus('+escapeIslandText(JSON.stringify(label==='全部'?'all':label))+')">'+label+' (<span id="count-'+key+'">'+counts[key]+'</span>)</button>').join('');
+  const active=document.getElementById('ws-top-active-count');if(active)active.textContent=counts.exec+' 个';
+  const projects=all.filter(p=>selected==='all'||summary.get(p.id).key===selected),left=document.getElementById('gantt-table-rows'),right=document.getElementById('gantt-timeline-col'),oldTop=changed?0:left.scrollTop,oldLeft=changed?0:right.scrollLeft;
+  document.querySelector('#gantt-table-col .gantt-table-header').innerHTML='<div>项目与说明</div><div>周期与进度</div><div>状态</div><div>操作</div>';
+  table.innerHTML=projects.map(p=>{
+    const s=summary.get(p.id),archived=s.key==='archived',stopped=['paused','ended'].includes(s.key);
+    let actions=projectRowAction(s.key==='adjustment'?'调整计划':'编辑','openEditProjectModal('+JSON.stringify(p.id)+')')+projectRowAction('脑图','enterTertiaryWorkspace('+JSON.stringify(p.id)+')')+(!stopped||s.complete?projectRowAction(archived?'解除归档':'归档','toggleProjectArchive('+JSON.stringify(p.id)+')',archived?'is-wide':'',!archived&&!s.complete):'');
+    if(!archived&&!s.complete)actions+=projectRowAction(stopped?'继续探索':'暂停','setGrowthProjectStatus('+JSON.stringify(p.id)+','+JSON.stringify(stopped?'active':'paused')+')',stopped?'is-wide':'')+(s.key!=='ended'?projectRowAction('结束这次探索','openGrowthProjectEnd('+JSON.stringify(p.id)+')','is-wide is-end'):'');
+    return '<article class="gantt-project-row" data-project-id="'+escapeIslandText(p.id)+'" data-project-state="'+s.key+'"><div class="project-row-title"><strong>'+escapeIslandText(p.title)+'</strong><p title="'+escapeIslandText(p.desc||p.description||'')+'">'+escapeIslandText(p.desc||p.description||'尚未填写说明')+'</p></div><div class="project-row-dates"><time>'+escapeIslandText(p.startDate||'未设置')+'</time><span>至 '+escapeIslandText(p.endDate||'未设置')+'</span><strong>验收 '+s.progress+'%</strong><small>'+s.completedNodesCount+'/'+s.totalNodesCount+' 执行节点<br>'+s.completedInstances+'/'+s.totalInstances+' 计划实例</small></div><div class="project-row-status"><span class="project-state-pill state-'+s.key+'">'+s.status+'</span><small>'+escapeIslandText(s.reason)+'</small></div><div class="project-row-actions">'+actions+'</div></article>';
+  }).join('')||'<p class="project-list-empty">'+(all.length?'当前状态没有项目，可选择“全部”查看。':'这个模块还没有项目，可以从上方新增一个探索计划。')+'</p>';
+  const range=projectWorkspaceRange=projectTimelineRange(projects,state.records,domainDate()),width=range.buckets.length*38;
+  main.style.setProperty('--project-timeline-width',width+'px');window.domainGanttRangeStart=range.start;
+  header.innerHTML='<div class="project-timeline-name project-timeline-name-header">项目</div><div class="gantt-month-row">'+escapeIslandText(range.start+' ～ '+range.end+' · 每格一'+range.unitLabel)+'</div><div class="gantt-day-row">'+range.buckets.map(b=>'<div class="gantt-day-cell'+(b.today?' is-today':'')+'" title="'+b.start+' ～ '+b.end+'">'+b.label+'</div>').join('')+'</div>';
+  rows.innerHTML=projects.map(p=>'<div class="gantt-timeline-row" data-project-id="'+escapeIslandText(p.id)+'"><div class="project-timeline-name" title="'+escapeIslandText(p.title)+'">'+escapeIslandText(p.title)+'</div>'+projectTimelineCells(p,state.nodesByProject[p.id]||[],state.records,range).map((cell,index)=>{
+    if(!cell.inside&&!cell.recordIds.length)return '';
+    const done=cell.planned>0&&cell.completed===cell.planned,partial=cell.completed>0&&!done,inactive=['paused','ended','archived'].includes(summary.get(p.id).key),label=done?'✓':partial?cell.completed+'/'+cell.planned:cell.planned?(range.unit==='day'?cell.start.slice(-2):'…'):cell.recordIds.length?'·':'—';
+    const title=cell.start+(cell.end!==cell.start?' ～ '+cell.end:'')+'：计划验收 '+cell.completed+'/'+cell.planned+' 项，实际提交 '+cell.actual+' 条'+(inactive?'；当前停止派发':'');
+    return '<button type="button" class="gantt-day-square '+(done?'sq-done':partial?'sq-partial':cell.planned?'sq-pending':'sq-no-plan')+(cell.today?' sq-today':'')+(inactive&&!done?' sq-inactive':'')+'" data-id="'+escapeIslandText(p.id)+'" data-date="'+cell.start+'" data-period-end="'+cell.end+'" style="left:calc(var(--project-name-gutter) + '+(index*38+4)+'px)" title="'+escapeIslandText(title)+'" aria-label="'+escapeIslandText(p.title+'，'+title)+'" onclick="openProjectTimelinePeriod('+escapeIslandText(JSON.stringify(p.id)+','+JSON.stringify(cell.start)+','+JSON.stringify(cell.end))+')">'+label+'</button>';
+  }).join('')+'</div>').join('');
+  installProjectWorkspaceControls(main);bindProjectPaneScrolling();left.scrollTop=right.scrollTop=oldTop;right.scrollLeft=oldLeft;
+  if(changed)requestAnimationFrame(()=>{if(projectWorkspaceScope===currentWsPavilion)scrollProjectTimelineToday(false);});
+  const tip=main.querySelector('.gantt-footer-tips');if(tip)tip.textContent='每格一'+range.unitLabel+'；横向滚动可查看完整周期。✓ 表示该格计划实例全部通过，部分完成单独标记；点击可回看原始记录。';
+  projectWorkspaceDay=domainDate();return {scope:currentWsPavilion,counts,projectIds:projects.map(p=>p.id),range};
+}
+function installProjectWorkspaceControls(main){
+  if(!main.querySelector('.project-mobile-views')){
+    const views=document.createElement('div');views.className='project-mobile-views';views.setAttribute('role','tablist');views.setAttribute('aria-label','项目显示方式');views.innerHTML=['list','timeline'].map((mode,index)=>'<button type="button" class="modal-3d-btn parchment" role="tab" data-project-view="'+mode+'" onclick="setProjectWorkspaceView(\''+mode+'\')">'+(index?'甘特图':'项目列表')+'</button>').join('');main.querySelector('.ws-gantt-toolbar').appendChild(views);
+  }
+  main.querySelectorAll('.project-mobile-views button').forEach(button=>button.setAttribute('aria-selected',String(button.dataset.projectView===projectWorkspaceView)));
+  const launcher=document.getElementById('batch-project-launcher');if(launcher){launcher.className='gantt-action-tool modal-3d-btn parchment';launcher.onclick=()=>openBatchProjectManager(currentWsPavilion);}
+}
+function setProjectWorkspaceView(view){
+  const before=projectWorkspaceView,from=document.getElementById(before==='timeline'?'gantt-timeline-col':'gantt-table-rows'),top=from.getBoundingClientRect().top+(before==='timeline'?54:0);
+  const visible=[...from.querySelectorAll('[data-project-id]')].find(row=>row.getBoundingClientRect().bottom>top+1),id=visible?.dataset.projectId;
+  projectWorkspaceView=view==='timeline'?'timeline':'list';const main=document.getElementById('ws-gantt-main-container');main.dataset.projectView=projectWorkspaceView;installProjectWorkspaceControls(main);
+  const target=document.getElementById(projectWorkspaceView==='timeline'?'gantt-timeline-col':'gantt-table-rows'),row=[...target.querySelectorAll('[data-project-id]')].find(r=>r.dataset.projectId===id);
+  if(row)target.scrollTop+=row.getBoundingClientRect().top-target.getBoundingClientRect().top-(projectWorkspaceView==='timeline'?54:0);
+}
+function bindProjectPaneScrolling(){
+  const left=document.getElementById('gantt-table-rows'),right=document.getElementById('gantt-timeline-col');if(!left||!right||left.dataset.projectScrollBound)return;left.dataset.projectScrollBound='true';
+  for(const [source,target]of [[left,right],[right,left]])source.addEventListener('scroll',()=>{if(source.getClientRects().length&&target.getClientRects().length&&Math.abs(target.scrollTop-source.scrollTop)>1)target.scrollTop=source.scrollTop;},{passive:true});
+}
+function scrollProjectTimelineToday(smooth=true){const column=document.getElementById('gantt-timeline-col'),range=projectWorkspaceRange;if(!column||!range)return;const index=range.buckets.findIndex(b=>b.today),gutter=parseFloat(getComputedStyle(column).getPropertyValue('--project-name-gutter'))||0;column.scrollTo({left:Math.max(0,gutter+Math.max(0,index)*38-column.clientWidth/2),behavior:smooth?'smooth':'instant'});}
+function openProjectTimelinePeriod(projectId,start,end){
+  const state=getDomainState(),project=state.projects.find(p=>p.id===projectId);if(!project||!domainValidDate(start)||!domainValidDate(end)||end<start)return false;
+  const records=state.records.filter(r=>r.projectId===projectId&&((r.date>=start&&r.date<=end)||(projectRecordPlanDate(r)>=start&&projectRecordPlanDate(r)<=end)));
+  growthDialog('domain-day-records',project.title+' · '+start+(end!==start?' ～ '+end:''),'<p>计划日与实际提交日分别保留，补做不会改成另一日完成。</p>'+records.map(r=>'<article class="growth-story-card"><h3>'+escapeIslandText(r.title||r.sourceSnapshot?.title||'一次执行')+'</h3><p>计划日 '+escapeIslandText(projectRecordPlanDate(r))+' · 实际提交 '+escapeIslandText(r.date)+'</p><p>'+escapeIslandText(r.reflection||'')+'</p>'+growthAction('查看原始记录','openDomainRecord('+JSON.stringify(r.id)+')',true)+'</article>').join('')+(!records.length?'<p>这个时段尚无原始执行记录。</p>':''));return true;
+}
+filterGanttStatus=function(value){currentGanttStatus=projectStateKey(value);renderGanttChart();};
+filterGanttCategory=function(){currentGanttCategory='all';renderGanttChart();};
+const projectEnterSecondary=enterSecondaryWorkspace;
+enterSecondaryWorkspace=function(id,...args){if(id!==currentWsPavilion)currentGanttStatus='all';return projectEnterSecondary(id,...args);};
+toggleProjectArchive=function(id){
+  const p=getDomainState().projects.find(p=>p.id===id);if(!p||!planningWriteAllowed())return false;
+  const archived=p.isArchived||p.status==='archived';if(!archived&&!computeProjectProgressAndStatus(p).complete){showIslandToast('全部执行节点验收通过后才可归档；也可以暂停或结束探索。');return false;}
+  p.isArchived=!archived;p.archivedAt=p.isArchived?new Date().toISOString():null;if(archived&&p.status==='archived')p.status=p.lifecycleBeforeArchive||'active';
+  refreshDomainProjections();renderGanttChart();domainEvent('project.archived',id,p.isArchived?'归档项目《'+p.title+'》':'解除项目归档《'+p.title+'》',{projectId:id});return true;
+};
+function confirmGrowthProjectEnd(id){const modal=document.getElementById('growth-project-end'),p=getDomainState().projects.find(p=>p.id===id);if(!modal||modal.dataset.projectId!==id||!p||modal.dataset.projectToken!==projectBatchToken(p)){showIslandToast('项目状态已变化，请关闭后重新确认。');return false;}return setGrowthProjectStatus(id,'ended');}
+// Reuse the existing foreground/midnight refresh, without a second timer.
+const projectRefreshProjections=refreshDomainProjections;
+refreshDomainProjections=function(...args){const result=projectRefreshProjections(...args);if(document.getElementById('ws-gantt-main-container')?.getClientRects().length&&projectWorkspaceDay!==domainDate())renderGanttChart();return result;};
 
 // PRODUCT_RULES_END
 
@@ -15842,6 +15972,13 @@ renderDomainCanvas=function(...args){const result=controlsRenderCanvas(...args);
   if (typeof domainCalendarTasks === "function") (window as any).domainCalendarTasks = domainCalendarTasks;
   if (typeof evaluateMetric === "function") (window as any).evaluateMetric = evaluateMetric;
   if (typeof validateDomainExecution === "function") (window as any).validateDomainExecution = validateDomainExecution;
+  if (typeof projectRecordPlanDate === "function") (window as any).projectRecordPlanDate = projectRecordPlanDate;
+  if (typeof projectStateKey === "function") (window as any).projectStateKey = projectStateKey;
+  if (typeof projectBelongsToModule === "function") (window as any).projectBelongsToModule = projectBelongsToModule;
+  if (typeof projectState === "function") (window as any).projectState = projectState;
+  if (typeof projectLifecycleError === "function") (window as any).projectLifecycleError = projectLifecycleError;
+  if (typeof projectTimelineRange === "function") (window as any).projectTimelineRange = projectTimelineRange;
+  if (typeof projectTimelineCells === "function") (window as any).projectTimelineCells = projectTimelineCells;
   if (typeof normalizeGrowthState === "function") (window as any).normalizeGrowthState = normalizeGrowthState;
   if (typeof validateGrowthObservation === "function") (window as any).validateGrowthObservation = validateGrowthObservation;
   if (typeof growthWeekStart === "function") (window as any).growthWeekStart = growthWeekStart;
@@ -16209,6 +16346,15 @@ renderDomainCanvas=function(...args){const result=controlsRenderCanvas(...args);
   if (typeof confirmPlanningNodeDeletion === "function") (window as any).confirmPlanningNodeDeletion = confirmPlanningNodeDeletion;
   if (typeof deletePlanningNode === "function") (window as any).deletePlanningNode = deletePlanningNode;
   if (typeof installPlanningDeleteControl === "function") (window as any).installPlanningDeleteControl = installPlanningDeleteControl;
+  if (typeof scopedWorkspaceProjects === "function") (window as any).scopedWorkspaceProjects = scopedWorkspaceProjects;
+  if (typeof projectRowAction === "function") (window as any).projectRowAction = projectRowAction;
+  if (typeof renderProjectWorkspace === "function") (window as any).renderProjectWorkspace = renderProjectWorkspace;
+  if (typeof installProjectWorkspaceControls === "function") (window as any).installProjectWorkspaceControls = installProjectWorkspaceControls;
+  if (typeof setProjectWorkspaceView === "function") (window as any).setProjectWorkspaceView = setProjectWorkspaceView;
+  if (typeof bindProjectPaneScrolling === "function") (window as any).bindProjectPaneScrolling = bindProjectPaneScrolling;
+  if (typeof scrollProjectTimelineToday === "function") (window as any).scrollProjectTimelineToday = scrollProjectTimelineToday;
+  if (typeof openProjectTimelinePeriod === "function") (window as any).openProjectTimelinePeriod = openProjectTimelinePeriod;
+  if (typeof confirmGrowthProjectEnd === "function") (window as any).confirmGrowthProjectEnd = confirmGrowthProjectEnd;
 
   // Expose core state stores on window for VaultStorageAdapter bidirectional sync
   if (typeof USER_PROFILE_STATE !== "undefined") (window as any).USER_PROFILE_STATE = USER_PROFILE_STATE;
