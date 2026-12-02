@@ -249,13 +249,11 @@ body.youth-island-tablet-fullscreen .titlebar {
 .youth-island-plugin-root .a-my-island-character-settings-panel,
 .youth-island-plugin-root .a-my-island-environment-settings-panel,
 .youth-island-plugin-root .a-my-island-scene-settings-panel,
-.youth-island-plugin-root .a-my-island-immersive-settings-panel,
 .youth-island-obsidian-view-root .a-my-island-island-settings-panel,
 .youth-island-obsidian-view-root .a-my-island-background-settings-panel,
 .youth-island-obsidian-view-root .a-my-island-character-settings-panel,
 .youth-island-obsidian-view-root .a-my-island-environment-settings-panel,
-.youth-island-obsidian-view-root .a-my-island-scene-settings-panel,
-.youth-island-obsidian-view-root .a-my-island-immersive-settings-panel {
+.youth-island-obsidian-view-root .a-my-island-scene-settings-panel {
   bottom: max(124px, calc(108px + env(safe-area-inset-bottom, 0px))) !important;
 }
 
@@ -1164,40 +1162,6 @@ body.youth-island-tablet-fullscreen .titlebar {
 .youth-island-plugin-root .a-my-island-island-settings-panel.open{
   display: flex;
 }
-body.is-immersive.imm-hide-left .youth-island-plugin-root .hud-profile-container,
-body.is-immersive.imm-hide-left .youth-island-plugin-root .parent-bounty-billboard,
-body.is-immersive.imm-hide-top .youth-island-plugin-root .global-header,
-body.is-immersive.imm-hide-bottom .youth-island-plugin-root .island-bottom-dock,
-body.is-immersive.imm-hide-bottom .youth-island-plugin-root .a-my-island-plugin-launcher,
-body.is-immersive.imm-hide-nodes .youth-island-plugin-root .pavilion-node,
-body.is-immersive.imm-hide-nodes .youth-island-plugin-root .island-pavilion-grid,
-body.is-immersive .youth-island-plugin-root .a-my-island-graph-toolbar,
-body.is-immersive .youth-island-plugin-root .a-my-island-work-minimap{
-  display: none !important;
-}
-.youth-island-plugin-root .immersive-exit-pill{
-  position: fixed;
-  top: 14px;
-  left: 16px;
-  right: auto;
-  transform: none;
-  background: rgba(30, 42, 30, 0.9);
-  border: 1.5px solid #6ee7b7;
-  color: #d1fae5;
-  padding: 5px 16px;
-  border-radius: 18px;
-  font-size: 11px;
-  font-weight: 800;
-  display: none;
-  align-items: center;
-  gap: 6px;
-  z-index: 999;
-  cursor: pointer;
-  box-shadow: 0 6px 20px rgba(0,0,0,0.35);
-}
-body.is-immersive .youth-island-plugin-root .immersive-exit-pill{
-  display: flex;
-}
 .youth-island-plugin-root #gallery-stage-view{
   display: none;
   width: 100%;
@@ -2017,8 +1981,7 @@ body.is-immersive .youth-island-plugin-root .immersive-exit-pill{
 .youth-island-plugin-root .a-my-island-background-settings-panel,
 .youth-island-plugin-root .a-my-island-character-settings-panel,
 .youth-island-plugin-root .a-my-island-environment-settings-panel,
-.youth-island-plugin-root .a-my-island-scene-settings-panel,
-.youth-island-plugin-root .a-my-island-immersive-settings-panel{
+.youth-island-plugin-root .a-my-island-scene-settings-panel{
   touch-action: pan-x pan-y !important;
   -webkit-overflow-scrolling: touch !important;
   overscroll-behavior: contain !important;
@@ -2027,8 +1990,7 @@ body.is-immersive .youth-island-plugin-root .immersive-exit-pill{
 .youth-island-plugin-root .a-my-island-background-settings-panel,
 .youth-island-plugin-root .a-my-island-character-settings-panel,
 .youth-island-plugin-root .a-my-island-environment-settings-panel,
-.youth-island-plugin-root .a-my-island-scene-settings-panel,
-.youth-island-plugin-root .a-my-island-immersive-settings-panel{
+.youth-island-plugin-root .a-my-island-scene-settings-panel{
   position: absolute;
   bottom: max(124px, calc(108px + env(safe-area-inset-bottom, 0px)));
   left: 18px;
@@ -2399,25 +2361,6 @@ body.is-immersive .youth-island-plugin-root .immersive-exit-pill{
   font-weight: 900;
   box-shadow: 0 0 0 3px rgb(114 170 145 / 16%);
 }
-.youth-island-plugin-root .a-my-island-immersive-enter{
-  min-height: 46px;
-  border: 2px solid #fff8da;
-  border-radius: 16px;
-  background: linear-gradient(155deg, #ef9a6c, #e87d59);
-  color: #fff9e3;
-  box-shadow: 0 5px 11px rgb(125 58 36 / 28%);
-  font-weight: 850;
-  font-size: 14px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-.youth-island-plugin-root .a-my-island-immersive-enter:hover{
-  transform: translateY(-2px);
-  box-shadow: 0 7px 15px rgb(125 58 36 / 35%);
-}
-body.is-immersive .youth-island-plugin-root .immersive-exit-pill{
-  display: flex !important;
-}
 .youth-island-plugin-root .pavilion-node.is-selected .pavilion-card-body{
   border-color: #f59e0b !important;
   box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.4), 0 12px 28px rgba(0,0,0,0.3) !important;
@@ -2526,7 +2469,6 @@ body.is-immersive .youth-island-plugin-root .immersive-exit-pill{
 .youth-island-plugin-root .is-environment-settings{}
 .youth-island-plugin-root .is-scene-settings{}
 .youth-island-plugin-root .is-browse-mode{}
-.youth-island-plugin-root .is-immersive-settings{}
 .youth-island-plugin-root .is-slider{}
 .youth-island-plugin-root .a-my-island-node-edge-setting{
   display: flex;
@@ -2568,11 +2510,6 @@ body.is-immersive .youth-island-plugin-root .immersive-exit-pill{
   display: none !important;
 }
 .youth-island-plugin-root .a-my-island-view{}
-.youth-island-plugin-root .a-my-island-immersive-settings-hint{
-  font-size: 11px;
-  color: #7d6b52;
-  line-height: 1.5;
-}
 .youth-island-plugin-root #home-top-graph-toolbar{
   position: absolute;
   top: 14px;

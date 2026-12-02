@@ -1094,8 +1094,7 @@ function toggleIslandControlsGroup() {
   const toggleButtons = [
     document.getElementById('launcher-btn-bg'),
     document.getElementById('launcher-btn-char'),
-    document.getElementById('launcher-btn-env'),
-    document.getElementById('launcher-btn-immersive')
+    document.getElementById('launcher-btn-env')
   ];
 
   if (btnSettings) {
@@ -1116,17 +1115,15 @@ function openOriginalSettingsPanel(type) {
   }
 
   closeOriginalSettingsPanel();
-  activeOriginalPanel = type;
-
   const panelMap = {
     bg: { modal: 'modal-bg-settings', btn: 'launcher-btn-bg' },
     char: { modal: 'modal-char-settings', btn: 'launcher-btn-char' },
-    env: { modal: 'modal-env-settings', btn: 'launcher-btn-env' },
-    immersive: { modal: 'modal-immersive-settings', btn: 'launcher-btn-immersive' }
+    env: { modal: 'modal-env-settings', btn: 'launcher-btn-env' }
   };
 
   const target = panelMap[type];
   if (!target) return;
+  activeOriginalPanel = type;
 
   const modalEl = document.getElementById(target.modal);
   const btnEl = document.getElementById(target.btn);
@@ -1141,7 +1138,7 @@ function closeOriginalSettingsPanel() {
   activeOriginalPanel = null;
   const modals = [
     'modal-bg-settings', 'modal-char-settings',
-    'modal-env-settings', 'modal-immersive-settings'
+    'modal-env-settings'
   ];
   modals.forEach(id => {
     const el = document.getElementById(id);
@@ -1150,7 +1147,7 @@ function closeOriginalSettingsPanel() {
 
   const launcherBtns = [
     'launcher-btn-bg', 'launcher-btn-char',
-    'launcher-btn-env', 'launcher-btn-immersive'
+    'launcher-btn-env'
   ];
   launcherBtns.forEach(id => {
     const el = document.getElementById(id);
@@ -1171,7 +1168,7 @@ function toggleBrowseMode() {
 }
 
 // ==========================================================================
-// 小岛设置中心：背景 / 角色 / 环境微粒 / 沉浸模式
+// 小岛设置中心：背景 / 角色 / 环境微粒
 // 数据源：window.USER_PROFILE_STATE.settings（持久化键 island-user-settings-v1，对应 Vault 00_System/island-settings.json）
 // ==========================================================================
 const ISLAND_SETTINGS_KEY = 'island-user-settings-v1';
@@ -1196,7 +1193,7 @@ const WALLPAPER_PRESETS = {
   grid: 'linear-gradient(#c8c4b8 1px, transparent 1px) 0 0 / 16px 16px, linear-gradient(90deg, #c8c4b8 1px, transparent 1px) 0 0 / 16px 16px, #f7f3e8'
 };
 let selectedBgTarget = 'all';
-let islandSettingsBound = false;
+
 
 function defaultIslandSettings() {
   return {
@@ -1204,8 +1201,7 @@ function defaultIslandSettings() {
     nickname: '晨曦岛民 · 齐天',
     particle: 'gold',
     bgGlobal: true,
-    wallpapers: {},
-    immersive: { left: true, top: true, bottom: true, nodes: false, dbl: true }
+    wallpapers: {}
   };
 }
 
@@ -1215,9 +1211,9 @@ function loadIslandSettings() {
     const raw = window.localStorage.getItem(ISLAND_SETTINGS_KEY);
     if (raw) {
       const o = JSON.parse(raw);
+      delete o.immersive;
       return Object.assign(def, o, {
-        wallpapers: o.wallpapers || {},
-        immersive: Object.assign(def.immersive, o.immersive || {})
+        wallpapers: o.wallpapers || {}
       });
     }
   } catch (e) {}
@@ -1227,6 +1223,7 @@ function loadIslandSettings() {
 function getIslandSettings() {
   const st = window.USER_PROFILE_STATE;
   if (!st.settings) st.settings = loadIslandSettings();
+  delete st.settings.immersive;
   return st.settings;
 }
 
@@ -1236,26 +1233,16 @@ function saveIslandSettings() {
 
 function initIslandSettings() {
   const s = getIslandSettings();
+  for (const target of [document.body,document.querySelector('.youth-island-plugin-root')]) target?.classList.remove('is-immersive','imm-hide-left','imm-hide-top','imm-hide-bottom','imm-hide-nodes');
   currentParticleMode = s.particle;
   applyAvatarSettings();
   syncEnvButtons();
-  syncImmersiveCheckboxes();
+
   applyIslandWallpaper();
   syncBgEditor();
   const nick = document.getElementById('char-nickname-input');
   if (nick) nick.value = s.nickname;
-  if (!islandSettingsBound) {
-    islandSettingsBound = true;
-    const stage = document.getElementById('island-canvas-stage');
-    if (stage) {
-      stage.addEventListener('dblclick', function (e) {
-        if (!getIslandSettings().immersive.dbl) return;
-        if (e.target.closest('.pavilion-node, button, input, [onclick], .hud-profile-container, .a-my-island-plugin-launcher')) return;
-        if (document.body.classList.contains('is-immersive')) toggleImmersiveMode();
-        else enterImmersiveModeNow();
-      });
-    }
-  }
+
 }
 
 // ---- 角色：头像 + 昵称（全域 HUD 同步：首页 / 二级 / 三级顶栏）----
@@ -1384,39 +1371,13 @@ function syncEnvButtons() {
 }
 
 // ---- 沉浸模式：分区隐藏勾选 + 双击空白进入/退出 ----
-function saveImmersivePref() {
-  const im = getIslandSettings().immersive;
-  im.left = !!document.getElementById('chk-imm-left').checked;
-  im.top = !!document.getElementById('chk-imm-top').checked;
-  im.bottom = !!document.getElementById('chk-imm-bottom').checked;
-  im.nodes = !!document.getElementById('chk-imm-nodes').checked;
-  im.dbl = !!document.getElementById('chk-imm-dbl').checked;
-  saveIslandSettings();
-  if (document.body.classList.contains('is-immersive')) applyImmersiveClasses();
-}
 
-function syncImmersiveCheckboxes() {
-  const im = getIslandSettings().immersive;
-  ['left', 'top', 'bottom', 'nodes', 'dbl'].forEach(function (k) {
-    const el = document.getElementById('chk-imm-' + k);
-    if (el) el.checked = !!im[k];
-  });
-}
 
-function applyImmersiveClasses() {
-  const im = getIslandSettings().immersive;
-  document.body.classList.toggle('imm-hide-left', !!im.left);
-  document.body.classList.toggle('imm-hide-top', !!im.top);
-  document.body.classList.toggle('imm-hide-bottom', !!im.bottom);
-  document.body.classList.toggle('imm-hide-nodes', !!im.nodes);
-}
 
-function enterImmersiveModeNow() {
-  applyImmersiveClasses();
-  document.body.classList.add('is-immersive');
-  closeOriginalSettingsPanel();
-  showIslandToast('🌿 已进入沉浸专注模式！按 Esc 键、双击空白或点击顶部浮条退出。');
-}
+
+
+
+
 
 // ---- 底栏：专注秒表快捷入口 → 攻坚实训打卡页（内置番茄/秒表计时）----
 function launchQuickFocusTimer() {
@@ -1425,12 +1386,7 @@ function launchQuickFocusTimer() {
   showIslandToast('⏱️ 已进入攻坚实训打卡页：按预设时长开始专注计时');
 }
 
-function toggleImmersiveMode() {
-  const isNowImmersive = document.body.classList.toggle('is-immersive');
-  if (!isNowImmersive) {
-    showIslandToast('已退出沉浸模式，恢复全能操作界面。');
-  }
-}
+
 
 
 window.toggleObsidianSplit = function(side) {
@@ -2548,7 +2504,7 @@ function toggleObsidianTabletFullscreen() {
   const isFull = document.body.classList.toggle('youth-island-tablet-fullscreen');
   closeOriginalSettingsPanel();
   showIslandToast(isFull
-    ? '🖥️ 已恢复平板 100% 全屏沉浸显示'
+    ? '🖥️ 已恢复平板 100% 全屏显示'
     : '📖 已显示 Obsidian 顶部与侧边导航栏，可进入 Obsidian 设置或再次点击恢复全屏');
 }
 
@@ -6988,9 +6944,7 @@ window.addEventListener('keydown', (e) => {
   }
 
   if (e.key === 'Escape') {
-    if (document.body.classList.contains('is-immersive')) {
-      toggleImmersiveMode();
-    } else if (activeOriginalPanel) {
+    if (activeOriginalPanel) {
       closeOriginalSettingsPanel();
     } else if (document.getElementById('secondary-workspace-view').style.display === 'flex') {
       exitSecondaryWorkspace();
@@ -15632,12 +15586,7 @@ refreshDomainProjections=function(...args){const result=projectRefreshProjection
   if (typeof syncBgEditor === "function") (window as any).syncBgEditor = syncBgEditor;
   if (typeof toggleEnvEffect === "function") (window as any).toggleEnvEffect = toggleEnvEffect;
   if (typeof syncEnvButtons === "function") (window as any).syncEnvButtons = syncEnvButtons;
-  if (typeof saveImmersivePref === "function") (window as any).saveImmersivePref = saveImmersivePref;
-  if (typeof syncImmersiveCheckboxes === "function") (window as any).syncImmersiveCheckboxes = syncImmersiveCheckboxes;
-  if (typeof applyImmersiveClasses === "function") (window as any).applyImmersiveClasses = applyImmersiveClasses;
-  if (typeof enterImmersiveModeNow === "function") (window as any).enterImmersiveModeNow = enterImmersiveModeNow;
   if (typeof launchQuickFocusTimer === "function") (window as any).launchQuickFocusTimer = launchQuickFocusTimer;
-  if (typeof toggleImmersiveMode === "function") (window as any).toggleImmersiveMode = toggleImmersiveMode;
   if (typeof showIslandToast === "function") (window as any).showIslandToast = showIslandToast;
   if (typeof switchMainSection === "function") (window as any).switchMainSection = switchMainSection;
   if (typeof toggleTabletFrameMode === "function") (window as any).toggleTabletFrameMode = toggleTabletFrameMode;
@@ -16394,7 +16343,6 @@ refreshDomainProjections=function(...args){const result=projectRefreshProjection
   if (typeof INQUIRY_POOL_STATE !== "undefined") (window as any).INQUIRY_POOL_STATE = INQUIRY_POOL_STATE;
 
   (window as any).__reinitYouthIslandDom = function () {
-    islandSettingsBound = false;
     if (typeof initIslandSettings === "function") initIslandSettings();
     if (typeof initWeatherEngine === "function") initWeatherEngine();
     if (typeof initCanvasPanZoomAndDrag === "function") initCanvasPanZoomAndDrag();

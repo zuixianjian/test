@@ -308,7 +308,6 @@ export class YouthIslandView extends ItemView {
     hookFn("applyWallpaper", "settings:updated");
     hookFn("toggleGlobalBg", "settings:updated");
     hookFn("toggleEnvEffect", "settings:updated");
-    hookFn("saveImmersivePref", "settings:updated");
   }
 
   public async onClose(): Promise<void> {

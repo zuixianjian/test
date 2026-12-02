@@ -1026,45 +1026,6 @@ body {
   display: flex;
 }
 
-/* 沉浸模式全屏指示 */
-/* 沉浸模式：按「沉浸模式设置」勾选项分区隐藏 (body.imm-hide-*) */
-body.is-immersive.imm-hide-left .hud-profile-container,
-body.is-immersive.imm-hide-left .parent-bounty-billboard,
-body.is-immersive.imm-hide-top .global-header,
-body.is-immersive.imm-hide-bottom .island-bottom-dock,
-body.is-immersive.imm-hide-bottom .a-my-island-plugin-launcher,
-body.is-immersive.imm-hide-nodes .pavilion-node,
-body.is-immersive.imm-hide-nodes .island-pavilion-grid,
-body.is-immersive .a-my-island-graph-toolbar,
-body.is-immersive .a-my-island-work-minimap {
-  display: none !important;
-}
-
-.immersive-exit-pill {
-  position: fixed;
-  top: 14px;
-  left: 16px;
-  right: auto;
-  transform: none;
-  background: rgba(30, 42, 30, 0.9);
-  border: 1.5px solid #6ee7b7;
-  color: #d1fae5;
-  padding: 5px 16px;
-  border-radius: 18px;
-  font-size: 11px;
-  font-weight: 800;
-  display: none;
-  align-items: center;
-  gap: 6px;
-  z-index: 999;
-  cursor: pointer;
-  box-shadow: 0 6px 20px rgba(0,0,0,0.35);
-}
-
-body.is-immersive .immersive-exit-pill {
-  display: flex;
-}
-
 /* ==================== 3. 29个全景高保真画廊 (完全独立全屏可滚动) ==================== */
 /* ==================== 3. 29个全景高保真画廊 (完全独立全屏可滚动 · 晨曦海岛暖色羊皮纸设计) ==================== */
 #gallery-stage-view {
@@ -1977,41 +1938,55 @@ body.is-immersive .immersive-exit-pill {
 #island-canvas-stage {
   touch-action: pan-x pan-y pinch-zoom;
   overscroll-behavior: contain;
-}
+}#exec-view-week-container,
 
-/* 周看板、月日历、目标卡片栏、发射器及所有弹窗内容区：完全支持原生触控平移滚动 */
-#exec-view-week-container,
 .week-board-scroll-container,
+
 #exec-view-month-container,
+
 .month-calendar-body,
+
 #island-goal-cards-dock,
+
 #island-goal-cards-list,
+
 .a-my-island-plugin-launcher,
+
 .modal-content,
+
 .modal-body,
+
 #family-pact-modal-body,
+
 #bounty-modal-body,
+
 #daxue-item-modal-body,
+
 #achievement-detail-modal-body,
+
 .a-my-island-settings-panel,
+
 .a-my-island-island-settings-panel,
+
 .a-my-island-background-settings-panel,
+
 .a-my-island-character-settings-panel,
+
 .a-my-island-environment-settings-panel,
-.a-my-island-scene-settings-panel,
-.a-my-island-immersive-settings-panel {
+
+.a-my-island-scene-settings-panel {
   touch-action: pan-x pan-y !important;
   -webkit-overflow-scrolling: touch !important;
   overscroll-behavior: contain !important;
-}
+}.a-my-island-island-settings-panel,
 
-/* 2. 终身岛民 6 大设置弹窗通用样式基底 */
-.a-my-island-island-settings-panel,
 .a-my-island-background-settings-panel,
+
 .a-my-island-character-settings-panel,
+
 .a-my-island-environment-settings-panel,
-.a-my-island-scene-settings-panel,
-.a-my-island-immersive-settings-panel {
+
+.a-my-island-scene-settings-panel {
   position: absolute;
   bottom: max(124px, calc(108px + env(safe-area-inset-bottom, 0px)));
   left: 18px;
@@ -2430,32 +2405,6 @@ body.is-immersive .immersive-exit-pill {
   box-shadow: 0 0 0 3px rgb(114 170 145 / 16%);
 }
 
-/* 9. 沉浸模式立即进入主按钮 */
-.a-my-island-immersive-enter {
-  min-height: 46px;
-  border: 2px solid #fff8da;
-  border-radius: 16px;
-  background: linear-gradient(155deg, #ef9a6c, #e87d59);
-  color: #fff9e3;
-  box-shadow: 0 5px 11px rgb(125 58 36 / 28%);
-  font-weight: 850;
-  font-size: 14px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.a-my-island-immersive-enter:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 7px 15px rgb(125 58 36 / 35%);
-}
-
-/* 10. 沉浸模式全局隐藏逻辑 */
-/* (沉浸模式分区隐藏规则见上方 body.imm-hide-*) */
-
-body.is-immersive .immersive-exit-pill {
-  display: flex !important;
-}
-
 /* 节点选中高亮 (非浏览模式下) */
 .pavilion-node.is-selected .pavilion-card-body {
   border-color: #f59e0b !important;
@@ -2578,7 +2527,6 @@ body.is-immersive .immersive-exit-pill {
 .is-environment-settings {}
 .is-scene-settings {}
 .is-browse-mode {}
-.is-immersive-settings {}
 .is-slider {}
 
 /* 5. 连线设置扩展 */
@@ -2624,11 +2572,6 @@ body.is-immersive .immersive-exit-pill {
   display: none !important;
 }
 .a-my-island-view {}
-.a-my-island-immersive-settings-hint {
-  font-size: 11px;
-  color: #7d6b52;
-  line-height: 1.5;
-}
 
 
 /* 首页上方全能工具栏与自由画布 */
@@ -13077,7 +13020,7 @@ select.island-select-native { display:none!important; }
 </style>
 </head>
 <body>
-<div class="global-header product-contract-banner" data-product-contract="3">1.6.5 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
+<div class="global-header product-contract-banner" data-product-contract="3">1.6.6 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
   <!-- 顶部主控导航栏 (设备控制与主模态切换) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -13125,11 +13068,8 @@ select.island-select-native { display:none!important; }
     <!-- 天气微粒 Canvas -->
     <canvas id="particle-canvas"></canvas>
 
-    <!-- 沉浸模式退出提示浮条 (仅在沉浸专注模式激活时显示) -->
-    <div class="immersive-exit-pill" onclick="toggleImmersiveMode()">
-      <span>🌿 沉浸专注模式运行中</span>
-      <span style="background:rgba(255,255,255,0.25); padding:2px 8px; border-radius:10px; font-size:10px;">点击退出 (或按 Esc)</span>
-    </div>
+
+
 
     <!-- ==========================================================================
          首页顶部单行统一操作栏: 整合 HUD档案 + 视图操作集 + 家长悬赏与达成进度于单行
@@ -13814,20 +13754,11 @@ select.island-select-native { display:none!important; }
       <span class="a-my-island-plugin-launcher-label">环境微粒</span>
     </button>
 
-    <button class="a-my-island-plugin-launcher-button is-immersive-settings is-island-control-hidden" id="launcher-btn-immersive" onclick="openOriginalSettingsPanel(&apos;immersive&apos;)" title="沉浸模式设置">
-      <span class="a-my-island-plugin-launcher-icon">
-        <svg viewBox="0 0 48 48" aria-hidden="true">
-          <path d="M8 18V10a2 2 0 0 1 2-2h8M30 8h8a2 2 0 0 1 2 2v8M40 30v8a2 2 0 0 1-2 2h-8M18 40h-8a2 2 0 0 1-2-2v-8" fill="none" stroke="#73502d" stroke-width="3.2" stroke-linecap="round"/>
-          <path d="M24 14c8 2 11 8 8 14-3 6-10 7-16 5 0-8 2-15 8-19Z" fill="#9fd071" stroke="#73502d" stroke-width="2.5" stroke-linejoin="round"/>
-          <path d="M17 34c5-5 9-9 14-14" fill="none" stroke="#73502d" stroke-width="2.5" stroke-linecap="round"/>
-        </svg>
-      </span>
-      <span class="a-my-island-plugin-launcher-label">沉浸模式</span>
-    </button>
+
   </div>
 
   <!-- ==========================================================================
-       4 个设置弹窗容器（背景 / 角色 / 环境微粒 / 沉浸模式） (浮动位于发射器上方，1:1 终身岛民纹理与交互)
+       3 个设置弹窗容器（背景 / 角色 / 环境微粒） (浮动位于发射器上方，1:1 终身岛民纹理与交互)
        ========================================================================== -->
 
   <!-- 弹窗 1: 背景设置 (按场馆设置壁纸 · 数据写入 USER_PROFILE_STATE.settings.wallpapers) -->
@@ -13903,7 +13834,8 @@ select.island-select-native { display:none!important; }
         </div>
       </div>
     </div>
-  </div>
+  <button class="a-my-island-island-settings-close" onclick="toggleObsidianTabletFullscreen()" style="cursor:pointer; font-weight:800; font-size:12px; width:100%; margin-bottom:8px; grid-column:1/-1; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe;">切换全屏显示／Obsidian 顶栏</button>
+</div>
 
   <!-- 弹窗 2: 角色设置 (头像 + 昵称 · 数据写入 USER_PROFILE_STATE.settings.avatarEmoji / nickname，全域 HUD 同步) -->
   <div class="a-my-island-island-settings-panel a-my-island-character-settings-panel" id="modal-char-settings" style="display:none;">
@@ -13977,84 +13909,8 @@ select.island-select-native { display:none!important; }
     <button class="a-my-island-island-settings-close" onclick="closeOriginalSettingsPanel()">关闭</button>
   </div>
 
-  <!-- 弹窗 4: 沉浸模式设置 (数据写入 settings.immersive) (.a-my-island-immersive-settings-panel) -->
-  <div class="a-my-island-island-settings-panel a-my-island-immersive-settings-panel" id="modal-immersive-settings" style="display:none;">
-    <div class="a-my-island-island-settings-title">
-      <span>🌿 沉浸专注模式设置</span>
-      <button class="dock-action-btn" style="width:28px; height:28px; font-size:12px;" onclick="closeOriginalSettingsPanel()">✕</button>
-    </div>
 
-    <div class="a-my-island-view a-my-island-immersive-settings-hint" style="color:#78542c; font-size:11px; margin-bottom:10px;">
-      进入沉浸专注后，系统可自动隐藏指定界面模块，让画面完全回归自然纯粹；按 <strong>Esc 键</strong> 或点击顶部浮条即可随时退出。
-    </div>
 
-    <div style="background:#fff; border:1px solid #d4c5a9; border-radius:14px; padding:12px; display:flex; flex-direction:column; gap:10px; margin-bottom:14px;">
-      <label class="a-my-island-island-settings-option" style="padding:0;">
-        <span class="a-my-island-island-settings-checkbox-shell">
-          <input type="checkbox" class="a-my-island-island-settings-checkbox" checked id="chk-imm-left" onchange="saveImmersivePref()" />
-          <span class="a-my-island-island-settings-checkbox-visual"></span>
-        </span>
-        <span class="a-my-island-island-settings-option-copy">
-          <span style="font-weight:800; font-size:13px; color:#4a3a2a;">左边信息栏</span>
-          <span class="a-my-island-island-settings-option-hint">隐藏玩家头像、成长数据与置顶悬赏</span>
-        </span>
-      </label>
-
-      <label class="a-my-island-island-settings-option" style="padding:0;">
-        <span class="a-my-island-island-settings-checkbox-shell">
-          <input type="checkbox" class="a-my-island-island-settings-checkbox" checked id="chk-imm-top" onchange="saveImmersivePref()" />
-          <span class="a-my-island-island-settings-checkbox-visual"></span>
-        </span>
-        <span class="a-my-island-island-settings-option-copy">
-          <span style="font-weight:800; font-size:13px; color:#4a3a2a;">上方主导航栏</span>
-          <span class="a-my-island-island-settings-option-hint">隐藏模式控制与真机设备画框顶栏</span>
-        </span>
-      </label>
-
-      <label class="a-my-island-island-settings-option" style="padding:0;">
-        <span class="a-my-island-island-settings-checkbox-shell">
-          <input type="checkbox" class="a-my-island-island-settings-checkbox" checked id="chk-imm-bottom" onchange="saveImmersivePref()" />
-          <span class="a-my-island-island-settings-checkbox-visual"></span>
-        </span>
-        <span class="a-my-island-island-settings-option-copy">
-          <span style="font-weight:800; font-size:13px; color:#4a3a2a;">下方发射器工具栏</span>
-          <span class="a-my-island-island-settings-option-hint">隐藏底栏小岛发射器按钮</span>
-        </span>
-      </label>
-
-      <label class="a-my-island-island-settings-option" style="padding:0;">
-        <span class="a-my-island-island-settings-checkbox-shell">
-          <input type="checkbox" class="a-my-island-island-settings-checkbox" id="chk-imm-nodes" onchange="saveImmersivePref()" />
-          <span class="a-my-island-island-settings-checkbox-visual"></span>
-        </span>
-        <span class="a-my-island-island-settings-option-copy">
-          <span style="font-weight:800; font-size:13px; color:#4a3a2a;">主界面功能馆节点</span>
-          <span class="a-my-island-island-settings-option-hint">仅保留纯粹自然海岛微粒与环境音，专注闭目修身</span>
-        </span>
-      </label>
-
-      <label class="a-my-island-island-settings-option" style="padding:0;">
-        <span class="a-my-island-island-settings-checkbox-shell">
-          <input type="checkbox" class="a-my-island-island-settings-checkbox" checked id="chk-imm-dbl" onchange="saveImmersivePref()" />
-          <span class="a-my-island-island-settings-checkbox-visual"></span>
-        </span>
-        <span class="a-my-island-island-settings-option-copy">
-          <span style="font-weight:800; font-size:13px; color:#4a3a2a;">双击空白进入／退出</span>
-          <span class="a-my-island-island-settings-option-hint">双击画布空白处快速自由切换沉浸状态</span>
-        </span>
-      </label>
-    </div>
-
-    <button class="a-my-island-immersive-enter" onclick="enterImmersiveModeNow()" style="cursor:pointer; font-weight:800; font-size:14px; width:100%; margin-bottom:8px;">
-      🌿 立即进入沉浸专注模式
-    </button>
-
-    <button class="a-my-island-island-settings-close" onclick="toggleObsidianTabletFullscreen()" style="cursor:pointer; font-weight:800; font-size:12px; width:100%; margin-bottom:8px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe;">
-      🖥️ 切换 Obsidian 顶栏/全屏显示 (返回设置与插件管理)
-    </button>
-
-    <button class="a-my-island-island-settings-close" onclick="closeOriginalSettingsPanel()">关闭</button>
-  </div>
 
 
   </div>
@@ -16753,8 +16609,7 @@ function toggleIslandControlsGroup() {
   const toggleButtons = [
     document.getElementById('launcher-btn-bg'),
     document.getElementById('launcher-btn-char'),
-    document.getElementById('launcher-btn-env'),
-    document.getElementById('launcher-btn-immersive')
+    document.getElementById('launcher-btn-env')
   ];
 
   if (btnSettings) {
@@ -16775,17 +16630,15 @@ function openOriginalSettingsPanel(type) {
   }
 
   closeOriginalSettingsPanel();
-  activeOriginalPanel = type;
-
   const panelMap = {
     bg: { modal: 'modal-bg-settings', btn: 'launcher-btn-bg' },
     char: { modal: 'modal-char-settings', btn: 'launcher-btn-char' },
-    env: { modal: 'modal-env-settings', btn: 'launcher-btn-env' },
-    immersive: { modal: 'modal-immersive-settings', btn: 'launcher-btn-immersive' }
+    env: { modal: 'modal-env-settings', btn: 'launcher-btn-env' }
   };
 
   const target = panelMap[type];
   if (!target) return;
+  activeOriginalPanel = type;
 
   const modalEl = document.getElementById(target.modal);
   const btnEl = document.getElementById(target.btn);
@@ -16800,7 +16653,7 @@ function closeOriginalSettingsPanel() {
   activeOriginalPanel = null;
   const modals = [
     'modal-bg-settings', 'modal-char-settings',
-    'modal-env-settings', 'modal-immersive-settings'
+    'modal-env-settings'
   ];
   modals.forEach(id => {
     const el = document.getElementById(id);
@@ -16809,7 +16662,7 @@ function closeOriginalSettingsPanel() {
 
   const launcherBtns = [
     'launcher-btn-bg', 'launcher-btn-char',
-    'launcher-btn-env', 'launcher-btn-immersive'
+    'launcher-btn-env'
   ];
   launcherBtns.forEach(id => {
     const el = document.getElementById(id);
@@ -16830,7 +16683,7 @@ function toggleBrowseMode() {
 }
 
 // ==========================================================================
-// 小岛设置中心：背景 / 角色 / 环境微粒 / 沉浸模式
+// 小岛设置中心：背景 / 角色 / 环境微粒
 // 数据源：window.USER_PROFILE_STATE.settings（持久化键 island-user-settings-v1，对应 Vault 00_System/island-settings.json）
 // ==========================================================================
 const ISLAND_SETTINGS_KEY = 'island-user-settings-v1';
@@ -16855,7 +16708,7 @@ const WALLPAPER_PRESETS = {
   grid: 'linear-gradient(#c8c4b8 1px, transparent 1px) 0 0 / 16px 16px, linear-gradient(90deg, #c8c4b8 1px, transparent 1px) 0 0 / 16px 16px, #f7f3e8'
 };
 let selectedBgTarget = 'all';
-let islandSettingsBound = false;
+
 
 function defaultIslandSettings() {
   return {
@@ -16863,8 +16716,7 @@ function defaultIslandSettings() {
     nickname: '晨曦岛民 · 齐天',
     particle: 'gold',
     bgGlobal: true,
-    wallpapers: {},
-    immersive: { left: true, top: true, bottom: true, nodes: false, dbl: true }
+    wallpapers: {}
   };
 }
 
@@ -16874,9 +16726,9 @@ function loadIslandSettings() {
     const raw = window.localStorage.getItem(ISLAND_SETTINGS_KEY);
     if (raw) {
       const o = JSON.parse(raw);
+      delete o.immersive;
       return Object.assign(def, o, {
-        wallpapers: o.wallpapers || {},
-        immersive: Object.assign(def.immersive, o.immersive || {})
+        wallpapers: o.wallpapers || {}
       });
     }
   } catch (e) {}
@@ -16886,6 +16738,7 @@ function loadIslandSettings() {
 function getIslandSettings() {
   const st = window.USER_PROFILE_STATE;
   if (!st.settings) st.settings = loadIslandSettings();
+  delete st.settings.immersive;
   return st.settings;
 }
 
@@ -16895,26 +16748,16 @@ function saveIslandSettings() {
 
 function initIslandSettings() {
   const s = getIslandSettings();
+  for (const target of [document.body,document.querySelector('.youth-island-plugin-root')]) target?.classList.remove('is-immersive','imm-hide-left','imm-hide-top','imm-hide-bottom','imm-hide-nodes');
   currentParticleMode = s.particle;
   applyAvatarSettings();
   syncEnvButtons();
-  syncImmersiveCheckboxes();
+
   applyIslandWallpaper();
   syncBgEditor();
   const nick = document.getElementById('char-nickname-input');
   if (nick) nick.value = s.nickname;
-  if (!islandSettingsBound) {
-    islandSettingsBound = true;
-    const stage = document.getElementById('island-canvas-stage');
-    if (stage) {
-      stage.addEventListener('dblclick', function (e) {
-        if (!getIslandSettings().immersive.dbl) return;
-        if (e.target.closest('.pavilion-node, button, input, [onclick], .hud-profile-container, .a-my-island-plugin-launcher')) return;
-        if (document.body.classList.contains('is-immersive')) toggleImmersiveMode();
-        else enterImmersiveModeNow();
-      });
-    }
-  }
+
 }
 
 // ---- 角色：头像 + 昵称（全域 HUD 同步：首页 / 二级 / 三级顶栏）----
@@ -17043,39 +16886,13 @@ function syncEnvButtons() {
 }
 
 // ---- 沉浸模式：分区隐藏勾选 + 双击空白进入/退出 ----
-function saveImmersivePref() {
-  const im = getIslandSettings().immersive;
-  im.left = !!document.getElementById('chk-imm-left').checked;
-  im.top = !!document.getElementById('chk-imm-top').checked;
-  im.bottom = !!document.getElementById('chk-imm-bottom').checked;
-  im.nodes = !!document.getElementById('chk-imm-nodes').checked;
-  im.dbl = !!document.getElementById('chk-imm-dbl').checked;
-  saveIslandSettings();
-  if (document.body.classList.contains('is-immersive')) applyImmersiveClasses();
-}
 
-function syncImmersiveCheckboxes() {
-  const im = getIslandSettings().immersive;
-  ['left', 'top', 'bottom', 'nodes', 'dbl'].forEach(function (k) {
-    const el = document.getElementById('chk-imm-' + k);
-    if (el) el.checked = !!im[k];
-  });
-}
 
-function applyImmersiveClasses() {
-  const im = getIslandSettings().immersive;
-  document.body.classList.toggle('imm-hide-left', !!im.left);
-  document.body.classList.toggle('imm-hide-top', !!im.top);
-  document.body.classList.toggle('imm-hide-bottom', !!im.bottom);
-  document.body.classList.toggle('imm-hide-nodes', !!im.nodes);
-}
 
-function enterImmersiveModeNow() {
-  applyImmersiveClasses();
-  document.body.classList.add('is-immersive');
-  closeOriginalSettingsPanel();
-  showIslandToast('🌿 已进入沉浸专注模式！按 Esc 键、双击空白或点击顶部浮条退出。');
-}
+
+
+
+
 
 // ---- 底栏：专注秒表快捷入口 → 攻坚实训打卡页（内置番茄/秒表计时）----
 function launchQuickFocusTimer() {
@@ -17084,12 +16901,7 @@ function launchQuickFocusTimer() {
   showIslandToast('⏱️ 已进入攻坚实训打卡页：按预设时长开始专注计时');
 }
 
-function toggleImmersiveMode() {
-  const isNowImmersive = document.body.classList.toggle('is-immersive');
-  if (!isNowImmersive) {
-    showIslandToast('已退出沉浸模式，恢复全能操作界面。');
-  }
-}
+
 
 
 window.toggleObsidianSplit = function(side) {
@@ -18207,7 +18019,7 @@ function toggleObsidianTabletFullscreen() {
   const isFull = document.body.classList.toggle('youth-island-tablet-fullscreen');
   closeOriginalSettingsPanel();
   showIslandToast(isFull
-    ? '🖥️ 已恢复平板 100% 全屏沉浸显示'
+    ? '🖥️ 已恢复平板 100% 全屏显示'
     : '📖 已显示 Obsidian 顶部与侧边导航栏，可进入 Obsidian 设置或再次点击恢复全屏');
 }
 
@@ -22647,9 +22459,7 @@ window.addEventListener('keydown', (e) => {
   }
 
   if (e.key === 'Escape') {
-    if (document.body.classList.contains('is-immersive')) {
-      toggleImmersiveMode();
-    } else if (activeOriginalPanel) {
+    if (activeOriginalPanel) {
       closeOriginalSettingsPanel();
     } else if (document.getElementById('secondary-workspace-view').style.display === 'flex') {
       exitSecondaryWorkspace();

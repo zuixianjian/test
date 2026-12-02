@@ -18,7 +18,7 @@
   for(const key of ['study','dojo','cognition','cultivation','treasury','tree','note','achieve']){window.enterSecondaryWorkspace(key,'gantt');snap(key+'-main','enterSecondaryWorkspace');}
   const unavailableSpecialized=[];
   for(const key of ['study','dojo','cognition']){window.enterSecondaryWorkspace(key,'gantt');window.switchSecondarySubView('specialized');unavailableSpecialized.push({key,specializedVisible:document.getElementById('ws-specialized-container').style.display!=='none',ganttVisible:document.getElementById('ws-gantt-main-container').style.display==='flex'});}
-  for(const key of ['bg','char','env','immersive']){window.openOriginalSettingsPanel(key);snap('settings-'+key,'openOriginalSettingsPanel');window.closeOriginalSettingsPanel();}
+  for(const key of ['bg','char','env']){window.openOriginalSettingsPanel(key);snap('settings-'+key,'openOriginalSettingsPanel');window.closeOriginalSettingsPanel();}
   window.openDaxueItemDetailModal('gewu');snap('daxue-item','openDaxueItemDetailModal');window.closeDaxueItemDetailModal();
   for(const [fn,page] of [['openBountyModal','bounty'],['openInquiryModal','inquiry'],['openFamilyPactModal','pact'],['openDaxuePhilosophyModal','daxue'],['openRegisterAccidentalAchievementModal','accidental'],['openStreakFreezeDialog','freeze']]){
     try{window[fn]();snap(page,fn);const modalIds=['bounty-modal-backdrop','inquiry-pool-modal','family-pact-modal','daxue-philosophy-modal','register-accidental-achievement-modal'];modalIds.forEach(id=>{const el=document.getElementById(id);if(el){el.style.display='none';el.classList.remove('open','is-open');}});document.getElementById('island-freeze-dialog')?.remove();}catch(error){probe('route-'+page,'route failed',{message:error.message},true);}

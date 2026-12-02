@@ -998,7 +998,7 @@ ${executions || "\u5C1A\u65E0\u6267\u884C\u8BB0\u5F55"}
 var import_obsidian2 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.6.5 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.6.6 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -1046,11 +1046,8 @@ var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-pr
     <!-- \u5929\u6C14\u5FAE\u7C92 Canvas -->
     <canvas id="particle-canvas"></canvas>
 
-    <!-- \u6C89\u6D78\u6A21\u5F0F\u9000\u51FA\u63D0\u793A\u6D6E\u6761 (\u4EC5\u5728\u6C89\u6D78\u4E13\u6CE8\u6A21\u5F0F\u6FC0\u6D3B\u65F6\u663E\u793A) -->
-    <div class="immersive-exit-pill" onclick="toggleImmersiveMode()">
-      <span>\u{1F33F} \u6C89\u6D78\u4E13\u6CE8\u6A21\u5F0F\u8FD0\u884C\u4E2D</span>
-      <span style="background:rgba(255,255,255,0.25); padding:2px 8px; border-radius:10px; font-size:10px;">\u70B9\u51FB\u9000\u51FA (\u6216\u6309 Esc)</span>
-    </div>
+
+
 
     <!-- ==========================================================================
          \u9996\u9875\u9876\u90E8\u5355\u884C\u7EDF\u4E00\u64CD\u4F5C\u680F: \u6574\u5408 HUD\u6863\u6848 + \u89C6\u56FE\u64CD\u4F5C\u96C6 + \u5BB6\u957F\u60AC\u8D4F\u4E0E\u8FBE\u6210\u8FDB\u5EA6\u4E8E\u5355\u884C
@@ -1735,20 +1732,11 @@ var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-pr
       <span class="a-my-island-plugin-launcher-label">\u73AF\u5883\u5FAE\u7C92</span>
     </button>
 
-    <button class="a-my-island-plugin-launcher-button is-immersive-settings is-island-control-hidden" id="launcher-btn-immersive" onclick="openOriginalSettingsPanel(&apos;immersive&apos;)" title="\u6C89\u6D78\u6A21\u5F0F\u8BBE\u7F6E">
-      <span class="a-my-island-plugin-launcher-icon">
-        <svg viewBox="0 0 48 48" aria-hidden="true">
-          <path d="M8 18V10a2 2 0 0 1 2-2h8M30 8h8a2 2 0 0 1 2 2v8M40 30v8a2 2 0 0 1-2 2h-8M18 40h-8a2 2 0 0 1-2-2v-8" fill="none" stroke="#73502d" stroke-width="3.2" stroke-linecap="round"/>
-          <path d="M24 14c8 2 11 8 8 14-3 6-10 7-16 5 0-8 2-15 8-19Z" fill="#9fd071" stroke="#73502d" stroke-width="2.5" stroke-linejoin="round"/>
-          <path d="M17 34c5-5 9-9 14-14" fill="none" stroke="#73502d" stroke-width="2.5" stroke-linecap="round"/>
-        </svg>
-      </span>
-      <span class="a-my-island-plugin-launcher-label">\u6C89\u6D78\u6A21\u5F0F</span>
-    </button>
+
   </div>
 
   <!-- ==========================================================================
-       4 \u4E2A\u8BBE\u7F6E\u5F39\u7A97\u5BB9\u5668\uFF08\u80CC\u666F / \u89D2\u8272 / \u73AF\u5883\u5FAE\u7C92 / \u6C89\u6D78\u6A21\u5F0F\uFF09 (\u6D6E\u52A8\u4F4D\u4E8E\u53D1\u5C04\u5668\u4E0A\u65B9\uFF0C1:1 \u7EC8\u8EAB\u5C9B\u6C11\u7EB9\u7406\u4E0E\u4EA4\u4E92)
+       3 \u4E2A\u8BBE\u7F6E\u5F39\u7A97\u5BB9\u5668\uFF08\u80CC\u666F / \u89D2\u8272 / \u73AF\u5883\u5FAE\u7C92\uFF09 (\u6D6E\u52A8\u4F4D\u4E8E\u53D1\u5C04\u5668\u4E0A\u65B9\uFF0C1:1 \u7EC8\u8EAB\u5C9B\u6C11\u7EB9\u7406\u4E0E\u4EA4\u4E92)
        ========================================================================== -->
 
   <!-- \u5F39\u7A97 1: \u80CC\u666F\u8BBE\u7F6E (\u6309\u573A\u9986\u8BBE\u7F6E\u58C1\u7EB8 \xB7 \u6570\u636E\u5199\u5165 USER_PROFILE_STATE.settings.wallpapers) -->
@@ -1824,7 +1812,8 @@ var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-pr
         </div>
       </div>
     </div>
-  </div>
+  <button class="a-my-island-island-settings-close" onclick="toggleObsidianTabletFullscreen()" style="cursor:pointer; font-weight:800; font-size:12px; width:100%; margin-bottom:8px; grid-column:1/-1; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe;">\u5207\u6362\u5168\u5C4F\u663E\u793A\uFF0FObsidian \u9876\u680F</button>
+</div>
 
   <!-- \u5F39\u7A97 2: \u89D2\u8272\u8BBE\u7F6E (\u5934\u50CF + \u6635\u79F0 \xB7 \u6570\u636E\u5199\u5165 USER_PROFILE_STATE.settings.avatarEmoji / nickname\uFF0C\u5168\u57DF HUD \u540C\u6B65) -->
   <div class="a-my-island-island-settings-panel a-my-island-character-settings-panel" id="modal-char-settings" style="display:none;">
@@ -1898,84 +1887,8 @@ var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-pr
     <button class="a-my-island-island-settings-close" onclick="closeOriginalSettingsPanel()">\u5173\u95ED</button>
   </div>
 
-  <!-- \u5F39\u7A97 4: \u6C89\u6D78\u6A21\u5F0F\u8BBE\u7F6E (\u6570\u636E\u5199\u5165 settings.immersive) (.a-my-island-immersive-settings-panel) -->
-  <div class="a-my-island-island-settings-panel a-my-island-immersive-settings-panel" id="modal-immersive-settings" style="display:none;">
-    <div class="a-my-island-island-settings-title">
-      <span>\u{1F33F} \u6C89\u6D78\u4E13\u6CE8\u6A21\u5F0F\u8BBE\u7F6E</span>
-      <button class="dock-action-btn" style="width:28px; height:28px; font-size:12px;" onclick="closeOriginalSettingsPanel()">\u2715</button>
-    </div>
 
-    <div class="a-my-island-view a-my-island-immersive-settings-hint" style="color:#78542c; font-size:11px; margin-bottom:10px;">
-      \u8FDB\u5165\u6C89\u6D78\u4E13\u6CE8\u540E\uFF0C\u7CFB\u7EDF\u53EF\u81EA\u52A8\u9690\u85CF\u6307\u5B9A\u754C\u9762\u6A21\u5757\uFF0C\u8BA9\u753B\u9762\u5B8C\u5168\u56DE\u5F52\u81EA\u7136\u7EAF\u7CB9\uFF1B\u6309 <strong>Esc \u952E</strong> \u6216\u70B9\u51FB\u9876\u90E8\u6D6E\u6761\u5373\u53EF\u968F\u65F6\u9000\u51FA\u3002
-    </div>
 
-    <div style="background:#fff; border:1px solid #d4c5a9; border-radius:14px; padding:12px; display:flex; flex-direction:column; gap:10px; margin-bottom:14px;">
-      <label class="a-my-island-island-settings-option" style="padding:0;">
-        <span class="a-my-island-island-settings-checkbox-shell">
-          <input type="checkbox" class="a-my-island-island-settings-checkbox" checked id="chk-imm-left" onchange="saveImmersivePref()" />
-          <span class="a-my-island-island-settings-checkbox-visual"></span>
-        </span>
-        <span class="a-my-island-island-settings-option-copy">
-          <span style="font-weight:800; font-size:13px; color:#4a3a2a;">\u5DE6\u8FB9\u4FE1\u606F\u680F</span>
-          <span class="a-my-island-island-settings-option-hint">\u9690\u85CF\u73A9\u5BB6\u5934\u50CF\u3001\u6210\u957F\u6570\u636E\u4E0E\u7F6E\u9876\u60AC\u8D4F</span>
-        </span>
-      </label>
-
-      <label class="a-my-island-island-settings-option" style="padding:0;">
-        <span class="a-my-island-island-settings-checkbox-shell">
-          <input type="checkbox" class="a-my-island-island-settings-checkbox" checked id="chk-imm-top" onchange="saveImmersivePref()" />
-          <span class="a-my-island-island-settings-checkbox-visual"></span>
-        </span>
-        <span class="a-my-island-island-settings-option-copy">
-          <span style="font-weight:800; font-size:13px; color:#4a3a2a;">\u4E0A\u65B9\u4E3B\u5BFC\u822A\u680F</span>
-          <span class="a-my-island-island-settings-option-hint">\u9690\u85CF\u6A21\u5F0F\u63A7\u5236\u4E0E\u771F\u673A\u8BBE\u5907\u753B\u6846\u9876\u680F</span>
-        </span>
-      </label>
-
-      <label class="a-my-island-island-settings-option" style="padding:0;">
-        <span class="a-my-island-island-settings-checkbox-shell">
-          <input type="checkbox" class="a-my-island-island-settings-checkbox" checked id="chk-imm-bottom" onchange="saveImmersivePref()" />
-          <span class="a-my-island-island-settings-checkbox-visual"></span>
-        </span>
-        <span class="a-my-island-island-settings-option-copy">
-          <span style="font-weight:800; font-size:13px; color:#4a3a2a;">\u4E0B\u65B9\u53D1\u5C04\u5668\u5DE5\u5177\u680F</span>
-          <span class="a-my-island-island-settings-option-hint">\u9690\u85CF\u5E95\u680F\u5C0F\u5C9B\u53D1\u5C04\u5668\u6309\u94AE</span>
-        </span>
-      </label>
-
-      <label class="a-my-island-island-settings-option" style="padding:0;">
-        <span class="a-my-island-island-settings-checkbox-shell">
-          <input type="checkbox" class="a-my-island-island-settings-checkbox" id="chk-imm-nodes" onchange="saveImmersivePref()" />
-          <span class="a-my-island-island-settings-checkbox-visual"></span>
-        </span>
-        <span class="a-my-island-island-settings-option-copy">
-          <span style="font-weight:800; font-size:13px; color:#4a3a2a;">\u4E3B\u754C\u9762\u529F\u80FD\u9986\u8282\u70B9</span>
-          <span class="a-my-island-island-settings-option-hint">\u4EC5\u4FDD\u7559\u7EAF\u7CB9\u81EA\u7136\u6D77\u5C9B\u5FAE\u7C92\u4E0E\u73AF\u5883\u97F3\uFF0C\u4E13\u6CE8\u95ED\u76EE\u4FEE\u8EAB</span>
-        </span>
-      </label>
-
-      <label class="a-my-island-island-settings-option" style="padding:0;">
-        <span class="a-my-island-island-settings-checkbox-shell">
-          <input type="checkbox" class="a-my-island-island-settings-checkbox" checked id="chk-imm-dbl" onchange="saveImmersivePref()" />
-          <span class="a-my-island-island-settings-checkbox-visual"></span>
-        </span>
-        <span class="a-my-island-island-settings-option-copy">
-          <span style="font-weight:800; font-size:13px; color:#4a3a2a;">\u53CC\u51FB\u7A7A\u767D\u8FDB\u5165\uFF0F\u9000\u51FA</span>
-          <span class="a-my-island-island-settings-option-hint">\u53CC\u51FB\u753B\u5E03\u7A7A\u767D\u5904\u5FEB\u901F\u81EA\u7531\u5207\u6362\u6C89\u6D78\u72B6\u6001</span>
-        </span>
-      </label>
-    </div>
-
-    <button class="a-my-island-immersive-enter" onclick="enterImmersiveModeNow()" style="cursor:pointer; font-weight:800; font-size:14px; width:100%; margin-bottom:8px;">
-      \u{1F33F} \u7ACB\u5373\u8FDB\u5165\u6C89\u6D78\u4E13\u6CE8\u6A21\u5F0F
-    </button>
-
-    <button class="a-my-island-island-settings-close" onclick="toggleObsidianTabletFullscreen()" style="cursor:pointer; font-weight:800; font-size:12px; width:100%; margin-bottom:8px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe;">
-      \u{1F5A5}\uFE0F \u5207\u6362 Obsidian \u9876\u680F/\u5168\u5C4F\u663E\u793A (\u8FD4\u56DE\u8BBE\u7F6E\u4E0E\u63D2\u4EF6\u7BA1\u7406)
-    </button>
-
-    <button class="a-my-island-island-settings-close" onclick="closeOriginalSettingsPanel()">\u5173\u95ED</button>
-  </div>
 
 
   </div>
@@ -5638,8 +5551,7 @@ function bootPrototypeRuntime() {
     const toggleButtons = [
       document.getElementById("launcher-btn-bg"),
       document.getElementById("launcher-btn-char"),
-      document.getElementById("launcher-btn-env"),
-      document.getElementById("launcher-btn-immersive")
+      document.getElementById("launcher-btn-env")
     ];
     if (btnSettings) {
       btnSettings.classList.toggle("is-active", islandControlsExpanded);
@@ -5656,16 +5568,15 @@ function bootPrototypeRuntime() {
       return;
     }
     closeOriginalSettingsPanel();
-    activeOriginalPanel = type;
     const panelMap = {
       bg: { modal: "modal-bg-settings", btn: "launcher-btn-bg" },
       char: { modal: "modal-char-settings", btn: "launcher-btn-char" },
-      env: { modal: "modal-env-settings", btn: "launcher-btn-env" },
-      immersive: { modal: "modal-immersive-settings", btn: "launcher-btn-immersive" }
+      env: { modal: "modal-env-settings", btn: "launcher-btn-env" }
     };
     const target = panelMap[type];
     if (!target)
       return;
+    activeOriginalPanel = type;
     const modalEl = document.getElementById(target.modal);
     const btnEl = document.getElementById(target.btn);
     if (btnEl)
@@ -5679,8 +5590,7 @@ function bootPrototypeRuntime() {
     const modals = [
       "modal-bg-settings",
       "modal-char-settings",
-      "modal-env-settings",
-      "modal-immersive-settings"
+      "modal-env-settings"
     ];
     modals.forEach((id) => {
       const el = document.getElementById(id);
@@ -5690,8 +5600,7 @@ function bootPrototypeRuntime() {
     const launcherBtns = [
       "launcher-btn-bg",
       "launcher-btn-char",
-      "launcher-btn-env",
-      "launcher-btn-immersive"
+      "launcher-btn-env"
     ];
     launcherBtns.forEach((id) => {
       const el = document.getElementById(id);
@@ -5732,15 +5641,13 @@ function bootPrototypeRuntime() {
     grid: "linear-gradient(#c8c4b8 1px, transparent 1px) 0 0 / 16px 16px, linear-gradient(90deg, #c8c4b8 1px, transparent 1px) 0 0 / 16px 16px, #f7f3e8"
   };
   let selectedBgTarget = "all";
-  let islandSettingsBound = false;
   function defaultIslandSettings() {
     return {
       avatarEmoji: "\u{1F466}",
       nickname: "\u6668\u66E6\u5C9B\u6C11 \xB7 \u9F50\u5929",
       particle: "gold",
       bgGlobal: true,
-      wallpapers: {},
-      immersive: { left: true, top: true, bottom: true, nodes: false, dbl: true }
+      wallpapers: {}
     };
   }
   function loadIslandSettings() {
@@ -5749,9 +5656,9 @@ function bootPrototypeRuntime() {
       const raw = window2.localStorage.getItem(ISLAND_SETTINGS_KEY);
       if (raw) {
         const o = JSON.parse(raw);
+        delete o.immersive;
         return Object.assign(def, o, {
-          wallpapers: o.wallpapers || {},
-          immersive: Object.assign(def.immersive, o.immersive || {})
+          wallpapers: o.wallpapers || {}
         });
       }
     } catch (e) {
@@ -5762,6 +5669,7 @@ function bootPrototypeRuntime() {
     const st = window2.USER_PROFILE_STATE;
     if (!st.settings)
       st.settings = loadIslandSettings();
+    delete st.settings.immersive;
     return st.settings;
   }
   function saveIslandSettings() {
@@ -5772,31 +5680,16 @@ function bootPrototypeRuntime() {
   }
   function initIslandSettings() {
     const s = getIslandSettings();
+    for (const target of [document.body, document.querySelector(".youth-island-plugin-root")])
+      target?.classList.remove("is-immersive", "imm-hide-left", "imm-hide-top", "imm-hide-bottom", "imm-hide-nodes");
     currentParticleMode = s.particle;
     applyAvatarSettings();
     syncEnvButtons();
-    syncImmersiveCheckboxes();
     applyIslandWallpaper();
     syncBgEditor();
     const nick = document.getElementById("char-nickname-input");
     if (nick)
       nick.value = s.nickname;
-    if (!islandSettingsBound) {
-      islandSettingsBound = true;
-      const stage = document.getElementById("island-canvas-stage");
-      if (stage) {
-        stage.addEventListener("dblclick", function(e) {
-          if (!getIslandSettings().immersive.dbl)
-            return;
-          if (e.target.closest(".pavilion-node, button, input, [onclick], .hud-profile-container, .a-my-island-plugin-launcher"))
-            return;
-          if (document.body.classList.contains("is-immersive"))
-            toggleImmersiveMode();
-          else
-            enterImmersiveModeNow();
-        });
-      }
-    }
   }
   function applyAvatarSettings() {
     const s = getIslandSettings();
@@ -5928,49 +5821,11 @@ function bootPrototypeRuntime() {
       b.textContent = on ? "\u5F00\u542F\u4E2D" : "\u5DF2\u5173\u95ED";
     });
   }
-  function saveImmersivePref() {
-    const im = getIslandSettings().immersive;
-    im.left = !!document.getElementById("chk-imm-left").checked;
-    im.top = !!document.getElementById("chk-imm-top").checked;
-    im.bottom = !!document.getElementById("chk-imm-bottom").checked;
-    im.nodes = !!document.getElementById("chk-imm-nodes").checked;
-    im.dbl = !!document.getElementById("chk-imm-dbl").checked;
-    saveIslandSettings();
-    if (document.body.classList.contains("is-immersive"))
-      applyImmersiveClasses();
-  }
-  function syncImmersiveCheckboxes() {
-    const im = getIslandSettings().immersive;
-    ["left", "top", "bottom", "nodes", "dbl"].forEach(function(k) {
-      const el = document.getElementById("chk-imm-" + k);
-      if (el)
-        el.checked = !!im[k];
-    });
-  }
-  function applyImmersiveClasses() {
-    const im = getIslandSettings().immersive;
-    document.body.classList.toggle("imm-hide-left", !!im.left);
-    document.body.classList.toggle("imm-hide-top", !!im.top);
-    document.body.classList.toggle("imm-hide-bottom", !!im.bottom);
-    document.body.classList.toggle("imm-hide-nodes", !!im.nodes);
-  }
-  function enterImmersiveModeNow() {
-    applyImmersiveClasses();
-    document.body.classList.add("is-immersive");
-    closeOriginalSettingsPanel();
-    showIslandToast("\u{1F33F} \u5DF2\u8FDB\u5165\u6C89\u6D78\u4E13\u6CE8\u6A21\u5F0F\uFF01\u6309 Esc \u952E\u3001\u53CC\u51FB\u7A7A\u767D\u6216\u70B9\u51FB\u9876\u90E8\u6D6E\u6761\u9000\u51FA\u3002");
-  }
   function launchQuickFocusTimer() {
     if (typeof currentGlobalView !== "undefined" && currentGlobalView !== "exec")
       switchHomeGlobalView("exec");
     openExecCardPopupView("drill");
     showIslandToast("\u23F1\uFE0F \u5DF2\u8FDB\u5165\u653B\u575A\u5B9E\u8BAD\u6253\u5361\u9875\uFF1A\u6309\u9884\u8BBE\u65F6\u957F\u5F00\u59CB\u4E13\u6CE8\u8BA1\u65F6");
-  }
-  function toggleImmersiveMode() {
-    const isNowImmersive = document.body.classList.toggle("is-immersive");
-    if (!isNowImmersive) {
-      showIslandToast("\u5DF2\u9000\u51FA\u6C89\u6D78\u6A21\u5F0F\uFF0C\u6062\u590D\u5168\u80FD\u64CD\u4F5C\u754C\u9762\u3002");
-    }
   }
   window2.toggleObsidianSplit = function(side) {
     if (typeof window2.__toggleObsidianSidebar === "function") {
@@ -7077,7 +6932,7 @@ function bootPrototypeRuntime() {
   function toggleObsidianTabletFullscreen() {
     const isFull = document.body.classList.toggle("youth-island-tablet-fullscreen");
     closeOriginalSettingsPanel();
-    showIslandToast(isFull ? "\u{1F5A5}\uFE0F \u5DF2\u6062\u590D\u5E73\u677F 100% \u5168\u5C4F\u6C89\u6D78\u663E\u793A" : "\u{1F4D6} \u5DF2\u663E\u793A Obsidian \u9876\u90E8\u4E0E\u4FA7\u8FB9\u5BFC\u822A\u680F\uFF0C\u53EF\u8FDB\u5165 Obsidian \u8BBE\u7F6E\u6216\u518D\u6B21\u70B9\u51FB\u6062\u590D\u5168\u5C4F");
+    showIslandToast(isFull ? "\u{1F5A5}\uFE0F \u5DF2\u6062\u590D\u5E73\u677F 100% \u5168\u5C4F\u663E\u793A" : "\u{1F4D6} \u5DF2\u663E\u793A Obsidian \u9876\u90E8\u4E0E\u4FA7\u8FB9\u5BFC\u822A\u680F\uFF0C\u53EF\u8FDB\u5165 Obsidian \u8BBE\u7F6E\u6216\u518D\u6B21\u70B9\u51FB\u6062\u590D\u5168\u5C4F");
   }
   function renderTailoredExecutionStage(pavilionId) {
     const checkinType = normalizeExecCheckinType(pavilionId);
@@ -11086,9 +10941,7 @@ function bootPrototypeRuntime() {
       }
     }
     if (e.key === "Escape") {
-      if (document.body.classList.contains("is-immersive")) {
-        toggleImmersiveMode();
-      } else if (activeOriginalPanel) {
+      if (activeOriginalPanel) {
         closeOriginalSettingsPanel();
       } else if (document.getElementById("secondary-workspace-view").style.display === "flex") {
         exitSecondaryWorkspace();
@@ -23534,18 +23387,8 @@ function bootPrototypeRuntime() {
     window2.toggleEnvEffect = toggleEnvEffect;
   if (typeof syncEnvButtons === "function")
     window2.syncEnvButtons = syncEnvButtons;
-  if (typeof saveImmersivePref === "function")
-    window2.saveImmersivePref = saveImmersivePref;
-  if (typeof syncImmersiveCheckboxes === "function")
-    window2.syncImmersiveCheckboxes = syncImmersiveCheckboxes;
-  if (typeof applyImmersiveClasses === "function")
-    window2.applyImmersiveClasses = applyImmersiveClasses;
-  if (typeof enterImmersiveModeNow === "function")
-    window2.enterImmersiveModeNow = enterImmersiveModeNow;
   if (typeof launchQuickFocusTimer === "function")
     window2.launchQuickFocusTimer = launchQuickFocusTimer;
-  if (typeof toggleImmersiveMode === "function")
-    window2.toggleImmersiveMode = toggleImmersiveMode;
   if (typeof showIslandToast === "function")
     window2.showIslandToast = showIslandToast;
   if (typeof switchMainSection === "function")
@@ -25051,7 +24894,6 @@ function bootPrototypeRuntime() {
   if (typeof INQUIRY_POOL_STATE !== "undefined")
     window2.INQUIRY_POOL_STATE = INQUIRY_POOL_STATE;
   window2.__reinitYouthIslandDom = function() {
-    islandSettingsBound = false;
     if (typeof initIslandSettings === "function")
       initIslandSettings();
     if (typeof initWeatherEngine === "function")
@@ -25367,7 +25209,6 @@ var YouthIslandView = class extends import_obsidian2.ItemView {
     hookFn("applyWallpaper", "settings:updated");
     hookFn("toggleGlobalBg", "settings:updated");
     hookFn("toggleEnvEffect", "settings:updated");
-    hookFn("saveImmersivePref", "settings:updated");
   }
   async onClose() {
     if (this.stateChangeHandler) {

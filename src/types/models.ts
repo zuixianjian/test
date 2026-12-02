@@ -33,13 +33,6 @@ export interface IslandSettingsConfig {
   particle: "leaves" | "petals" | "gold" | "rain" | "none";
   bgGlobal: boolean;
   wallpapers: Partial<Record<"all" | PavilionId, WallpaperPresetKey>>;
-  immersive: {
-    left: boolean;
-    top: boolean;
-    bottom: boolean;
-    nodes: boolean;
-    dbl: boolean;
-  };
 }
 
 /**

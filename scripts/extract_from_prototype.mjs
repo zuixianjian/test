@@ -300,13 +300,11 @@ body.youth-island-tablet-fullscreen .titlebar {
 .youth-island-plugin-root .a-my-island-character-settings-panel,
 .youth-island-plugin-root .a-my-island-environment-settings-panel,
 .youth-island-plugin-root .a-my-island-scene-settings-panel,
-.youth-island-plugin-root .a-my-island-immersive-settings-panel,
 .youth-island-obsidian-view-root .a-my-island-island-settings-panel,
 .youth-island-obsidian-view-root .a-my-island-background-settings-panel,
 .youth-island-obsidian-view-root .a-my-island-character-settings-panel,
 .youth-island-obsidian-view-root .a-my-island-environment-settings-panel,
-.youth-island-obsidian-view-root .a-my-island-scene-settings-panel,
-.youth-island-obsidian-view-root .a-my-island-immersive-settings-panel {
+.youth-island-obsidian-view-root .a-my-island-scene-settings-panel {
   bottom: max(124px, calc(108px + env(safe-area-inset-bottom, 0px))) !important;
 }
 
@@ -392,7 +390,6 @@ ${windowExports}
   if (typeof INQUIRY_POOL_STATE !== "undefined") (window as any).INQUIRY_POOL_STATE = INQUIRY_POOL_STATE;
 
   (window as any).__reinitYouthIslandDom = function () {
-    islandSettingsBound = false;
     if (typeof initIslandSettings === "function") initIslandSettings();
     if (typeof initWeatherEngine === "function") initWeatherEngine();
     if (typeof initCanvasPanZoomAndDrag === "function") initCanvasPanZoomAndDrag();

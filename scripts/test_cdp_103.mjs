@@ -139,14 +139,11 @@ async function run() {
     const bg = document.getElementById('launcher-btn-bg');
     const char = document.getElementById('launcher-btn-char');
     const env = document.getElementById('launcher-btn-env');
-    const imm = document.getElementById('launcher-btn-immersive');
     const expanded = !bg.classList.contains('is-island-control-hidden') &&
                      !char.classList.contains('is-island-control-hidden') &&
-                     !env.classList.contains('is-island-control-hidden') &&
-                     !imm.classList.contains('is-island-control-hidden');
+                     !env.classList.contains('is-island-control-hidden');
     btn.click();
-    const collapsed = bg.classList.contains('is-island-control-hidden') &&
-                      imm.classList.contains('is-island-control-hidden');
+    const collapsed = [bg,char,env].every(button=>button.classList.contains('is-island-control-hidden'));
     return { expanded, collapsed };
   })()`);
   console.log('✅ Settings launcher group toggle result:', settingsToggleResult);
