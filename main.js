@@ -998,7 +998,7 @@ ${executions || "\u5C1A\u65E0\u6267\u884C\u8BB0\u5F55"}
 var import_obsidian2 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.6.9 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.6.10 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -1679,7 +1679,7 @@ var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-pr
     <div class="a-my-island-plugin-launcher-separator" aria-hidden="true"></div>
 
     <!-- \u7C7B\u522B 3: \u5FEB\u6377\u5DE5\u5177\u4E0E\u60AC\u8D4F -->
-    <button class="a-my-island-plugin-launcher-button" id="launcher-btn-pomo" onclick="launchQuickFocusTimer()" title="\u5FEB\u901F\u8FDB\u5165\u4E13\u6CE8\u8BA1\u65F6\uFF08\u653B\u575A\u5B9E\u8BAD\u6253\u5361\u9875\uFF09">
+    <button class="a-my-island-plugin-launcher-button" id="launcher-btn-pomo" onclick="launchQuickFocusTimer()" title="\u9009\u62E9\u5F85\u529E\u5E76\u5F00\u59CB\u4E13\u6CE8\u8BA1\u65F6">
       <span class="a-my-island-plugin-launcher-icon">\u23F1\uFE0F</span>
       <span class="a-my-island-plugin-launcher-label">\u4E13\u6CE8\u79D2\u8868</span>
     </button>
@@ -5822,10 +5822,7 @@ function bootPrototypeRuntime() {
     });
   }
   function launchQuickFocusTimer() {
-    if (typeof currentGlobalView !== "undefined" && currentGlobalView !== "exec")
-      switchHomeGlobalView("exec");
-    openExecCardPopupView("drill");
-    showIslandToast("\u23F1\uFE0F \u5DF2\u8FDB\u5165\u653B\u575A\u5B9E\u8BAD\u6253\u5361\u9875\uFF1A\u6309\u9884\u8BBE\u65F6\u957F\u5F00\u59CB\u4E13\u6CE8\u8BA1\u65F6");
+    openQuickFocusPicker();
   }
   window2.toggleObsidianSplit = function(side) {
     if (typeof window2.__toggleObsidianSidebar === "function") {
@@ -23709,6 +23706,52 @@ function bootPrototypeRuntime() {
       document.getElementById("achieve-acc-category").value = "other";
     return result;
   };
+  let quickFocusPage = 0;
+  function quickFocusTasks() {
+    const today = domainDate2();
+    return domainTasks().filter((t) => t.nodeId && ["ready", "overdue"].includes(t.status)).sort((a, b) => (a.date === today ? 0 : 1) - (b.date === today ? 0 : 1) || a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
+  }
+  function openQuickFocusPicker() {
+    quickFocusPage = 0;
+    growthDialog("quick-focus-dialog", "\u4E13\u6CE8\u79D2\u8868", '<p>\u9009\u62E9\u8FD9\u6B21\u8981\u505A\u7684\u4E8B\u3002\u8BA1\u65F6\u8BB0\u5F55\u5B9E\u9645\u6295\u5165\uFF0C\u5B8C\u6210\u540E\u4ECD\u9700\u63D0\u4EA4\u6253\u5361\u3002</p><div id="quick-focus-list"></div><div class="quick-focus-pagination" id="quick-focus-pagination"></div>');
+    renderQuickFocusTasks();
+  }
+  function renderQuickFocusTasks() {
+    const tasks = quickFocusTasks(), pages = Math.max(1, Math.ceil(tasks.length / 4));
+    quickFocusPage = Math.max(0, Math.min(quickFocusPage, pages - 1));
+    document.getElementById("quick-focus-list").innerHTML = tasks.slice(quickFocusPage * 4, quickFocusPage * 4 + 4).map((t) => '<button type="button" class="modal-3d-btn parchment quick-focus-task" onclick="startQuickFocusTask(' + escapeIslandText(JSON.stringify(t.id)) + ')"><strong>' + escapeIslandText(t.title) + "</strong><span>" + escapeIslandText(t.date + " \xB7 " + (t.date === domainDate2() ? "\u4ECA\u65E5\u5F85\u529E" : "\u8865\u505A\u4EFB\u52A1")) + "</span></button>").join("") || "<p>\u5F53\u524D\u6CA1\u6709\u53EF\u4EE5\u5F00\u59CB\u7684\u5F85\u529E\u3002\u5148\u5B89\u6392\u4E00\u9879\u4EFB\u52A1\uFF0C\u518D\u6765\u8BA1\u65F6\u3002</p>" + growthAction("\u53BB\u89C4\u5212\u4EFB\u52A1", "openQuickFocusPlanning()", true);
+    const nav = document.getElementById("quick-focus-pagination");
+    nav.innerHTML = pages > 1 ? growthAction("\u4E0A\u4E00\u9875", "pageQuickFocus(-1)", true) + "<span>\u7B2C " + (quickFocusPage + 1) + " / " + pages + " \u9875</span>" + growthAction("\u4E0B\u4E00\u9875", "pageQuickFocus(1)", true) : "";
+    const buttons = nav.querySelectorAll("button");
+    if (buttons.length) {
+      buttons[0].disabled = quickFocusPage === 0;
+      buttons[1].disabled = quickFocusPage === pages - 1;
+    }
+  }
+  function pageQuickFocus(delta) {
+    quickFocusPage += delta;
+    renderQuickFocusTasks();
+  }
+  function startQuickFocusTask(id) {
+    if (!quickFocusTasks().some((t) => t.id === id)) {
+      showIslandToast("\u4EFB\u52A1\u5DF2\u66F4\u65B0\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9\u3002");
+      renderQuickFocusTasks();
+      return false;
+    }
+    closeGrowthDialog("quick-focus-dialog");
+    if (openDomainTask(id) !== true || !evidenceSession || evidenceSession.saved)
+      return false;
+    if (!evidenceSession.startedAt)
+      toggleEvidenceTimer();
+    document.getElementById("island-real-timer")?.focus({ preventScroll: true });
+    showIslandToast("\u5DF2\u5F00\u59CB\u4E13\u6CE8\u8BA1\u65F6\uFF0C\u7ED3\u675F\u540E\u53EF\u63D0\u4EA4\u6253\u5361\u6216\u8BB0\u5F55\u5C1D\u8BD5\u3002");
+    return true;
+  }
+  function openQuickFocusPlanning() {
+    closeGrowthDialog("quick-focus-dialog");
+    switchMainSection("island");
+    switchHomeGlobalView("plan");
+  }
   if (typeof applyIslandTransform === "function")
     window2.applyIslandTransform = applyIslandTransform;
   if (typeof zoomIslandCanvas === "function")
@@ -25319,6 +25362,18 @@ function bootPrototypeRuntime() {
     window2.openSimpleHallRecord = openSimpleHallRecord;
   if (typeof resetSimpleHall === "function")
     window2.resetSimpleHall = resetSimpleHall;
+  if (typeof quickFocusTasks === "function")
+    window2.quickFocusTasks = quickFocusTasks;
+  if (typeof openQuickFocusPicker === "function")
+    window2.openQuickFocusPicker = openQuickFocusPicker;
+  if (typeof renderQuickFocusTasks === "function")
+    window2.renderQuickFocusTasks = renderQuickFocusTasks;
+  if (typeof pageQuickFocus === "function")
+    window2.pageQuickFocus = pageQuickFocus;
+  if (typeof startQuickFocusTask === "function")
+    window2.startQuickFocusTask = startQuickFocusTask;
+  if (typeof openQuickFocusPlanning === "function")
+    window2.openQuickFocusPlanning = openQuickFocusPlanning;
   if (typeof USER_PROFILE_STATE !== "undefined")
     window2.USER_PROFILE_STATE = USER_PROFILE_STATE;
   if (typeof GANTT_PROJECTS !== "undefined")

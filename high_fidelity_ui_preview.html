@@ -13101,11 +13101,19 @@ select.island-select-native { display:none!important; }
 
 #secondary-workspace-view .simple-achievement-hall button.modal-3d-btn { box-shadow:var(--workbench-button-paper-shadow)!important; }
 
+#quick-focus-dialog .growth-sheet { width:min(640px,100%); }
+#quick-focus-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+#quick-focus-dialog .quick-focus-task { display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:5px; height:auto; min-height:80px; padding:12px 14px; white-space:normal; text-align:left; overflow-wrap:anywhere; }
+#quick-focus-dialog .quick-focus-task strong { font-size:14px; line-height:1.5; }
+#quick-focus-dialog .quick-focus-task span { color:#9b7a4e; font-size:11px; }
+.quick-focus-pagination { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; font-size:12px; color:#9b7a4e; }
+@media(max-width:540px){#quick-focus-list{grid-template-columns:minmax(0,1fr)}#quick-focus-dialog .quick-focus-task{min-height:64px;padding:9px 12px}}
+
 /* PRODUCT_CSS_END */
 </style>
 </head>
 <body>
-<div class="global-header product-contract-banner" data-product-contract="3">1.6.9 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
+<div class="global-header product-contract-banner" data-product-contract="3">1.6.10 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
   <!-- 顶部主控导航栏 (设备控制与主模态切换) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -13786,7 +13794,7 @@ select.island-select-native { display:none!important; }
     <div class="a-my-island-plugin-launcher-separator" aria-hidden="true"></div>
 
     <!-- 类别 3: 快捷工具与悬赏 -->
-    <button class="a-my-island-plugin-launcher-button" id="launcher-btn-pomo" onclick="launchQuickFocusTimer()" title="快速进入专注计时（攻坚实训打卡页）">
+    <button class="a-my-island-plugin-launcher-button" id="launcher-btn-pomo" onclick="launchQuickFocusTimer()" title="选择待办并开始专注计时">
       <span class="a-my-island-plugin-launcher-icon">⏱️</span>
       <span class="a-my-island-plugin-launcher-label">专注秒表</span>
     </button>
@@ -16979,11 +16987,9 @@ function syncEnvButtons() {
 
 
 
-// ---- 底栏：专注秒表快捷入口 → 攻坚实训打卡页（内置番茄/秒表计时）----
+// ---- 底栏：专注秒表快捷入口 → 选择真实待办 ----
 function launchQuickFocusTimer() {
-  if (typeof currentGlobalView !== 'undefined' && currentGlobalView !== 'exec') switchHomeGlobalView('exec');
-  openExecCardPopupView('drill');
-  showIslandToast('⏱️ 已进入攻坚实训打卡页：按预设时长开始专注计时');
+  openQuickFocusPicker();
 }
 
 
@@ -31273,6 +31279,24 @@ configurePortfolioMetadata();
 
 const simpleHallOpenHighlight=openRegisterAccidentalAchievementModal;
 openRegisterAccidentalAchievementModal=function(...args){const result=simpleHallOpenHighlight(...args);if(simpleHall.view==='records')document.getElementById('achieve-acc-category').value='other';return result;};
+
+// A quick timer always belongs to a real, startable task occurrence.
+let quickFocusPage=0;
+function quickFocusTasks(){const today=domainDate();return domainTasks().filter(t=>t.nodeId&&['ready','overdue'].includes(t.status)).sort((a,b)=>(a.date===today?0:1)-(b.date===today?0:1)||a.date.localeCompare(b.date)||a.title.localeCompare(b.title));}
+function openQuickFocusPicker(){quickFocusPage=0;growthDialog('quick-focus-dialog','专注秒表','<p>选择这次要做的事。计时记录实际投入，完成后仍需提交打卡。</p><div id="quick-focus-list"></div><div class="quick-focus-pagination" id="quick-focus-pagination"></div>');renderQuickFocusTasks();}
+function renderQuickFocusTasks(){
+  const tasks=quickFocusTasks(),pages=Math.max(1,Math.ceil(tasks.length/4));quickFocusPage=Math.max(0,Math.min(quickFocusPage,pages-1));
+  document.getElementById('quick-focus-list').innerHTML=tasks.slice(quickFocusPage*4,quickFocusPage*4+4).map(t=>'<button type="button" class="modal-3d-btn parchment quick-focus-task" onclick="startQuickFocusTask('+escapeIslandText(JSON.stringify(t.id))+')"><strong>'+escapeIslandText(t.title)+'</strong><span>'+escapeIslandText(t.date+' · '+(t.date===domainDate()?'今日待办':'补做任务'))+'</span></button>').join('')||'<p>当前没有可以开始的待办。先安排一项任务，再来计时。</p>'+growthAction('去规划任务','openQuickFocusPlanning()',true);
+  const nav=document.getElementById('quick-focus-pagination');nav.innerHTML=pages>1?growthAction('上一页','pageQuickFocus(-1)',true)+'<span>第 '+(quickFocusPage+1)+' / '+pages+' 页</span>'+growthAction('下一页','pageQuickFocus(1)',true):'';
+  const buttons=nav.querySelectorAll('button');if(buttons.length){buttons[0].disabled=quickFocusPage===0;buttons[1].disabled=quickFocusPage===pages-1;}
+}
+function pageQuickFocus(delta){quickFocusPage+=delta;renderQuickFocusTasks();}
+function startQuickFocusTask(id){
+  if(!quickFocusTasks().some(t=>t.id===id)){showIslandToast('任务已更新，请重新选择。');renderQuickFocusTasks();return false;}
+  closeGrowthDialog('quick-focus-dialog');if(openDomainTask(id)!==true||!evidenceSession||evidenceSession.saved)return false;
+  if(!evidenceSession.startedAt)toggleEvidenceTimer();document.getElementById('island-real-timer')?.focus({preventScroll:true});showIslandToast('已开始专注计时，结束后可提交打卡或记录尝试。');return true;
+}
+function openQuickFocusPlanning(){closeGrowthDialog('quick-focus-dialog');switchMainSection('island');switchHomeGlobalView('plan');}
 
 // PRODUCT_RULES_END
 </script>

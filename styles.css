@@ -12033,6 +12033,15 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root .simple-hall-tabs button{flex:1}
 .youth-island-plugin-root .simple-hall-record h2{font-size:16px}}
 .youth-island-plugin-root #secondary-workspace-view .simple-achievement-hall button.modal-3d-btn{ box-shadow:var(--workbench-button-paper-shadow)!important; }
+.youth-island-plugin-root #quick-focus-dialog .growth-sheet{ width:min(640px,100%); }
+.youth-island-plugin-root #quick-focus-list{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.youth-island-plugin-root #quick-focus-dialog .quick-focus-task{ display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:5px; height:auto; min-height:80px; padding:12px 14px; white-space:normal; text-align:left; overflow-wrap:anywhere; }
+.youth-island-plugin-root #quick-focus-dialog .quick-focus-task strong{ font-size:14px; line-height:1.5; }
+.youth-island-plugin-root #quick-focus-dialog .quick-focus-task span{ color:#9b7a4e; font-size:11px; }
+.youth-island-plugin-root .quick-focus-pagination{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; font-size:12px; color:#9b7a4e; }
+@media(max-width:540px){
+.youth-island-plugin-root #quick-focus-list{grid-template-columns:minmax(0,1fr)}
+.youth-island-plugin-root #quick-focus-dialog .quick-focus-task{min-height:64px;padding:9px 12px}}
 
 /* PRODUCT_CSS_END */
 .youth-island-plugin-root .island-real-execution-form { width: min(920px, calc(100% - 32px)); max-width: 100%; margin: 24px auto; color: #334155; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 20px; }
