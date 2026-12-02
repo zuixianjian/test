@@ -998,7 +998,7 @@ ${executions || "\u5C1A\u65E0\u6267\u884C\u8BB0\u5F55"}
 var import_obsidian2 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.6.7 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.6.8 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -23412,15 +23412,30 @@ function bootPrototypeRuntime() {
     form.prepend(tabs);
     const timer = entry.querySelector(".domain-planning-row"), actions = document.createElement("div"), body = document.createElement("div");
     actions.className = "compact-execution-actions";
+    actions.setAttribute("role", "group");
+    actions.setAttribute("aria-label", "\u6253\u5361\u64CD\u4F5C");
     body.className = "compact-execution-fields";
     for (const button of [...entry.children].filter((e) => e.matches("button"))) {
+      button.type = "button";
+      button.classList.add("modal-3d-btn", button.id === "island-real-submit" ? "vermilion" : "parchment");
+      if (button.id === "island-real-submit") {
+        const acceptance = evidenceSession?.task.acceptance || evidenceSession?.planningNode?.nodeType === "goal";
+        button.textContent = evidenceSession?.saved ? acceptance ? "\u2713 \u672C\u6B21\u5DF2\u9A8C\u6536" : "\u2713 \u672C\u6B21\u5DF2\u6253\u5361" : acceptance ? "\u63D0\u4EA4\u9A8C\u6536" : "\u5B8C\u6210\u6253\u5361";
+        button.setAttribute("aria-label", button.textContent);
+        button.title = acceptance ? "\u6309\u89C4\u5212\u6807\u51C6\u6821\u9A8C\u5B9E\u9645\u7ED3\u679C" : "\u6821\u9A8C\u672C\u6B21\u586B\u5199\u5185\u5BB9\uFF0C\u901A\u8FC7\u540E\u8BB0\u5F55\u8FD9\u6B21\u6253\u5361";
+      } else if ((button.getAttribute("onclick") || "").includes("saveExecutionAttempt")) {
+        button.textContent = "\u8BB0\u5F55\u5C1D\u8BD5";
+        button.title = "\u4FDD\u5B58\u5B9E\u9645\u5C1D\u8BD5\uFF0C\u672A\u8FBE\u6807\u4E0D\u4F1A\u6807\u8BB0\u4E3A\u5B8C\u6210";
+      } else if ((button.getAttribute("onclick") || "").includes("depositGoalToAchievement"))
+        button.hidden = !evidenceSession?.saved;
       actions.appendChild(button);
     }
     const errors = entry.querySelector("#domain-exec-errors");
     for (const element of [...entry.childNodes])
       if (element !== timer)
         body.appendChild(element);
-    entry.replaceChildren(...timer ? [timer] : [], body, actions);
+    entry.replaceChildren(...timer ? [timer] : [], body);
+    document.getElementById("exec-popup-task-view").appendChild(actions);
     standard.classList.add("compact-planning-standard");
     compactExecutionPages = [createCompactPages(standard, "\u89C4\u5212"), createCompactPages(body, "\u586B\u5199")];
     if (errors?.textContent)
@@ -23438,7 +23453,17 @@ function bootPrototypeRuntime() {
   submitRealExecution = function(...args) {
     const result = compactSubmitExecution(...args);
     if (!result)
-      requestAnimationFrame(() => compactExecutionPages[1]?.reveal(document.getElementById("domain-exec-errors")));
+      requestAnimationFrame(() => {
+        const error = document.getElementById("domain-exec-errors");
+        if (!error?.textContent.trim())
+          return;
+        const form = document.querySelector(".compact-execution");
+        if (form) {
+          form.dataset.compactView = "entry";
+          form.querySelectorAll(".compact-execution-tabs button").forEach((button, index) => button.setAttribute("aria-pressed", String(index === 0)));
+        }
+        compactExecutionPages[1]?.reveal(error);
+      });
     return result;
   };
   const compactCloseExecution = closeExecCardPopupView;

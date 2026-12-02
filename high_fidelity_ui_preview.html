@@ -13021,14 +13021,16 @@ select.island-select-native { display:none!important; }
 #exec-task-workspace > .exec-ws-topbar { height:56px!important; min-height:56px!important; max-height:56px!important; margin:0!important; border-radius:0!important; padding:5px 12px!important; }
 #exec-task-workspace .exec-ws-body { min-height:0!important; }
 #exec-task-workspace #exec-popup-task-view { min-height:0!important; padding:12px!important; gap:0!important; overflow:hidden!important; background:#f7f2e8!important; }
-#exec-task-workspace .compact-execution { display:grid!important; grid-template-columns:minmax(240px,.9fr) minmax(280px,1.2fr)!important; grid-template-rows:minmax(0,1fr)!important; width:100%!important; max-width:none!important; height:100%!important; min-height:0!important; margin:0!important; padding:0!important; gap:12px!important; border:0!important; box-shadow:none!important; background:transparent!important; color:#705335; box-sizing:border-box; }
+#exec-task-workspace .compact-execution { display:grid!important; grid-template-columns:minmax(240px,.9fr) minmax(280px,1.2fr)!important; grid-template-rows:minmax(0,1fr)!important; flex:1 1 0!important; width:100%!important; max-width:none!important; height:auto!important; min-height:0!important; margin:0!important; padding:0!important; gap:12px!important; border:0!important; box-shadow:none!important; background:transparent!important; color:#705335; box-sizing:border-box; }
 #exec-task-workspace .compact-execution > h3[hidden] { display:none!important; }
 #exec-task-workspace :is(.compact-planning-standard,.island-real-execution-entry) { min-width:0; min-height:0; margin:0; padding:12px; border:1px solid #e0d2ba; border-radius:12px; background:#fffdf7; box-sizing:border-box; overflow:hidden; }
-#exec-task-workspace .island-real-execution-entry { display:grid!important; grid-template-rows:auto minmax(0,1fr) auto; gap:10px; }
+#exec-task-workspace .island-real-execution-entry { display:grid!important; grid-template-rows:auto minmax(0,1fr); gap:10px; }
 #exec-task-workspace .domain-planning-row { min-height:40px; flex-wrap:nowrap; justify-content:space-between; gap:8px; }
 #exec-task-workspace #island-real-elapsed { font-size:24px; font-variant-numeric:tabular-nums; color:#9c6124; }
-#exec-task-workspace .compact-execution-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; border-top:1px solid #e7dbc8; padding-top:10px; }
-#exec-task-workspace .compact-execution-actions button { flex:1 1 130px; width:auto!important; margin:0!important; min-height:44px; padding:8px 10px; font-size:12px; }
+#exec-task-workspace .compact-execution-actions { display:flex!important; flex:0 0 auto!important; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:8px; margin:10px 0 0; padding:10px 0 0; border-top:1px solid #ddcbb0; box-sizing:border-box; background:#f7f2e8; z-index:2; }
+#exec-task-workspace .compact-execution-actions button { flex:0 1 160px; width:auto!important; min-width:0; margin:0!important; min-height:46px; padding:8px 16px; font-size:13px; background:var(--workbench-button-paper); border:1.5px solid var(--workbench-button-paper-border); color:var(--workbench-button-paper-ink); box-shadow:var(--workbench-button-paper-shadow)!important; }
+#exec-task-workspace .compact-execution-actions #island-real-submit { font-size:14px; font-weight:850; min-width:140px; background:var(--workbench-button-primary); border-color:var(--workbench-button-primary-border); color:var(--workbench-button-primary-ink); box-shadow:var(--workbench-button-primary-shadow)!important; }
+#exec-task-workspace .compact-execution-actions [hidden] { display:none!important; }
 .one-screen-paged { display:grid!important; grid-template-rows:minmax(0,1fr) 44px!important; gap:8px!important; min-height:0!important; min-width:0!important; overflow:hidden!important; }
 .one-screen-viewport { position:relative; width:100%; min-width:0; height:100%; min-height:0; overflow:hidden; }
 .one-screen-flow { display:block!important; width:100%; height:100%; min-width:0; max-height:none!important; max-width:none!important; margin:0!important; padding:0!important; column-gap:20px; column-fill:auto; overflow:visible!important; transform-origin:top left; box-sizing:border-box; }
@@ -13060,6 +13062,7 @@ select.island-select-native { display:none!important; }
   #exec-task-workspace .exec-ws-topbar .hud-avatar-box,#exec-task-workspace .exec-ws-topbar .exec-ws-badge,#exec-task-workspace .exec-ws-topbar .hud-stats-row,#exec-task-workspace .exec-ws-topbar .top-tool-divider { display:none!important; }
   #exec-task-workspace .exec-ws-topbar .topbar-left-zone { max-width:none!important; }
   #exec-task-workspace #exec-popup-task-view { padding:8px!important; }
+  #exec-task-workspace .compact-execution-actions button { flex:1 1 0; padding:8px 10px; }
   #exec-task-workspace .compact-execution { grid-template-columns:minmax(0,1fr)!important; grid-template-rows:44px minmax(0,1fr)!important; gap:8px!important; }
   .compact-execution-tabs { display:flex; gap:8px; min-width:0; }
   .compact-execution-tabs button { flex:1; min-height:44px; height:44px; padding:6px 10px; }
@@ -13075,7 +13078,7 @@ select.island-select-native { display:none!important; }
 </style>
 </head>
 <body>
-<div class="global-header product-contract-banner" data-product-contract="3">1.6.7 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
+<div class="global-header product-contract-banner" data-product-contract="3">1.6.8 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
   <!-- 顶部主控导航栏 (设备控制与主模态切换) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -31134,18 +31137,30 @@ function installCompactExecution(){
   const tabs=document.createElement('div');tabs.className='compact-execution-tabs';tabs.setAttribute('role','group');tabs.setAttribute('aria-label','任务内容');
   for(const [key,label]of [['entry','填写与交付'],['standard','规划标准']]){const button=document.createElement('button');button.type='button';button.className='modal-3d-btn parchment';button.textContent=label;button.setAttribute('aria-pressed',String(key==='entry'));button.onclick=()=>{form.dataset.compactView=key;tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));compactExecutionPages.forEach(p=>p.refresh());};tabs.appendChild(button);}
   form.prepend(tabs);
-  const timer=entry.querySelector('.domain-planning-row'),actions=document.createElement('div'),body=document.createElement('div');actions.className='compact-execution-actions';body.className='compact-execution-fields';
-  for(const button of [...entry.children].filter(e=>e.matches('button'))){actions.appendChild(button);}
+  const timer=entry.querySelector('.domain-planning-row'),actions=document.createElement('div'),body=document.createElement('div');actions.className='compact-execution-actions';actions.setAttribute('role','group');actions.setAttribute('aria-label','打卡操作');body.className='compact-execution-fields';
+  for(const button of [...entry.children].filter(e=>e.matches('button'))){
+    button.type='button';
+    button.classList.add('modal-3d-btn',button.id==='island-real-submit'?'vermilion':'parchment');
+    if(button.id==='island-real-submit'){
+      const acceptance=evidenceSession?.task.acceptance||evidenceSession?.planningNode?.nodeType==='goal';
+      button.textContent=evidenceSession?.saved?(acceptance?'✓ 本次已验收':'✓ 本次已打卡'):(acceptance?'提交验收':'完成打卡');
+      button.setAttribute('aria-label',button.textContent);button.title=acceptance?'按规划标准校验实际结果':'校验本次填写内容，通过后记录这次打卡';
+    }else if((button.getAttribute('onclick')||'').includes('saveExecutionAttempt')){button.textContent='记录尝试';button.title='保存实际尝试，未达标不会标记为完成';}
+    else if((button.getAttribute('onclick')||'').includes('depositGoalToAchievement'))button.hidden=!evidenceSession?.saved;
+    actions.appendChild(button);
+  }
   const errors=entry.querySelector('#domain-exec-errors');
   for(const element of [...entry.childNodes])if(element!==timer)body.appendChild(element);
-  entry.replaceChildren(...(timer?[timer]:[]),body,actions);
+  entry.replaceChildren(...(timer?[timer]:[]),body);
+  // A separate non-shrinking footer cannot be clipped by the paginated form.
+  document.getElementById('exec-popup-task-view').appendChild(actions);
   standard.classList.add('compact-planning-standard');compactExecutionPages=[createCompactPages(standard,'规划'),createCompactPages(body,'填写')];
   if(errors?.textContent)compactExecutionPages[1].reveal(errors);
 }
 const compactRenderExecution=renderDomainExecution;
 renderDomainExecution=function(...args){compactExecutionPages.forEach(p=>p.dispose());compactExecutionPages=[];const result=compactRenderExecution(...args);installCompactExecution();return result;};
 const compactSubmitExecution=submitRealExecution;
-submitRealExecution=function(...args){const result=compactSubmitExecution(...args);if(!result)requestAnimationFrame(()=>compactExecutionPages[1]?.reveal(document.getElementById('domain-exec-errors')));return result;};
+submitRealExecution=function(...args){const result=compactSubmitExecution(...args);if(!result)requestAnimationFrame(()=>{const error=document.getElementById('domain-exec-errors');if(!error?.textContent.trim())return;const form=document.querySelector('.compact-execution');if(form){form.dataset.compactView='entry';form.querySelectorAll('.compact-execution-tabs button').forEach((button,index)=>button.setAttribute('aria-pressed',String(index===0)));}compactExecutionPages[1]?.reveal(error);});return result;};
 const compactCloseExecution=closeExecCardPopupView;
 closeExecCardPopupView=function(...args){const result=compactCloseExecution(...args);compactExecutionPages.forEach(p=>p.dispose());compactExecutionPages=[];return result;};
 const compactGrowthDialog=growthDialog,compactGrowthClose=closeGrowthDialog;

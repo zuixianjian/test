@@ -27,18 +27,30 @@ function installCompactExecution(){
   const tabs=document.createElement('div');tabs.className='compact-execution-tabs';tabs.setAttribute('role','group');tabs.setAttribute('aria-label','任务内容');
   for(const [key,label]of [['entry','填写与交付'],['standard','规划标准']]){const button=document.createElement('button');button.type='button';button.className='modal-3d-btn parchment';button.textContent=label;button.setAttribute('aria-pressed',String(key==='entry'));button.onclick=()=>{form.dataset.compactView=key;tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));compactExecutionPages.forEach(p=>p.refresh());};tabs.appendChild(button);}
   form.prepend(tabs);
-  const timer=entry.querySelector('.domain-planning-row'),actions=document.createElement('div'),body=document.createElement('div');actions.className='compact-execution-actions';body.className='compact-execution-fields';
-  for(const button of [...entry.children].filter(e=>e.matches('button'))){actions.appendChild(button);}
+  const timer=entry.querySelector('.domain-planning-row'),actions=document.createElement('div'),body=document.createElement('div');actions.className='compact-execution-actions';actions.setAttribute('role','group');actions.setAttribute('aria-label','打卡操作');body.className='compact-execution-fields';
+  for(const button of [...entry.children].filter(e=>e.matches('button'))){
+    button.type='button';
+    button.classList.add('modal-3d-btn',button.id==='island-real-submit'?'vermilion':'parchment');
+    if(button.id==='island-real-submit'){
+      const acceptance=evidenceSession?.task.acceptance||evidenceSession?.planningNode?.nodeType==='goal';
+      button.textContent=evidenceSession?.saved?(acceptance?'✓ 本次已验收':'✓ 本次已打卡'):(acceptance?'提交验收':'完成打卡');
+      button.setAttribute('aria-label',button.textContent);button.title=acceptance?'按规划标准校验实际结果':'校验本次填写内容，通过后记录这次打卡';
+    }else if((button.getAttribute('onclick')||'').includes('saveExecutionAttempt')){button.textContent='记录尝试';button.title='保存实际尝试，未达标不会标记为完成';}
+    else if((button.getAttribute('onclick')||'').includes('depositGoalToAchievement'))button.hidden=!evidenceSession?.saved;
+    actions.appendChild(button);
+  }
   const errors=entry.querySelector('#domain-exec-errors');
   for(const element of [...entry.childNodes])if(element!==timer)body.appendChild(element);
-  entry.replaceChildren(...(timer?[timer]:[]),body,actions);
+  entry.replaceChildren(...(timer?[timer]:[]),body);
+  // A separate non-shrinking footer cannot be clipped by the paginated form.
+  document.getElementById('exec-popup-task-view').appendChild(actions);
   standard.classList.add('compact-planning-standard');compactExecutionPages=[createCompactPages(standard,'规划'),createCompactPages(body,'填写')];
   if(errors?.textContent)compactExecutionPages[1].reveal(errors);
 }
 const compactRenderExecution=renderDomainExecution;
 renderDomainExecution=function(...args){compactExecutionPages.forEach(p=>p.dispose());compactExecutionPages=[];const result=compactRenderExecution(...args);installCompactExecution();return result;};
 const compactSubmitExecution=submitRealExecution;
-submitRealExecution=function(...args){const result=compactSubmitExecution(...args);if(!result)requestAnimationFrame(()=>compactExecutionPages[1]?.reveal(document.getElementById('domain-exec-errors')));return result;};
+submitRealExecution=function(...args){const result=compactSubmitExecution(...args);if(!result)requestAnimationFrame(()=>{const error=document.getElementById('domain-exec-errors');if(!error?.textContent.trim())return;const form=document.querySelector('.compact-execution');if(form){form.dataset.compactView='entry';form.querySelectorAll('.compact-execution-tabs button').forEach((button,index)=>button.setAttribute('aria-pressed',String(index===0)));}compactExecutionPages[1]?.reveal(error);});return result;};
 const compactCloseExecution=closeExecCardPopupView;
 closeExecCardPopupView=function(...args){const result=compactCloseExecution(...args);compactExecutionPages.forEach(p=>p.dispose());compactExecutionPages=[];return result;};
 const compactGrowthDialog=growthDialog,compactGrowthClose=closeGrowthDialog;
