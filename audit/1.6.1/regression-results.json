@@ -1,0 +1,69 @@
+{
+  "version": "1.6.1",
+  "date": "2026-12-02",
+  "status": "passed",
+  "regressionScope": "Targeted navigator, canvas and mobile regression; the full 33-suite product regression was not repeated for this layout change.",
+  "suiteCount": 5,
+  "assertionCount": 225,
+  "suites": [
+    {
+      "name": "navigation",
+      "checks": 53,
+      "status": "passed",
+      "evidence": "audit/navigation-validation-1.6.1.json"
+    },
+    {
+      "name": "navigation-design",
+      "checks": 54,
+      "status": "passed",
+      "evidence": "audit/navigation-design-validation-1.6.1.json"
+    },
+    {
+      "name": "canvas",
+      "checks": 44,
+      "status": "passed",
+      "evidence": "audit/canvas-validation-1.6.1.json"
+    },
+    {
+      "name": "canvas-design",
+      "checks": 43,
+      "status": "passed",
+      "evidence": "audit/canvas-design-validation-1.6.1.json"
+    },
+    {
+      "name": "mobile",
+      "checks": 31,
+      "status": "passed",
+      "evidence": "audit/mobile-validation-1.6.1.json"
+    }
+  ],
+  "commands": [
+    "npm.cmd run build",
+    "npm.cmd test",
+    "npm.cmd run typecheck",
+    "npm.cmd run test:navigation",
+    "npm.cmd run test:navigation:design",
+    "npm.cmd run test:canvas",
+    "npm.cmd run test:canvas:design",
+    "npm.cmd run test:mobile",
+    "npm.cmd run package-android"
+  ],
+  "screenshots": 12,
+  "viewportWidths": [
+    1366,
+    768,
+    390
+  ],
+  "limitations": [
+    "Isolated Chrome/Vault and standalone IndexedDB",
+    "Obsidian/Android actual-device acceptance remains manual"
+  ],
+  "package": {
+    "version": "1.6.1",
+    "fileCount": 10,
+    "bytes": 13872491,
+    "sha256": "4aa1e9259e8e9f51682ad6bd88963387a1a685a23be1fdc9e9d855f283c30a2f",
+    "crc": "passed",
+    "allFilesMatchWorkspace": true
+  }
+}

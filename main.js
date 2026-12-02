@@ -998,7 +998,7 @@ ${executions || "\u5C1A\u65E0\u6267\u884C\u8BB0\u5F55"}
 var import_obsidian2 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.6.0 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.6.1 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -19959,6 +19959,8 @@ function bootPrototypeRuntime() {
     nav.toggle?.setAttribute("aria-controls", prefix + "-minimap-dock");
     canvasNavigators.set(kind, nav);
     bindCanvasNavigation(nav);
+    const close = document.getElementById(prefix + "-minimap-close-btn");
+    close?.setAttribute("aria-label", "\u6536\u8D77\u5BFC\u822A\u5730\u56FE");
     if (window2.ResizeObserver) {
       const observer = new window2.ResizeObserver(() => {
         queueCanvasNavigation(kind);
@@ -20009,6 +20011,7 @@ function bootPrototypeRuntime() {
     nav.toggle?.classList.toggle("is-active", !collapsed);
     nav.toggle?.setAttribute("aria-expanded", String(!collapsed));
     nav.toggle?.setAttribute("aria-label", collapsed ? "\u5C55\u5F00\u5BFC\u822A\u5730\u56FE" : "\u6536\u8D77\u5BFC\u822A\u5730\u56FE");
+    positionCompactCanvasNavigation(nav);
     if (nav.key !== key) {
       cancelCanvasNavigationDrag(nav);
       nav.key = key;
@@ -20076,6 +20079,19 @@ function bootPrototypeRuntime() {
       clearTimeout2(nav.reframeTimer);
       nav.reframeTimer = null;
     }
+  }
+  function positionCompactCanvasNavigation(nav) {
+    let clearance = 0;
+    const footer = nav.kind === "planning" ? document.getElementById("home-island-launcher") : null;
+    if (footer?.getClientRects().length && nav.stage.offsetWidth) {
+      const stage = nav.stage.getBoundingClientRect(), bar = footer.getBoundingClientRect(), scale = stage.width / nav.stage.offsetWidth || 1, right = parseFloat(getComputedStyle(nav.dock).right) || 14;
+      const x = stage.right - (right + nav.dock.offsetWidth) * scale, bottom = stage.bottom - 14 * scale, top = bottom - nav.dock.offsetHeight * scale;
+      if (x < bar.right + 8 * scale && stage.right - right * scale > bar.left - 8 * scale && bottom > bar.top - 8 * scale && top < bar.bottom)
+        clearance = Math.max(0, (stage.bottom - bar.top) / scale + 10);
+    }
+    const value = clearance + "px";
+    if (nav.dock.style.getPropertyValue("--canvas-navigation-clearance") !== value)
+      nav.dock.style.setProperty("--canvas-navigation-clearance", value);
   }
   function bindCanvasNavigation(nav) {
     const svg = nav.svg;
@@ -20166,6 +20182,9 @@ function bootPrototypeRuntime() {
     cancelCanvasNavigationDrag(nav);
     queueCanvasNavigation(kind, true);
     notifyIslandStateChanged();
+    requestAnimationFrame(() => {
+      (collapsed ? nav.toggle : nav.svg)?.focus({ preventScroll: true });
+    });
   }
   updateIslandMinimap = function() {
     queueCanvasNavigation("planning");
@@ -24170,6 +24189,8 @@ function bootPrototypeRuntime() {
     window2.queueCanvasNavigation = queueCanvasNavigation;
   if (typeof renderCanvasNavigation === "function")
     window2.renderCanvasNavigation = renderCanvasNavigation;
+  if (typeof positionCompactCanvasNavigation === "function")
+    window2.positionCompactCanvasNavigation = positionCompactCanvasNavigation;
   if (typeof bindCanvasNavigation === "function")
     window2.bindCanvasNavigation = bindCanvasNavigation;
   if (typeof toggleCanvasNavigation === "function")

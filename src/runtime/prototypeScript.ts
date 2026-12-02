@@ -14307,6 +14307,7 @@ function getCanvasNavigator(kind){
   svg.setAttribute('viewBox','0 0 220 130');svg.setAttribute('tabindex','0');svg.setAttribute('aria-label','导航地图：点击定位，拖动视口框漫游，方向键移动，Home适应画布');
   svg.querySelector('.a-my-island-work-minimap-hit-area')?.setAttribute('width','220');svg.querySelector('.a-my-island-work-minimap-hit-area')?.setAttribute('height','130');
   nav.toggle?.setAttribute('aria-controls',prefix+'-minimap-dock');canvasNavigators.set(kind,nav);bindCanvasNavigation(nav);
+  const close=document.getElementById(prefix+'-minimap-close-btn');close?.setAttribute('aria-label','收起导航地图');
   if(window.ResizeObserver){const observer=new window.ResizeObserver(()=>{queueCanvasNavigation(kind);if(kind==='project'){positionCanvasEdgeLabels();positionCanvasEdgePopover();}});observer.observe(stage);}
   return nav;
 }
@@ -14319,6 +14320,7 @@ function queueCanvasNavigation(kind,reframe=false){
 function renderCanvasNavigation(nav){
   const key=nav.kind==='planning'?'planning':window.currentTertiaryProjId||'',collapsed=canvasNavigationPreference(nav.kind).collapsed===true;
   nav.panel.classList.toggle('is-collapsed',collapsed);nav.dock.dataset.minimapCollapsed=String(collapsed);nav.toggle?.classList.toggle('is-active',!collapsed);nav.toggle?.setAttribute('aria-expanded',String(!collapsed));nav.toggle?.setAttribute('aria-label',collapsed?'展开导航地图':'收起导航地图');
+  positionCompactCanvasNavigation(nav);
   if(nav.key!==key){cancelCanvasNavigationDrag(nav);nav.key=key;nav.projection=null;nav.signature='';}
   if(collapsed){cancelCanvasNavigationDrag(nav);clearTimeout(nav.reframeTimer);nav.reframeTimer=null;return;}
   const width=nav.stage.clientWidth,height=nav.stage.clientHeight;if(!width||!height||(nav.kind==='planning'&&currentGlobalView!=='plan')){clearTimeout(nav.reframeTimer);nav.reframeTimer=null;return;}
@@ -14340,6 +14342,15 @@ function renderCanvasNavigation(nav){
   if(!nav.drag&&canvasNavigationOutside(nav)){
     const camera=JSON.stringify(nav.read());if(nav.reframeTimer===null||camera!==nav.reframeCamera){clearTimeout(nav.reframeTimer);nav.reframeCamera=camera;nav.reframeTimer=setTimeout(()=>{nav.reframeTimer=null;queueCanvasNavigation(nav.kind,true);},180);}
   }else{clearTimeout(nav.reframeTimer);nav.reframeTimer=null;}
+}
+function positionCompactCanvasNavigation(nav){
+  let clearance=0;const footer=nav.kind==='planning'?document.getElementById('home-island-launcher'):null;
+  if(footer?.getClientRects().length&&nav.stage.offsetWidth){
+    const stage=nav.stage.getBoundingClientRect(),bar=footer.getBoundingClientRect(),scale=stage.width/nav.stage.offsetWidth||1,right=parseFloat(getComputedStyle(nav.dock).right)||14;
+    const x=stage.right-(right+nav.dock.offsetWidth)*scale,bottom=stage.bottom-14*scale,top=bottom-nav.dock.offsetHeight*scale;
+    if(x<bar.right+8*scale&&stage.right-right*scale>bar.left-8*scale&&bottom>bar.top-8*scale&&top<bar.bottom)clearance=Math.max(0,(stage.bottom-bar.top)/scale+10);
+  }
+  const value=clearance+'px';if(nav.dock.style.getPropertyValue('--canvas-navigation-clearance')!==value)nav.dock.style.setProperty('--canvas-navigation-clearance',value);
 }
 function bindCanvasNavigation(nav){
   const svg=nav.svg;
@@ -14368,6 +14379,7 @@ function toggleCanvasNavigation(kind,forceState){
   const nav=getCanvasNavigator(kind);if(!nav)return;const prefs=canvasNavigationPreferences(),collapsed=typeof forceState==='boolean'?!forceState:!canvasNavigationPreference(kind).collapsed;
   if(kind==='planning')prefs.planning={...prefs.planning,collapsed};else if(window.currentTertiaryProjId)prefs.projects[window.currentTertiaryProjId]={...prefs.projects[window.currentTertiaryProjId],collapsed};
   cancelCanvasNavigationDrag(nav);queueCanvasNavigation(kind,true);notifyIslandStateChanged();
+  requestAnimationFrame(()=>{(collapsed?nav.toggle:nav.svg)?.focus({preventScroll:true});});
 }
 updateIslandMinimap=function(){queueCanvasNavigation('planning');};
 updateTertiaryMinimap=function(){queueCanvasNavigation('project');};
@@ -15939,6 +15951,7 @@ restoreBusinessViews=function(...args){const result=principlesRestoreViews(...ar
   if (typeof canvasNavigationOutside === "function") (window as any).canvasNavigationOutside = canvasNavigationOutside;
   if (typeof queueCanvasNavigation === "function") (window as any).queueCanvasNavigation = queueCanvasNavigation;
   if (typeof renderCanvasNavigation === "function") (window as any).renderCanvasNavigation = renderCanvasNavigation;
+  if (typeof positionCompactCanvasNavigation === "function") (window as any).positionCompactCanvasNavigation = positionCompactCanvasNavigation;
   if (typeof bindCanvasNavigation === "function") (window as any).bindCanvasNavigation = bindCanvasNavigation;
   if (typeof toggleCanvasNavigation === "function") (window as any).toggleCanvasNavigation = toggleCanvasNavigation;
   if (typeof setPageWallpaper === "function") (window as any).setPageWallpaper = setPageWallpaper;

@@ -1,0 +1,155 @@
+[
+  {
+    "kind": "planning",
+    "width": 1366,
+    "stage": {
+      "x": 8,
+      "y": 8,
+      "width": 1350,
+      "height": 984,
+      "right": 1358,
+      "bottom": 992
+    },
+    "panel": {
+      "x": 1164,
+      "y": 837.921875,
+      "width": 180,
+      "height": 140.078125,
+      "right": 1344,
+      "bottom": 978
+    },
+    "footer": {
+      "x": 338,
+      "y": 872,
+      "width": 690,
+      "height": 72,
+      "right": 1028,
+      "bottom": 944
+    },
+    "clearance": 0
+  },
+  {
+    "kind": "project",
+    "width": 1366,
+    "stage": {
+      "x": 8,
+      "y": 82,
+      "width": 1350,
+      "height": 910,
+      "right": 1358,
+      "bottom": 992
+    },
+    "panel": {
+      "x": 1164,
+      "y": 837.921875,
+      "width": 180,
+      "height": 140.078125,
+      "right": 1344,
+      "bottom": 978
+    },
+    "footer": null,
+    "clearance": 0
+  },
+  {
+    "kind": "planning",
+    "width": 768,
+    "stage": {
+      "x": 8,
+      "y": 8,
+      "width": 752,
+      "height": 1008,
+      "right": 760,
+      "bottom": 1016
+    },
+    "panel": {
+      "x": 566,
+      "y": 745.921875,
+      "width": 180,
+      "height": 140.078125,
+      "right": 746,
+      "bottom": 886
+    },
+    "footer": {
+      "x": 39,
+      "y": 896,
+      "width": 690,
+      "height": 72,
+      "right": 729,
+      "bottom": 968
+    },
+    "clearance": 130
+  },
+  {
+    "kind": "project",
+    "width": 768,
+    "stage": {
+      "x": 8,
+      "y": 82,
+      "width": 752,
+      "height": 934,
+      "right": 760,
+      "bottom": 1016
+    },
+    "panel": {
+      "x": 566,
+      "y": 861.921875,
+      "width": 180,
+      "height": 140.078125,
+      "right": 746,
+      "bottom": 1002
+    },
+    "footer": null,
+    "clearance": 0
+  },
+  {
+    "kind": "planning",
+    "width": 390,
+    "stage": {
+      "x": 8,
+      "y": 8,
+      "width": 374,
+      "height": 828,
+      "right": 382,
+      "bottom": 836
+    },
+    "panel": {
+      "x": 212,
+      "y": 580.09375,
+      "width": 156,
+      "height": 125.90625,
+      "right": 368,
+      "bottom": 706
+    },
+    "footer": {
+      "x": 22,
+      "y": 716,
+      "width": 346,
+      "height": 72,
+      "right": 368,
+      "bottom": 788
+    },
+    "clearance": 130
+  },
+  {
+    "kind": "project",
+    "width": 390,
+    "stage": {
+      "x": 8,
+      "y": 82,
+      "width": 374,
+      "height": 754,
+      "right": 382,
+      "bottom": 836
+    },
+    "panel": {
+      "x": 212,
+      "y": 696.09375,
+      "width": 156,
+      "height": 125.90625,
+      "right": 368,
+      "bottom": 822
+    },
+    "footer": null,
+    "clearance": 0
+  }
+]

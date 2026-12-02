@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 export default async function({evaluate,send,designMode}){
   const checks=[],check=(ok,label)=>{if(!ok)throw new Error(label);checks.push(label);},pause=(ms=80)=>new Promise(resolve=>setTimeout(resolve,ms));
   const rect=selector=>evaluate(`(()=>{const r=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();return {x:r.left,y:r.top,width:r.width,height:r.height};})()`);
@@ -20,7 +22,8 @@ export default async function({evaluate,send,designMode}){
     await pause(300);
     check(await evaluate(`(()=>{const n=window.getCanvasNavigator('${kind}'),s=n.svg.viewBox.baseVal;return s.width===220&&s.height===130&&n.nodes.children.length===window.canvasNavigationNodes('${kind}').length;})()`),kind+': map uses the actual 220 by 130 viewBox and real nodes');
     const panel=await rect('#'+prefix+'-minimap-dock'),button=await rect('#'+prefix+'-minimap-toggle-btn'),stage=await rect('#'+prefix+'-canvas-stage');
-    check(panel.x>=stage.x&&panel.x+panel.width<=button.x&&Math.abs(panel.y+panel.height-button.y-button.height)<2,kind+': map sits beside its launcher and stays inside the stage');
+    check(panel.width<=181&&panel.x>=stage.x&&panel.x+panel.width<=stage.x+stage.width+1&&stage.x+stage.width-panel.x-panel.width<=20&&panel.y+panel.height<=stage.y+stage.height-10,kind+': compact map stays inside the lower-right canvas corner');
+    check(button.width===0&&button.height===0,kind+': expanded map uses its header close control without a second floating button');
     check(await evaluate(`(()=>{const n=window.getCanvasNavigator('${kind}'),p=n.projection,r=window.canvasWorldViewport(n.read(),n.stage.clientWidth,n.stage.clientHeight);return window.canvasNavigationNodes('${kind}').concat(r).every(b=>b.x>=p.minX&&b.y>=p.minY&&b.x+b.width<=p.maxX&&b.y+b.height<=p.maxY);})()`),kind+': projection includes node bounds and the entire visible world');
     await evaluate(`document.querySelector('.youth-island-plugin-root').style.transformOrigin='0 0';document.querySelector('.youth-island-plugin-root').style.transform='scale(.8)';document.getElementById('${prefix}-minimap-body').style.setProperty('height','180px','important')`);await pause();
     const expected=await expectedClick(kind,155,35);await clickAt(await svgPoint(prefix,155,35));await pause(300);
@@ -70,8 +73,21 @@ export default async function({evaluate,send,designMode}){
   await evaluate("window.switchMainSection('island');window.switchHomeGlobalView('plan')");await pause();check(await evaluate("!document.getElementById('island-minimap-dock').classList.contains('is-collapsed')&&window.getDomainState().navigation.planning.collapsed===false"),'planning map expansion is saved independently across restart');
   await evaluate("window.switchHomeGlobalView('exec')");await pause();check((await rect('#island-navigation-dock')).width===0,'planning navigator stays hidden in execution mode');
   await send('Emulation.setDeviceMetricsOverride',{width:768,height:1024,deviceScaleFactor:1,mobile:false});await evaluate("window.switchHomeGlobalView('plan');window.toggleIslandMinimapDock(true);window.fitHomeCanvasView()");await pause(200);
-  const portraitPanel=await rect('#island-minimap-dock'),portraitButton=await rect('#island-minimap-toggle-btn'),launcher=await rect('#home-island-launcher');
-  check(portraitPanel.x>=0&&portraitButton.x+portraitButton.width<=768&&Math.max(portraitPanel.y+portraitPanel.height,portraitButton.y+portraitButton.height)<=launcher.y,'portrait planning navigation stays onscreen and clears the bottom launcher');await send('Emulation.clearDeviceMetricsOverride');
+  const portraitPanel=await rect('#island-minimap-dock'),launcher=await rect('#home-island-launcher');
+  check(portraitPanel.x>=0&&portraitPanel.x+portraitPanel.width<=768&&!(portraitPanel.x<launcher.x+launcher.width&&portraitPanel.x+portraitPanel.width>launcher.x&&portraitPanel.y<launcher.y+launcher.height&&portraitPanel.y+portraitPanel.height>launcher.y),'portrait compact navigation stays onscreen and avoids the actual bottom launcher');await send('Emulation.clearDeviceMetricsOverride');
+  const compactDir=path.resolve('scratch/navigation-compact');fs.mkdirSync(compactDir,{recursive:true});const geometry=[];
+  for(const [width,height]of [[1366,1000],[768,1024],[390,844]]){
+    await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+    for(const [kind,prefix]of [['planning','island'],['project','tertiary']]){
+      await evaluate(kind==='planning'?"window.switchMainSection('island');window.switchHomeGlobalView('plan');window.toggleIslandMinimapDock(true)":"window.enterTertiaryWorkspace('navigation-a');window.toggleTertiaryMinimapDock(true)");await pause(200);
+      const layout=await evaluate(`(()=>{const n=window.getCanvasNavigator('${kind}'),read=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,right:r.right,bottom:r.bottom};},stage=read(n.stage),panel=read(n.panel),footer=${kind==='planning'?'read(document.getElementById("home-island-launcher"))':'null'};return {stage,panel,footer,clearance:parseFloat(n.dock.style.getPropertyValue('--canvas-navigation-clearance'))||0};})()`);
+      check(layout.panel.width<=(width<=540?157:181)&&layout.panel.x>=0&&layout.panel.right<=width+1&&layout.panel.bottom<=layout.stage.bottom-10&&layout.stage.right-layout.panel.right<=20,kind+': '+width+'px compact map fits the lower-right corner');
+      if(kind==='planning')check(!(layout.panel.x<layout.footer.right&&layout.panel.right>layout.footer.x&&layout.panel.y<layout.footer.bottom&&layout.panel.bottom>layout.footer.y),width+'px planning map does not cover bottom navigation');
+      geometry.push({kind,width,...layout});const shot=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(compactDir,(designMode?'design':'plugin')+'-'+kind+'-'+width+'.png'),Buffer.from(shot.data,'base64'));
+    }
+  }
+  await click('#tertiary-minimap-close-btn');check(await evaluate(`(()=>{const b=document.getElementById('tertiary-minimap-toggle-btn'),r=b.getBoundingClientRect();return r.width>=44&&r.height>=44&&r.right<=innerWidth&&document.activeElement===b;})()`),'collapsed mobile map retains a 44px usable control and returns keyboard focus');
+  fs.writeFileSync(path.join(compactDir,(designMode?'design':'plugin')+'-geometry.json'),JSON.stringify(geometry,null,2));await send('Emulation.clearDeviceMetricsOverride');
   await evaluate("window.enterTertiaryWorkspace('navigation-a');window.toggleTertiaryMinimapDock(true);window.fitCanvasView()");await pause(300);
   return {version:'1.2.4',suite:'navigation',checks,screenshot:true,portrait:true,capturePages:[{name:designMode?'navigation-planning-design':'navigation-planning-plugin',code:"window.switchMainSection('island');window.switchHomeGlobalView('plan');window.toggleIslandMinimapDock(true);window.fitHomeCanvasView();"}]};
 }
