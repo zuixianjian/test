@@ -998,7 +998,7 @@ ${executions || "\u5C1A\u65E0\u6267\u884C\u8BB0\u5F55"}
 var import_obsidian2 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.6.8 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.6.9 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -3698,16 +3698,16 @@ var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-pr
 <!-- ==================== \u8BB0\u5F55\u5076\u7136\u6210\u5C31\u6A21\u6001\u5F39\u7A97 (\u751F\u6D3B\u5B66\u4E60\u9AD8\u5149\u7559\u75D5 \xB7 \u9633\u5149\u6668\u66E6\u4E3B\u9898) ==================== -->
 <div id="register-accidental-achievement-modal" class="portfolio-modal" role="dialog" aria-modal="true" aria-labelledby="portfolio-highlight-title" style="display:none;">
   <div class="portfolio-modal-sheet">
-    <header><div><small>\u6210\u5C31\u9986 \xB7 \u6211\u7684\u6210\u957F\u6536\u85CF</small><h2 id="portfolio-highlight-title">\u7559\u4F4F\u4E00\u4EF6\u5C0F\u4E8B</h2><p>\u5B66\u4F1A\u4E86\u3001\u8BD5\u8FC7\u4E86\u3001\u6709\u53D1\u73B0\uFF0C\u6216\u53EA\u662F\u60F3\u8BB0\u4F4F\u3002</p></div><button type="button" class="growth-button is-secondary" aria-label="\u5173\u95ED\u6536\u85CF\u5F55\u5165" onclick="closeRegisterAccidentalAchievementModal()">\u5173\u95ED</button></header>
+    <header><div><small>\u6210\u5C31\u9986 \xB7 \u6210\u957F\u8BB0\u5F55</small><h2 id="portfolio-highlight-title">\u8BB0\u4E00\u4EF6\u4E8B</h2><p>\u5B66\u4F1A\u4E86\u3001\u8BD5\u8FC7\u4E86\u3001\u6709\u53D1\u73B0\uFF0C\u6216\u53EA\u662F\u60F3\u8BB0\u4F4F\u3002</p></div><button type="button" class="growth-button is-secondary" aria-label="\u5173\u95ED\u6536\u85CF\u5F55\u5165" onclick="closeRegisterAccidentalAchievementModal()">\u5173\u95ED</button></header>
     <div class="portfolio-modal-body">
       <label class="growth-field" for="achieve-acc-title">\u7ED9\u8FD9\u4EF6\u4E8B\u8D77\u4E2A\u540D\u5B57<input id="achieve-acc-title" maxlength="30" placeholder="\u8FD9\u4E00\u6B21\uFF0C\u4F60\u60F3\u7559\u4F4F\u4EC0\u4E48\uFF1F"></label>
-      <div class="growth-two-col"><label class="growth-field" for="achieve-acc-category">\u5B83\u5C5E\u4E8E\u54EA\u65B9\u9762\uFF1F<select id="achieve-acc-category"><option value="learning">\u5B66\u4E60\u4E0E\u65B9\u6CD5</option><option value="life">\u751F\u6D3B\u4E0E\u81EA\u7ACB</option><option value="interest">\u5174\u8DA3\u4E0E\u521B\u9020</option><option value="health">\u8FD0\u52A8\u4E0E\u5065\u5EB7</option><option value="relationships">\u76F8\u5904\u4E0E\u8D23\u4EFB</option><option value="discovery">\u63A2\u7D22\u4E0E\u53D1\u73B0</option></select></label><label class="growth-field" for="achieve-acc-date">\u53D1\u751F\u5728\u54EA\u4E00\u5929\uFF1F<input type="date" id="achieve-acc-date"></label></div>
-      <label class="growth-field" for="portfolio-highlight-moment">\u6211\u60F3\u8FD9\u6837\u8BB0\u4F4F\u5B83<select id="portfolio-highlight-moment"><option value="remember">\u503C\u5F97\u8BB0\u4F4F</option><option value="achieved">\u6211\u505A\u5230\u4E86</option><option value="progress">\u6211\u6709\u8FDB\u6B65</option><option value="trying">\u6211\u613F\u610F\u5C1D\u8BD5</option><option value="discovered">\u6211\u6709\u65B0\u53D1\u73B0</option></select></label>
+      <label class="growth-field" for="achieve-acc-date">\u53D1\u751F\u5728\u54EA\u4E00\u5929\uFF1F<input type="date" id="achieve-acc-date"></label>
+
       <label class="growth-field" for="achieve-acc-desc">\u53D1\u751F\u4E86\u4EC0\u4E48\uFF1F<textarea id="achieve-acc-desc" rows="3" placeholder="\u4E00\u53E5\u8BDD\u4E5F\u53EF\u4EE5\uFF0C\u4E5F\u53EF\u4EE5\u653E\u7167\u7247\u3001\u89C6\u9891\u6216\u5F55\u97F3\u3002"></textarea></label>
       <section><label>\u7167\u7247\u6216\u89C6\u9891\u7269\u8BC1</label><div><input type="file" id="accidental-image-file" accept="image/*,video/*" multiple onchange="handleAccidentalImageUpload(this)"></div><div id="achieve-acc-image-preview" style="display:none;"></div></section>
-      <details><summary>\u518D\u591A\u8BB0\u4E00\u70B9\uFF08\u9009\u586B\uFF09</summary><label class="growth-field">\u8FD9\u5BF9\u6211\u6709\u4EC0\u4E48\u610F\u4E49\uFF1F<textarea id="portfolio-highlight-meaning" maxlength="1000" rows="2"></textarea></label><label class="growth-field">\u548C\u54EA\u4E2A\u5174\u8DA3\u6709\u5173\uFF1F<input id="portfolio-highlight-interest" maxlength="24" placeholder="\u7528\u81EA\u5DF1\u7684\u540D\u5B57\uFF0C\u6BD4\u5982\u753B\u753B\u3001\u6606\u866B\u6216\u7BEE\u7403"></label><label class="growth-field">\u4E00\u8D77\u7ECF\u5386\u7684\u4EBA\u6216\u5730\u70B9<input id="achieve-acc-issuer" placeholder="\u53EF\u4EE5\u7559\u7A7A"></label></details>
+      <details><summary>\u5206\u7C7B\u4E0E\u8865\u5145\uFF08\u9009\u586B\uFF09</summary><label class="growth-field" for="achieve-acc-category">\u5B83\u5C5E\u4E8E\u54EA\u65B9\u9762\uFF1F<select id="achieve-acc-category"><option value="other" selected>\u6682\u4E0D\u5206\u7C7B</option><option value="learning">\u5B66\u4E60\u4E0E\u65B9\u6CD5</option><option value="life">\u751F\u6D3B\u4E0E\u81EA\u7ACB</option><option value="interest">\u5174\u8DA3\u4E0E\u521B\u9020</option><option value="health">\u8FD0\u52A8\u4E0E\u5065\u5EB7</option><option value="relationships">\u76F8\u5904\u4E0E\u8D23\u4EFB</option><option value="discovery">\u63A2\u7D22\u4E0E\u53D1\u73B0</option></select></label><label class="growth-field" for="portfolio-highlight-moment">\u6211\u60F3\u8FD9\u6837\u8BB0\u4F4F\u5B83<select id="portfolio-highlight-moment"><option value="remember">\u503C\u5F97\u8BB0\u4F4F</option><option value="achieved">\u6211\u505A\u5230\u4E86</option><option value="progress">\u6211\u6709\u8FDB\u6B65</option><option value="trying">\u6211\u613F\u610F\u5C1D\u8BD5</option><option value="discovered">\u6211\u6709\u65B0\u53D1\u73B0</option></select></label><label class="growth-field">\u8FD9\u5BF9\u6211\u6709\u4EC0\u4E48\u610F\u4E49\uFF1F<textarea id="portfolio-highlight-meaning" maxlength="1000" rows="2"></textarea></label><label class="growth-field">\u548C\u54EA\u4E2A\u5174\u8DA3\u6709\u5173\uFF1F<input id="portfolio-highlight-interest" maxlength="24" placeholder="\u7528\u81EA\u5DF1\u7684\u540D\u5B57\uFF0C\u6BD4\u5982\u753B\u753B\u3001\u6606\u866B\u6216\u7BEE\u7403"></label><label class="growth-field">\u4E00\u8D77\u7ECF\u5386\u7684\u4EBA\u6216\u5730\u70B9<input id="achieve-acc-issuer" placeholder="\u53EF\u4EE5\u7559\u7A7A"></label></details>
     </div>
-    <footer><span>\u7559\u4E0B\u4E00\u53E5\u8BDD\u6216\u4E00\u4EFD\u539F\u4EF6\u5C31\u53EF\u4EE5\u3002</span><button type="button" class="growth-button" onclick="submitRegisterAccidentalAchievement()">\u4FDD\u5B58\u5230\u6211\u7684\u6536\u85CF</button></footer>
+    <footer><span>\u7559\u4E0B\u4E00\u53E5\u8BDD\u6216\u4E00\u4EFD\u539F\u4EF6\u5C31\u53EF\u4EE5\u3002</span><button type="button" class="growth-button" onclick="submitRegisterAccidentalAchievement()">\u4FDD\u5B58\u8BB0\u5F55</button></footer>
   </div>
 </div>
 
@@ -23501,6 +23501,214 @@ function bootPrototypeRuntime() {
     }
     return result;
   };
+  const simpleHallKindNames = { ...historyKindNames, highlight: "\u751F\u6D3B\u8BB0\u5F55", collection: "\u6536\u85CF\u8BB0\u5F55", record: "\u6253\u5361\u4E0E\u5C1D\u8BD5" };
+  let simpleHall = { view: "records", query: "", kind: "all", page: 0, message: "" };
+  function simpleHallEntries() {
+    const entries = currentHistoryEntries().map((e) => ({ ...e })), note = window2.NOTE_STATE, notes = portfolioData().notes;
+    const meaningful = (e) => String(e.text || "").trim() || e.media?.length || e.mood != null || e.energy != null;
+    const drafts = { ...note.historyDrafts || {} };
+    if (domainValidDate2(note.dateKey))
+      drafts[note.dateKey] = growthJournalWorking(note.dateKey);
+    for (const [date, draft] of Object.entries(drafts)) {
+      if (!domainValidDate2(date) || date > domainDate2() || !meaningful(draft))
+        continue;
+      const index = entries.findIndex((e) => e.kind === "journal" && e.date === date), old = entries[index];
+      if (old && JSON.stringify([old.data.text || "", old.data.media || [], old.data.mood ?? null, old.data.energy ?? null]) === JSON.stringify([draft.text || "", draft.media || [], draft.mood ?? null, draft.energy ?? null]))
+        continue;
+      const id = old?.id || "entry-" + date, entry = { key: "journal:" + id, id, kind: "journal", date, title: draft.text?.slice(0, 90) || "\u7167\u7247\u3001\u5F55\u97F3\u6216\u611F\u53D7\u968F\u8BB0", body: draft.text || "", status: "draft", data: { ...draft, id, date } };
+      if (index >= 0)
+        entries[index] = entry;
+      else
+        entries.push(entry);
+    }
+    for (const [kind, items] of [["highlight", window2.ACHIEVEMENT_STATE.accidentalItems || []], ["achievement", window2.ACHIEVEMENT_STATE.cultivationItems || []]])
+      for (const data of items) {
+        const key = kind + ":" + data.id;
+        if (data.id && !entries.some((e) => e.key === key))
+          entries.push({ key, id: data.id, kind, date: domainValidDate2(data.date) ? data.date : "", title: String(data.title || "\u65E7\u8BB0\u5F55"), body: String(data.desc || data.description || ""), status: "legacy", data });
+      }
+    const map = new Map(entries.map((e) => [e.key, e]));
+    for (const e of entries) {
+      e.links = [];
+      e.searchText = [e.title, e.body, e.date, ...(e.data?.media || []).map((m) => m.name)].join("\n");
+    }
+    for (const e of entries) {
+      const ref = e.kind === "collection" ? e.data.sourceRef : e.kind === "achievement" && e.data.sourceRecordId ? { kind: "record", id: e.data.sourceRecordId } : null, target = ref && map.get(ref.kind + ":" + ref.id);
+      if (target && target !== e) {
+        e.representedBy = target.key;
+        target.links.push({ key: e.key, kind: e.kind, title: e.title });
+        target.searchText += "\n" + e.searchText;
+      }
+      const annotated = notes[e.key];
+      if (annotated) {
+        e.searchText += "\n" + [annotated.meaning, annotated.interest, ...(annotated.reflections || []).flatMap((r) => [r.noticed, r.next])].join("\n");
+        if (e.representedBy)
+          map.get(e.representedBy).searchText += "\n" + e.searchText;
+      }
+    }
+    const query = simpleHall.query.trim().toLocaleLowerCase();
+    const matches = entries.filter((e) => (simpleHall.kind === "all" || e.kind === simpleHall.kind) && (!query || e.searchText.toLocaleLowerCase().includes(query))), visible = new Set(matches.map((e) => e.key));
+    return matches.filter((e) => !e.representedBy || !visible.has(e.representedBy)).sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.data.completedAt || b.data.createdAt || b.data.updatedAt || "").localeCompare(String(a.data.completedAt || a.data.createdAt || a.data.updatedAt || "")) || a.key.localeCompare(b.key));
+  }
+  function simpleHallHeader() {
+    return '<header class="portfolio-hero"><div><small>\u6210\u5C31\u9986</small><h1>\u6211\u7684\u6210\u957F\u8BB0\u5F55</h1><p>\u6253\u5361\u3001\u968F\u8BB0\u548C\u751F\u6D3B\u4E2D\u7684\u5C0F\u4E8B\uFF0C\u90FD\u53EF\u4EE5\u5728\u8FD9\u91CC\u627E\u5230\u3002</p></div><div class="portfolio-hero-actions">' + growthAction("\uFF0B \u8BB0\u4E00\u4EF6\u4E8B", "openRegisterAccidentalAchievementModal()") + '</div></header><nav class="simple-hall-tabs" aria-label="\u8BB0\u5F55\u8303\u56F4">' + [["records", "\u5168\u90E8\u8BB0\u5F55"], ["collection", "\u6210\u679C\u4E0E\u6536\u85CF"]].map(([key, label]) => '<button type="button" class="modal-3d-btn parchment" aria-pressed="' + (simpleHall.view === key) + `" onclick="setSimpleHallView('` + key + `')">` + label + "</button>").join("") + "</nav>";
+  }
+  const simpleHallLegacyRender = renderAchieveSpecializedWorkspace, simpleHallLegacyResults = renderPortfolioResults;
+  renderAchieveSpecializedWorkspace = function() {
+    if (!portfolioSession)
+      simpleHallLegacyRender();
+    if (simpleHall.view === "collection") {
+      const legacy = simpleHallLegacyRender();
+      const template = document.createElement("template");
+      template.innerHTML = legacy;
+      const hall = template.content.querySelector("#portfolio-hall");
+      hall.classList.add("simple-achievement-hall");
+      hall.querySelector(".portfolio-hero").outerHTML = simpleHallHeader();
+      hall.querySelector(".portfolio-views")?.remove();
+      const more = document.createElement("details");
+      more.className = "simple-hall-optional";
+      more.innerHTML = "<summary>\u7B5B\u9009\u4E0E\u6574\u7406\uFF08\u53EF\u9009\uFF09</summary>";
+      for (const selector of [".portfolio-themes", ".portfolio-date-filter", "#portfolio-selection-tools"]) {
+        const element = hall.querySelector(selector);
+        if (element)
+          more.appendChild(element);
+      }
+      hall.querySelector("#portfolio-results").before(more);
+      return template.innerHTML;
+    }
+    return '<section class="portfolio-hall simple-achievement-hall" id="portfolio-hall">' + simpleHallHeader() + '<div class="simple-hall-search"><label>\u641C\u7D22\u8BB0\u5F55<input id="simple-hall-query" type="search" value="' + escapeIslandText(simpleHall.query) + '" placeholder="\u6807\u9898\u3001\u5185\u5BB9\u3001\u65E5\u671F\u6216\u9644\u4EF6\u540D\u5B57" oninput="filterSimpleHall()"></label><label>\u8BB0\u5F55\u7C7B\u578B<select id="simple-hall-kind" onchange="filterSimpleHall()"><option value="all">\u5168\u90E8\u7C7B\u578B</option>' + Object.entries(simpleHallKindNames).map(([key, label]) => '<option value="' + key + '"' + (simpleHall.kind === key ? " selected" : "") + ">" + escapeIslandText(label) + "</option>").join("") + '</select></label></div><p id="simple-hall-message" role="status"></p><div class="simple-hall-summary"><span id="simple-hall-count"></span><button type="button" class="modal-3d-btn parchment" id="simple-hall-reset" onclick="resetSimpleHallFilters()">\u6E05\u7A7A\u7B5B\u9009</button></div><div id="simple-hall-results"></div><div id="simple-hall-pagination" class="batch-pagination"></div><details class="simple-hall-optional"><summary>\u66F4\u591A\u64CD\u4F5C</summary>' + growthAction("\u9009\u62E9\u8BB0\u5F55\u5BFC\u51FA", "openGrowthHistory()", true) + "</details></section>";
+  };
+  function renderSimpleHallRecords() {
+    const results = document.getElementById("simple-hall-results");
+    if (!results)
+      return;
+    const matches = simpleHallEntries(), pages = Math.max(1, Math.ceil(matches.length / 20));
+    simpleHall.page = Math.max(0, Math.min(simpleHall.page, pages - 1));
+    const labels = { passed: "\u5DF2\u9A8C\u6536\u901A\u8FC7", attempted: "\u4E00\u6B21\u771F\u5B9E\u5C1D\u8BD5", draft: "\u8349\u7A3F \xB7 \u5C1A\u672A\u6B63\u5F0F\u4FDD\u5B58", recorded: "\u5DF2\u4FDD\u5B58", legacy: "\u65E7\u8BB0\u5F55 \xB7 \u5C1A\u672A\u6838\u9A8C" };
+    results.innerHTML = matches.slice(simpleHall.page * 20, (simpleHall.page + 1) * 20).map((e) => '<article class="simple-hall-record" data-record-key="' + escapeIslandText(e.key) + '"><div><small>' + escapeIslandText((e.date || "\u65E5\u671F\u5F85\u786E\u8BA4") + " \xB7 " + (simpleHallKindNames[e.kind] || "\u8BB0\u5F55") + " \xB7 " + (labels[e.status] || "\u5DF2\u8BB0\u5F55")) + "</small><h2>" + escapeIslandText(e.title) + "</h2><p>" + escapeIslandText(e.body.slice(0, 180) || ((e.data.media || []).length ? "\u7559\u4E0B\u4E86\u7167\u7247\u3001\u89C6\u9891\u6216\u5F55\u97F3\u3002" : "\u7559\u4E0B\u4E86\u5F53\u65F6\u7684\u611F\u53D7\u3002")) + "</p>" + ((e.data.media || []).length ? '<span class="simple-hall-media">' + e.data.media.length + " \u4EFD\u9644\u4EF6</span>" : "") + '</div><div class="simple-hall-record-actions">' + growthAction("\u67E5\u770B\u5185\u5BB9", "openSimpleHallRecord(" + JSON.stringify(e.key) + ")", true) + e.links.map((link) => growthAction(link.kind === "achievement" ? "\u67E5\u770B\u6210\u679C" : "\u67E5\u770B\u6536\u85CF", "openSimpleHallRecord(" + JSON.stringify(link.key) + ")", true)).join("") + "</div></article>").join("") || '<div class="portfolio-empty"><h2>' + (simpleHall.query || simpleHall.kind !== "all" ? "\u6CA1\u6709\u627E\u5230\u7B26\u5408\u6761\u4EF6\u7684\u8BB0\u5F55" : "\u4ECE\u4E00\u4EF6\u5C0F\u4E8B\u5F00\u59CB") + "</h2><p>" + (simpleHall.query || simpleHall.kind !== "all" ? "\u8BD5\u8BD5\u6E05\u7A7A\u7B5B\u9009\uFF0C\u6216\u6362\u4E00\u4E2A\u5173\u952E\u8BCD\u3002" : "\u4FDD\u5B58\u540E\u7684\u6253\u5361\u3001\u89C2\u5BDF\u3001\u968F\u8BB0\u548C\u751F\u6D3B\u8BB0\u5F55\u4F1A\u5728\u8FD9\u91CC\u51FA\u73B0\uFF0C\u4E0D\u9700\u8981\u518D\u6536\u85CF\u4E00\u6B21\u3002") + "</p>" + growthAction("\uFF0B \u8BB0\u4E00\u4EF6\u4E8B", "openRegisterAccidentalAchievementModal()", true) + "</div>";
+    document.getElementById("simple-hall-count").textContent = "\u5171 " + matches.length + " \u6761 \xB7 \u6309\u53D1\u751F\u65E5\u671F\u4ECE\u65B0\u5230\u65E7";
+    document.getElementById("simple-hall-message").textContent = simpleHall.message;
+    document.getElementById("simple-hall-reset").hidden = !simpleHall.query && simpleHall.kind === "all";
+    document.getElementById("simple-hall-pagination").innerHTML = pages > 1 ? growthAction("\u4E0A\u4E00\u9875", "pageSimpleHall(-1)", true) + "<span>\u7B2C " + (simpleHall.page + 1) + " / " + pages + " \u9875</span>" + growthAction("\u4E0B\u4E00\u9875", "pageSimpleHall(1)", true) : "";
+    const buttons = document.querySelectorAll("#simple-hall-pagination button");
+    if (buttons.length) {
+      buttons[0].disabled = simpleHall.page === 0;
+      buttons[1].disabled = simpleHall.page === pages - 1;
+    }
+  }
+  renderPortfolioResults = function() {
+    if (simpleHall.view === "records")
+      return renderSimpleHallRecords();
+    return simpleHallLegacyResults();
+  };
+  function filterSimpleHall() {
+    simpleHall.query = document.getElementById("simple-hall-query").value;
+    simpleHall.kind = document.getElementById("simple-hall-kind").value;
+    simpleHall.page = 0;
+    simpleHall.message = "";
+    renderSimpleHallRecords();
+  }
+  function resetSimpleHallFilters() {
+    simpleHall.query = "";
+    simpleHall.kind = "all";
+    simpleHall.page = 0;
+    document.getElementById("simple-hall-query").value = "";
+    document.getElementById("simple-hall-kind").value = "all";
+    renderSimpleHallRecords();
+  }
+  function pageSimpleHall(delta) {
+    simpleHall.page += delta;
+    renderSimpleHallRecords();
+    document.getElementById("simple-hall-results")?.scrollIntoView({ block: "start" });
+  }
+  function setSimpleHallView(view) {
+    simpleHall.view = view === "collection" ? "collection" : "records";
+    simpleHall.page = 0;
+    updateAchieveWorkspaceLiveDOM();
+  }
+  function openSimpleHallRecord(key) {
+    const colon = key.indexOf(":"), kind = key.slice(0, colon), id = key.slice(colon + 1);
+    if (kind === "journal") {
+      const entry = simpleHallEntries().find((e) => e.key === key);
+      return entry ? openGrowthJournalDate(entry.date) : false;
+    }
+    if (kind === "highlight" || kind === "achievement") {
+      openAchievementDetailModal(kind === "highlight" ? "accidental" : "cultivation", id);
+      return true;
+    }
+    return openManagedHistoryItem(key);
+  }
+  function resetSimpleHall() {
+    simpleHall = { view: "records", query: "", kind: "all", page: 0, message: "" };
+    if (portfolioSession) {
+      portfolioSession.view = "all";
+      portfolioSession.filter = { query: "", theme: "all", moment: "all", favorite: false, from: "", to: "" };
+      portfolioSession.page = 0;
+      portfolioSession.selecting = false;
+      portfolioSession.selected.clear();
+    }
+  }
+  const simpleHallEnter = enterSecondaryWorkspace;
+  enterSecondaryWorkspace = function(id, ...args) {
+    if (id === "achieve") {
+      saveGrowthJournalDraft();
+      resetSimpleHall();
+    }
+    return simpleHallEnter(id, ...args);
+  };
+  const simpleHallChrome = installPortfolioChrome;
+  installPortfolioChrome = function() {
+    simpleHallChrome();
+    if (currentWsPavilion !== "achieve")
+      return;
+    const label = document.querySelector("#ws-top-action-btn .a-my-island-graph-tool-label");
+    if (label)
+      label.textContent = "\u8BB0\u4E00\u4EF6\u4E8B";
+    const crumb = document.getElementById("ws-crumb-view-leaf");
+    if (crumb)
+      crumb.textContent = simpleHall.view === "records" ? "\u5168\u90E8\u6210\u957F\u8BB0\u5F55" : "\u6210\u679C\u4E0E\u6536\u85CF";
+  };
+  const simpleHallSubmit = submitRegisterAccidentalAchievement;
+  submitRegisterAccidentalAchievement = function(...args) {
+    const item = simpleHallSubmit(...args);
+    if (item) {
+      item.createdAt = item.createdAt || (/* @__PURE__ */ new Date()).toISOString();
+      notifyIslandStateChanged();
+      resetSimpleHall();
+      simpleHall.message = "\u5DF2\u4FDD\u5B58\uFF1A" + item.title;
+      const entries = simpleHallEntries(), index = entries.findIndex((e) => e.key === "highlight:" + item.id);
+      if (index >= 0)
+        simpleHall.page = Math.floor(index / 20);
+      if (currentWsPavilion !== "achieve") {
+        saveGrowthJournalDraft();
+        simpleHallEnter("achieve", "specialized");
+      } else
+        updateAchieveWorkspaceLiveDOM();
+      requestAnimationFrame(() => {
+        const row = [...document.querySelectorAll(".simple-hall-record")].find((e) => e.dataset.recordKey === "highlight:" + item.id);
+        row?.classList.add("is-new");
+        row?.scrollIntoView({ block: "nearest" });
+      });
+    }
+    return item;
+  };
+  const simpleHallConfigure = configurePortfolioMetadata;
+  configurePortfolioMetadata = function() {
+    simpleHallConfigure();
+    const meta = PAVILION_META.achieve;
+    if (meta) {
+      meta.specializedTitle = "\u6210\u957F\u8BB0\u5F55";
+      meta.desc = "\u76F4\u63A5\u627E\u56DE\u6253\u5361\u3001\u968F\u8BB0\u3001\u89C2\u5BDF\u548C\u751F\u6D3B\u8BB0\u5F55\uFF0C\u6536\u85CF\u53EF\u9009";
+    }
+  };
+  configurePortfolioMetadata();
+  const simpleHallOpenHighlight = openRegisterAccidentalAchievementModal;
+  openRegisterAccidentalAchievementModal = function(...args) {
+    const result = simpleHallOpenHighlight(...args);
+    if (simpleHall.view === "records")
+      document.getElementById("achieve-acc-category").value = "other";
+    return result;
+  };
   if (typeof applyIslandTransform === "function")
     window2.applyIslandTransform = applyIslandTransform;
   if (typeof zoomIslandCanvas === "function")
@@ -25093,6 +25301,24 @@ function bootPrototypeRuntime() {
     window2.reveal = reveal;
   if (typeof installCompactExecution === "function")
     window2.installCompactExecution = installCompactExecution;
+  if (typeof simpleHallEntries === "function")
+    window2.simpleHallEntries = simpleHallEntries;
+  if (typeof simpleHallHeader === "function")
+    window2.simpleHallHeader = simpleHallHeader;
+  if (typeof renderSimpleHallRecords === "function")
+    window2.renderSimpleHallRecords = renderSimpleHallRecords;
+  if (typeof filterSimpleHall === "function")
+    window2.filterSimpleHall = filterSimpleHall;
+  if (typeof resetSimpleHallFilters === "function")
+    window2.resetSimpleHallFilters = resetSimpleHallFilters;
+  if (typeof pageSimpleHall === "function")
+    window2.pageSimpleHall = pageSimpleHall;
+  if (typeof setSimpleHallView === "function")
+    window2.setSimpleHallView = setSimpleHallView;
+  if (typeof openSimpleHallRecord === "function")
+    window2.openSimpleHallRecord = openSimpleHallRecord;
+  if (typeof resetSimpleHall === "function")
+    window2.resetSimpleHall = resetSimpleHall;
   if (typeof USER_PROFILE_STATE !== "undefined")
     window2.USER_PROFILE_STATE = USER_PROFILE_STATE;
   if (typeof GANTT_PROJECTS !== "undefined")
