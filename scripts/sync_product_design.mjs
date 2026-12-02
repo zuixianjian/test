@@ -33,7 +33,7 @@ const block=start+'\n'+script+'\n'+end;
 if(html.includes(start))html=html.slice(0,html.indexOf(start))+block+html.slice(html.indexOf(end)+end.length);
 else html=html.replace('</script>',block+'\n</script>');
 const cssStart='/* PRODUCT_CSS_START */',cssEnd='/* PRODUCT_CSS_END */';
-const cssBlock=cssStart+'\n'+['closedLoop.css','nodeCards.css','homeExecutionQueue.css','nodeCreator.css','phaseMedia.css','pageBackground.css','routeSettings.css','selectControls.css','childGrowth.css','batchManagement.css','achievementPortfolio.css','moduleManagement.css','personalPrinciples.css','workbenchControls.css','projectWorkspace.css','bountyDialog.css'].map(f=>fs.readFileSync('src/ui/'+f,'utf8')).join('\n')+'\n'+cssEnd;
+const cssBlock=cssStart+'\n'+['closedLoop.css','nodeCards.css','homeExecutionQueue.css','nodeCreator.css','phaseMedia.css','pageBackground.css','routeSettings.css','selectControls.css','childGrowth.css','batchManagement.css','achievementPortfolio.css','moduleManagement.css','personalPrinciples.css','workbenchControls.css','projectWorkspace.css','bountyDialog.css','dialogCloseControls.css'].map(f=>fs.readFileSync('src/ui/'+f,'utf8')).join('\n')+'\n'+cssEnd;
 if(html.includes(cssStart))html=html.slice(0,html.indexOf(cssStart))+cssBlock+html.slice(html.indexOf(cssEnd)+cssEnd.length);
 else html=html.replace('</style>',cssBlock+'\n</style>');
 if(!html.includes('data-product-contract="3"'))html=html.replace('<body>','<body>\n<div class="global-header product-contract-banner" data-product-contract="3">1.1.0 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>');

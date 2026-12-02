@@ -13028,11 +13028,56 @@ select.island-select-native { display:none!important; }
 
 #bounty-modal-backdrop .bounty-panel .island-media-source { display:inline-flex; flex-direction:row; align-items:center; justify-content:center; min-height:44px; margin:0; font-size:12px; }
 
+/* Icon-only dialog dismiss controls do not inherit full-width action geometry. */
+:is(.wb-close-btn,.modal-close-chip,.day-inspector-close-btn,.node-creator-close,.route-settings-close,.bounty-close,.a-my-island-background-settings-close,.dock-action-btn[onclick="closeOriginalSettingsPanel()"],button[onclick="closeNoteMediaPreviewModal()"]:not(.note-submit-btn),[role="dialog"] .ws-top-close-btn) {
+  display:inline-grid!important;
+  place-items:center!important;
+  flex:0 0 44px!important;
+  align-self:center!important;
+  width:44px!important;
+  min-width:44px!important;
+  max-width:44px!important;
+  height:44px!important;
+  min-height:44px!important;
+  max-height:44px!important;
+  inline-size:44px!important;
+  min-inline-size:44px!important;
+  max-inline-size:44px!important;
+  block-size:44px!important;
+  min-block-size:44px!important;
+  max-block-size:44px!important;
+  aspect-ratio:1!important;
+  box-sizing:border-box!important;
+  padding:0!important;
+  margin:0!important;
+  border-radius:50%!important;
+  font-size:16px!important;
+  line-height:1!important;
+  white-space:nowrap!important;
+  text-indent:0!important;
+  letter-spacing:0!important;
+  text-align:center!important;
+  transform:none!important;
+  translate:none!important;
+  scale:none!important;
+  rotate:none!important;
+  animation:none!important;
+  transition-property:background-color,color,border-color,box-shadow!important;
+  transition-duration:.12s!important;
+  cursor:pointer;
+}
+/* The button itself now provides the full touch target. */
+.module-management-dialog .wb-close-btn::before { inset:0; }
+.workbench-header .wb-title-group,.workbench-header .wb-title-texts { min-width:0; }
+.workbench-header .wb-title-group { flex:1 1 auto; }
+.workbench-header .wb-title-texts h2 { overflow-wrap:anywhere; }
+.node-creator-header > div:first-child { min-width:0; flex:1 1 auto; }
+
 /* PRODUCT_CSS_END */
 </style>
 </head>
 <body>
-<div class="global-header product-contract-banner" data-product-contract="3">1.6.4 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
+<div class="global-header product-contract-banner" data-product-contract="3">1.6.5 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
   <!-- 顶部主控导航栏 (设备控制与主模态切换) -->
   <header class="global-header">
     <div class="system-title-group">

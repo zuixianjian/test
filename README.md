@@ -1,8 +1,8 @@
 # 终身岛民 · Obsidian 成长工作台
 
-当前版本 **1.6.4**。悬赏契约弹窗统一纸色工作台风格，分开发布与查看模式，固定顶部/底部操作，正文独立滚动；整理表单间距、交付验收卡片和手机布局。项目模块及状态逻辑沿用1.6.3。
+当前版本 **1.6.5**。统一弹窗右上角X关闭按钮为44×44px，锁定布局尺寸，取消悬停缩放，修复长标题、通用按钮规则和Flex布局导致的拉伸。保留各弹窗配色和原关闭行为。
 
-产品契约见 [PRD](PRD_Youth_Holistic_Growth_System.md)第19章，本次交付见 [1.6.4 交付记录](PLUGIN_REVIEW_1.6.4.md)，项目模块见 [1.6.3 交付记录](PLUGIN_REVIEW_1.6.3.md)，节点删除与按钮材质见 [1.6.2 交付记录](PLUGIN_REVIEW_1.6.2.md)，紧凑导航见 [1.6.1 交付记录](PLUGIN_REVIEW_1.6.1.md)，个人原则见 [1.6.0 交付记录](PLUGIN_REVIEW_1.6.0.md)。此前检查结论见[模块联动检查](audit/1.5.3/REVIEW.md)，交付见 [1.5.3 交付记录](PLUGIN_REVIEW_1.5.3.md)。交互设计见 [高保真设计预览](high_fidelity_ui_preview.html)，按钮风格见 [1.5.2 交付记录](PLUGIN_REVIEW_1.5.2.md)，删除恢复规则见 [1.5.1 交付记录](PLUGIN_REVIEW_1.5.1.md)，成就馆重构见 [1.5.0 交付记录](PLUGIN_REVIEW_1.5.0.md)。此前改进见 [1.4.0 批量管理](PLUGIN_REVIEW_1.4.0.md)和[1.3.0 成长回看](PLUGIN_REVIEW_1.3.0.md)。原始问题证据保留在 [审查报告](audit/PRD_DESIGN_PLUGIN_CLOSED_LOOP_AUDIT.md)。
+产品契约见 [PRD](PRD_Youth_Holistic_Growth_System.md)第20章，本次交付见 [1.6.5 交付记录](PLUGIN_REVIEW_1.6.5.md)，悬赏弹窗见 [1.6.4 交付记录](PLUGIN_REVIEW_1.6.4.md)，项目模块见 [1.6.3 交付记录](PLUGIN_REVIEW_1.6.3.md)，节点删除与按钮材质见 [1.6.2 交付记录](PLUGIN_REVIEW_1.6.2.md)，紧凑导航见 [1.6.1 交付记录](PLUGIN_REVIEW_1.6.1.md)，个人原则见 [1.6.0 交付记录](PLUGIN_REVIEW_1.6.0.md)。此前检查结论见[模块联动检查](audit/1.5.3/REVIEW.md)，交付见 [1.5.3 交付记录](PLUGIN_REVIEW_1.5.3.md)。交互设计见 [高保真设计预览](high_fidelity_ui_preview.html)，按钮风格见 [1.5.2 交付记录](PLUGIN_REVIEW_1.5.2.md)，删除恢复规则见 [1.5.1 交付记录](PLUGIN_REVIEW_1.5.1.md)，成就馆重构见 [1.5.0 交付记录](PLUGIN_REVIEW_1.5.0.md)。此前改进见 [1.4.0 批量管理](PLUGIN_REVIEW_1.4.0.md)和[1.3.0 成长回看](PLUGIN_REVIEW_1.3.0.md)。原始问题证据保留在 [审查报告](audit/PRD_DESIGN_PLUGIN_CLOSED_LOOP_AUDIT.md)。
 
 1.1.1补丁统一规划/脑图缩放与手势，修复线路不可点击、缺失默认样式、设置面板缩放裁切及反转依赖不同步。路线按节点边界绕行，样式和方向可以保存、撤销和恢复；说明见[画布修复记录](PLUGIN_REVIEW_1.1.1.md)。新增`npm.cmd run test:canvas`和`npm.cmd run test:canvas:design`，通过原生鼠标/滚轮/触控事件验证。
 

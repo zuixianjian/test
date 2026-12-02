@@ -11961,6 +11961,49 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root #bounty-modal-backdrop .bounty-dialog-footer > div{ margin-left:auto; max-width:100%; }
 }
 .youth-island-plugin-root #bounty-modal-backdrop .bounty-panel .island-media-source{ display:inline-flex; flex-direction:row; align-items:center; justify-content:center; min-height:44px; margin:0; font-size:12px; }
+.youth-island-plugin-root :is(.wb-close-btn,.modal-close-chip,.day-inspector-close-btn,.node-creator-close,.route-settings-close,.bounty-close,.a-my-island-background-settings-close,.dock-action-btn[onclick="closeOriginalSettingsPanel()"],button[onclick="closeNoteMediaPreviewModal()"]:not(.note-submit-btn),[role="dialog"] .ws-top-close-btn){
+  display:inline-grid!important;
+  place-items:center!important;
+  flex:0 0 44px!important;
+  align-self:center!important;
+  width:44px!important;
+  min-width:44px!important;
+  max-width:44px!important;
+  height:44px!important;
+  min-height:44px!important;
+  max-height:44px!important;
+  inline-size:44px!important;
+  min-inline-size:44px!important;
+  max-inline-size:44px!important;
+  block-size:44px!important;
+  min-block-size:44px!important;
+  max-block-size:44px!important;
+  aspect-ratio:1!important;
+  box-sizing:border-box!important;
+  padding:0!important;
+  margin:0!important;
+  border-radius:50%!important;
+  font-size:16px!important;
+  line-height:1!important;
+  white-space:nowrap!important;
+  text-indent:0!important;
+  letter-spacing:0!important;
+  text-align:center!important;
+  transform:none!important;
+  translate:none!important;
+  scale:none!important;
+  rotate:none!important;
+  animation:none!important;
+  transition-property:background-color,color,border-color,box-shadow!important;
+  transition-duration:.12s!important;
+  cursor:pointer;
+}
+.youth-island-plugin-root .module-management-dialog .wb-close-btn::before{ inset:0; }
+.youth-island-plugin-root .workbench-header .wb-title-group,
+.youth-island-plugin-root .workbench-header .wb-title-texts{ min-width:0; }
+.youth-island-plugin-root .workbench-header .wb-title-group{ flex:1 1 auto; }
+.youth-island-plugin-root .workbench-header .wb-title-texts h2{ overflow-wrap:anywhere; }
+.youth-island-plugin-root .node-creator-header > div:first-child{ min-width:0; flex:1 1 auto; }
 
 /* PRODUCT_CSS_END */
 .youth-island-plugin-root .island-real-execution-form { width: min(920px, calc(100% - 32px)); max-width: 100%; margin: 24px auto; color: #334155; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 20px; }
