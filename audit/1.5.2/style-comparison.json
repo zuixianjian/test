@@ -1,0 +1,90 @@
+{
+  "version": "1.5.2",
+  "evidenceType": "computed style measurements and visual inspection, not additional browser assertions",
+  "components": {
+    "plugin": {
+      "toolbar": {
+        "comparedProperties": [
+          "backgroundImage",
+          "borderTopColor",
+          "borderRadius",
+          "boxShadow",
+          "height",
+          "width"
+        ],
+        "differences": []
+      },
+      "window": {
+        "comparedProperties": [
+          "backgroundColor",
+          "borderTopColor",
+          "borderTopWidth",
+          "borderRadius",
+          "boxShadow"
+        ],
+        "differences": []
+      },
+      "header": {
+        "comparedProperties": [
+          "backgroundImage"
+        ],
+        "differences": []
+      },
+      "restore": {
+        "comparedProperties": [
+          "backgroundImage",
+          "borderTopColor",
+          "borderRadius",
+          "fontSize",
+          "fontWeight",
+          "color",
+          "boxShadow",
+          "height"
+        ],
+        "differences": []
+      }
+    },
+    "design": {
+      "toolbar": {
+        "comparedProperties": [
+          "backgroundImage",
+          "borderTopColor",
+          "borderRadius",
+          "boxShadow",
+          "height",
+          "width"
+        ],
+        "differences": []
+      },
+      "window": {
+        "comparedProperties": [
+          "backgroundColor",
+          "borderTopColor",
+          "borderTopWidth",
+          "borderRadius",
+          "boxShadow"
+        ],
+        "differences": []
+      },
+      "header": {
+        "comparedProperties": [
+          "backgroundImage"
+        ],
+        "differences": []
+      },
+      "restore": {
+        "comparedProperties": [
+          "backgroundImage",
+          "borderTopColor",
+          "borderRadius",
+          "fontSize",
+          "fontWeight",
+          "color",
+          "boxShadow",
+          "height"
+        ],
+        "differences": []
+      }
+    }
+  }
+}

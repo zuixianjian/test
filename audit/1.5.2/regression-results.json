@@ -1,0 +1,203 @@
+{
+  "version": "1.5.2",
+  "date": "2026-12-02",
+  "status": "passed",
+  "suiteCount": 29,
+  "assertionCount": 1055,
+  "suites": [
+    {
+      "name": "business",
+      "checks": 85,
+      "status": "passed",
+      "evidence": "audit/validation-1.5.2.json"
+    },
+    {
+      "name": "design",
+      "checks": 10,
+      "status": "passed",
+      "evidence": "audit/design-validation-1.5.2.json"
+    },
+    {
+      "name": "canvas",
+      "checks": 44,
+      "status": "passed",
+      "evidence": "audit/canvas-validation-1.5.2.json"
+    },
+    {
+      "name": "canvas-design",
+      "checks": 43,
+      "status": "passed",
+      "evidence": "audit/canvas-design-validation-1.5.2.json"
+    },
+    {
+      "name": "navigation",
+      "checks": 41,
+      "status": "passed",
+      "evidence": "audit/navigation-validation-1.5.2.json"
+    },
+    {
+      "name": "navigation-design",
+      "checks": 42,
+      "status": "passed",
+      "evidence": "audit/navigation-design-validation-1.5.2.json"
+    },
+    {
+      "name": "node_cards",
+      "checks": 24,
+      "status": "passed",
+      "evidence": "audit/cards-validation-1.5.2.json"
+    },
+    {
+      "name": "node_cards-design",
+      "checks": 23,
+      "status": "passed",
+      "evidence": "audit/cards-design-validation-1.5.2.json"
+    },
+    {
+      "name": "execution_queue",
+      "checks": 34,
+      "status": "passed",
+      "evidence": "audit/execution-validation-1.5.2.json"
+    },
+    {
+      "name": "execution_queue-design",
+      "checks": 32,
+      "status": "passed",
+      "evidence": "audit/execution-design-validation-1.5.2.json"
+    },
+    {
+      "name": "node_creator",
+      "checks": 32,
+      "status": "passed",
+      "evidence": "audit/creator-validation-1.5.2.json"
+    },
+    {
+      "name": "node_creator-design",
+      "checks": 33,
+      "status": "passed",
+      "evidence": "audit/creator-design-validation-1.5.2.json"
+    },
+    {
+      "name": "phase_media",
+      "checks": 37,
+      "status": "passed",
+      "evidence": "audit/phase-media-validation-1.5.2.json"
+    },
+    {
+      "name": "phase_media-design",
+      "checks": 34,
+      "status": "passed",
+      "evidence": "audit/phase-media-design-validation-1.5.2.json"
+    },
+    {
+      "name": "closure_audit",
+      "checks": 30,
+      "status": "passed",
+      "evidence": "audit/closure-validation-1.5.2.json"
+    },
+    {
+      "name": "closure_audit-design",
+      "checks": 13,
+      "status": "passed",
+      "evidence": "audit/closure-design-validation-1.5.2.json"
+    },
+    {
+      "name": "background",
+      "checks": 28,
+      "status": "passed",
+      "evidence": "audit/background-validation-1.5.2.json"
+    },
+    {
+      "name": "background-design",
+      "checks": 27,
+      "status": "passed",
+      "evidence": "audit/background-design-validation-1.5.2.json"
+    },
+    {
+      "name": "mobile",
+      "checks": 31,
+      "status": "passed",
+      "evidence": "audit/mobile-validation-1.5.2.json"
+    },
+    {
+      "name": "growth",
+      "checks": 50,
+      "status": "passed",
+      "evidence": "audit/growth-validation-1.5.2.json"
+    },
+    {
+      "name": "growth-design",
+      "checks": 49,
+      "status": "passed",
+      "evidence": "audit/growth-design-validation-1.5.2.json"
+    },
+    {
+      "name": "batch",
+      "checks": 52,
+      "status": "passed",
+      "evidence": "audit/batch-validation-1.5.2.json"
+    },
+    {
+      "name": "batch-design",
+      "checks": 52,
+      "status": "passed",
+      "evidence": "audit/batch-design-validation-1.5.2.json"
+    },
+    {
+      "name": "modules",
+      "checks": 31,
+      "status": "passed",
+      "evidence": "audit/modules-validation-1.5.2.json"
+    },
+    {
+      "name": "modules-design",
+      "checks": 31,
+      "status": "passed",
+      "evidence": "audit/modules-design-validation-1.5.2.json"
+    },
+    {
+      "name": "portfolio",
+      "checks": 48,
+      "status": "passed",
+      "evidence": "audit/portfolio-validation-1.5.2.json"
+    },
+    {
+      "name": "portfolio-design",
+      "checks": 48,
+      "status": "passed",
+      "evidence": "audit/portfolio-design-validation-1.5.2.json"
+    },
+    {
+      "name": "polish",
+      "checks": 26,
+      "status": "passed",
+      "evidence": "audit/polish-validation-1.5.2.json"
+    },
+    {
+      "name": "polish-design",
+      "checks": 25,
+      "status": "passed",
+      "evidence": "audit/polish-design-validation-1.5.2.json"
+    }
+  ],
+  "commands": [
+    "npm.cmd run build",
+    "npm.cmd test",
+    "npm.cmd run typecheck",
+    "npm.cmd run test:browser:all",
+    "npm.cmd run package-android"
+  ],
+  "validationScope": "All 29 suites passed on the final generated plugin and standalone design. Includes native clicks beyond the compact delete control visual edge, deletion/restoration and persistence, plus 768/390px layouts. Computed style comparisons and eight screenshots separately record the visual alignment.",
+  "limitations": [
+    "Isolated memory Vault and standalone IndexedDB; no user knowledge-base access",
+    "Obsidian/Android actual-device acceptance remains manual"
+  ],
+  "package": {
+    "version": "1.5.2",
+    "fileCount": 10,
+    "bytes": 13862821,
+    "sha256": "0028b17797cbe70ed468fab82a333cfa760a59898470c00946db66509a3168d7",
+    "crc": "passed",
+    "allFilesMatchWorkspace": true
+  }
+}

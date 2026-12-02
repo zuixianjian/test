@@ -1,0 +1,114 @@
+{
+  "toolbar": {
+    "reference": {
+      "backgroundImage": "linear-gradient(155deg, rgb(255, 254, 244) 0%, rgb(255, 251, 234) 58%, rgb(244, 237, 213) 100%)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "borderTopColor": "rgb(184, 182, 142)",
+      "borderTopWidth": "1px",
+      "borderRadius": "11px",
+      "color": "rgb(96, 64, 31)",
+      "fontSize": "13.3333px",
+      "fontWeight": "400",
+      "boxShadow": "rgba(105, 103, 68, 0.22) 0px 2.5px 0px 0px, rgba(53, 82, 64, 0.16) 0px 4px 7px 0px, rgba(255, 255, 255, 0.95) 0px 1px 0px 0px inset",
+      "height": "44px",
+      "width": "50px"
+    },
+    "actual": {
+      "backgroundImage": "linear-gradient(155deg, rgb(255, 254, 244) 0%, rgb(255, 251, 234) 58%, rgb(244, 237, 213) 100%)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "borderTopColor": "rgb(184, 182, 142)",
+      "borderTopWidth": "1px",
+      "borderRadius": "11px",
+      "color": "rgb(96, 64, 31)",
+      "fontSize": "13.3333px",
+      "fontWeight": "400",
+      "boxShadow": "rgba(105, 103, 68, 0.22) 0px 2.5px 0px 0px, rgba(53, 82, 64, 0.16) 0px 4px 7px 0px, rgba(255, 255, 255, 0.95) 0px 1px 0px 0px inset",
+      "height": "44px",
+      "width": "50px"
+    }
+  },
+  "window": {
+    "reference": {
+      "backgroundImage": "none",
+      "backgroundColor": "rgb(255, 253, 247)",
+      "borderTopColor": "rgb(212, 197, 169)",
+      "borderTopWidth": "3px",
+      "borderRadius": "24px",
+      "color": "rgb(96, 64, 31)",
+      "fontSize": "16px",
+      "fontWeight": "400",
+      "boxShadow": "rgba(0, 0, 0, 0.45) 0px 25px 70px 0px",
+      "height": "auto",
+      "width": "90%"
+    },
+    "actual": {
+      "backgroundImage": "none",
+      "backgroundColor": "rgb(255, 253, 247)",
+      "borderTopColor": "rgb(212, 197, 169)",
+      "borderTopWidth": "3px",
+      "borderRadius": "24px",
+      "color": "rgb(78, 48, 18)",
+      "fontSize": "16px",
+      "fontWeight": "400",
+      "boxShadow": "rgba(0, 0, 0, 0.45) 0px 25px 70px 0px",
+      "height": "414.062px",
+      "width": "640px"
+    }
+  },
+  "header": {
+    "reference": {
+      "backgroundImage": "linear-gradient(135deg, rgb(254, 243, 199), rgb(254, 249, 195))",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "borderTopColor": "rgb(96, 64, 31)",
+      "borderTopWidth": "0px",
+      "borderRadius": "0px",
+      "color": "rgb(96, 64, 31)",
+      "fontSize": "16px",
+      "fontWeight": "400",
+      "boxShadow": "none",
+      "height": "auto",
+      "width": "auto"
+    },
+    "actual": {
+      "backgroundImage": "linear-gradient(135deg, rgb(254, 243, 199), rgb(254, 249, 195))",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "borderTopColor": "rgb(78, 48, 18)",
+      "borderTopWidth": "0px",
+      "borderRadius": "0px",
+      "color": "rgb(78, 48, 18)",
+      "fontSize": "16px",
+      "fontWeight": "400",
+      "boxShadow": "none",
+      "height": "71px",
+      "width": "634px"
+    }
+  },
+  "restore": {
+    "reference": {
+      "backgroundImage": "linear-gradient(135deg, rgb(255, 253, 249) 0%, rgb(254, 243, 199) 100%)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "borderTopColor": "rgb(217, 119, 6)",
+      "borderTopWidth": "1px",
+      "borderRadius": "12px",
+      "color": "rgb(120, 53, 15)",
+      "fontSize": "12px",
+      "fontWeight": "850",
+      "boxShadow": "rgba(180, 83, 9, 0.18) 0px 3px 10px 0px, rgb(255, 255, 255) 0px 1px 0px 0px inset",
+      "height": "38px",
+      "width": "auto"
+    },
+    "actual": {
+      "backgroundImage": "linear-gradient(135deg, rgb(255, 253, 249) 0%, rgb(254, 243, 199) 100%)",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "borderTopColor": "rgb(217, 119, 6)",
+      "borderTopWidth": "1px",
+      "borderRadius": "12px",
+      "color": "rgb(120, 53, 15)",
+      "fontSize": "12px",
+      "fontWeight": "850",
+      "boxShadow": "rgba(180, 83, 9, 0.18) 0px 3px 10px 0px, rgb(255, 255, 255) 0px 1px 0px 0px inset",
+      "height": "38px",
+      "width": "86px"
+    }
+  }
+}

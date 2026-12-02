@@ -957,7 +957,7 @@ ${executions || "\u5C1A\u65E0\u6267\u884C\u8BB0\u5F55"}
 var import_obsidian2 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.5.1 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.5.2 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -22374,6 +22374,33 @@ function bootPrototypeRuntime() {
   };
   configurePortfolioMetadata();
   let moduleManagerSession = null, moduleDeletePreview = null;
+  function moduleManagementAction(label, action, secondary = false) {
+    return '<button type="button" class="modal-3d-btn ' + (secondary ? "parchment" : "vermilion") + ' module-manager-action" onclick="' + escapeIslandText(action) + '">' + escapeIslandText(label) + "</button>";
+  }
+  function moduleManagementDialog(id, title, content) {
+    const modal = growthDialog(id, title, content);
+    modal.classList.add("module-management-dialog", "workbench-modal-backdrop", "open");
+    const sheet = modal.querySelector(".growth-sheet"), header = sheet.querySelector("header"), heading = header.querySelector("h2"), close = header.querySelector("button");
+    sheet.classList.add("workbench-window");
+    header.classList.add("workbench-header");
+    const group = document.createElement("div");
+    group.className = "wb-title-group";
+    const icon = document.createElement("div");
+    icon.className = "wb-icon";
+    icon.textContent = id === "module-delete-dialog" ? "\u{1F5D1}\uFE0F" : "\u{1F9E9}";
+    const words = document.createElement("div");
+    words.className = "wb-title-texts";
+    words.appendChild(heading);
+    group.append(icon, words);
+    close.className = "wb-close-btn";
+    close.textContent = "\u2715";
+    close.setAttribute("aria-label", "\u5173\u95ED" + title);
+    header.replaceChildren(group, close);
+    modal.querySelector(".growth-sheet-body").classList.add("workbench-body");
+    modal.querySelectorAll("input").forEach((input) => input.classList.add("add-module-text-input"));
+    close.focus();
+    return modal;
+  }
   function installModuleManagement() {
     const state = getDomainState();
     reconcileModuleProjects(state, PAVILION_META);
@@ -22410,9 +22437,9 @@ function bootPrototypeRuntime() {
         if (!button) {
           button = document.createElement("button");
           button.type = "button";
-          button.className = "custom-module-delete";
+          button.className = "modal-3d-btn parchment custom-module-delete";
           button.dataset.moduleDelete = id;
-          button.textContent = "\u{1F5D1}";
+          button.textContent = "\u5220\u9664";
           button.onpointerdown = (event) => event.stopPropagation();
           button.onclick = (event) => {
             event.stopPropagation();
@@ -22431,7 +22458,7 @@ function bootPrototypeRuntime() {
     if (!planningWriteAllowed())
       return false;
     moduleManagerSession = { tab: tab === "deleted" ? "deleted" : "active", query: "" };
-    growthDialog("module-manager-dialog", "\u7BA1\u7406\u81EA\u5B9A\u4E49\u6A21\u5757", `<p>\u53EA\u7BA1\u7406\u81EA\u5DF1\u65B0\u589E\u7684\u6A21\u5757\u3002\u5220\u9664\u53EF\u6062\u590D\uFF0C\u9879\u76EE\u4E0E\u539F\u59CB\u8BB0\u5F55\u4F1A\u4FDD\u7559\u3002</p><div class="module-manager-tabs"><button type="button" class="growth-button is-secondary" data-module-tab="active" onclick="setModuleManagerTab('active')">\u4F7F\u7528\u4E2D</button><button type="button" class="growth-button is-secondary" data-module-tab="deleted" onclick="setModuleManagerTab('deleted')">\u5DF2\u5220\u9664</button></div><label class="growth-field">\u641C\u7D22\u6A21\u5757<input id="module-manager-search" type="search" oninput="filterManagedModules()" placeholder="\u8F93\u5165\u6A21\u5757\u540D\u79F0"></label><div id="module-manager-list"></div>`);
+    moduleManagementDialog("module-manager-dialog", "\u7BA1\u7406\u81EA\u5B9A\u4E49\u6A21\u5757", `<p>\u53EA\u7BA1\u7406\u81EA\u5DF1\u65B0\u589E\u7684\u6A21\u5757\u3002\u5220\u9664\u53EF\u6062\u590D\uFF0C\u9879\u76EE\u4E0E\u539F\u59CB\u8BB0\u5F55\u4F1A\u4FDD\u7559\u3002</p><div class="module-manager-tabs"><button type="button" class="modal-3d-btn parchment module-manager-tab" data-module-tab="active" onclick="setModuleManagerTab('active')">\u4F7F\u7528\u4E2D</button><button type="button" class="modal-3d-btn parchment module-manager-tab" data-module-tab="deleted" onclick="setModuleManagerTab('deleted')">\u5DF2\u5220\u9664</button></div><label class="growth-field">\u641C\u7D22\u6A21\u5757<input id="module-manager-search" type="search" oninput="filterManagedModules()" placeholder="\u8F93\u5165\u6A21\u5757\u540D\u79F0"></label><div id="module-manager-list"></div>`);
     renderManagedModules();
     return true;
   }
@@ -22447,11 +22474,14 @@ function bootPrototypeRuntime() {
     const s = moduleManagerSession;
     if (!s || !document.getElementById("module-manager-list"))
       return;
-    document.querySelectorAll("[data-module-tab]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.moduleTab === s.tab)));
+    document.querySelectorAll("[data-module-tab]").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.moduleTab === s.tab));
+      b.classList.toggle("is-active", b.dataset.moduleTab === s.tab);
+    });
     const entries = Object.entries(PAVILION_META).filter(([id, m]) => id.startsWith("custom-") && !!m.isDeleted === (s.tab === "deleted") && (!s.query || m.name.toLocaleLowerCase().includes(s.query)));
     document.getElementById("module-manager-list").innerHTML = entries.map(([id, m]) => {
       const impact = customModuleImpact(getDomainState(), PAVILION_META, id);
-      return '<article class="module-manager-row" data-module-id="' + escapeIslandText(id) + '"><div><h3>' + escapeIslandText(m.icon + " " + m.name) + "</h3><p>" + impact.projects + " \u4E2A\u9879\u76EE \xB7 " + impact.nodes + " \u4E2A\u8282\u70B9 \xB7 " + impact.records + " \u6761\u539F\u59CB\u8BB0\u5F55</p>" + (m.isDeleted ? "<small>\u5DF2\u4ECE\u5730\u56FE\u79FB\u9664\uFF0C\u8D44\u6599\u4ECD\u4FDD\u7559</small>" : "") + "</div>" + growthAction(m.isDeleted ? "\u6062\u590D\u6A21\u5757" : "\u5220\u9664\u6A21\u5757", m.isDeleted ? "restoreManagedModule(" + JSON.stringify(id) + ")" : "openModuleDeleteDialog(" + JSON.stringify(id) + ")", true) + "</article>";
+      return '<article class="module-manager-row" data-module-id="' + escapeIslandText(id) + '"><div><h3>' + escapeIslandText(m.icon + " " + m.name) + "</h3><p>" + impact.projects + " \u4E2A\u9879\u76EE \xB7 " + impact.nodes + " \u4E2A\u8282\u70B9 \xB7 " + impact.records + " \u6761\u539F\u59CB\u8BB0\u5F55</p>" + (m.isDeleted ? "<small>\u5DF2\u4ECE\u5730\u56FE\u79FB\u9664\uFF0C\u8D44\u6599\u4ECD\u4FDD\u7559</small>" : "") + "</div>" + moduleManagementAction(m.isDeleted ? "\u6062\u590D\u6A21\u5757" : "\u5220\u9664\u6A21\u5757", m.isDeleted ? "restoreManagedModule(" + JSON.stringify(id) + ")" : "openModuleDeleteDialog(" + JSON.stringify(id) + ")", m.isDeleted) + "</article>";
     }).join("") || "<p>" + (s.tab === "deleted" ? "\u6CA1\u6709\u5DF2\u5220\u9664\u7684\u81EA\u5B9A\u4E49\u6A21\u5757\u3002" : "\u6CA1\u6709\u5339\u914D\u7684\u81EA\u5B9A\u4E49\u6A21\u5757\u3002") + "</p>";
   }
   function openModuleDeleteDialog(id) {
@@ -22468,7 +22498,7 @@ function bootPrototypeRuntime() {
       return false;
     captureDomainLayout();
     moduleDeletePreview = { id, fingerprint: customModuleFingerprint(getDomainState(), PAVILION_META, id) };
-    growthDialog("module-delete-dialog", "\u5220\u9664\u8FD9\u4E2A\u81EA\u5B9A\u4E49\u6A21\u5757\uFF1F", "<h3>" + escapeIslandText(impact.name) + "</h3><p>\u5C06\u4ECE\u89C4\u5212\u5730\u56FE\u79FB\u9664\u8FD9\u4E2A\u6A21\u5757\uFF1B" + impact.projects + " \u4E2A\u9879\u76EE\u3001" + impact.nodes + " \u4E2A\u8282\u70B9\u548C " + impact.records + " \u6761\u539F\u59CB\u8BB0\u5F55\u4ECD\u4F1A\u4FDD\u7559\uFF0C\u9879\u76EE\u505C\u6B62\u6D3E\u53D1\u4EFB\u52A1\u3002</p><p>\u539F\u6709\u7167\u7247\u3001\u5F55\u97F3\u3001\u6210\u679C\u548C\u968F\u8BB0\u4E0D\u5220\u9664\u3002\u4EE5\u540E\u53EF\u5728\u201C\u7BA1\u7406\u6A21\u5757 \u2192 \u5DF2\u5220\u9664\u201D\u6062\u590D\uFF1B\u539F\u672C\u6682\u505C\u6216\u7ED3\u675F\u7684\u9879\u76EE\u4ECD\u4FDD\u6301\u539F\u72B6\u6001\u3002</p>" + (impact.activeChallenges ? "<p>\u8FD8\u6709 " + impact.activeChallenges + " \u4E2A\u5DF2\u63ED\u699C\u7684\u72EC\u7ACB\u6311\u6218\uFF0C\u53EF\u4ECE\u9996\u9875\u201C\u8FDB\u884C\u4E2D\u7684\u6311\u6218\u201D\u7EE7\u7EED\u5904\u7406\uFF0C\u4E0D\u4F1A\u88AB\u5220\u9664\u3002</p>" : "") + '<p id="module-delete-error" role="alert"></p><div class="module-delete-actions">' + growthAction("\u53D6\u6D88", "closeGrowthDialog('module-delete-dialog')", true) + growthAction("\u5220\u9664\u6A21\u5757\uFF0C\u4FDD\u7559\u8D44\u6599", "confirmManagedModuleDeletion()") + "</div>");
+    moduleManagementDialog("module-delete-dialog", "\u5220\u9664\u8FD9\u4E2A\u81EA\u5B9A\u4E49\u6A21\u5757\uFF1F", "<h3>" + escapeIslandText(impact.name) + "</h3><p>\u5C06\u4ECE\u89C4\u5212\u5730\u56FE\u79FB\u9664\u8FD9\u4E2A\u6A21\u5757\uFF1B" + impact.projects + " \u4E2A\u9879\u76EE\u3001" + impact.nodes + " \u4E2A\u8282\u70B9\u548C " + impact.records + " \u6761\u539F\u59CB\u8BB0\u5F55\u4ECD\u4F1A\u4FDD\u7559\uFF0C\u9879\u76EE\u505C\u6B62\u6D3E\u53D1\u4EFB\u52A1\u3002</p><p>\u539F\u6709\u7167\u7247\u3001\u5F55\u97F3\u3001\u6210\u679C\u548C\u968F\u8BB0\u4E0D\u5220\u9664\u3002\u4EE5\u540E\u53EF\u5728\u201C\u7BA1\u7406\u6A21\u5757 \u2192 \u5DF2\u5220\u9664\u201D\u6062\u590D\uFF1B\u539F\u672C\u6682\u505C\u6216\u7ED3\u675F\u7684\u9879\u76EE\u4ECD\u4FDD\u6301\u539F\u72B6\u6001\u3002</p>" + (impact.activeChallenges ? "<p>\u8FD8\u6709 " + impact.activeChallenges + " \u4E2A\u5DF2\u63ED\u699C\u7684\u72EC\u7ACB\u6311\u6218\uFF0C\u53EF\u4ECE\u9996\u9875\u201C\u8FDB\u884C\u4E2D\u7684\u6311\u6218\u201D\u7EE7\u7EED\u5904\u7406\uFF0C\u4E0D\u4F1A\u88AB\u5220\u9664\u3002</p>" : "") + '<p id="module-delete-error" role="alert"></p><div class="module-delete-actions">' + moduleManagementAction("\u53D6\u6D88", "closeGrowthDialog('module-delete-dialog')", true) + moduleManagementAction("\u5220\u9664\u6A21\u5757\uFF0C\u4FDD\u7559\u8D44\u6599", "confirmManagedModuleDeletion()") + "</div>");
     return impact;
   }
   function confirmManagedModuleDeletion() {
@@ -24029,6 +24059,10 @@ function bootPrototypeRuntime() {
     window2.installPortfolioModalKeys = installPortfolioModalKeys;
   if (typeof configurePortfolioMetadata === "function")
     window2.configurePortfolioMetadata = configurePortfolioMetadata;
+  if (typeof moduleManagementAction === "function")
+    window2.moduleManagementAction = moduleManagementAction;
+  if (typeof moduleManagementDialog === "function")
+    window2.moduleManagementDialog = moduleManagementDialog;
   if (typeof installModuleManagement === "function")
     window2.installModuleManagement = installModuleManagement;
   if (typeof openModuleManager === "function")

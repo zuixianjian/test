@@ -1,14 +1,34 @@
-.custom-module-delete { position:absolute; right:-12px; top:-16px; z-index:8; min-width:44px; min-height:44px; padding:8px; border:1px solid #d9bfab; border-radius:50%; background:#fffaf1; color:#8e5948; box-shadow:0 2px 6px #55332222; cursor:pointer; font-size:18px; touch-action:manipulation; }
+/* Match the original pavilion cards, workbench windows and parchment/vermilion buttons. */
+.custom-module-delete.modal-3d-btn { position:absolute; right:4px; top:5px; z-index:8; display:inline-flex; justify-content:center; align-items:center; width:28px; min-width:28px; height:22px; min-height:22px; padding:0; margin:0; border:1px solid #c7b58f; border-radius:6px; background:linear-gradient(155deg,#fffef4,#fffbea 58%,#f4edd5); color:#8b5d3c; font-size:10px; font-weight:850; line-height:1; text-shadow:0 1px 0 #ffffffd9; box-shadow:0 1.5px 0 #69674438,inset 0 1px 0 #fffffff2; cursor:pointer; touch-action:manipulation; }
+.custom-module-delete::before { content:""; position:absolute; inset:-11px -8px; }
 .custom-module-delete[hidden] { display:none; }
-.custom-module-delete:hover { background:#fceee6; border-color:#b97761; }
-.custom-module-delete:focus-visible { outline:3px solid #a6bd88; outline-offset:3px; }
+.custom-module-delete.modal-3d-btn:hover { border-color:#c7855b; color:#9a442b; background:linear-gradient(155deg,#fffef4,#fff8e5 58%,#f5e9cf); box-shadow:0 2px 0 #d977063d,inset 0 1px 0 #fff; transform:translateY(-1px); }
+.custom-module-delete.modal-3d-btn:active { transform:translateY(1px); box-shadow:inset 0 1px 2px #785d3a22; }
+.custom-module-delete:focus-visible { outline:2px solid #d99b35; outline-offset:3px; }
+.module-management-dialog.growth-modal { background:#121912b8; backdrop-filter:blur(6px); }
+.module-management-dialog .workbench-window { width:min(640px,100%); max-width:640px; border:3px solid #d4c5a9; border-radius:24px; background:#fffdf7; color:#4e3012; box-shadow:0 25px 70px #00000073; }
+.module-management-dialog .workbench-header { padding:12px 20px; background:linear-gradient(135deg,#fef3c7,#fef9c3); border-bottom:2px solid #f59e0b; gap:14px; }
+.module-management-dialog .wb-title-group { min-width:0; }
+.module-management-dialog .wb-icon { border-color:#f59e0b; flex-shrink:0; }
+.module-management-dialog .wb-title-texts h2 { margin:0; color:#78350f; font-size:16px; font-weight:800; line-height:1.5; }
+.module-management-dialog .wb-close-btn { flex-shrink:0; position:relative; }
+.module-management-dialog .wb-close-btn::before { content:""; position:absolute; inset:-6px; }
+.module-management-dialog .workbench-body { padding:20px 24px; max-height:none; min-height:0; color:#5b472e; font-size:13px; line-height:1.8; }
+.module-management-dialog .workbench-body>p:first-child { margin-top:0; }
+.module-management-dialog .workbench-body h3 { color:#4e3012; font-size:14px; font-weight:850; }
+.module-management-dialog .growth-field { margin:16px 0 12px; gap:6px; color:#4e3012; font-size:13px; font-weight:850; }
+.module-management-dialog input.add-module-text-input { min-height:40px; height:40px; padding:0 14px; border:1.5px solid #d4c5a9; border-radius:12px; background:#fff; color:#4e3012; font-size:13px; font-weight:800; line-height:1.5; box-shadow:inset 0 1px 3px #0000000f; }
 .module-manager-tabs,.module-delete-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
-.module-manager-tabs button[aria-pressed=true] { background:#e3edda; border-color:#84a570; font-weight:700; }
-.module-manager-row { display:flex; justify-content:space-between; align-items:center; gap:16px; border:1px solid #d9e0ce; border-radius:14px; background:#fffdf6; padding:14px; margin:12px 0; }
+.module-manager-tabs { padding:4px 0 14px; border-bottom:1px dashed #d4c5a9; }
+.module-manager-tabs .module-manager-tab { min-width:96px; }
+.module-manager-tabs .is-active { border-color:#f2773f; background:linear-gradient(155deg,#fff8e5,#ffe7bd 58%,#f7cd91); color:#7c2d12; box-shadow:0 1.5px 0 #c0542640,0 0 0 2px #ff945b2e,inset 0 1px 0 #fffffff2; }
+.module-manager-row { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:14px 16px; margin:12px 0; border:1.5px solid #d4c5a9; border-radius:14px; background:linear-gradient(155deg,#fffef6,#fcf5e2); box-shadow:0 2px 0 #6967441f,inset 0 1px 0 #fffffff2; }
 .module-manager-row>div { min-width:0; overflow-wrap:anywhere; }
 .module-manager-row h3 { margin:0 0 6px; }
-.module-manager-row p { font-size:13px; margin:6px 0; color:#75826b; }
-.module-manager-row small { color:#8e7b66; }
-.module-manager-row>.growth-button { flex-shrink:0; }
-#module-delete-error { color:#9c4f38; }
-@media(max-width:540px){.module-manager-row{align-items:flex-start;gap:10px;padding:12px}.module-manager-row .growth-button{padding:9px 10px;font-size:12px}.module-manager-row p{font-size:12px}}
+.module-manager-row p { margin:5px 0; color:#8c7355; font-size:12px; }
+.module-manager-row small { color:#9b7c58; font-size:11px; }
+.module-manager-action,.module-manager-tab { flex-shrink:0; margin:0; }
+.module-delete-actions { justify-content:flex-end; padding-top:16px; margin-top:16px; border-top:1.5px solid #8b5a2b2e; }
+#module-delete-error { color:#a6472e; }
+.module-management-dialog button:focus-visible { outline:2px solid #d99b35; outline-offset:3px; }
+@media(max-width:540px){.module-management-dialog .workbench-header{padding:12px 16px}.module-management-dialog .workbench-body{padding:16px}.module-management-dialog .workbench-window{border-radius:20px}.module-manager-row{align-items:center;gap:10px;padding:12px}.module-manager-row p{font-size:11px}.module-manager-action,.module-manager-tab{min-height:44px;height:auto;padding:8px 12px}.module-manager-tabs .module-manager-tab{min-width:88px}.module-delete-actions{gap:12px}.module-management-dialog .wb-title-texts h2{font-size:15px}}
