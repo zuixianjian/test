@@ -25,7 +25,7 @@ export function filterPortfolio(entries,filter={}){
   return entries.filter(e=>(!filter.theme||filter.theme==='all'||e.theme===filter.theme)&&(!filter.moment||filter.moment==='all'||e.moment===filter.moment)&&(!filter.favorite||e.favorite)&&(!filter.from||e.date>=filter.from)&&(!filter.to||e.date<=filter.to)&&(!q||[e.title,e.description,e.interest,e.meaning,...e.reflections.flatMap(r=>[r.noticed,r.next])].join('\n').toLocaleLowerCase().includes(q)));
 }
 export function collectPortfolioSource(achievements,entry,at=new Date().toISOString()){
-  if(!entry||!['observation','record','journal'].includes(entry.kind)||!entry.id||!domainValidDate(entry.date)||entry.date>domainDate())throw Error('请选择已经保存的经历、执行记录或随记');
+  if(!entry||!['observation','record','journal','principle'].includes(entry.kind)||!entry.id||!domainValidDate(entry.date)||entry.date>domainDate())throw Error('请选择已经保存的经历、执行记录、随记或个人原则');
   const p=achievements.portfolio=normalizePortfolio(achievements.portfolio),existing=p.items.find(i=>i.sourceRef?.kind===entry.kind&&i.sourceRef?.id===entry.id);
   if(existing)return {item:existing,created:false};
   const snapshot=JSON.parse(JSON.stringify(entry)),data=snapshot.data||{},item={id:domainId('collection'),date:entry.date,title:String(entry.title||'一次成长记录').slice(0,90),desc:String(entry.body||''),theme:portfolioDefaultTheme({pavilionId:entry.topic}),media:JSON.parse(JSON.stringify(data.media||[])),sourceRef:{kind:entry.kind,id:entry.id,date:entry.date},sourceSnapshot:snapshot,createdAt:at};

@@ -2,7 +2,7 @@ import { App, normalizePath, Notice } from "obsidian";
 import { YouthIslandPluginSettings } from "../types/models";
 import { globalIslandEventBus } from "../core/EventBus";
 import { localDateKey, safeFileStem, validateVaultRoot } from "../core/GrowthMetrics";
-import { executionMarkdown, familyMarkdown, isNoteDate, planningMarkdown, projectNoteRelativePath, observationMarkdown, weekReviewMarkdown } from "./MarkdownExport";
+import { executionMarkdown, familyMarkdown, isNoteDate, planningMarkdown, projectNoteRelativePath, observationMarkdown, weekReviewMarkdown, personalPrincipleMarkdown } from "./MarkdownExport";
 import { portfolioMarkdown } from "../core/portfolio.mjs";
 
 const PAVILIONS: Record<string, string> = {
@@ -366,9 +366,13 @@ export class VaultStorageAdapter {
       }
       const code = "07_Baseline_个人行为规范/personal_code.md";
       // The family's actual constitution must not be replaced by a hardcoded sample.
-      if (!(await adapter.exists(this.resolvePath(code)))) await this.writeText(code, "---\ntype: personal-constitution\n---\n\n# 个人行为规范\n\n请在亲子共同讨论后，记录已确立的行为规范。\n");
+      if (!(await adapter.exists(this.resolvePath(code)))) await this.writeText(code, "---\ntype: personal-constitution\n---\n\n# 我的原则 · 个人行为规范\n\n写下自己目前重视的想法和相关经历。家庭共同约定另存于family_pact.md；已有手写内容由本人保留和整理。\n");
       await this.writeText("07_Baseline_个人行为规范/family_pact.md", familyMarkdown(state.DOMAIN_STATE?.family, state.USER_PROFILE_STATE.violationRecords || []));
       const growthNotes: any[] = [];
+      for (const item of growth.principles || []) {
+        const path = `07_Baseline_个人行为规范/principle-${safeFileStem(item.id)}.md`;
+        await this.writeText(path, personalPrincipleMarkdown(item)); growthNotes.push({id:item.id,kind:"principle",path:this.resolvePath(path)});
+      }
       for (const item of growth.observations || []) {
         const path = `11_Growth_成长发现/observation-${safeFileStem(item.id)}.md`;
         await this.writeText(path, observationMarkdown(item)); growthNotes.push({id:item.id,kind:"observation",path:this.resolvePath(path)});

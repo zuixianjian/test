@@ -1,6 +1,6 @@
 // Search, scoped selection and portable exports for factual history.
 let historyManagementSession=null;
-const historyKindNames={observation:'观察与发现',record:'执行与尝试',journal:'每日随记',week:'每周回看',highlight:'生活收藏',achievement:'成果档案',collection:'从记录收藏'};
+const historyKindNames={observation:'观察与发现',record:'执行与尝试',journal:'每日随记',week:'每周回看',principle:'我的原则',highlight:'生活收藏',achievement:'成果档案',collection:'从记录收藏'};
 const historyStatusNames={passed:'已验收通过',attempted:'真实尝试',legacy:'历史未核验',draft:'草稿',recorded:'已记录'};
 function currentHistoryEntries(){return historyEntries(getDomainState(),window.NOTE_STATE,window.ACHIEVEMENT_STATE);}
 openGrowthHistory=function(){
@@ -44,6 +44,7 @@ function exitHistorySelection(){if(!historyManagementSession)return;historyManag
 function openManagedHistoryItem(key){
   const entry=currentHistoryEntries().find(e=>e.key===key);if(!entry)return false;
   if(entry.kind==='collection')return openPortfolioItem(entry.key);
+  if(entry.kind==='principle')return openPersonalPrinciple(entry.id);
   if(entry.kind==='record')return openDomainRecord(entry.id);
   if(entry.kind==='observation')return openGrowthObservationDetail(entry.id);
   if(entry.kind==='journal'){closeGrowthDialog('growth-history-dialog');return openGrowthJournalDate(entry.date);}

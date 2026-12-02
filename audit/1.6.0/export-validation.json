@@ -1,0 +1,27 @@
+{
+  "version": "1.6.0",
+  "exports": [
+    {
+      "mode": "plugin",
+      "reader": "Python zipfile independent of application writer",
+      "crc": "passed",
+      "selectedItems": 1,
+      "fileCount": 3,
+      "principleVersionsRetained": true,
+      "sourceAndActionIdsMatch": true,
+      "unselectedSourceDocumentsExcluded": true,
+      "sha256": "b59e70144fe5b618083e29b62692ce4e1872794995c62ff25ac71bc94b5f7fd6"
+    },
+    {
+      "mode": "design",
+      "reader": "Python zipfile independent of application writer",
+      "crc": "passed",
+      "selectedItems": 1,
+      "fileCount": 3,
+      "principleVersionsRetained": true,
+      "sourceAndActionIdsMatch": true,
+      "unselectedSourceDocumentsExcluded": true,
+      "sha256": "5fe5a2ddaa0a4116adfb35057d4c8896a4f6bc931457d93c575c31c73f9836d5"
+    }
+  ]
+}

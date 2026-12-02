@@ -25,6 +25,7 @@ export interface DomainWorkNode {
     customFieldsSchema: Array<{ key: string; label: string; type: "text" | "number" | "boolean" | "date"; required: boolean }>;
     textContent: string; acceptanceCriteria: string; targetDeadline: string | null;
     derivedFrom?: { nodeId: string; recordId: string | null; actionId: string };
+    principleOrigin?: {id: string; revisionId: string};
   };
 }
 export interface TaskInstance {
@@ -61,10 +62,20 @@ export interface GrowthObservation {
 export interface ChildGrowthState {
   schemaVersion: 1; mode: "simple" | "guided" | "reflective";
   observations: GrowthObservation[]; draft: Partial<GrowthObservation> | null;
+  principles?: PersonalPrinciple[]; principleDraft?: Record<string,unknown> | null;
   weeklyReviews: Array<{id: string; weekStart: string; date: string; updatedAt: string;
     noticed: string; changed: string; next: string;
-    sourceRefs: Array<{kind: "observation" | "record" | "journal"; id: string; date: string}>;
+    sourceRefs: Array<{kind: "observation" | "record" | "journal" | "principle"; id: string; date: string}>;
     versions: unknown[]}>;
+}
+export interface PersonalPrinciple {
+  id: string; revisionId: string; date: string; createdAt: string; updatedAt: string;
+  title: string; statement: string; reason: string; question: string;
+  step: "gewu"|"zhizhi"|"chengyi"|"zhengxin"|"xiushen"|"qijia"|"zhiguo"|"pingtianxia";
+  archived: boolean;
+  sourceRefs: Array<{kind: string; id: string; date: string; title: string; status: string}>;
+  actionRefs: Array<{requestId: string; projectId: string; nodeId: string; principleRevisionId: string; createdAt: string}>;
+  versions: Array<Record<string,unknown>>;
 }
 export interface InquiryFeedback {id: string; date: string; createdAt: string; status: "unresolved" | "improved" | "resolved" | "new_question" | "resting"; text: string;}
 export interface FamilyRepair {
@@ -88,7 +99,7 @@ export interface PortfolioNote {
 }
 export interface PortfolioCollection {
   id: string; date: string; title: string; desc: string; theme: PortfolioTheme; media: Attachment[]; createdAt: string;
-  sourceRef: {kind: "observation" | "record" | "journal"; id: string; date: string};
+  sourceRef: {kind: "observation" | "record" | "journal" | "principle"; id: string; date: string};
   sourceSnapshot: {kind: string; id: string; date: string; title: string; body: string; data: Record<string, unknown>};
 }
 export interface PortfolioState {

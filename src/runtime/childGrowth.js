@@ -71,7 +71,7 @@ function saveGrowthFollowup(id){
 }
 function openGrowthReview(){
   saveGrowthJournalDraft();const data=growthData(),sources=growthWeekSources(getDomainState(),window.NOTE_STATE),weekStart=growthWeekStart(),previous=data.weeklyReviews.find(r=>r.weekStart===weekStart);
-  const rows=sources.map(s=>'<article class="growth-story-card"><small>'+escapeIslandText(s.date)+'</small><p>'+escapeIslandText(s.title.slice(0,160))+'</p>'+growthAction('看看这条记录',s.kind==='observation'?'openGrowthObservationDetail('+JSON.stringify(s.id)+')':s.kind==='record'?'openDomainRecord('+JSON.stringify(s.id)+')':'openGrowthJournalDate('+JSON.stringify(s.date)+')',true)+'</article>').join('');
+  const rows=sources.map(s=>'<article class="growth-story-card"><small>'+escapeIslandText(s.date)+'</small><p>'+escapeIslandText(s.title.slice(0,160))+'</p>'+growthAction('看看这条记录',s.kind==='principle'?'openPersonalPrinciple('+JSON.stringify(s.id)+')':s.kind==='observation'?'openGrowthObservationDetail('+JSON.stringify(s.id)+')':s.kind==='record'?'openDomainRecord('+JSON.stringify(s.id)+')':'openGrowthJournalDate('+JSON.stringify(s.date)+')',true)+'</article>').join('');
   growthDialog('growth-week-dialog','回看这一周','<p>从 '+weekStart+' 到今天。选一两件想聊的事就好，不需要每周都交作业。</p><div class="growth-source-list">'+(rows||'<p>这一周还没有记录。可以先去记一件事。</p>')+'</div>'+growthInput('growth-week-noticed','我发现自己或世界有什么特点？（选填）',previous?.noticed||'')+growthInput('growth-week-changed','哪个想法变了？是什么让我改变？（选填）',previous?.changed||'')+growthInput('growth-week-next','接下来想试什么，或需要谁帮忙？（选填）',previous?.next||'')+'<p id="growth-week-error" role="alert"></p>'+growthAction('保存这次回看','saveGrowthWeekReview()'));
 }
 function saveGrowthWeekReview(){

@@ -4,7 +4,7 @@ export function normalizeGrowthState(value={}) {
   value=value||{};
   return {...value,schemaVersion:1,mode:['simple','guided','reflective'].includes(value.mode)?value.mode:'guided',
     observations:Array.isArray(value.observations)?value.observations:[],
-    weeklyReviews:Array.isArray(value.weeklyReviews)?value.weeklyReviews:[],draft:value.draft||null};
+    weeklyReviews:Array.isArray(value.weeklyReviews)?value.weeklyReviews:[],principles:Array.isArray(value.principles)?value.principles:[],draft:value.draft||null};
 }
 export function validateGrowthObservation(value,today=domainDate()) {
   const errors=[];
@@ -21,6 +21,7 @@ export function growthWeekStart(date=domainDate()) {
 export function growthWeekSources(state,note,date=domainDate()) {
   const from=growthWeekStart(date),within=d=>domainValidDate(d)&&d>=from&&d<=date;
   return [
+    ...(state.growth?.principles||[]).filter(p=>within(p.date)).map(p=>({kind:'principle',id:p.id,date:p.date,title:p.title})),
     ...(state.growth?.observations||[]).filter(o=>within(o.date)).map(o=>({kind:'observation',id:o.id,date:o.date,title:o.event||'一段影像或录音'})),
     ...(state.records||[]).filter(r=>within(r.date)&&(r.validated===true||r.outcome==='attempted')).map(r=>({kind:'record',id:r.id,date:r.date,title:r.title||'一次尝试'})),
     ...(note.historyEntries||[]).filter(e=>within(e.date)&&(e.text||(e.media||[]).length||e.mood!=null||e.energy!=null)).map(e=>({kind:'journal',id:e.id||'entry-'+e.date,date:e.date,title:e.text||((e.media||[]).length?'一段影像或录音':'一份感受随记')}))

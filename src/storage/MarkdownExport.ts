@@ -2,6 +2,11 @@ import { safeFileStem } from "../core/GrowthMetrics";
 
 const names: Record<string, string> = { goal: "目标", drill: "实训", habit: "习惯", review: "复盘", custom: "自定义", text: "文本" };
 const frequencies: Record<string, string> = { once: "一次", daily: "每日", weekdays: "工作日", weekly: "每周" };
+
+export function personalPrincipleMarkdown(item: any): string {
+  const stages: Record<string,string> = {gewu:"格物",zhizhi:"致知",chengyi:"诚意",zhengxin:"正心",xiushen:"修身",qijia:"齐家",zhiguo:"治国",pingtianxia:"平天下"};
+  return `---\ntype: personal-principle\ngenerated_by: youth-holistic-growth-island\nprinciple_id: ${JSON.stringify(item.id)}\nrevision_id: ${JSON.stringify(item.revisionId)}\n---\n\n# ${item.title}\n\n更新日期：${item.date}；思考角度：${stages[item.step] || item.step}；${item.archived ? "已收起" : "正在思考"}\n\n${item.statement}\n\n## 为什么这样想\n${item.reason || "未填写"}\n\n## 还想了解\n${item.question || "未填写"}\n\n## 相关经历\n${lines(item.sourceRefs, r => `- ${r.date} ${r.title}；${r.kind}:${r.id}`)}\n\n## 关联行动\n${lines(item.actionRefs, r => `- 项目ID：${r.projectId}；节点ID：${r.nodeId}；当时理解版本：${r.principleRevisionId}`)}\n\n## 之前的理解\n${lines(item.versions, v => `### ${v.date} ${v.title}\n${v.statement}\n原因：${v.reason || "未填写"}\n理解版本：${v.revisionId}`)}\n\n这是孩子本人表达的理解，家庭共同约定单独保存。修改请回插件；本文件是领域数据的投影。\n`;
+}
 const evidence: Record<string, string> = { none: "无需附件", text: "文字说明", photo: "照片原件", video: "视频原件", audio: "音频原件" };
 export const isNoteDate = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
 export const projectNoteRelativePath = (project: any, dir: string) => `${dir}/02_Projects/${safeFileStem(project.title)}--${safeFileStem(project.id)}.md`;

@@ -11708,6 +11708,47 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root .module-manager-tabs .module-manager-tab{min-width:88px}
 .youth-island-plugin-root .module-delete-actions{gap:12px}
 .youth-island-plugin-root .module-management-dialog .wb-title-texts h2{font-size:15px}}
+.youth-island-plugin-root .principles-workspace{max-width:1000px;margin:0 auto;padding:20px;color:#5b472e}
+.youth-island-plugin-root .principles-page-header,
+.youth-island-plugin-root .principles-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.youth-island-plugin-root .principles-page-header h2{margin:5px 0;color:#78350f}
+.youth-island-plugin-root .principles-toolbar{justify-content:flex-start;margin:16px 0}
+.youth-island-plugin-root .principle-card,
+.youth-island-plugin-root .principle-classics,
+.youth-island-plugin-root .principle-source{background:linear-gradient(155deg,#fffef6,#fcf5e2);border:1.5px solid #d4c5a9;border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 2px 0 #6967441f,inset 0 1px 0 #fffffff2;overflow-wrap:anywhere}
+.youth-island-plugin-root .principle-card h3,
+.youth-island-plugin-root .principle-step-grid h3{color:#78350f;margin:8px 0}
+.youth-island-plugin-root .principle-story{white-space:pre-wrap;overflow-wrap:anywhere}
+.youth-island-plugin-root .principle-guides,
+.youth-island-plugin-root .principle-step-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin:16px 0}
+.youth-island-plugin-root .principle-guides article,
+.youth-island-plugin-root .principle-step-grid article{padding:14px;border:1px solid #d4c5a9;border-radius:12px;background:#fffdf7}
+.youth-island-plugin-root .principle-classics summary{cursor:pointer;color:#78350f;font-weight:800;min-height:32px}
+.youth-island-plugin-root .principle-dialog .growth-field textarea{border-color:#d4c5a9;background:#fffdf9;color:#4e3012}
+.youth-island-plugin-root .principle-dialog .growth-field select{min-height:40px}
+.youth-island-plugin-root .principle-dialog .growth-sheet-body{overflow-y:auto}
+.youth-island-plugin-root .principle-dialog button,
+.youth-island-plugin-root .principles-workspace button{max-width:100%;white-space:normal;height:auto;min-height:38px}
+.youth-island-plugin-root .principle-execution-origin,
+.youth-island-plugin-root .principles-journal-link{padding:12px}
+.youth-island-plugin-root .principle-source .modal-3d-btn{margin:5px 5px 0 0}
+.youth-island-plugin-root .is-principles #ws-unified-topbar .hud-stats-row{display:none!important}
+@media(max-width:540px){
+.youth-island-plugin-root .principles-workspace{padding:12px}
+.youth-island-plugin-root .principle-card,
+.youth-island-plugin-root .principle-classics,
+.youth-island-plugin-root .principle-source{padding:14px}
+.youth-island-plugin-root .principle-dialog button,
+.youth-island-plugin-root .principles-workspace button{min-height:44px}
+.youth-island-plugin-root .principles-page-header{align-items:flex-start}}
+@media(max-width:620px){
+.youth-island-plugin-root .is-principles #ws-unified-topbar .hud-profile-container,
+.youth-island-plugin-root .is-principles #ws-unified-topbar .topbar-center-zone,
+.youth-island-plugin-root .is-principles #ws-unified-topbar .topbar-stat-pill,
+.youth-island-plugin-root .is-principles #ws-unified-topbar .top-tool-divider{display:none!important}
+.youth-island-plugin-root .is-principles #ws-unified-topbar .topbar-left-zone{flex:1;min-width:0}
+.youth-island-plugin-root .is-principles #ws-unified-topbar{gap:8px!important;padding:6px 10px!important}
+.youth-island-plugin-root .is-principles #ws-unified-topbar .topbar-right-zone{flex-shrink:0}}
 
 /* PRODUCT_CSS_END */
 .youth-island-plugin-root .island-real-execution-form { width: min(920px, calc(100% - 32px)); max-width: 100%; margin: 24px auto; color: #334155; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 20px; }

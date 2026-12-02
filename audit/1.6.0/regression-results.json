@@ -1,0 +1,252 @@
+{
+  "version": "1.6.0",
+  "date": "2026-12-02",
+  "status": "passed",
+  "suiteCount": 33,
+  "assertionCount": 1176,
+  "suites": [
+    {
+      "name": "business",
+      "checks": 85,
+      "status": "passed",
+      "evidence": "audit/validation-1.6.0.json"
+    },
+    {
+      "name": "design",
+      "checks": 10,
+      "status": "passed",
+      "evidence": "audit/design-validation-1.6.0.json"
+    },
+    {
+      "name": "canvas",
+      "checks": 44,
+      "status": "passed",
+      "evidence": "audit/canvas-validation-1.6.0.json"
+    },
+    {
+      "name": "canvas-design",
+      "checks": 43,
+      "status": "passed",
+      "evidence": "audit/canvas-design-validation-1.6.0.json"
+    },
+    {
+      "name": "navigation",
+      "checks": 41,
+      "status": "passed",
+      "evidence": "audit/navigation-validation-1.6.0.json"
+    },
+    {
+      "name": "navigation-design",
+      "checks": 42,
+      "status": "passed",
+      "evidence": "audit/navigation-design-validation-1.6.0.json"
+    },
+    {
+      "name": "node_cards",
+      "checks": 24,
+      "status": "passed",
+      "evidence": "audit/cards-validation-1.6.0.json"
+    },
+    {
+      "name": "node_cards-design",
+      "checks": 23,
+      "status": "passed",
+      "evidence": "audit/cards-design-validation-1.6.0.json"
+    },
+    {
+      "name": "execution_queue",
+      "checks": 34,
+      "status": "passed",
+      "evidence": "audit/execution-validation-1.6.0.json"
+    },
+    {
+      "name": "execution_queue-design",
+      "checks": 32,
+      "status": "passed",
+      "evidence": "audit/execution-design-validation-1.6.0.json"
+    },
+    {
+      "name": "node_creator",
+      "checks": 32,
+      "status": "passed",
+      "evidence": "audit/creator-validation-1.6.0.json"
+    },
+    {
+      "name": "node_creator-design",
+      "checks": 33,
+      "status": "passed",
+      "evidence": "audit/creator-design-validation-1.6.0.json"
+    },
+    {
+      "name": "phase_media",
+      "checks": 37,
+      "status": "passed",
+      "evidence": "audit/phase-media-validation-1.6.0.json"
+    },
+    {
+      "name": "phase_media-design",
+      "checks": 34,
+      "status": "passed",
+      "evidence": "audit/phase-media-design-validation-1.6.0.json"
+    },
+    {
+      "name": "closure_audit",
+      "checks": 30,
+      "status": "passed",
+      "evidence": "audit/closure-validation-1.6.0.json"
+    },
+    {
+      "name": "closure_audit-design",
+      "checks": 13,
+      "status": "passed",
+      "evidence": "audit/closure-design-validation-1.6.0.json"
+    },
+    {
+      "name": "background",
+      "checks": 28,
+      "status": "passed",
+      "evidence": "audit/background-validation-1.6.0.json"
+    },
+    {
+      "name": "background-design",
+      "checks": 27,
+      "status": "passed",
+      "evidence": "audit/background-design-validation-1.6.0.json"
+    },
+    {
+      "name": "mobile",
+      "checks": 31,
+      "status": "passed",
+      "evidence": "audit/mobile-validation-1.6.0.json"
+    },
+    {
+      "name": "growth",
+      "checks": 50,
+      "status": "passed",
+      "evidence": "audit/growth-validation-1.6.0.json"
+    },
+    {
+      "name": "growth-design",
+      "checks": 49,
+      "status": "passed",
+      "evidence": "audit/growth-design-validation-1.6.0.json"
+    },
+    {
+      "name": "batch",
+      "checks": 52,
+      "status": "passed",
+      "evidence": "audit/batch-validation-1.6.0.json"
+    },
+    {
+      "name": "batch-design",
+      "checks": 52,
+      "status": "passed",
+      "evidence": "audit/batch-design-validation-1.6.0.json"
+    },
+    {
+      "name": "modules",
+      "checks": 31,
+      "status": "passed",
+      "evidence": "audit/modules-validation-1.6.0.json"
+    },
+    {
+      "name": "modules-design",
+      "checks": 31,
+      "status": "passed",
+      "evidence": "audit/modules-design-validation-1.6.0.json"
+    },
+    {
+      "name": "portfolio",
+      "checks": 48,
+      "status": "passed",
+      "evidence": "audit/portfolio-validation-1.6.0.json"
+    },
+    {
+      "name": "portfolio-design",
+      "checks": 48,
+      "status": "passed",
+      "evidence": "audit/portfolio-design-validation-1.6.0.json"
+    },
+    {
+      "name": "polish",
+      "checks": 26,
+      "status": "passed",
+      "evidence": "audit/polish-validation-1.6.0.json"
+    },
+    {
+      "name": "polish-design",
+      "checks": 25,
+      "status": "passed",
+      "evidence": "audit/polish-design-validation-1.6.0.json"
+    },
+    {
+      "name": "linkage",
+      "checks": 23,
+      "status": "passed",
+      "evidence": "audit/linkage-validation-1.6.0.json"
+    },
+    {
+      "name": "linkage-design",
+      "checks": 23,
+      "status": "passed",
+      "evidence": "audit/linkage-design-validation-1.6.0.json"
+    },
+    {
+      "name": "principles",
+      "checks": 38,
+      "status": "passed",
+      "evidence": "audit/principles-validation-1.6.0.json"
+    },
+    {
+      "name": "principles-design",
+      "checks": 37,
+      "status": "passed",
+      "evidence": "audit/principles-design-validation-1.6.0.json"
+    }
+  ],
+  "commands": [
+    "npm.cmd run build",
+    "npm.cmd test",
+    "npm.cmd run typecheck",
+    "npm.cmd run test:browser:all",
+    "npm.cmd run package-android"
+  ],
+  "validationScope": "33 full browser suites; final input validation and lifecycle wording additionally checked by both principle suites; personal-principle plugin/design checks cover source links, independent family agreements, historical versions, explicit shared planning/execution, pause and node removal, weekly/history/collection/export, native clicks, viewport layouts and full restarts.",
+  "limitations": [
+    "Isolated memory Vault and standalone IndexedDB; no real user data accessed",
+    "Obsidian/Android actual-device acceptance is not performed",
+    "Email collaboration is planned; delivery mechanism and provider are unresolved and no email transport is implemented"
+  ],
+  "independentExports": [
+    {
+      "mode": "plugin",
+      "reader": "Python zipfile independent of application writer",
+      "crc": "passed",
+      "selectedItems": 1,
+      "fileCount": 3,
+      "principleVersionsRetained": true,
+      "sourceAndActionIdsMatch": true,
+      "unselectedSourceDocumentsExcluded": true,
+      "sha256": "b59e70144fe5b618083e29b62692ce4e1872794995c62ff25ac71bc94b5f7fd6"
+    },
+    {
+      "mode": "design",
+      "reader": "Python zipfile independent of application writer",
+      "crc": "passed",
+      "selectedItems": 1,
+      "fileCount": 3,
+      "principleVersionsRetained": true,
+      "sourceAndActionIdsMatch": true,
+      "unselectedSourceDocumentsExcluded": true,
+      "sha256": "5fe5a2ddaa0a4116adfb35057d4c8896a4f6bc931457d93c575c31c73f9836d5"
+    }
+  ],
+  "package": {
+    "version": "1.6.0",
+    "fileCount": 10,
+    "bytes": 13872056,
+    "sha256": "a774e0afd7ccc5fc69fe455a17e287bf0c921ffb0cf5d262363d056e751453cc",
+    "crc": "passed",
+    "allFilesMatchWorkspace": true
+  }
+}

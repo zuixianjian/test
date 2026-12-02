@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import {normalizeGrowthState,growthWeekSources} from '../src/core/growth.mjs';
+import {savePersonalPrinciple,createPrinciplePractice} from '../src/core/principles.mjs';
+import {historyEntries} from '../src/core/batch.mjs';
+
+const date='2026-12-02',state={growth:normalizeGrowthState(),projects:[],nodesByProject:{},records:[]},source={key:'observation:source',kind:'observation',id:'source',date,title:'真实经历',status:'recorded'},input={title:'了解之后再判断',statement:'我愿意先看看依据',step:'gewu',sourceKeys:[source.key]};
+const first=savePersonalPrinciple(state,input,[source],null,date+'T12:00:00');
+assert.equal(first.sourceRefs[0].id,'source');assert.equal(state.records.length,0);assert.equal(state.projects.length,0);
+const before=JSON.stringify(state),fingerprint=JSON.stringify(first);
+assert.throws(()=>savePersonalPrinciple(state,{...input,id:first.id,sourceKeys:[source.key,'record:missing']},[source],fingerprint),/来源/);assert.equal(JSON.stringify(state),before);
+assert.throws(()=>savePersonalPrinciple(state,{...input,id:first.id,statement:'覆盖'},[source],'stale'),/变化/);assert.equal(JSON.stringify(state),before);
+assert.throws(()=>savePersonalPrinciple(state,{...input,step:'moral-score'},[source]),/填写/);assert.equal(JSON.stringify(state),before);
+assert.throws(()=>savePersonalPrinciple(state,{...input,step:'toString'},[source]),/填写/);assert.equal(JSON.stringify(state),before);
+const next=savePersonalPrinciple(state,{...input,id:first.id,statement:'我也会表达自己的边界'},[],fingerprint,date+'T13:00:00');
+assert.equal(next.sourceRefs[0].title,source.title);assert.equal(next.versions[0].statement,first.statement);assert.notEqual(next.revisionId,first.revisionId);
+assert.throws(()=>createPrinciplePractice(state,next.id,first.revisionId,{id:'old',title:'旧想法',date},date),/变化/);
+const action=createPrinciplePractice(state,next.id,next.revisionId,{id:'same-request',title:'先听完再表达',date},date);
+assert.equal(action.node.cardPayload.principleOrigin.revisionId,next.revisionId);assert.equal(action.node.isCheckinNode,true);
+assert.equal(createPrinciplePractice(state,next.id,next.revisionId,{id:'same-request',title:'先听完再表达',date},date).created,false);assert.equal(state.projects.length,1);
+assert.throws(()=>createPrinciplePractice(state,next.id,next.revisionId,{id:'bad-date',title:'新的行动',date:'2026-12-01'},date),/日期/);assert.equal(state.projects.length,1);
+next.archived=true;assert.throws(()=>createPrinciplePractice(state,next.id,next.revisionId,{id:'archived',title:'不能静默派发',date},date),/收起/);
+assert.ok(growthWeekSources(state,{historyEntries:[]},date).some(e=>e.kind==='principle'&&e.id===next.id));assert.ok(historyEntries(state,{historyEntries:[]},{}).some(e=>e.kind==='principle'&&e.id===next.id));
+console.log('PASS: personal source identities, atomic validation, immutable understanding versions, stale guards, explicit action idempotency and shared history/week sources');
