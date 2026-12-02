@@ -11896,6 +11896,71 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root .module-project-workspace .project-timeline-name{ display:flex; align-items:center; position:sticky; left:0; flex:none; width:var(--project-name-gutter); height:var(--project-row-height); padding:10px; box-sizing:border-box; background:#fffaf0f5; border-right:1px solid #d9c8a4; color:#7c5c30; font-size:12px; font-weight:750; overflow-wrap:anywhere; z-index:3; }
 .youth-island-plugin-root .module-project-workspace .project-timeline-name-header{ height:54px; float:left; margin-right:calc(-1 * var(--project-name-gutter)); background:#f5edda; z-index:6; }
 }
+.youth-island-plugin-root #bounty-modal-backdrop.bounty-dialog{ padding:24px; background:#30271bb3; backdrop-filter:blur(6px); box-sizing:border-box; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-dialog-window{ display:flex; flex-direction:column; width:860px; max-width:100%; min-width:0; height:auto; max-height:calc(100dvh - 48px); padding:0; margin:0; border:2px solid #d8c4a2; border-radius:22px; background:#fffdf7; box-shadow:0 24px 70px #21170c55,inset 0 1px 0 #fff; overflow:hidden; color:#684c30; font-size:14px; line-height:1.6; box-sizing:border-box; }
+.youth-island-plugin-root #bounty-modal-backdrop :is(.bounty-dialog-header,.bounty-dialog-toolbar,.bounty-dialog-footer){ flex:none; position:relative; width:100%; box-sizing:border-box; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-dialog-header{ display:flex; align-items:center; justify-content:space-between; padding:20px 24px; gap:16px; background:linear-gradient(135deg,#fff5cf,#fffae9); border-bottom:1px solid #e7c991; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-heading{ display:flex; align-items:center; gap:12px; min-width:0; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-heading-mark{ display:grid; place-items:center; width:46px; height:46px; flex:none; border:1px solid #e4be74; border-radius:13px; background:#fffdf5; font-size:26px; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-dialog-header h2{ margin:0; font-size:20px; line-height:1.4; font-weight:850; color:#784a20; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-dialog-header p{ margin:4px 0 0; font-size:12px; line-height:1.5; color:#9a7e57; }
+.youth-island-plugin-root #bounty-modal-backdrop button{ font-family:inherit; box-sizing:border-box; }
+.youth-island-plugin-root #bounty-modal-backdrop button:not(.bounty-close){ min-height:44px; height:auto; padding:10px 16px; border:1.5px solid #d97706; border-radius:12px; background:var(--workbench-button-paper); color:#78350f; box-shadow:var(--workbench-button-paper-shadow)!important; font-size:12px; font-weight:800; line-height:1.5; white-space:normal; overflow-wrap:anywhere; cursor:pointer; }
+.youth-island-plugin-root #bounty-modal-backdrop button.bounty-primary{ background:var(--workbench-button-primary); border-color:var(--workbench-button-primary-border); color:var(--workbench-button-primary-ink); box-shadow:var(--workbench-button-primary-shadow)!important; min-width:112px; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-close{ display:grid; place-items:center; width:38px; height:38px; min-width:38px; min-height:38px; flex:none; padding:0; margin:0; border:1px solid #dac9ab; border-radius:50%; background:#fffdf7; color:#8e7351; box-shadow:none; font-size:17px; cursor:pointer; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-dialog-toolbar{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 24px; background:#fffdf7; border-bottom:1px solid #ece0cd; }
+.youth-island-plugin-root #bounty-modal-backdrop #bounty-modal-status-badge{ display:inline-flex; align-items:center; min-height:28px; height:auto; padding:3px 10px; border:1px solid #e3cfaa; border-radius:8px; background:#f6efdf!important; color:#82623b!important; font-size:11px; font-weight:750; white-space:normal; line-height:1.5; }
+.youth-island-plugin-root #bounty-modal-backdrop[data-bounty-state=accepted]:not([data-composing=true]) #bounty-modal-status-badge{ background:#fff0ca!important; color:#995f1f!important; }
+.youth-island-plugin-root #bounty-modal-backdrop[data-bounty-state=redeemed]:not([data-composing=true]) #bounty-modal-status-badge{ background:#edf3e5!important; color:#527043!important; border-color:#c8d8b7; }
+.youth-island-plugin-root #bounty-modal-backdrop #bounty-modal-body{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-content:start; align-items:start; gap:16px; flex:1 1 auto; min-height:0; width:100%; padding:20px 24px; overflow-x:hidden; overflow-y:auto; background:#f7f2e9; box-sizing:border-box; overscroll-behavior:contain; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-panel{ display:block; min-width:0; width:100%; padding:20px; margin:0; border:1px solid #e4d7bf; border-radius:14px; background:#fffefa; box-sizing:border-box; }
+.youth-island-plugin-root #bounty-modal-backdrop :is(.bounty-publish,.bounty-current,.bounty-history){ grid-column:1/-1; }
+.youth-island-plugin-root #bounty-modal-backdrop #bounty-publish-form-box{ flex-direction:column; align-items:stretch; gap:16px; }
+.youth-island-plugin-root #bounty-modal-backdrop :is(.bounty-panel,.bounty-history) h3{ margin:0 0 12px; font-size:15px; line-height:1.5; color:#76512a; font-weight:800; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-section-heading h3{ margin:0; font-size:17px; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-section-heading p{ margin:4px 0 0; color:#a08a69; font-size:12px; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-panel label{ display:flex; flex-direction:column; min-width:0; margin:0; gap:7px; font-size:12px; line-height:1.5; font-weight:700; color:#876a46; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-form-grid{ display:grid; grid-template-columns:minmax(0,1fr) 150px; gap:16px; width:100%; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-panel :is(input:not([type=checkbox]):not([type=file]),textarea,select){ display:block; width:100%; max-width:100%; min-width:0; min-height:44px; padding:10px 12px; margin:0; border:1px solid #ddcfb6; border-radius:9px; background:#fffdf8; color:#624a2d; box-shadow:inset 0 1px 2px #5b3b1405; font:inherit; font-size:14px; font-weight:500; line-height:1.6; box-sizing:border-box; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-panel textarea{ min-height:96px; resize:vertical; }
+.youth-island-plugin-root #bounty-modal-backdrop :is(input,textarea,select,button):focus-visible{ outline:2px solid #ba7c2c; outline-offset:3px; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-publish-actions{ display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding-top:16px; border-top:1px solid #eee3d1; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-publish-actions span{ color:#a08a69; font-size:12px; }
+.youth-island-plugin-root #bounty-modal-backdrop #bounty-modal-title{ font-size:22px; margin:8px 0; color:#674722; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-muted{ margin:6px 0; color:#9d896e; font-size:12px; line-height:1.7; }
+.youth-island-plugin-root #bounty-modal-backdrop #bounty-modal-criteria{ margin:0; padding:14px 16px; font-size:14px; line-height:1.8; border:1px solid #eae1d2; border-radius:10px; background:#faf7f0; white-space:pre-wrap; overflow-wrap:anywhere; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-reward{ margin:16px 0; padding:14px 16px; border-radius:10px; background:#fff5de; border-color:#e9d29f; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-reward strong{ font-size:16px; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-panel h4{ margin:16px 0 8px; font-size:12px; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-steps{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:18px 0 8px; padding:0; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-steps li{ margin:0; padding:10px 5px; font-size:12px; line-height:1.5; list-style:none; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-check{ flex-direction:row; align-items:flex-start; margin-top:16px; gap:9px; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-check input{ flex:none; width:18px; height:18px; margin:1px 0 0; accent-color:#a47538; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-media-list{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-history{ min-width:0; padding:4px 0; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-history-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-history-item{ display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; margin:0; text-align:left; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-history-item[aria-pressed=true]{ border-color:#bd893b; background:linear-gradient(135deg,#fff7df,#f9e5b9); }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-history-item small{ flex:none; font-size:11px; color:#a28256; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-dialog-footer{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 24px; border-top:1px solid #e4d5bb; background:#fffaf0; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-dialog-footer > span{ font-size:12px; color:#9c825d; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-dialog-footer > div{ display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; }
+.youth-island-plugin-root #bounty-modal-backdrop [hidden]{ display:none!important; }
+@media(max-width:680px){
+.youth-island-plugin-root #bounty-modal-backdrop.bounty-dialog{ padding:10px; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-dialog-window{ max-height:calc(100dvh - 20px); border-radius:18px; }
+.youth-island-plugin-root #bounty-modal-backdrop :is(.bounty-dialog-header,.bounty-dialog-toolbar,.bounty-dialog-footer){ padding:14px 16px; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-dialog-header h2{ font-size:18px; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-dialog-header p{ font-size:11px; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-heading-mark{ width:38px; height:38px; font-size:22px; }
+.youth-island-plugin-root #bounty-modal-backdrop #bounty-modal-body{ grid-template-columns:minmax(0,1fr); padding:14px; gap:12px; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-panel{ padding:16px; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-form-grid{ grid-template-columns:minmax(0,1fr); gap:16px; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-history-grid{ grid-template-columns:minmax(0,1fr); }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-dialog-footer{ flex-wrap:wrap; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-dialog-footer > div{ margin-left:auto; max-width:100%; }
+}
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-panel .island-media-source{ display:inline-flex; flex-direction:row; align-items:center; justify-content:center; min-height:44px; margin:0; font-size:12px; }
 
 /* PRODUCT_CSS_END */
 .youth-island-plugin-root .island-real-execution-form { width: min(920px, calc(100% - 32px)); max-width: 100%; margin: 24px auto; color: #334155; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 20px; }

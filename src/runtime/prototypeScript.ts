@@ -13992,8 +13992,8 @@ renderBountyModalAndBillboard=function(){
     if(b.status==='redeemed'){comment.value=b.parentComment;confirmation.checked=true;document.getElementById('bounty-action-redeem-btn').disabled=true;}
   }
   const names={published:'待揭榜',accepted:'进行中',redeemed:'已兑现'};
-  document.getElementById('domain-bounty-history').innerHTML='<h3>契约记录</h3>'+getDomainState().bounties.map(item=>'<button type="button" class="bounty-history-item" aria-pressed="'+(item.id===id)+'" onclick="selectDomainBounty('+escapeIslandText(JSON.stringify(item.id))+')"><span>'+escapeIslandText(item.title)+'</span><small>'+escapeIslandText(names[item.status]||item.status)+'</small></button>').join('');
-  bountyDialogLastId=id;
+  document.getElementById('domain-bounty-history').innerHTML='<h3>契约记录</h3><div class="bounty-history-grid">'+getDomainState().bounties.map(item=>'<button type="button" class="bounty-history-item" aria-pressed="'+(item.id===id)+'" onclick="selectDomainBounty('+escapeIslandText(JSON.stringify(item.id))+')"><span>'+escapeIslandText(item.title)+'</span><small>'+escapeIslandText(names[item.status]||item.status)+'</small></button>').join('')+'</div>';
+  bountyDialogLastId=id;syncBountyDialogPresentation();
 };
 const bountyDialogOpen=openBountyModal,bountyDialogClose=closeBountyModal;
 openBountyModal=function(){bountyDialogFocus=document.activeElement;bountyDialogOpen();document.querySelector('#bounty-modal-backdrop .bounty-close')?.focus();};
@@ -14002,6 +14002,29 @@ function handleBountyDialogKeydown(event){
   event.stopPropagation();if(event.key==='Escape'){event.preventDefault();closeBountyModal();return;}
   if(event.key==='Tab'){const list=Array.from(document.querySelectorAll('#bounty-modal-backdrop button,#bounty-modal-backdrop input,#bounty-modal-backdrop textarea,#bounty-modal-backdrop select')).filter(e=>!e.disabled&&e.getClientRects().length),first=list[0],last=list.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}}
 }
+
+// Presentation mode stays separate from the selected contract and its evidence drafts.
+function syncBountyDialogPresentation(){
+  const modal=document.getElementById('bounty-modal-backdrop'),form=document.getElementById('bounty-publish-form-box');if(!modal||!form)return;
+  const bounty=window.BOUNTY_STATE,composing=form.style.display!=='none';modal.dataset.composing=String(composing);modal.dataset.bountyState=bounty?.status||'empty';
+  modal.querySelector('.bounty-current').hidden=composing||!bounty;
+  modal.querySelector('.bounty-delivery').hidden=composing||!bounty||bounty.status==='published';
+  modal.querySelector('.bounty-verification').hidden=composing||!bounty||bounty.status==='published';
+  document.getElementById('bounty-action-accept-btn').hidden=composing||bounty?.status!=='published';
+  document.getElementById('bounty-action-redeem-btn').hidden=composing||bounty?.status!=='accepted';
+  const toggle=document.getElementById('bounty-compose-toggle');toggle.hidden=!bounty;toggle.textContent=composing?'返回当前契约':'＋ 发布新契约';toggle.setAttribute('aria-expanded',String(composing));toggle.setAttribute('aria-controls',form.id);
+  const history=document.getElementById('domain-bounty-history');history.hidden=!getDomainState().bounties.length;
+  const badge=document.getElementById('bounty-modal-status-badge');if(composing)badge.textContent='拟定新契约';
+}
+toggleBountyPublishForm=function(){
+  const form=document.getElementById('bounty-publish-form-box');if(!form)return;
+  form.style.display=window.BOUNTY_STATE&&form.style.display!=='none'?'none':'flex';
+  if(form.style.display==='none')renderBountyModalAndBillboard();else syncBountyDialogPresentation();
+  if(form.style.display!=='none')document.getElementById('bounty-new-title')?.focus({preventScroll:true});
+};
+const bountyPresentationSelect=selectDomainBounty,bountyPresentationSubmit=submitNewParentBounty;
+selectDomainBounty=function(...args){const result=bountyPresentationSelect(...args);document.getElementById('bounty-publish-form-box').style.display='none';syncBountyDialogPresentation();return result;};
+submitNewParentBounty=function(...args){const before=getDomainState().bounties.length,result=bountyPresentationSubmit(...args);if(getDomainState().bounties.length>before){document.getElementById('bounty-publish-form-box').style.display='none';syncBountyDialogPresentation();}return result;};
 
 // Cross-module transactions audited against PRD 1.2.2.
 const integrityConfirmProject=confirmAddNewProject;
@@ -16135,6 +16158,7 @@ refreshDomainProjections=function(...args){const result=projectRefreshProjection
   if (typeof openMediaSourceDialog === "function") (window as any).openMediaSourceDialog = openMediaSourceDialog;
   if (typeof invalidateBountyVerification === "function") (window as any).invalidateBountyVerification = invalidateBountyVerification;
   if (typeof handleBountyDialogKeydown === "function") (window as any).handleBountyDialogKeydown = handleBountyDialogKeydown;
+  if (typeof syncBountyDialogPresentation === "function") (window as any).syncBountyDialogPresentation = syncBountyDialogPresentation;
   if (typeof domainNotePath === "function") (window as any).domainNotePath = domainNotePath;
   if (typeof canvasLocalPoint === "function") (window as any).canvasLocalPoint = canvasLocalPoint;
   if (typeof readPlanViewport === "function") (window as any).readPlanViewport = readPlanViewport;

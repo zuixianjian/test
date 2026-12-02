@@ -998,7 +998,7 @@ ${executions || "\u5C1A\u65E0\u6267\u884C\u8BB0\u5F55"}
 var import_obsidian2 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.6.3 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.6.4 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -3579,10 +3579,10 @@ var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-pr
 
   <div class="workbench-modal-backdrop bounty-dialog" id="bounty-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="bounty-dialog-title" onclick="handleBountyBackdropClick(event)" onkeydown="handleBountyDialogKeydown(event)">
   <div class="bounty-dialog-window" onclick="event.stopPropagation()">
-    <header class="bounty-dialog-header"><div><h2 id="bounty-dialog-title">\u{1F3C5} \u4EB2\u5B50\u60AC\u8D4F\u5951\u7EA6</h2><p>\u4E00\u8D77\u7EA6\u5B9A\u6311\u6218\uFF0C\u7528\u771F\u5B9E\u8FC7\u7A0B\u89C1\u8BC1\u6210\u957F</p></div><button type="button" class="bounty-close" aria-label="\u5173\u95ED\u60AC\u8D4F\u5951\u7EA6" onclick="closeBountyModal()">\u2715</button></header>
-    <div class="bounty-dialog-toolbar"><span id="bounty-modal-status-badge">\u5F85\u7ACB\u7EA6</span><button type="button" onclick="toggleBountyPublishForm()">\uFF0B \u53D1\u5E03\u65B0\u5951\u7EA6</button></div>
+    <header class="bounty-dialog-header"><div class="bounty-heading"><span class="bounty-heading-mark" aria-hidden="true">\u{1F3C5}</span><div><h2 id="bounty-dialog-title">\u4EB2\u5B50\u60AC\u8D4F\u5951\u7EA6</h2><p>\u4E00\u8D77\u5546\u91CF\u4E00\u4E2A\u6311\u6218\uFF0C\u7559\u4F4F\u52AA\u529B\u7684\u8FC7\u7A0B</p></div></div><button type="button" class="bounty-close" aria-label="\u5173\u95ED\u60AC\u8D4F\u5951\u7EA6" onclick="closeBountyModal()">\u2715</button></header>
+    <div class="bounty-dialog-toolbar"><span id="bounty-modal-status-badge">\u5F85\u7ACB\u7EA6</span><button type="button" id="bounty-compose-toggle" onclick="toggleBountyPublishForm()">\uFF0B \u53D1\u5E03\u65B0\u5951\u7EA6</button></div>
     <div id="bounty-modal-body" class="bounty-dialog-body">
-      <section id="bounty-publish-form-box" class="bounty-panel bounty-publish" style="display:none"><h3>\u7EA6\u5B9A\u4E00\u4E2A\u65B0\u6311\u6218</h3><label>\u6311\u6218\u4E3B\u9898<input id="bounty-new-title" maxlength="60" placeholder="\u4F8B\u5982\uFF1A\u72EC\u7ACB\u5B8C\u6210\u4E00\u4E2A\u89C2\u5BDF\u9879\u76EE"></label><div class="bounty-form-grid"><label>\u6210\u957F\u573A\u9986<select id="bounty-new-pavilion"><option>\u6821\u53F2\u9986 \xB7 \u5B66\u4E1A\u653B\u575A</option><option>\u6B66\u9053\u9986 \xB7 \u5174\u8DA3\u6210\u957F</option><option>\u601D\u8FA8\u9986 \xB7 \u601D\u8003\u63A2\u7D22</option><option>\u4FEE\u8EAB\u9601 \xB7 \u77E5\u884C\u5408\u4E00</option></select></label><label>\u6311\u6218\u671F\u9650\uFF08\u5929\uFF09<input id="bounty-new-days" type="number" min="1" max="366" value="7"></label></div><label>\u5171\u540C\u7EA6\u5B9A\u7684\u4F53\u9A8C\u5FC3\u613F<input id="bounty-new-reward" placeholder="\u4F8B\u5982\uFF1A\u4E00\u6B21\u4EB2\u5B50\u81EA\u7136\u63A2\u7D22"></label><label>\u9A8C\u6536\u6807\u51C6<textarea id="bounty-new-criteria" rows="3" placeholder="\u5199\u6E05\u8981\u5B8C\u6210\u4EC0\u4E48\uFF0C\u4EE5\u53CA\u5982\u4F55\u5171\u540C\u9A8C\u6536"></textarea></label><button type="button" class="bounty-primary" onclick="submitNewParentBounty()">\u53D1\u5E03\u5951\u7EA6</button></section>
+      <section id="bounty-publish-form-box" class="bounty-panel bounty-publish" style="display:none"><div class="bounty-section-heading"><h3>\u7EA6\u5B9A\u4E00\u4E2A\u65B0\u6311\u6218</h3><p>\u628A\u60F3\u505A\u7684\u4E8B\u3001\u5B8C\u6210\u6807\u51C6\u548C\u5171\u540C\u671F\u5F85\u8BF4\u6E05\u695A\u3002</p></div><label>\u6311\u6218\u4E3B\u9898<input id="bounty-new-title" maxlength="60" placeholder="\u4F8B\u5982\uFF1A\u72EC\u7ACB\u5B8C\u6210\u4E00\u4E2A\u89C2\u5BDF\u9879\u76EE"></label><div class="bounty-form-grid"><label>\u6210\u957F\u573A\u9986<select id="bounty-new-pavilion"><option>\u6821\u53F2\u9986 \xB7 \u5B66\u4E1A\u653B\u575A</option><option>\u6B66\u9053\u9986 \xB7 \u5174\u8DA3\u6210\u957F</option><option>\u601D\u8FA8\u9986 \xB7 \u601D\u8003\u63A2\u7D22</option><option>\u4FEE\u8EAB\u9601 \xB7 \u77E5\u884C\u5408\u4E00</option></select></label><label>\u6311\u6218\u671F\u9650\uFF08\u5929\uFF09<input id="bounty-new-days" type="number" min="1" max="366" value="7"></label></div><label>\u5171\u540C\u7EA6\u5B9A\u7684\u4F53\u9A8C\u5FC3\u613F<input id="bounty-new-reward" placeholder="\u4F8B\u5982\uFF1A\u4E00\u6B21\u4EB2\u5B50\u81EA\u7136\u63A2\u7D22"></label><label>\u9A8C\u6536\u6807\u51C6<textarea id="bounty-new-criteria" rows="3" placeholder="\u5199\u6E05\u8981\u5B8C\u6210\u4EC0\u4E48\uFF0C\u4EE5\u53CA\u5982\u4F55\u5171\u540C\u9A8C\u6536"></textarea></label><div class="bounty-publish-actions"><span>\u5546\u91CF\u597D\u4E86\uFF0C\u518D\u4E00\u8D77\u51FA\u53D1</span><button type="button" class="bounty-primary" onclick="submitNewParentBounty()">\u53D1\u5E03\u5951\u7EA6</button></div></section>
       <section class="bounty-panel bounty-current"><p id="bounty-modal-meta" class="bounty-muted"></p><h3 id="bounty-modal-title"></h3><p id="bounty-modal-contract-no" class="bounty-muted"></p><div class="bounty-reward"><span>\u{1F381} \u7EA6\u5B9A\u5FC3\u613F</span><strong id="bounty-modal-reward"></strong></div><h4>\u{1F4CB} \u9A8C\u6536\u6807\u51C6</h4><p id="bounty-modal-criteria"></p><ol class="bounty-steps"><li>\u2460 \u5BB6\u957F\u7ACB\u7EA6</li><li id="bounty-stage2-status">\u2461 \u5B69\u5B50\u63ED\u699C</li><li id="bounty-stage3-status">\u2462 \u5171\u540C\u9A8C\u6536</li></ol><p id="bounty-stage2-desc" class="bounty-muted"></p></section>
       <section class="bounty-panel bounty-delivery"><h3>\u{1F4F8} \u7559\u4E0B\u6311\u6218\u8FC7\u7A0B</h3><div id="bounty-media-controls"></div><div id="bounty-media-list" class="bounty-media-list"></div></section>
       <section class="bounty-panel bounty-verification"><h3>\u{1F91D} \u5171\u540C\u9A8C\u6536</h3><label>\u5BB6\u957F\u9A8C\u6536\u5BC4\u8BED<textarea id="bounty-parent-comment-input" rows="3" placeholder="\u5BF9\u7167\u6807\u51C6\uFF0C\u5199\u4E0B\u771F\u5B9E\u89C2\u5BDF\u4E0E\u9F13\u52B1"></textarea></label><label class="bounty-check"><input type="checkbox" id="domain-parent-confirm">\u5DF2\u5171\u540C\u6838\u9A8C\u539F\u4EF6\u548C\u9A8C\u6536\u6807\u51C6</label><p id="bounty-parent-stamp" class="bounty-muted"></p></section>
@@ -18907,8 +18907,9 @@ function bootPrototypeRuntime() {
       }
     }
     const names2 = { published: "\u5F85\u63ED\u699C", accepted: "\u8FDB\u884C\u4E2D", redeemed: "\u5DF2\u5151\u73B0" };
-    document.getElementById("domain-bounty-history").innerHTML = "<h3>\u5951\u7EA6\u8BB0\u5F55</h3>" + getDomainState().bounties.map((item) => '<button type="button" class="bounty-history-item" aria-pressed="' + (item.id === id) + '" onclick="selectDomainBounty(' + escapeIslandText(JSON.stringify(item.id)) + ')"><span>' + escapeIslandText(item.title) + "</span><small>" + escapeIslandText(names2[item.status] || item.status) + "</small></button>").join("");
+    document.getElementById("domain-bounty-history").innerHTML = '<h3>\u5951\u7EA6\u8BB0\u5F55</h3><div class="bounty-history-grid">' + getDomainState().bounties.map((item) => '<button type="button" class="bounty-history-item" aria-pressed="' + (item.id === id) + '" onclick="selectDomainBounty(' + escapeIslandText(JSON.stringify(item.id)) + ')"><span>' + escapeIslandText(item.title) + "</span><small>" + escapeIslandText(names2[item.status] || item.status) + "</small></button>").join("") + "</div>";
     bountyDialogLastId = id;
+    syncBountyDialogPresentation();
   };
   const bountyDialogOpen = openBountyModal, bountyDialogClose = closeBountyModal;
   openBountyModal = function() {
@@ -18940,6 +18941,56 @@ function bootPrototypeRuntime() {
       }
     }
   }
+  function syncBountyDialogPresentation() {
+    const modal = document.getElementById("bounty-modal-backdrop"), form = document.getElementById("bounty-publish-form-box");
+    if (!modal || !form)
+      return;
+    const bounty = window2.BOUNTY_STATE, composing = form.style.display !== "none";
+    modal.dataset.composing = String(composing);
+    modal.dataset.bountyState = bounty?.status || "empty";
+    modal.querySelector(".bounty-current").hidden = composing || !bounty;
+    modal.querySelector(".bounty-delivery").hidden = composing || !bounty || bounty.status === "published";
+    modal.querySelector(".bounty-verification").hidden = composing || !bounty || bounty.status === "published";
+    document.getElementById("bounty-action-accept-btn").hidden = composing || bounty?.status !== "published";
+    document.getElementById("bounty-action-redeem-btn").hidden = composing || bounty?.status !== "accepted";
+    const toggle = document.getElementById("bounty-compose-toggle");
+    toggle.hidden = !bounty;
+    toggle.textContent = composing ? "\u8FD4\u56DE\u5F53\u524D\u5951\u7EA6" : "\uFF0B \u53D1\u5E03\u65B0\u5951\u7EA6";
+    toggle.setAttribute("aria-expanded", String(composing));
+    toggle.setAttribute("aria-controls", form.id);
+    const history = document.getElementById("domain-bounty-history");
+    history.hidden = !getDomainState().bounties.length;
+    const badge = document.getElementById("bounty-modal-status-badge");
+    if (composing)
+      badge.textContent = "\u62DF\u5B9A\u65B0\u5951\u7EA6";
+  }
+  toggleBountyPublishForm = function() {
+    const form = document.getElementById("bounty-publish-form-box");
+    if (!form)
+      return;
+    form.style.display = window2.BOUNTY_STATE && form.style.display !== "none" ? "none" : "flex";
+    if (form.style.display === "none")
+      renderBountyModalAndBillboard();
+    else
+      syncBountyDialogPresentation();
+    if (form.style.display !== "none")
+      document.getElementById("bounty-new-title")?.focus({ preventScroll: true });
+  };
+  const bountyPresentationSelect = selectDomainBounty, bountyPresentationSubmit = submitNewParentBounty;
+  selectDomainBounty = function(...args) {
+    const result = bountyPresentationSelect(...args);
+    document.getElementById("bounty-publish-form-box").style.display = "none";
+    syncBountyDialogPresentation();
+    return result;
+  };
+  submitNewParentBounty = function(...args) {
+    const before = getDomainState().bounties.length, result = bountyPresentationSubmit(...args);
+    if (getDomainState().bounties.length > before) {
+      document.getElementById("bounty-publish-form-box").style.display = "none";
+      syncBountyDialogPresentation();
+    }
+    return result;
+  };
   const integrityConfirmProject = confirmAddNewProject;
   confirmAddNewProject = function() {
     const id = document.getElementById("input-proj-edit-id")?.value, project = getDomainState().projects.find((p) => p.id === id);
@@ -24535,6 +24586,8 @@ function bootPrototypeRuntime() {
     window2.invalidateBountyVerification = invalidateBountyVerification;
   if (typeof handleBountyDialogKeydown === "function")
     window2.handleBountyDialogKeydown = handleBountyDialogKeydown;
+  if (typeof syncBountyDialogPresentation === "function")
+    window2.syncBountyDialogPresentation = syncBountyDialogPresentation;
   if (typeof domainNotePath === "function")
     window2.domainNotePath = domainNotePath;
   if (typeof canvasLocalPoint === "function")
