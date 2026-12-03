@@ -9,3 +9,5 @@
 BRAT行为依据：[安装说明](https://github.com/TfTHacker/obsidian42-brat/blob/main/BRAT-DEVELOPER-GUIDE.md)、[资产下载源码](https://github.com/TfTHacker/obsidian42-brat/blob/main/src/features/githubUtils.ts)、[缺失提示源码](https://github.com/TfTHacker/obsidian42-brat/blob/main/src/features/BetaPlugins.ts)。
 
 [1.6.13安装包](https://github.com/zuixianjian/test/releases/tag/1.6.13)。
+
+更正（1.6.14）：进一步查阅发布Action官方实现，普通Release已内置上传后发布，本文“先公开再上传”的判断不准确。1.6.13新增检查器通过tag查询草稿返回404，实际未公开，后续使用上传步骤返回的ID定位草稿。安卓端原始报错原因仍待设备日志确认。

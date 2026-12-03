@@ -58,6 +58,7 @@ jobs:
           cd ..
 
       - name: Create or Update GitHub Release for Obsidian / BRAT
+        id: release_upload
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.manifest.outputs.version }}
@@ -87,11 +88,18 @@ jobs:
         uses: actions/github-script@v7
         env:
           PLUGIN_RELEASE_VERSION: ${{ steps.manifest.outputs.version }}
+          PLUGIN_RELEASE_ID: ${{ steps.release_upload.outputs.id }}
         with:
           script: |
             const fs = require('node:fs');
             const tag = process.env.PLUGIN_RELEASE_VERSION;
-            const {data: release} = await github.rest.repos.getReleaseByTag({...context.repo, tag});
+            const releaseId = Number(process.env.PLUGIN_RELEASE_ID);
+            if (!Number.isSafeInteger(releaseId) || releaseId <= 0) {
+              throw new Error('Release upload did not return a valid release ID');
+            }
+            // Draft releases are not reliably discoverable through the tag endpoint.
+            const {data: release} = await github.rest.repos.getRelease({...context.repo, release_id: releaseId});
+            if (release.tag_name !== tag) throw new Error('Uploaded release tag does not match this build');
             const assets = await github.paginate(github.rest.repos.listReleaseAssets, {
               ...context.repo, release_id: release.id, per_page: 100
             });
