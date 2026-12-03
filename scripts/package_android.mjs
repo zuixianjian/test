@@ -18,6 +18,13 @@ const zip=path.join(release,manifest.id+'-'+manifest.version+'.zip');
 execFileSync('tar.exe',['-a','-c','-f',zip,'-C',path.dirname(folder),manifest.id],{
   windowsHide:true,stdio:'inherit'
 });
+// Refresh both convenience names too; never leave an old Android or flat package behind.
+const flatZip=path.join(release,manifest.id+'.zip');
+execFileSync('tar.exe',['-a','-c','-f',flatZip,'-C',folder,'manifest.json','versions.json','main.js','styles.css','assets'],{
+  windowsHide:true,stdio:'inherit'
+});
+const androidZip=path.join(release,manifest.id+'-android.zip');
+fs.copyFileSync(zip,androidZip);
 const hashes={version:manifest.version,files:{}};
 for(const file of ['manifest.json','versions.json','main.js','styles.css']){
   const input=fs.readFileSync(path.join(root,file)),output=fs.readFileSync(path.join(folder,file));
@@ -25,5 +32,7 @@ for(const file of ['manifest.json','versions.json','main.js','styles.css']){
   hashes.files[file]=createHash('sha256').update(output).digest('hex');
 }
 hashes.zipSha256=createHash('sha256').update(fs.readFileSync(zip)).digest('hex');
+hashes.flatZipSha256=createHash('sha256').update(fs.readFileSync(flatZip)).digest('hex');
+hashes.androidZipSha256=createHash('sha256').update(fs.readFileSync(androidZip)).digest('hex');
 fs.writeFileSync(path.join(release,'hashes-'+manifest.version+'.json'),JSON.stringify(hashes,null,2));
 console.log('Packaged '+manifest.version+' ('+(fs.statSync(zip).size/1048576).toFixed(2)+' MB): '+zip);

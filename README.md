@@ -1,8 +1,8 @@
 # 终身岛民 · Obsidian 成长工作台
 
-当前版本 **1.6.12**。默认采用面向低龄孩子的简单页面：首页聚焦今天、记录和找回；复杂设置放到“更多”，打卡结果和按钮用语更直白。完整工具、已有数据与独立专注秒表保留。全插件检查及后续问题见 [低龄操作检查](audit/1.6.12/REVIEW.md)。
+当前版本 **1.6.13**。发布先上传全部文件并核对完整性，再对BRAT公开；修复本地平铺/安卓别名安装包未随版本更新的问题。低龄简单页面与独立秒表保留。
 
-产品契约见 [PRD](PRD_Youth_Holistic_Growth_System.md)第26章，本次交付见 [1.6.12 交付记录](PLUGIN_REVIEW_1.6.12.md)，成就馆简化见 [1.6.9 交付记录](PLUGIN_REVIEW_1.6.9.md)，打卡入口见 [1.6.8 交付记录](PLUGIN_REVIEW_1.6.8.md)，紧凑任务布局见 [1.6.7 交付记录](PLUGIN_REVIEW_1.6.7.md)，沉浸模式移除见 [1.6.6 交付记录](PLUGIN_REVIEW_1.6.6.md)，关闭按钮见 [1.6.5 交付记录](PLUGIN_REVIEW_1.6.5.md)，悬赏弹窗见 [1.6.4 交付记录](PLUGIN_REVIEW_1.6.4.md)，项目模块见 [1.6.3 交付记录](PLUGIN_REVIEW_1.6.3.md)，节点删除与按钮材质见 [1.6.2 交付记录](PLUGIN_REVIEW_1.6.2.md)，紧凑导航见 [1.6.1 交付记录](PLUGIN_REVIEW_1.6.1.md)，个人原则见 [1.6.0 交付记录](PLUGIN_REVIEW_1.6.0.md)。此前检查结论见[模块联动检查](audit/1.5.3/REVIEW.md)，交付见 [1.5.3 交付记录](PLUGIN_REVIEW_1.5.3.md)。交互设计见 [高保真设计预览](high_fidelity_ui_preview.html)，按钮风格见 [1.5.2 交付记录](PLUGIN_REVIEW_1.5.2.md)，删除恢复规则见 [1.5.1 交付记录](PLUGIN_REVIEW_1.5.1.md)，成就馆重构见 [1.5.0 交付记录](PLUGIN_REVIEW_1.5.0.md)。此前改进见 [1.4.0 批量管理](PLUGIN_REVIEW_1.4.0.md)和[1.3.0 成长回看](PLUGIN_REVIEW_1.3.0.md)。原始问题证据保留在 [审查报告](audit/PRD_DESIGN_PLUGIN_CLOSED_LOOP_AUDIT.md)。
+产品契约见 [PRD](PRD_Youth_Holistic_Growth_System.md)第27章，本次交付见 [1.6.13 交付记录](PLUGIN_REVIEW_1.6.13.md)，成就馆简化见 [1.6.9 交付记录](PLUGIN_REVIEW_1.6.9.md)，打卡入口见 [1.6.8 交付记录](PLUGIN_REVIEW_1.6.8.md)，紧凑任务布局见 [1.6.7 交付记录](PLUGIN_REVIEW_1.6.7.md)，沉浸模式移除见 [1.6.6 交付记录](PLUGIN_REVIEW_1.6.6.md)，关闭按钮见 [1.6.5 交付记录](PLUGIN_REVIEW_1.6.5.md)，悬赏弹窗见 [1.6.4 交付记录](PLUGIN_REVIEW_1.6.4.md)，项目模块见 [1.6.3 交付记录](PLUGIN_REVIEW_1.6.3.md)，节点删除与按钮材质见 [1.6.2 交付记录](PLUGIN_REVIEW_1.6.2.md)，紧凑导航见 [1.6.1 交付记录](PLUGIN_REVIEW_1.6.1.md)，个人原则见 [1.6.0 交付记录](PLUGIN_REVIEW_1.6.0.md)。此前检查结论见[模块联动检查](audit/1.5.3/REVIEW.md)，交付见 [1.5.3 交付记录](PLUGIN_REVIEW_1.5.3.md)。交互设计见 [高保真设计预览](high_fidelity_ui_preview.html)，按钮风格见 [1.5.2 交付记录](PLUGIN_REVIEW_1.5.2.md)，删除恢复规则见 [1.5.1 交付记录](PLUGIN_REVIEW_1.5.1.md)，成就馆重构见 [1.5.0 交付记录](PLUGIN_REVIEW_1.5.0.md)。此前改进见 [1.4.0 批量管理](PLUGIN_REVIEW_1.4.0.md)和[1.3.0 成长回看](PLUGIN_REVIEW_1.3.0.md)。原始问题证据保留在 [审查报告](audit/PRD_DESIGN_PLUGIN_CLOSED_LOOP_AUDIT.md)。
 
 1.1.1补丁统一规划/脑图缩放与手势，修复线路不可点击、缺失默认样式、设置面板缩放裁切及反转依赖不同步。路线按节点边界绕行，样式和方向可以保存、撤销和恢复；说明见[画布修复记录](PLUGIN_REVIEW_1.1.1.md)。新增`npm.cmd run test:canvas`和`npm.cmd run test:canvas:design`，通过原生鼠标/滚轮/触控事件验证。
 
@@ -132,9 +132,22 @@ npm.cmd run package-android
 
 ## 安装
 
-解压 `release/youth-holistic-growth-island-1.6.1.zip`，将其中整个 `youth-holistic-growth-island` 文件夹复制到知识库的 `.obsidian/plugins/`。安装文件包括 `manifest.json`、`versions.json`、`main.js`、`styles.css`和ASCII命名的场景/头像资源。已有仓库升级前保留一份备份，然后重启或重载插件。
+从[最新Release](https://github.com/zuixianjian/test/releases/latest)下载附件。BRAT仓库填写`zuixianjian/test`，由BRAT下载Release中的`manifest.json`、`main.js`和`styles.css`；如自动更新失败，可在BRAT指定完整发布的版本重新安装。
 
-远程安装包见[1.6.1 Release](https://github.com/zuixianjian/test/releases/tag/1.6.1)，发布状态以该页面为准。带版本号的ZIP包含插件文件夹，解压到`.obsidian/plugins/`；不带版本号的ZIP为平铺包，解压到`.obsidian/plugins/youth-holistic-growth-island/`。BRAT仅能安装已经发布的Release。更新后**完全关闭并重新打开Obsidian**，到插件设置确认当前版本v1.6.1和保存状态。发布需推送与manifest一致的数字标签，单独推送master不会产生BRAT更新；工作流发布前执行构建、类型检查和纯规则测试，并上传完整资源及SHA256SUMS。
+手动安装选择带版本号的`youth-holistic-growth-island-版本号.zip`，把其中整个`youth-holistic-growth-island`文件夹复制到知识库的`.obsidian/plugins/`。不带版本号的`youth-holistic-growth-island.zip`是平铺包，其内容直接放到`.obsidian/plugins/youth-holistic-growth-island/`。不要重复嵌套同名文件夹。最终应为：
+
+```text
+.obsidian/plugins/youth-holistic-growth-island/
+  manifest.json
+  main.js
+  styles.css
+  versions.json
+  assets/
+```
+
+安卓端BRAT提示main.js缺失时，也可能是独立资产未下载成功。可重试指定版本安装，或用上述完整包覆盖程序文件；保留原有`data.json`、成长档案及其他用户数据。然后完全关闭并重新打开Obsidian，到插件设置核对版本。每次本地打包还会同步生成`release/youth-holistic-growth-island-android.zip`文件夹包，与带版本号的包内容一致。
+
+发布需推送与manifest一致的数字标签，单独推送master不会产生BRAT更新。工作流在草稿中上传并核对全部资产，完成后才公开。发布状态以Release页面的实际附件为准。
 
 通过侧栏指南针或命令打开。设置中可指定数据子目录、默认执行/规划视图以及是否随Obsidian启动。
 

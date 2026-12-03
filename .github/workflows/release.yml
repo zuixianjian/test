@@ -70,7 +70,8 @@ jobs:
             - 首次安装：下载 `youth-holistic-growth-island-${{ steps.manifest.outputs.version }}.zip`，解压到知识库 `.obsidian/plugins/`，保留包内插件文件夹
             - `youth-holistic-growth-island.zip` 是平铺包，解压到 `.obsidian/plugins/youth-holistic-growth-island/`
             - 两种安装包都包含场景与头像资源，校验值见 `SHA256SUMS`；完整更新内容见仓库的 PRD 与对应版本交付报告
-          draft: false
+          # Keep incomplete releases invisible to BRAT while assets upload.
+          draft: true
           prerelease: false
           fail_on_unmatched_files: true
           files: |
@@ -81,3 +82,38 @@ jobs:
             release/youth-holistic-growth-island.zip
             release/youth-holistic-growth-island-${{ steps.manifest.outputs.version }}.zip
             release/SHA256SUMS
+
+      - name: Verify uploaded assets and publish complete release
+        uses: actions/github-script@v7
+        env:
+          PLUGIN_RELEASE_VERSION: ${{ steps.manifest.outputs.version }}
+        with:
+          script: |
+            const fs = require('node:fs');
+            const tag = process.env.PLUGIN_RELEASE_VERSION;
+            const {data: release} = await github.rest.repos.getReleaseByTag({...context.repo, tag});
+            const assets = await github.paginate(github.rest.repos.listReleaseAssets, {
+              ...context.repo, release_id: release.id, per_page: 100
+            });
+            const files = [
+              'manifest.json', 'main.js', 'styles.css', 'versions.json',
+              `release/youth-holistic-growth-island-${tag}.zip`,
+              'release/youth-holistic-growth-island.zip', 'release/SHA256SUMS'
+            ];
+            for (const file of files) {
+              const name = file.split('/').pop();
+              const matches = assets.filter(asset => asset.name === name);
+              const bytes = fs.statSync(file).size;
+              if (matches.length !== 1 || matches[0].state !== 'uploaded' || bytes === 0 || matches[0].size !== bytes) {
+                throw new Error(`Release remains a draft: missing or incomplete asset ${name}`);
+              }
+            }
+            const manifest = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
+            if (manifest.version !== tag || manifest.id !== 'youth-holistic-growth-island') {
+              throw new Error('Release remains a draft: manifest does not match the release');
+            }
+            await github.rest.repos.updateRelease({
+              ...context.repo, release_id: release.id, draft: false,
+              prerelease: false, make_latest: 'true'
+            });
+            core.info(`Published complete release ${tag}: all ${files.length} assets uploaded.`);
