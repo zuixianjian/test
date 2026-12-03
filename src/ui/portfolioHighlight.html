@@ -2,11 +2,11 @@
   <div class="portfolio-modal-sheet">
     <header><div><small>成就馆 · 成长记录</small><h2 id="portfolio-highlight-title">记一件事</h2><p>学会了、试过了、有发现，或只是想记住。</p></div><button type="button" class="growth-button is-secondary" aria-label="关闭收藏录入" onclick="closeRegisterAccidentalAchievementModal()">关闭</button></header>
     <div class="portfolio-modal-body">
-      <label class="growth-field" for="achieve-acc-title">给这件事起个名字<input id="achieve-acc-title" maxlength="30" placeholder="这一次，你想留住什么？"></label>
+      <label class="growth-field" for="achieve-acc-title">给这件事起个名字（选填）<input id="achieve-acc-title" maxlength="30" placeholder="不填也可以，会从内容里取一个名字"></label>
       <label class="growth-field" for="achieve-acc-date">发生在哪一天？<input type="date" id="achieve-acc-date"></label>
 
       <label class="growth-field" for="achieve-acc-desc">发生了什么？<textarea id="achieve-acc-desc" rows="3" placeholder="一句话也可以，也可以放照片、视频或录音。"></textarea></label>
-      <section><label>照片或视频物证</label><div><input type="file" id="accidental-image-file" accept="image/*,video/*" multiple onchange="handleAccidentalImageUpload(this)"></div><div id="achieve-acc-image-preview" style="display:none;"></div></section>
+      <section><label>加照片或视频（选填）</label><div><input type="file" id="accidental-image-file" accept="image/*,video/*" multiple onchange="handleAccidentalImageUpload(this)"></div><div id="achieve-acc-image-preview" style="display:none;"></div></section>
       <details><summary>分类与补充（选填）</summary><label class="growth-field" for="achieve-acc-category">它属于哪方面？<select id="achieve-acc-category"><option value="other" selected>暂不分类</option><option value="learning">学习与方法</option><option value="life">生活与自立</option><option value="interest">兴趣与创造</option><option value="health">运动与健康</option><option value="relationships">相处与责任</option><option value="discovery">探索与发现</option></select></label><label class="growth-field" for="portfolio-highlight-moment">我想这样记住它<select id="portfolio-highlight-moment"><option value="remember">值得记住</option><option value="achieved">我做到了</option><option value="progress">我有进步</option><option value="trying">我愿意尝试</option><option value="discovered">我有新发现</option></select></label><label class="growth-field">这对我有什么意义？<textarea id="portfolio-highlight-meaning" maxlength="1000" rows="2"></textarea></label><label class="growth-field">和哪个兴趣有关？<input id="portfolio-highlight-interest" maxlength="24" placeholder="用自己的名字，比如画画、昆虫或篮球"></label><label class="growth-field">一起经历的人或地点<input id="achieve-acc-issuer" placeholder="可以留空"></label></details>
     </div>
     <footer><span>留下一句话或一份原件就可以。</span><button type="button" class="growth-button" onclick="submitRegisterAccidentalAchievement()">保存记录</button></footer>

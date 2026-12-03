@@ -1,0 +1,48 @@
+// A presentation preference, not a parent identity or a permission boundary.
+function isChildSimpleMode(){return growthData().interfaceMode!=='full';}
+function installChildExperience(){
+  const root=document.querySelector('.youth-island-plugin-root')||document.body;
+  root.classList.toggle('child-simple-mode',isChildSimpleMode());
+  const launcher=document.getElementById('home-island-launcher');
+  if(launcher&&!document.getElementById('launcher-btn-child-tools')){
+    const button=document.createElement('button');button.type='button';button.id='launcher-btn-child-tools';button.className='a-my-island-plugin-launcher-button';button.onclick=openChildMoreTools;
+    button.innerHTML='<span class="a-my-island-plugin-launcher-icon" aria-hidden="true">🧰</span><span class="a-my-island-plugin-launcher-label">更多</span>';button.title='其他记录与一起设置';launcher.appendChild(button);
+  }
+}
+function openChildToday(){switchMainSection('island');switchHomeGlobalView('exec');switchExecSubView('day');}
+function openChildRecords(kind='all'){
+  saveGrowthJournalDraft();const result=enterSecondaryWorkspace('achieve','specialized');
+  if(kind!=='all'&&simpleHallKindNames[kind]){simpleHall.kind=kind;updateAchieveWorkspaceLiveDOM();}return result;
+}
+function openChildEmptyAction(){if(isChildSimpleMode())return openGrowthObservation('self');switchHomeGlobalView('plan');}
+function openChildBlockedTask(id){
+  const task=domainTasks().find(item=>item.id===id),node=task&&getDomainNode(task.nodeId);if(!task)return false;
+  const tasks=domainTasks(),dependencies=node?.dependencies||[];
+  growthDialog('child-blocked-task','先做前面的事','<p>“'+escapeIslandText(task.title)+'”要等下面的事情完成后再做。</p>'+dependencies.map(id=>{
+    const previous=getDomainNode(id),ready=tasks.filter(item=>item.nodeId===id&&['ready','overdue'].includes(item.status)).sort((a,b)=>a.date.localeCompare(b.date))[0];
+    return '<article class="growth-story-card"><h3>'+escapeIslandText(previous?.title||'前面的安排需要确认')+'</h3>'+(ready?growthAction('去做这件事','closeGrowthDialog(\'child-blocked-task\');openDomainTask('+JSON.stringify(ready.id)+')',true):'<p>现在还不能开始，可以请大人一起看看安排。</p>')+'</article>';
+  }).join('')+(dependencies.length?'':'<p>可以请大人一起看看计划安排。</p>'));return true;
+}
+function openChildMoreTools(){
+  growthDialog('child-more-tools','还想做什么？','<div class="child-tool-grid">'+growthAction('📝 写日记',"openChildTool('journal')",true)+growthAction('🌱 我的想法',"openChildTool('principles')",true)+growthAction('❓ 我有个问题',"openChildTool('question')",true)+growthAction('💰 记零用钱',"openChildTool('money')",true)+growthAction('📖 回看这一周',"openChildTool('review')",true)+'</div>'+
+    '<details class="child-optional"><summary>和大人一起设置</summary><p>安排计划、商量约定时，可以请大人一起看。</p><div class="child-tool-grid">'+growthAction('安排计划',"openChildTool('plan')",true)+growthAction('家庭约定',"openChildTool('family')",true)+growthAction('亲子挑战',"openChildTool('bounty')",true)+'</div><p>现在使用'+(isChildSimpleMode()?'简单页面，日常入口更少。':'完整工具，显示全部入口。')+'</p>'+growthAction(isChildSimpleMode()?'显示完整工具':'回到简单页面','setChildInterfaceMode('+JSON.stringify(isChildSimpleMode()?'full':'simple')+')',true)+'<p class="growth-muted">只改变页面显示，不会删除记录；这不是家长身份验证。</p></details>');
+}
+function openChildTool(key){
+  closeGrowthDialog('child-more-tools');
+  switch(key){
+    case 'journal':return openGrowthJournalDate(domainDate());
+    case 'principles':return enterSecondaryWorkspace('tree','specialized');
+    case 'question':return openInquiryModal();
+    case 'money':return enterSecondaryWorkspace('treasury','specialized');
+    case 'review':return openGrowthReview();
+    case 'plan':switchMainSection('island');return switchHomeGlobalView('plan');
+    case 'family':return openFamilyPactModal();
+    case 'bounty':return openBountyModal();
+  }
+}
+function setChildInterfaceMode(mode){
+  growthData().interfaceMode=mode==='full'?'full':'simple';notifyIslandStateChanged();closeGrowthDialog('child-more-tools');
+  installChildExperience();refreshDomainProjections();openChildToday();showIslandToast(isChildSimpleMode()?'已回到简单页面，所有记录都还在。':'已显示完整工具，可在“更多”中切回简单页面。');
+}
+const childExperienceRestore=restoreBusinessViews;
+restoreBusinessViews=function(...args){const result=childExperienceRestore(...args);installChildExperience();return result;};

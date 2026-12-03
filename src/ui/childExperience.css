@@ -1,0 +1,38 @@
+/* Keep paper materials; simplify choices without changing data or task rules. */
+.child-simple-mode #home-island-launcher :is(.a-my-island-plugin-launcher-separator,#launcher-view-plan,#launcher-btn-treasury,#launcher-btn-tree,#launcher-btn-note,#launcher-btn-inquiry,#launcher-btn-bounty,#launcher-btn-settings,#launcher-btn-bg,#launcher-btn-char,#launcher-btn-env) { display:none!important; }
+.child-simple-mode #home-island-launcher { gap:12px; }
+.child-simple-mode #home-island-launcher .a-my-island-plugin-launcher-label { font-size:13px; }
+.child-simple-mode #home-island-launcher .a-my-island-plugin-launcher-button { min-width:56px; min-height:56px; }
+.child-simple-mode .growth-home-main { gap:10px; }
+.child-simple-mode .growth-home-main .growth-button { min-height:44px; font-size:14px; }
+.child-simple-mode #growth-home-actions { flex-shrink:0; }
+.child-home-hint { text-align:center; margin:0 0 8px; font-size:14px; color:#705335; }
+.child-optional { margin-top:10px; }
+.child-optional>summary,.child-simple-mode :is(.growth-sheet,.growth-journal,.principles-workspace,.node-creator-card) summary { cursor:pointer; min-height:44px; display:list-item; align-content:center; padding:8px 4px; box-sizing:border-box; font-size:15px; }
+.child-tool-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.child-tool-grid .growth-button { margin:0; min-height:48px; }
+.child-simple-mode #child-more-tools .growth-sheet { width:min(520px,100%); }
+.child-simple-mode :is(.home-execution-primary,.compact-execution-actions button,.compact-execution-tabs button,.node-creator-actions button,.project-row-primary) { min-height:44px!important; font-size:14px!important; }
+.child-simple-mode .home-execution-content { font-size:15px; }
+.child-simple-mode .home-execution-delivery-button { display:none; }
+.child-project-actions { display:flex; flex-wrap:wrap; gap:10px; }
+.child-project-actions button { min-height:44px; }
+.child-simple-mode .module-project-workspace .project-row-dates small { display:none; }
+.child-simple-mode .module-project-workspace .project-row-actions .project-row-action { min-height:44px!important; font-size:14px!important; }
+.child-simple-mode .module-project-workspace .project-mobile-views { display:flex; gap:8px; }
+.child-simple-mode .module-project-workspace .project-mobile-views button { min-height:44px; }
+.child-simple-mode .module-project-workspace[data-project-view=list] .gantt-timeline-col,.child-simple-mode .module-project-workspace[data-project-view=timeline] .gantt-table-col { display:none; }
+.child-simple-mode .module-project-workspace .gantt-table-col { flex:1; width:100%; }
+.child-simple-mode #exec-task-workspace .compact-execution { grid-template-columns:minmax(0,1fr)!important; grid-template-rows:44px minmax(0,1fr)!important; }
+.child-simple-mode #exec-task-workspace .compact-execution-tabs { display:flex; gap:8px; }
+.child-simple-mode #exec-task-workspace .compact-execution-tabs button { flex:1; }
+.child-simple-mode #exec-task-workspace .compact-execution[data-compact-view=entry] .compact-planning-standard,.child-simple-mode #exec-task-workspace .compact-execution[data-compact-view=standard] .island-real-execution-entry { display:none!important; }
+.child-simple-mode #exec-task-workspace :is(.compact-planning-standard,.island-real-execution-entry) { grid-column:1; grid-row:2; }
+.child-task-save-hint { flex-basis:100%; margin:0; font-size:12px; color:#705335; line-height:1.5; }
+.child-simple-mode #exec-task-workspace .one-screen-flow :is(label,p,li) { font-size:14px; }
+.child-simple-mode #exec-task-workspace .one-screen-flow .domain-check-row { min-height:44px; align-items:center; }
+.node-creator-dependencies { border:1px solid #d9ccb5; border-radius:10px; padding:10px; margin:12px 0; }
+.node-creator-dependencies label { display:flex; align-items:center; gap:8px; min-height:44px; overflow-wrap:anywhere; }
+.node-creator-dependencies input[type=checkbox] { flex:none; width:20px; height:20px; }
+.node-creator-dependencies p { margin:4px 0; color:#785d3c; font-size:13px; }
+@media(max-width:420px){.child-tool-grid{grid-template-columns:minmax(0,1fr)}}

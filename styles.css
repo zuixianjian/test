@@ -12046,6 +12046,47 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root #quick-focus-dialog .growth-sheet-body{padding:8px 14px}
 .youth-island-plugin-root .independent-focus-clock{font-size:32px;padding:4px 0}
 .youth-island-plugin-root .independent-focus-actions{margin:6px 0}}
+.youth-island-plugin-root .child-simple-mode #home-island-launcher :is(.a-my-island-plugin-launcher-separator,#launcher-view-plan,#launcher-btn-treasury,#launcher-btn-tree,#launcher-btn-note,#launcher-btn-inquiry,#launcher-btn-bounty,#launcher-btn-settings,#launcher-btn-bg,#launcher-btn-char,#launcher-btn-env){ display:none!important; }
+.youth-island-plugin-root .child-simple-mode #home-island-launcher{ gap:12px; }
+.youth-island-plugin-root .child-simple-mode #home-island-launcher .a-my-island-plugin-launcher-label{ font-size:13px; }
+.youth-island-plugin-root .child-simple-mode #home-island-launcher .a-my-island-plugin-launcher-button{ min-width:56px; min-height:56px; }
+.youth-island-plugin-root .child-simple-mode .growth-home-main{ gap:10px; }
+.youth-island-plugin-root .child-simple-mode .growth-home-main .growth-button{ min-height:44px; font-size:14px; }
+.youth-island-plugin-root .child-simple-mode #growth-home-actions{ flex-shrink:0; }
+.youth-island-plugin-root .child-home-hint{ text-align:center; margin:0 0 8px; font-size:14px; color:#705335; }
+.youth-island-plugin-root .child-optional{ margin-top:10px; }
+.youth-island-plugin-root .child-optional>summary,
+.youth-island-plugin-root .child-simple-mode :is(.growth-sheet,.growth-journal,.principles-workspace,.node-creator-card) summary{ cursor:pointer; min-height:44px; display:list-item; align-content:center; padding:8px 4px; box-sizing:border-box; font-size:15px; }
+.youth-island-plugin-root .child-tool-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.youth-island-plugin-root .child-tool-grid .growth-button{ margin:0; min-height:48px; }
+.youth-island-plugin-root .child-simple-mode #child-more-tools .growth-sheet{ width:min(520px,100%); }
+.youth-island-plugin-root .child-simple-mode :is(.home-execution-primary,.compact-execution-actions button,.compact-execution-tabs button,.node-creator-actions button,.project-row-primary){ min-height:44px!important; font-size:14px!important; }
+.youth-island-plugin-root .child-simple-mode .home-execution-content{ font-size:15px; }
+.youth-island-plugin-root .child-simple-mode .home-execution-delivery-button{ display:none; }
+.youth-island-plugin-root .child-project-actions{ display:flex; flex-wrap:wrap; gap:10px; }
+.youth-island-plugin-root .child-project-actions button{ min-height:44px; }
+.youth-island-plugin-root .child-simple-mode .module-project-workspace .project-row-dates small{ display:none; }
+.youth-island-plugin-root .child-simple-mode .module-project-workspace .project-row-actions .project-row-action{ min-height:44px!important; font-size:14px!important; }
+.youth-island-plugin-root .child-simple-mode .module-project-workspace .project-mobile-views{ display:flex; gap:8px; }
+.youth-island-plugin-root .child-simple-mode .module-project-workspace .project-mobile-views button{ min-height:44px; }
+.youth-island-plugin-root .child-simple-mode .module-project-workspace[data-project-view=list] .gantt-timeline-col,
+.youth-island-plugin-root .child-simple-mode .module-project-workspace[data-project-view=timeline] .gantt-table-col{ display:none; }
+.youth-island-plugin-root .child-simple-mode .module-project-workspace .gantt-table-col{ flex:1; width:100%; }
+.youth-island-plugin-root .child-simple-mode #exec-task-workspace .compact-execution{ grid-template-columns:minmax(0,1fr)!important; grid-template-rows:44px minmax(0,1fr)!important; }
+.youth-island-plugin-root .child-simple-mode #exec-task-workspace .compact-execution-tabs{ display:flex; gap:8px; }
+.youth-island-plugin-root .child-simple-mode #exec-task-workspace .compact-execution-tabs button{ flex:1; }
+.youth-island-plugin-root .child-simple-mode #exec-task-workspace .compact-execution[data-compact-view=entry] .compact-planning-standard,
+.youth-island-plugin-root .child-simple-mode #exec-task-workspace .compact-execution[data-compact-view=standard] .island-real-execution-entry{ display:none!important; }
+.youth-island-plugin-root .child-simple-mode #exec-task-workspace :is(.compact-planning-standard,.island-real-execution-entry){ grid-column:1; grid-row:2; }
+.youth-island-plugin-root .child-task-save-hint{ flex-basis:100%; margin:0; font-size:12px; color:#705335; line-height:1.5; }
+.youth-island-plugin-root .child-simple-mode #exec-task-workspace .one-screen-flow :is(label,p,li){ font-size:14px; }
+.youth-island-plugin-root .child-simple-mode #exec-task-workspace .one-screen-flow .domain-check-row{ min-height:44px; align-items:center; }
+.youth-island-plugin-root .node-creator-dependencies{ border:1px solid #d9ccb5; border-radius:10px; padding:10px; margin:12px 0; }
+.youth-island-plugin-root .node-creator-dependencies label{ display:flex; align-items:center; gap:8px; min-height:44px; overflow-wrap:anywhere; }
+.youth-island-plugin-root .node-creator-dependencies input[type=checkbox]{ flex:none; width:20px; height:20px; }
+.youth-island-plugin-root .node-creator-dependencies p{ margin:4px 0; color:#785d3c; font-size:13px; }
+@media(max-width:420px){
+.youth-island-plugin-root .child-tool-grid{grid-template-columns:minmax(0,1fr)}}
 
 /* PRODUCT_CSS_END */
 .youth-island-plugin-root .island-real-execution-form { width: min(920px, calc(100% - 32px)); max-width: 100%; margin: 24px auto; color: #334155; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 20px; }

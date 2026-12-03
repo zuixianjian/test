@@ -23,9 +23,9 @@ function installCompactExecution(){
   const form=document.querySelector('.island-real-execution-form'),entry=form?.querySelector('.island-real-execution-entry'),standard=form?.querySelector('#island-execution-standard');if(!entry||!standard)return;
   form.classList.add('compact-execution');form.dataset.compactView='entry';
   const title=form.querySelector(':scope > h3');if(title){title.hidden=true;document.getElementById('exec-popup-title').title=title.textContent;}
-  const standardHeading=standard.querySelector('h4');if(standardHeading)standardHeading.textContent='规划标准 · '+(title?.textContent||'只读');
+  const standardHeading=standard.querySelector('h4');if(standardHeading)standardHeading.textContent='这次要做什么 · '+(title?.textContent||'只读');
   const tabs=document.createElement('div');tabs.className='compact-execution-tabs';tabs.setAttribute('role','group');tabs.setAttribute('aria-label','任务内容');
-  for(const [key,label]of [['entry','填写与交付'],['standard','规划标准']]){const button=document.createElement('button');button.type='button';button.className='modal-3d-btn parchment';button.textContent=label;button.setAttribute('aria-pressed',String(key==='entry'));button.onclick=()=>{form.dataset.compactView=key;tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));compactExecutionPages.forEach(p=>p.refresh());};tabs.appendChild(button);}
+  for(const [key,label]of [['entry','我来做'],['standard','要做什么']]){const button=document.createElement('button');button.type='button';button.className='modal-3d-btn parchment';button.textContent=label;button.setAttribute('aria-pressed',String(key==='entry'));button.onclick=()=>{form.dataset.compactView=key;tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));compactExecutionPages.forEach(p=>p.refresh());};tabs.appendChild(button);}
   form.prepend(tabs);
   const timer=entry.querySelector('.domain-planning-row'),actions=document.createElement('div'),body=document.createElement('div');actions.className='compact-execution-actions';actions.setAttribute('role','group');actions.setAttribute('aria-label','打卡操作');body.className='compact-execution-fields';
   for(const button of [...entry.children].filter(e=>e.matches('button'))){
@@ -33,12 +33,13 @@ function installCompactExecution(){
     button.classList.add('modal-3d-btn',button.id==='island-real-submit'?'vermilion':'parchment');
     if(button.id==='island-real-submit'){
       const acceptance=evidenceSession?.task.acceptance||evidenceSession?.planningNode?.nodeType==='goal';
-      button.textContent=evidenceSession?.saved?(acceptance?'✓ 本次已验收':'✓ 本次已打卡'):(acceptance?'提交验收':'完成打卡');
+      button.textContent=evidenceSession?.saved?(acceptance?'✓ 本次已验收':'✓ 本次已打卡'):(acceptance?'我做好了，检查一下':'我做好了');
       button.setAttribute('aria-label',button.textContent);button.title=acceptance?'按规划标准校验实际结果':'校验本次填写内容，通过后记录这次打卡';
-    }else if((button.getAttribute('onclick')||'').includes('saveExecutionAttempt')){button.textContent='记录尝试';button.title='保存实际尝试，未达标不会标记为完成';}
+    }else if((button.getAttribute('onclick')||'').includes('saveExecutionAttempt')){button.textContent='还没做完，先记下来';button.title='保存这次做到的部分，任务会保留为未完成';}
     else if((button.getAttribute('onclick')||'').includes('depositGoalToAchievement'))button.hidden=!evidenceSession?.saved;
     actions.appendChild(button);
   }
+  if(!evidenceSession?.saved){const hint=document.createElement('p');hint.className='child-task-save-hint';hint.textContent='做好了就检查并打卡；还没做完也能先记录，下次接着做。';actions.prepend(hint);}
   const errors=entry.querySelector('#domain-exec-errors');
   for(const element of [...entry.childNodes])if(element!==timer)body.appendChild(element);
   entry.replaceChildren(...(timer?[timer]:[]),body);

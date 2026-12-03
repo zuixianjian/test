@@ -24,15 +24,18 @@ function closeGrowthDialog(id){
 function growthData(){const state=getDomainState();if(!state.growth||state.growth.schemaVersion!==1)state.growth=normalizeGrowthState(state.growth);return state.growth;}
 function openGrowthObservation(kind='self'){
   const data=growthData(),draft=data.draft||{id:domainId('observation'),date:domainDate(),kind,event:'',sourceKind:'',media:[]};data.draft=draft;
-  const mode=data.mode,visible=mode==='simple'?[]:mode==='guided'?['feeling','interpretation','action']:Object.keys(growthFields);
+  const simple=isChildSimpleMode(),mode=data.mode,visible=simple?[]:mode==='simple'?[]:mode==='guided'?['feeling','interpretation','action']:Object.keys(growthFields);
   const fields=keys=>keys.map(key=>growthInput('growth-'+key,growthFields[key]+'（可跳过）',draft[key]||'')).join('');
   const extra=Object.keys(growthFields).filter(key=>!visible.includes(key));
+  const context='<div class="growth-two-col"><label class="growth-field">想记在哪一类？<select id="growth-kind">'+Object.entries(growthTopics).map(([key,label])=>'<option value="'+key+'"'+(draft.kind===key?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'+growthInput('growth-date','发生在哪一天？',draft.date,'date')+'</div><label class="growth-field">这是从哪里知道的？（选填）<select id="growth-source"><option value="">先不选</option>'+Object.entries(growthSources).map(([key,label])=>'<option value="'+key+'"'+(draft.sourceKind===key?' selected':'')+'>'+label+'</option>').join('')+'</select></label>';
+  const media=mediaPickerControls('observation','image/*,video/*,audio/*')+'<div id="growth-observation-media">'+renderGrowthDraftMedia()+'</div>';
   const modal=growthDialog('growth-observation-dialog','记一件事',
-    '<p class="growth-muted">一句话、一段录音都可以。你可以有自己的想法，也可以暂时不知道。</p><div class="growth-two-col"><label class="growth-field">我想记录<select id="growth-kind">'+Object.entries(growthTopics).map(([key,label])=>'<option value="'+key+'"'+(draft.kind===key?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'+growthInput('growth-date','事情发生的日期',draft.date,'date')+'</div>'+growthInput('growth-event','发生了什么？',draft.event)+
-    '<label class="growth-field">这是从哪里知道的？（可跳过）<select id="growth-source"><option value="">尚未选择</option>'+Object.entries(growthSources).map(([key,label])=>'<option value="'+key+'"'+(draft.sourceKind===key?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'+fields(visible)+(extra.length?'<details><summary>我还想多想一点（选填）</summary>'+fields(extra)+'</details>':'')+
-    '<details><summary>加照片、视频或录音（选填）</summary>'+mediaPickerControls('observation','image/*,video/*,audio/*')+'<div id="growth-observation-media">'+renderGrowthDraftMedia()+'</div></details><p id="growth-observation-error" role="alert"></p>'+growthAction('保存这件事','saveGrowthObservation()'));
+    '<p class="growth-muted">写一句话，或加一张照片、一段录音，就能保存。</p>'+growthInput('growth-event','发生了什么？',draft.event)+
+    (simple?'<section aria-label="照片与录音">'+media+'</section><details><summary>改日期或分类（选填）</summary>'+context+'</details>':context)+fields(visible)+
+    (extra.length?'<details><summary>还想说说我的感受（选填）</summary>'+fields(extra)+'</details>':'')+
+    (simple?'':'<details><summary>加照片、视频或录音（选填）</summary>'+media+'</details>')+'<p id="growth-observation-error" role="alert"></p>'+growthAction('保存这件事','saveGrowthObservation()'));
   modal.addEventListener('input',captureGrowthObservationDraft);modal.addEventListener('change',captureGrowthObservationDraft);
-  modal.querySelector('#growth-date').max=domainDate();notifyIslandStateChanged();return true;
+  modal.querySelector('#growth-date').max=domainDate();modal.querySelector('#growth-event').focus();notifyIslandStateChanged();return true;
 }
 function captureGrowthObservationDraft(){
   const modal=document.getElementById('growth-observation-dialog'),draft=growthData().draft;if(!modal||!draft)return;
@@ -47,7 +50,7 @@ function saveGrowthObservation(){
   const item={...JSON.parse(JSON.stringify(draft)),event:String(draft.event||'').trim(),createdAt:new Date().toISOString(),followups:[]};
   if(!data.observations.some(o=>o.id===item.id))data.observations.unshift(item);
   data.draft=null;document.getElementById('growth-observation-dialog')?.remove();
-  domainEvent('observation.recorded',item.id,'留下了一件'+growthTopics[item.kind]+'的记录',{observationId:item.id});refreshGrowthHome();openGrowthObservationDetail(item.id);return item;
+  domainEvent('observation.recorded',item.id,'留下了一件'+growthTopics[item.kind]+'的记录',{observationId:item.id});refreshGrowthHome();if(currentWsPavilion==='achieve'){resetSimpleHall();simpleHall.message='已保存：'+(item.event||'照片或录音记录').slice(0,40);updateAchieveWorkspaceLiveDOM();}openGrowthObservationDetail(item.id);return item;
 }
 function observationContent(item){
   return '<p class="growth-muted">'+escapeIslandText(item.date+' · '+(growthTopics[item.kind]||'成长记录'))+'</p><p class="growth-story">'+escapeIslandText(item.event||'这次用影像或录音记录')+'</p>'+(item.sourceKind?'<p>信息来源：'+escapeIslandText(growthSources[item.sourceKind]||item.sourceKind)+'</p>':'')+
@@ -127,7 +130,7 @@ function refreshGrowthHome(){
   const host=document.getElementById('exec-subview-day');if(!host)return;
   let bar=document.getElementById('growth-home-actions');if(!bar){bar=document.createElement('section');bar.id='growth-home-actions';bar.setAttribute('aria-label','记录与回看');host.parentElement.insertBefore(bar,host);}
   const ongoing=getDomainState().bounties.filter(b=>b.status==='accepted');
-  bar.innerHTML='<div class="growth-home-main">'+growthAction('✏️ 记一件事',"openGrowthObservation('self')")+growthAction('📖 我的记录','openGrowthHistory()',true)+growthAction('🌱 回看这一周','openGrowthReview()',true)+growthAction('💬 我有个问题','openInquiryModal()',true)+(ongoing.length?growthAction('进行中的挑战 · '+ongoing.length,'openGrowthChallenges()',true):'')+'</div>';
+  bar.innerHTML=isChildSimpleMode()?'<p class="child-home-hint">想做什么？选一件就好。</p><div class="growth-home-main">'+growthAction('☀️ 今天要做的事','openChildToday()',true)+growthAction('✏️ 记一件事',"openGrowthObservation('self')")+growthAction('📖 我的记录','openChildRecords()',true)+(ongoing.length?growthAction('亲子挑战 · '+ongoing.length,'openGrowthChallenges()',true):'')+'</div>':'<div class="growth-home-main">'+growthAction('✏️ 记一件事',"openGrowthObservation('self')")+growthAction('📖 我的记录','openChildRecords()',true)+growthAction('🌱 回看这一周','openGrowthReview()',true)+growthAction('💬 我有个问题','openInquiryModal()',true)+(ongoing.length?growthAction('进行中的挑战 · '+ongoing.length,'openGrowthChallenges()',true):'')+'</div>';
 }
 function openGrowthChallenges(){growthDialog('growth-challenges-dialog','进行中的挑战',getDomainState().bounties.filter(b=>b.status==='accepted').map(b=>'<article class="growth-story-card"><h3>'+escapeIslandText(b.title)+'</h3><p>约定到 '+escapeIslandText(b.endDate)+'</p>'+growthAction('看看或提交记录','closeGrowthDialog(\'growth-challenges-dialog\');selectDomainBounty('+JSON.stringify(b.id)+');openBountyModal()',true)+'</article>').join('')||'<p>现在没有进行中的挑战。</p>');}
 const growthHomeQueue=renderHomeExecutionQueue;

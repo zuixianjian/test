@@ -2,6 +2,17 @@
 let projectWorkspaceScope=null,projectWorkspaceRange=null,projectWorkspaceView='list',projectWorkspaceDay=null;
 function scopedWorkspaceProjects(){return getDomainState().projects.filter(p=>!p.moduleRemoved&&projectBelongsToModule(p,currentWsPavilion,PAVILION_META));}
 function projectRowAction(label,action,extra='',disabled=false){return '<button type="button" class="gantt-op-btn modal-3d-btn parchment project-row-action '+extra+'" onclick="'+escapeIslandText(action)+'"'+(disabled?' disabled title="全部执行节点验收通过后可归档"':'')+'>'+escapeIslandText(label)+'</button>';}
+function projectWorkspaceActions(p,s){
+  const archived=s.key==='archived',stopped=['paused','ended'].includes(s.key);
+  let actions=projectRowAction(s.key==='adjustment'?'调整计划':'编辑','openEditProjectModal('+JSON.stringify(p.id)+')')+projectRowAction('脑图','enterTertiaryWorkspace('+JSON.stringify(p.id)+')')+(!stopped||s.complete?projectRowAction(archived?'解除归档':'归档','toggleProjectArchive('+JSON.stringify(p.id)+')',archived?'is-wide':'',!archived&&!s.complete):'');
+  if(!archived&&!s.complete)actions+=projectRowAction(stopped?'继续探索':'暂停','setGrowthProjectStatus('+JSON.stringify(p.id)+','+JSON.stringify(stopped?'active':'paused')+')',stopped?'is-wide':'')+(s.key!=='ended'?projectRowAction('结束这次探索','openGrowthProjectEnd('+JSON.stringify(p.id)+')','is-wide is-end'):'');
+  return actions;
+}
+function openChildProjectActions(id){
+  const p=scopedWorkspaceProjects().find(item=>item.id===id);if(!p)return false;
+  growthDialog('child-project-actions','计划的其他操作','<h3>'+escapeIslandText(p.title)+'</h3><p>继续安排、暂停或收起来，都不会删除以前的记录。</p><div class="child-project-actions">'+projectWorkspaceActions(p,computeProjectProgressAndStatus(p))+'</div>');
+  document.querySelectorAll('#child-project-actions .project-row-action').forEach(button=>button.addEventListener('click',()=>closeGrowthDialog('child-project-actions')));return true;
+}
 function renderProjectWorkspace(){
   const main=document.getElementById('ws-gantt-main-container'),table=document.getElementById('gantt-table-rows'),header=document.getElementById('gantt-timeline-header'),rows=document.getElementById('gantt-timeline-rows');if(!main||!table||!header||!rows)return;
   const changed=projectWorkspaceScope!==currentWsPavilion;if(changed){projectWorkspaceScope=currentWsPavilion;currentGanttStatus='all';}
@@ -15,9 +26,8 @@ function renderProjectWorkspace(){
   const projects=all.filter(p=>selected==='all'||summary.get(p.id).key===selected),left=document.getElementById('gantt-table-rows'),right=document.getElementById('gantt-timeline-col'),oldTop=changed?0:left.scrollTop,oldLeft=changed?0:right.scrollLeft;
   document.querySelector('#gantt-table-col .gantt-table-header').innerHTML='<div>项目与说明</div><div>周期与进度</div><div>状态</div><div>操作</div>';
   table.innerHTML=projects.map(p=>{
-    const s=summary.get(p.id),archived=s.key==='archived',stopped=['paused','ended'].includes(s.key);
-    let actions=projectRowAction(s.key==='adjustment'?'调整计划':'编辑','openEditProjectModal('+JSON.stringify(p.id)+')')+projectRowAction('脑图','enterTertiaryWorkspace('+JSON.stringify(p.id)+')')+(!stopped||s.complete?projectRowAction(archived?'解除归档':'归档','toggleProjectArchive('+JSON.stringify(p.id)+')',archived?'is-wide':'',!archived&&!s.complete):'');
-    if(!archived&&!s.complete)actions+=projectRowAction(stopped?'继续探索':'暂停','setGrowthProjectStatus('+JSON.stringify(p.id)+','+JSON.stringify(stopped?'active':'paused')+')',stopped?'is-wide':'')+(s.key!=='ended'?projectRowAction('结束这次探索','openGrowthProjectEnd('+JSON.stringify(p.id)+')','is-wide is-end'):'');
+    const s=summary.get(p.id);
+    const actions=isChildSimpleMode()?projectRowAction('打开计划','enterTertiaryWorkspace('+JSON.stringify(p.id)+')','project-row-primary')+projectRowAction('更多操作','openChildProjectActions('+JSON.stringify(p.id)+')'):projectWorkspaceActions(p,s);
     return '<article class="gantt-project-row" data-project-id="'+escapeIslandText(p.id)+'" data-project-state="'+s.key+'"><div class="project-row-title"><strong>'+escapeIslandText(p.title)+'</strong><p title="'+escapeIslandText(p.desc||p.description||'')+'">'+escapeIslandText(p.desc||p.description||'尚未填写说明')+'</p></div><div class="project-row-dates"><time>'+escapeIslandText(p.startDate||'未设置')+'</time><span>至 '+escapeIslandText(p.endDate||'未设置')+'</span><strong>验收 '+s.progress+'%</strong><small>'+s.completedNodesCount+'/'+s.totalNodesCount+' 执行节点<br>'+s.completedInstances+'/'+s.totalInstances+' 计划实例</small></div><div class="project-row-status"><span class="project-state-pill state-'+s.key+'">'+s.status+'</span><small>'+escapeIslandText(s.reason)+'</small></div><div class="project-row-actions">'+actions+'</div></article>';
   }).join('')||'<p class="project-list-empty">'+(all.length?'当前状态没有项目，可选择“全部”查看。':'这个模块还没有项目，可以从上方新增一个探索计划。')+'</p>';
   const range=projectWorkspaceRange=projectTimelineRange(projects,state.records,domainDate()),width=range.buckets.length*38;

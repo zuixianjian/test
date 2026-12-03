@@ -13112,11 +13112,50 @@ select.island-select-native { display:none!important; }
 .independent-focus-reset[hidden] { display:none; }
 @media(max-height:600px){#quick-focus-dialog .growth-sheet-body{padding:8px 14px}.independent-focus-clock{font-size:32px;padding:4px 0}.independent-focus-actions{margin:6px 0}}
 
+/* Keep paper materials; simplify choices without changing data or task rules. */
+.child-simple-mode #home-island-launcher :is(.a-my-island-plugin-launcher-separator,#launcher-view-plan,#launcher-btn-treasury,#launcher-btn-tree,#launcher-btn-note,#launcher-btn-inquiry,#launcher-btn-bounty,#launcher-btn-settings,#launcher-btn-bg,#launcher-btn-char,#launcher-btn-env) { display:none!important; }
+.child-simple-mode #home-island-launcher { gap:12px; }
+.child-simple-mode #home-island-launcher .a-my-island-plugin-launcher-label { font-size:13px; }
+.child-simple-mode #home-island-launcher .a-my-island-plugin-launcher-button { min-width:56px; min-height:56px; }
+.child-simple-mode .growth-home-main { gap:10px; }
+.child-simple-mode .growth-home-main .growth-button { min-height:44px; font-size:14px; }
+.child-simple-mode #growth-home-actions { flex-shrink:0; }
+.child-home-hint { text-align:center; margin:0 0 8px; font-size:14px; color:#705335; }
+.child-optional { margin-top:10px; }
+.child-optional>summary,.child-simple-mode :is(.growth-sheet,.growth-journal,.principles-workspace,.node-creator-card) summary { cursor:pointer; min-height:44px; display:list-item; align-content:center; padding:8px 4px; box-sizing:border-box; font-size:15px; }
+.child-tool-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.child-tool-grid .growth-button { margin:0; min-height:48px; }
+.child-simple-mode #child-more-tools .growth-sheet { width:min(520px,100%); }
+.child-simple-mode :is(.home-execution-primary,.compact-execution-actions button,.compact-execution-tabs button,.node-creator-actions button,.project-row-primary) { min-height:44px!important; font-size:14px!important; }
+.child-simple-mode .home-execution-content { font-size:15px; }
+.child-simple-mode .home-execution-delivery-button { display:none; }
+.child-project-actions { display:flex; flex-wrap:wrap; gap:10px; }
+.child-project-actions button { min-height:44px; }
+.child-simple-mode .module-project-workspace .project-row-dates small { display:none; }
+.child-simple-mode .module-project-workspace .project-row-actions .project-row-action { min-height:44px!important; font-size:14px!important; }
+.child-simple-mode .module-project-workspace .project-mobile-views { display:flex; gap:8px; }
+.child-simple-mode .module-project-workspace .project-mobile-views button { min-height:44px; }
+.child-simple-mode .module-project-workspace[data-project-view=list] .gantt-timeline-col,.child-simple-mode .module-project-workspace[data-project-view=timeline] .gantt-table-col { display:none; }
+.child-simple-mode .module-project-workspace .gantt-table-col { flex:1; width:100%; }
+.child-simple-mode #exec-task-workspace .compact-execution { grid-template-columns:minmax(0,1fr)!important; grid-template-rows:44px minmax(0,1fr)!important; }
+.child-simple-mode #exec-task-workspace .compact-execution-tabs { display:flex; gap:8px; }
+.child-simple-mode #exec-task-workspace .compact-execution-tabs button { flex:1; }
+.child-simple-mode #exec-task-workspace .compact-execution[data-compact-view=entry] .compact-planning-standard,.child-simple-mode #exec-task-workspace .compact-execution[data-compact-view=standard] .island-real-execution-entry { display:none!important; }
+.child-simple-mode #exec-task-workspace :is(.compact-planning-standard,.island-real-execution-entry) { grid-column:1; grid-row:2; }
+.child-task-save-hint { flex-basis:100%; margin:0; font-size:12px; color:#705335; line-height:1.5; }
+.child-simple-mode #exec-task-workspace .one-screen-flow :is(label,p,li) { font-size:14px; }
+.child-simple-mode #exec-task-workspace .one-screen-flow .domain-check-row { min-height:44px; align-items:center; }
+.node-creator-dependencies { border:1px solid #d9ccb5; border-radius:10px; padding:10px; margin:12px 0; }
+.node-creator-dependencies label { display:flex; align-items:center; gap:8px; min-height:44px; overflow-wrap:anywhere; }
+.node-creator-dependencies input[type=checkbox] { flex:none; width:20px; height:20px; }
+.node-creator-dependencies p { margin:4px 0; color:#785d3c; font-size:13px; }
+@media(max-width:420px){.child-tool-grid{grid-template-columns:minmax(0,1fr)}}
+
 /* PRODUCT_CSS_END */
 </style>
 </head>
 <body>
-<div class="global-header product-contract-banner" data-product-contract="3">1.6.11 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
+<div class="global-header product-contract-banner" data-product-contract="3">1.6.12 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
   <!-- 顶部主控导航栏 (设备控制与主模态切换) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -13759,11 +13798,11 @@ select.island-select-native { display:none!important; }
        ========================================================================== -->
   <div class="a-my-island-plugin-launcher" id="home-island-launcher">
     <!-- 类别 1: 双主视口切换 -->
-    <button class="a-my-island-plugin-launcher-button is-active" id="launcher-view-exec" onclick="switchHomeGlobalView(&apos;exec&apos;)" title="切换为深度执行视图">
+    <button class="a-my-island-plugin-launcher-button is-active" id="launcher-view-exec" onclick="switchHomeGlobalView(&apos;exec&apos;)" title="看看今天要做的事">
       <span class="a-my-island-plugin-launcher-icon">⚡</span>
-      <span class="a-my-island-plugin-launcher-label">执行视图</span>
+      <span class="a-my-island-plugin-launcher-label">今天要做</span>
     </button>
-    <button class="a-my-island-plugin-launcher-button" id="launcher-view-plan" onclick="switchHomeGlobalView(&apos;plan&apos;)" title="切换为宏观规划视图">
+    <button class="a-my-island-plugin-launcher-button" id="launcher-view-plan" onclick="switchHomeGlobalView(&apos;plan&apos;)" title="安排之后想做的事">
       <span class="a-my-island-plugin-launcher-icon">🧭</span>
       <span class="a-my-island-plugin-launcher-label">规划视图</span>
     </button>
@@ -13776,21 +13815,21 @@ select.island-select-native { display:none!important; }
       <span class="a-my-island-plugin-launcher-icon">💰</span>
       <span class="a-my-island-plugin-launcher-label">藏金屋</span>
     </button>
-    <button class="a-my-island-plugin-launcher-button is-bottom-module" id="launcher-btn-tree" onclick="enterSecondaryWorkspace('tree', 'specialized')" title="查看已确定的个人行为规范 (纯查阅·古籍立宪法典长卷)">
+    <button class="a-my-island-plugin-launcher-button is-bottom-module" id="launcher-btn-tree" onclick="enterSecondaryWorkspace('tree', 'specialized')" title="看看自己重视的想法">
       <span class="a-my-island-plugin-launcher-icon">📜</span>
-      <span class="a-my-island-plugin-launcher-label">行为规范</span>
+      <span class="a-my-island-plugin-launcher-label">我的想法</span>
     </button>
     <button class="a-my-island-plugin-launcher-button is-bottom-module" id="launcher-btn-note" onclick="enterSecondaryWorkspace('note', 'specialized')" title="书写与查阅每日随记 (免规划·客观真实流水+心流日记)">
       <span class="a-my-island-plugin-launcher-icon">📝</span>
       <span class="a-my-island-plugin-launcher-label">每日随记</span>
     </button>
-    <button class="a-my-island-plugin-launcher-button is-bottom-module" id="launcher-btn-achieve" onclick="enterSecondaryWorkspace('achieve', 'specialized')" title="调阅成就馆 (免规划·双轨荣誉殿堂)">
+    <button class="a-my-island-plugin-launcher-button is-bottom-module" id="launcher-btn-achieve" onclick="enterSecondaryWorkspace('achieve', 'specialized')" title="找回以前的成长记录">
       <span class="a-my-island-plugin-launcher-icon">🏆</span>
       <span class="a-my-island-plugin-launcher-label">成就馆</span>
     </button>
-    <button class="a-my-island-plugin-launcher-button is-bottom-module" id="launcher-btn-inquiry" onclick="openInquiryModal()" title="打开少年修身问道池 (记录成长困惑 · 选惑派生修身规划)">
+    <button class="a-my-island-plugin-launcher-button is-bottom-module" id="launcher-btn-inquiry" onclick="openInquiryModal()" title="记下好奇或不明白的事">
       <span class="a-my-island-plugin-launcher-icon">❓</span>
-      <span class="a-my-island-plugin-launcher-label">古籍问道</span>
+      <span class="a-my-island-plugin-launcher-label">我有个问题</span>
     </button>
 
     <!-- 类别分割线 2 -->
@@ -15563,21 +15602,21 @@ select.island-select-native { display:none!important; }
 <div class="workbench-modal-backdrop node-creator-modal" id="modal-tertiary-add-node" role="dialog" aria-modal="true" aria-labelledby="node-creator-title" onkeydown="handleNodeCreatorKeydown(event)" onclick="handleTertiaryAddNodeBackdropClick(event)">
   <div class="workbench-window node-creator-window" onclick="event.stopPropagation()">
     <header class="node-creator-header">
-      <div><h2 id="node-creator-title">新增节点</h2><p id="node-creator-project">先选择卡片类型，再填写节点内容</p><div class="node-template-actions"><button type="button" onclick="openNodeTemplateLibrary()">使用模板</button><button type="button" onclick="openSaveNodeTemplate()">把规划设置存为模板</button></div></div>
-      <button type="button" class="node-creator-close" aria-label="关闭新增节点" onclick="closeTertiaryAddNodeModal()">✕</button>
+      <div><h2 id="node-creator-title">添加一件事</h2><p id="node-creator-project">选一个类型，写下想做的事</p><div class="node-template-actions"><button type="button" onclick="openNodeTemplateLibrary()">使用模板</button><button type="button" onclick="openSaveNodeTemplate()">存成模板，下次再用</button></div></div>
+      <button type="button" class="node-creator-close" aria-label="关闭添加一件事" onclick="closeTertiaryAddNodeModal()">✕</button>
     </header>
     <div class="node-creator-types" role="tablist" aria-label="选择卡片类型">
-      <button type="button" role="tab" id="node-creator-tab-goal" data-creator-type="goal" aria-controls="node-creator-card" aria-selected="false" tabindex="-1" onclick="selectNodeCreatorType('goal')">🎯 <span>目标分解</span></button>
-      <button type="button" role="tab" id="node-creator-tab-drill" data-creator-type="drill" aria-controls="node-creator-card" aria-selected="true" onclick="selectNodeCreatorType('drill')">⚡ <span>攻坚实训</span></button>
-      <button type="button" role="tab" id="node-creator-tab-habit" data-creator-type="habit" aria-controls="node-creator-card" aria-selected="false" tabindex="-1" onclick="selectNodeCreatorType('habit')">🌿 <span>习惯践行</span></button>
-      <button type="button" role="tab" id="node-creator-tab-review" data-creator-type="review" aria-controls="node-creator-card" aria-selected="false" tabindex="-1" onclick="selectNodeCreatorType('review')">📝 <span>评估复盘</span></button>
-      <button type="button" role="tab" id="node-creator-tab-custom" data-creator-type="custom" aria-controls="node-creator-card" aria-selected="false" tabindex="-1" onclick="selectNodeCreatorType('custom')">⚙️ <span>自定义</span></button>
+      <button type="button" role="tab" id="node-creator-tab-goal" data-creator-type="goal" aria-controls="node-creator-card" aria-selected="false" tabindex="-1" onclick="selectNodeCreatorType('goal')">🎯 <span>我的目标</span></button>
+      <button type="button" role="tab" id="node-creator-tab-drill" data-creator-type="drill" aria-controls="node-creator-card" aria-selected="true" onclick="selectNodeCreatorType('drill')">⚡ <span>练一练</span></button>
+      <button type="button" role="tab" id="node-creator-tab-habit" data-creator-type="habit" aria-controls="node-creator-card" aria-selected="false" tabindex="-1" onclick="selectNodeCreatorType('habit')">🌿 <span>小习惯</span></button>
+      <button type="button" role="tab" id="node-creator-tab-review" data-creator-type="review" aria-controls="node-creator-card" aria-selected="false" tabindex="-1" onclick="selectNodeCreatorType('review')">📝 <span>回头想想</span></button>
+      <button type="button" role="tab" id="node-creator-tab-custom" data-creator-type="custom" aria-controls="node-creator-card" aria-selected="false" tabindex="-1" onclick="selectNodeCreatorType('custom')">⚙️ <span>自己安排</span></button>
       <button type="button" role="tab" id="node-creator-tab-text" data-creator-type="text" aria-controls="node-creator-card" aria-selected="false" tabindex="-1" onclick="selectNodeCreatorType('text')">📄 <span>文本便签</span></button>
     </div>
     <div class="node-creator-body"><article id="node-creator-card" class="node-creator-card" role="tabpanel" aria-labelledby="node-creator-tab-drill" data-node-type="drill" oninput="captureNodeCreatorDraft()" onchange="captureNodeCreatorDraft()"></article></div>
     <footer class="node-creator-footer">
       <div><p id="node-creator-hint">填写规划标准，执行时再提交实际结果。</p><p id="node-creator-error" role="alert"></p></div>
-      <div class="node-creator-actions"><button type="button" class="node-creator-cancel" onclick="closeTertiaryAddNodeModal()">取消</button><button type="button" id="node-creator-continue" class="node-creator-cancel" onclick="submitNodeCreator(true)">添加并继续</button><button type="button" id="node-creator-submit" class="node-creator-submit" onclick="submitNodeCreator()">添加到画布</button></div>
+      <div class="node-creator-actions"><button type="button" class="node-creator-cancel" onclick="closeTertiaryAddNodeModal()">取消</button><button type="button" id="node-creator-continue" class="node-creator-cancel" onclick="submitNodeCreator(true)">添加并继续</button><button type="button" id="node-creator-submit" class="node-creator-submit" onclick="submitNodeCreator()">添加这件事</button></div>
     </footer>
   </div>
 </div><!-- /gallery-stage-view -->
@@ -23797,10 +23836,10 @@ function renderTreasurySpecializedWorkspace() {
     '  <div class="ws-spec-notice-banner" style="background:linear-gradient(135deg, rgba(255, 251, 235, 0.95) 0%, rgba(254, 243, 199, 0.92) 50%, rgba(254, 215, 170, 0.88) 100%); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); border-color:#d97706; border-left-color:#b45309;">' +
     '    <div style="flex:1;">' +
     '      <div class="ws-spec-notice-title" style="color:#78350f; display:flex; align-items:center; gap:8px;">' +
-    '        <span>💰 藏金屋 · 少儿独立财商实践与零用金收支记账</span>' +
-    '        <span style="font-size:10px; background:#fef3c7; color:#92400e; border:1px solid #f59e0b; padding:2px 8px; border-radius:10px; font-weight:800;">独立模块 · 严禁对赌</span>' +
+    '        <span>💰 藏金屋 · 我的零用钱</span>' +
+    '        <span style="font-size:10px; background:#fef3c7; color:#92400e; border:1px solid #f59e0b; padding:2px 8px; border-radius:10px; font-weight:800;">记下真正收到和花掉的钱</span>' +
     '      </div>' +
-    '      <div class="ws-spec-notice-desc" style="color:#92400e;">培养"劳动所得、量入为出、理性消费"金钱观 · 记录真实零用金收支 · 严格无项目规划甘特</div>' +
+    '      <div class="ws-spec-notice-desc" style="color:#92400e;">收到钱或花了钱，就来记一笔。</div>' +
     '    </div>' +
     '    <div style="display:flex; align-items:center; gap:8px;">' +
     '      <button class="treasury-cta-btn" onclick="scrollToTreasurySection(&apos;treasury-quick-record-card&apos;)">✍️ 快速记一笔</button>' +
@@ -23812,45 +23851,45 @@ function renderTreasurySpecializedWorkspace() {
     '    <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:1.5px dashed #d4c5a9; padding-bottom:12px; margin-bottom:16px;">' +
     '      <div>' +
     '        <h3 style="margin:0; font-size:16px; color:#78350f; font-weight:900; display:flex; align-items:center; gap:8px;">' +
-    '          <span>📊 个人零用金资产总览</span>' +
-    '          <span style="font-size:11px; font-weight:normal; color:#8c6b49;">(真实收支清晰透明 · 账实相符)</span>' +
+    '          <span>📊 我还有多少钱</span>' +
+    '          <span style="font-size:11px; font-weight:normal; color:#8c6b49;">（按已记下的收支计算）</span>' +
     '        </h3>' +
     '      </div>' +
     '      <div style="display:flex; align-items:center; gap:10px;">' +
-    '        <span style="background:#fef3c7; color:#92400e; font-size:13px; font-weight:900; padding:5px 14px; border-radius:14px; border:1.5px solid #f59e0b; box-shadow:0 2px 6px rgba(245,158,11,0.2);" id="treasury-total-assets">总净资产：¥' + state.totalBalance.toFixed(2) + '</span>' +
+    '        <span style="background:#fef3c7; color:#92400e; font-size:13px; font-weight:900; padding:5px 14px; border-radius:14px; border:1.5px solid #f59e0b; box-shadow:0 2px 6px rgba(245,158,11,0.2);" id="treasury-total-assets">还剩：¥' + state.totalBalance.toFixed(2) + '</span>' +
     '      </div>' +
     '    </div>' +
     '    <div class="treasury-jars-row" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:14px;">' +
     '      <!-- 指标 1: 当前零用金结余 -->' +
     '      <div class="treasury-jar-card" style="background:linear-gradient(180deg, #fffcf5 0%, #ffffff 100%); border:2px solid #f59e0b; border-radius:16px; padding:14px; text-align:center; box-shadow:0 4px 12px rgba(245,158,11,0.12);">' +
     '        <div style="font-size:28px; margin-bottom:2px;">💰</div>' +
-    '        <div style="font-size:13px; font-weight:900; color:#78350f;">当前总净资产结余</div>' +
+    '        <div style="font-size:13px; font-weight:900; color:#78350f;">现在还剩</div>' +
     '        <div style="font-size:24px; font-weight:900; color:#b45309; margin:8px 0;" id="treasury-stat-balance-val">¥' + state.totalBalance.toFixed(2) + '</div>' +
     '        <div style="font-size:11px; color:#8c6b49;">随时自主支配：文具、购书与日常</div>' +
     '      </div>' +
-    '      <!-- 指标 2: 累计总收入 -->' +
+    '      <!-- 指标 2: 一共收到 -->' +
     '      <div class="treasury-jar-card" style="background:linear-gradient(180deg, #f0fdf4 0%, #ffffff 100%); border:2px solid #10b981; border-radius:16px; padding:14px; text-align:center; box-shadow:0 4px 12px rgba(16,185,129,0.12);">' +
     '        <div style="font-size:28px; margin-bottom:2px;">📥</div>' +
-    '        <div style="font-size:13px; font-weight:900; color:#065f46;">累计总收入</div>' +
+    '        <div style="font-size:13px; font-weight:900; color:#065f46;">一共收到</div>' +
     '        <div style="font-size:24px; font-weight:900; color:#059669; margin:8px 0;" id="treasury-stat-income-val">+¥' + state.totalIncome.toFixed(2) + '</div>' +
     '        <div style="font-size:11px; color:#047857;">来源：每周常规零花钱、劳动所得等</div>' +
     '      </div>' +
-    '      <!-- 指标 3: 累计总支出 -->' +
+    '      <!-- 指标 3: 一共花了 -->' +
     '      <div class="treasury-jar-card" style="background:linear-gradient(180deg, #fef2f2 0%, #ffffff 100%); border:2px solid #ef4444; border-radius:16px; padding:14px; text-align:center; box-shadow:0 4px 12px rgba(239,68,68,0.12);">' +
     '        <div style="font-size:28px; margin-bottom:2px;">📤</div>' +
-    '        <div style="font-size:13px; font-weight:900; color:#991b1b;">累计总支出</div>' +
+    '        <div style="font-size:13px; font-weight:900; color:#991b1b;">一共花了</div>' +
     '        <div style="font-size:24px; font-weight:900; color:#dc2626; margin:8px 0;" id="treasury-stat-expense-val">-¥' + state.totalExpense.toFixed(2) + '</div>' +
     '        <div style="font-size:11px; color:#b91c1c;">用途：学科文具、书籍、礼物等实物开销</div>' +
     '      </div>' +
     '    </div>' +
     '  </div>' +
 
-    '  <!-- 卡片 2: ✍️ 零用金极速收支记账操作台 -->' +
+    '  <!-- 卡片 2: ✍️ 记一笔钱 -->' +
     '  <div id="treasury-quick-record-card" class="treasury-card-box" style="border-color:#f59e0b;">' +
     '    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">' +
     '      <div>' +
-    '        <h3 style="margin:0; font-size:15px; color:#78350f; font-weight:900;">✍️ 零用金极速收支记账操作台</h3>' +
-    '        <div style="font-size:11px; color:#8c6b49; margin-top:2px;">选择收支类型 ➔ 录入金额分类 ➔ 附带说明或小票凭据 ➔ 一键记入账本（严禁透支）</div>' +
+    '        <h3 style="margin:0; font-size:15px; color:#78350f; font-weight:900;">✍️ 记一笔钱</h3>' +
+    '        <div style="font-size:11px; color:#8c6b49; margin-top:2px;">先选收到还是花掉，再填多少钱。花的钱不能超过现在的余额。</div>' +
     '      </div>' +
     '      <div style="display:flex; gap:8px;">' +
     '        <button type="button" id="treasury-type-btn-income" class="treasury-type-tab-btn is-income' + (isIncome ? ' is-active' : '') + '" onclick="switchTreasuryRecordType(&apos;income&apos;)">🟢 记收入 (+¥)</button>' +
@@ -23860,14 +23899,14 @@ function renderTreasurySpecializedWorkspace() {
     '    <div style="background:rgba(255, 252, 245, 0.9); border:1.5px solid #fed7aa; border-radius:14px; padding:14px;">' +
     '      <div style="display:grid; grid-template-columns: 200px 180px 1fr; gap:12px; margin-bottom:12px;">' +
     '        <div>' +
-    '          <label style="font-size:11px; font-weight:bold; color:#78350f; display:block; margin-bottom:4px;">发生金额 (¥)：</label>' +
+    '          <label style="font-size:11px; font-weight:bold; color:#78350f; display:block; margin-bottom:4px;">多少钱（元）？</label>' +
     '          <div style="position:relative;">' +
     '            <span style="position:absolute; left:10px; top:50%; transform:translateY(-50%); font-size:15px; font-weight:bold; color:#b45309;">¥</span>' +
     '            <input id="treasury-tx-amount-input" type="number" step="1" min="0.1" placeholder="如 50.00" style="width:100%; padding:8px 12px 8px 26px; border:1.5px solid #f59e0b; border-radius:8px; font-size:14px; font-weight:bold; color:#78350f; background:#fff; box-sizing:border-box;">' +
     '          </div>' +
     '        </div>' +
     '        <div>' +
-    '          <label style="font-size:11px; font-weight:bold; color:#78350f; display:block; margin-bottom:4px;">收支业务分类：</label>' +
+    '          <label style="font-size:11px; font-weight:bold; color:#78350f; display:block; margin-bottom:4px;">这笔钱用来做什么？</label>' +
     '          <select id="treasury-tx-category-select" style="width:100%; padding:8px; border:1.5px solid #f59e0b; border-radius:8px; font-size:12px; font-weight:bold; color:#78350f; background:#fff;">' +
     (isIncome ?
       '            <option value="零花钱">💵 常规零花钱</option>' +
@@ -23908,7 +23947,7 @@ function renderTreasurySpecializedWorkspace() {
     '    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1.5px dashed #d4c5a9; padding-bottom:12px; margin-bottom:14px;">' +
     '      <div>' +
     '        <h3 style="margin:0; font-size:15px; color:#78350f; font-weight:900; display:flex; align-items:center; gap:8px;">' +
-    '          <span>🏛️ 藏金屋零用金收支明细台账</span>' +
+    '          <span>📖 以前记下的钱</span>' +
     '          <span style="font-size:10px; background:#fee2e2; color:#991b1b; padding:2px 8px; border-radius:8px; font-weight:bold;">🔒 真实客观账本 · 不可随意篡改</span>' +
     '        </h3>' +
     '        <div style="font-size:11px; color:#8c6b49; margin-top:2px;">每一笔收入与支出均记录时间、业务分类、发生金额与凭据说明</div>' +
@@ -23928,7 +23967,7 @@ function renderTreasurySpecializedWorkspace() {
     '            <th style="padding:8px 10px; text-align:left;">收支分类</th>' +
     '            <th style="padding:8px 10px; text-align:right;">发生金额</th>' +
     '            <th style="padding:8px 10px; text-align:right;">账户结余</th>' +
-    '            <th style="padding:8px 10px; text-align:left;">说明与物证凭据</th>' +
+    '            <th style="padding:8px 10px; text-align:left;">说明和小票</th>' +
     '          </tr>' +
     '        </thead>' +
     '        <tbody id="treasury-ledger-tbody">' +
@@ -27759,7 +27798,8 @@ function projectTimelineCells(project,nodes,records,range){
 
 function normalizeGrowthState(value={}) {
   value=value||{};
-  return {...value,schemaVersion:1,mode:['simple','guided','reflective'].includes(value.mode)?value.mode:'guided',
+  return {...value,schemaVersion:1,mode:['simple','guided','reflective'].includes(value.mode)?value.mode:'simple',
+    interfaceMode:value.interfaceMode==='full'?'full':'simple',
     observations:Array.isArray(value.observations)?value.observations:[],
     focusSessions:Array.isArray(value.focusSessions)?value.focusSessions:[],
     weeklyReviews:Array.isArray(value.weeklyReviews)?value.weeklyReviews:[],principles:Array.isArray(value.principles)?value.principles:[],draft:value.draft||null};
@@ -29157,36 +29197,41 @@ function renderPlanningNodeCard(node){
 // Today's coverflow cards share the original five-type design and canonical task instances.
 let homeExecutionDate=null;
 function homeExecutionType(type){
-  return ({goal:['🎯','目标分解','🌟 开始验收'],drill:['⚡','攻坚实训','🌟 立即打卡'],habit:['🌿','习惯践行','🌿 知行打卡'],review:['📝','评估复盘','✍️ 笃行复盘'],custom:['⚙️','自定义配置','🌟 完成打卡'],bounty:['⚔️','悬赏挑战','⚔️ 提交挑战物证']})[type]||['⚡','执行任务','开始执行'];
+  return ({goal:['🎯','我的目标','🌟 开始验收'],drill:['⚡','练一练','🌟 立即打卡'],habit:['🌿','每天的小习惯','🌿 开始做'],review:['📝','回头想一想','✍️ 写下发现'],custom:['⚙️','自己安排的事','🌟 完成打卡'],bounty:['⚔️','悬赏挑战','看看这个挑战']})[type]||['⚡','今天要做的事','开始执行'];
 }
 function homeExecutionPanel(title,content,kind=''){
   return '<section class="home-execution-panel '+kind+'"><h4>'+title+'</h4>'+content+'</section>';
 }
 function homeExecutionCardHtml(task,node,project){
   const p=node?.cardPayload||{},meta=homeExecutionType(task.nodeType),state=getDomainState(),record=state.records.find(r=>r.id===task.recordId),blocked=task.status==='blocked',completed=task.status==='completed';
-  const action='event.stopPropagation();'+(blocked?'jumpToDomainSource('+JSON.stringify(task.projectId)+','+JSON.stringify(task.nodeId)+')':'openDomainTask('+JSON.stringify(task.id)+')');
+  const action='event.stopPropagation();'+(blocked?(isChildSimpleMode()?'openChildBlockedTask('+JSON.stringify(task.id)+')':'jumpToDomainSource('+JSON.stringify(task.projectId)+','+JSON.stringify(task.nodeId)+')'):'openDomainTask('+JSON.stringify(task.id)+')');
   const button=(text,cls='')=>'<button type="button" class="card-graphic-pill '+cls+'" onclick="'+escapeIslandText(action)+'">'+text+'</button>';
   const description=p.description||state.bounties.find(b=>b.id===task.bountyId)?.criteria||'';
+  if(isChildSimpleMode()){
+    const next=blocked?'先看看要做什么':completed?'看看记录':'开始做',evidence=task.nodeType==='bounty'?'照片或视频':domainEvidenceLabel(p.evidenceType||'none');
+    const checklist=(p.checklist||[]).slice(0,3).map(item=>'<li>'+escapeIslandText(item.title)+'</li>').join('');
+    return '<header class="work-node-card-header"><span class="work-node-badge">'+meta[0]+' '+meta[1]+'</span><span class="work-node-title">'+escapeIslandText(task.title)+'</span></header><div class="home-task-origin">'+escapeIslandText(task.date)+' · '+(blocked?'先做前面的事':completed?'✓ 已做好':'今天要做')+'</div><div class="work-node-body home-execution-content">'+(description?'<p>'+escapeIslandText(description.slice(0,140))+(description.length>140?'…':'')+'</p>':'')+(checklist?'<ul>'+checklist+'</ul>'+((p.checklist||[]).length>3?'<p>还有 '+(p.checklist.length-3)+' 件小事，点“开始做”查看。</p>':''):'')+(Number(p.plannedMinutes)>0?'<p>预计 '+Number(p.plannedMinutes)+' 分钟</p>':'')+'<p>需要留下：'+escapeIslandText(evidence)+'</p></div><footer class="home-execution-footer">'+button(next,'home-execution-primary')+'</footer>';
+  }
   let body=description?'<p class="home-execution-description">'+escapeIslandText(description)+'</p>':'';
   if(task.nodeType==='goal'){
-    body+=homeExecutionPanel('🎯 量化通关指标','<div class="home-execution-columns"><span>指标名</span><span>目标标准</span></div>'+(p.metrics||[]).map(m=>'<div class="home-execution-metric"><span>'+escapeIslandText(m.name)+'</span><strong>'+escapeIslandText(m.targetValue)+'</strong></div>').join('')+(!(p.metrics||[]).length?'<p class="home-execution-muted">请在目标规划中设置验收指标</p>':''));
+    body+=homeExecutionPanel('🎯 想做到什么','<div class="home-execution-columns"><span>指标名</span><span>目标标准</span></div>'+(p.metrics||[]).map(m=>'<div class="home-execution-metric"><span>'+escapeIslandText(m.name)+'</span><strong>'+escapeIslandText(m.targetValue)+'</strong></div>').join('')+(!(p.metrics||[]).length?'<p class="home-execution-muted">请在目标规划中设置验收指标</p>':''));
     if(p.acceptanceCriteria)body+=homeExecutionPanel('📋 验收标准','<p>'+escapeIslandText(p.acceptanceCriteria)+'</p>','is-dashed');
     if(p.targetDeadline)body+='<div class="home-execution-deadline">📅 期望完成 <strong>'+escapeIslandText(p.targetDeadline.replace('T',' ').slice(0,16))+'</strong></div>';
   }else if(task.nodeType==='drill'){
     body+='<div class="home-execution-focus"><span>⏱️ 计划专注时长</span><strong>'+Number(p.plannedMinutes||0)+' <small>分钟</small></strong></div>';
   }else if(task.nodeType==='habit'){
-    body+=homeExecutionPanel('🛡️ 践行防守清单','<ul class="home-execution-checklist">'+(p.checklist||[]).map(c=>'<li><span class="home-execution-check '+(record?.checklistResults?.[c.id]?'is-checked':'')+'" aria-hidden="true">'+(record?.checklistResults?.[c.id]?'✓':'□')+'</span><span>'+escapeIslandText(c.title)+'</span>'+(c.required!==false?'<small>必需</small>':'')+'</li>').join('')+'</ul>'+(!(p.checklist||[]).length?'<p class="home-execution-muted">请在习惯规划中设置具体行动</p>':''),'is-dashed');
+    body+=homeExecutionPanel('🌿 要做的小事','<ul class="home-execution-checklist">'+(p.checklist||[]).map(c=>'<li><span class="home-execution-check '+(record?.checklistResults?.[c.id]?'is-checked':'')+'" aria-hidden="true">'+(record?.checklistResults?.[c.id]?'✓':'□')+'</span><span>'+escapeIslandText(c.title)+'</span>'+(c.required!==false?'<small>必需</small>':'')+'</li>').join('')+'</ul>'+(!(p.checklist||[]).length?'<p class="home-execution-muted">请在习惯规划中设置具体行动</p>':''),'is-dashed');
   }else if(task.nodeType==='review'){
-    body=homeExecutionPanel('📝 复盘说明','<p>'+escapeIslandText(record?.reflection||description||'回顾过程，记录发现与下一步改善。')+'</p>');
-    body+=homeExecutionPanel('🚀 提升清单','<ol class="home-execution-improvements">'+(record?.improvementList||p.improvementList||[]).map(i=>'<li>'+escapeIslandText(i.actionItem)+'</li>').join('')+'</ol>'+(!(record?.improvementList||p.improvementList||[]).length?'<p class="home-execution-muted">执行时填写下一步具体行动</p>':''),'is-dashed');
+    body=homeExecutionPanel('📝 回头想一想','<p>'+escapeIslandText(record?.reflection||description||'回顾过程，记录发现与下一步改善。')+'</p>');
+    body+=homeExecutionPanel('🚀 下次想试什么','<ol class="home-execution-improvements">'+(record?.improvementList||p.improvementList||[]).map(i=>'<li>'+escapeIslandText(i.actionItem)+'</li>').join('')+'</ol>'+(!(record?.improvementList||p.improvementList||[]).length?'<p class="home-execution-muted">执行时填写下一步具体行动</p>':''),'is-dashed');
   }else if(task.nodeType==='custom'){
     const types={text:'文字',number:'数字',boolean:'是 / 否',date:'日期'};
-    body+=homeExecutionPanel('📋 自定义业务字段',(p.customFieldsSchema||[]).map(f=>'<div class="home-execution-field"><span>'+escapeIslandText(f.label)+'</span><small>'+escapeIslandText(types[f.type]||f.type)+' · '+(f.required?'必填':'选填')+'</small></div>').join('')||'<p class="home-execution-muted">请在规划中维护需要填报的项目</p>','is-dashed');
+    body+=homeExecutionPanel('📋 需要填写什么',(p.customFieldsSchema||[]).map(f=>'<div class="home-execution-field"><span>'+escapeIslandText(f.label)+'</span><small>'+escapeIslandText(types[f.type]||f.type)+' · '+(f.required?'必填':'选填')+'</small></div>').join('')||'<p class="home-execution-muted">请在规划中维护需要填报的项目</p>','is-dashed');
   }
   const evidence=task.nodeType==='bounty'?'照片或视频原件':domainEvidenceLabel(p.evidenceType||'none');
-  body+=homeExecutionPanel('📦 交付物证要求','<p>'+escapeIslandText(evidence)+'</p>'+button(blocked?'查看前置要求':completed?'📂 查看已交付内容':'📎 进入打卡页填写与提交','home-execution-delivery-button'),'home-execution-delivery');
+  body+=homeExecutionPanel('📎 这次需要留下什么','<p>'+escapeIslandText(evidence)+'</p>'+button(blocked?'查看前置要求':completed?'📂 查看已交付内容':'📎 进入打卡页填写与提交','home-execution-delivery-button'),'home-execution-delivery');
   if(blocked)body+='<p class="home-task-blocked">请先完成：'+escapeIslandText((node?.dependencies||[]).map(id=>getDomainNode(id)?.title||'缺失的前置节点').join('、'))+'</p>';
-  const status=blocked?'待前置完成':completed?'✓ 今日已完成':'🟡 今日待打卡';
+  const status=blocked?'先做完前面的事':completed?'✓ 今日已完成':'🟡 今日待打卡';
   return '<header class="work-node-card-header"><span class="work-node-badge">'+meta[0]+' '+meta[1]+'</span><span class="work-node-title">'+escapeIslandText(task.title)+'</span><span class="task-status-pill '+(blocked?'blocked':completed?'completed':'pending')+'">'+status+'</span></header><div class="home-task-origin">'+escapeIslandText(project?.title||'亲子契约')+' · 计划 '+escapeIslandText(task.date)+'</div><div class="work-node-body home-execution-content">'+body+'</div><footer class="home-execution-footer"><span>'+(task.nodeType==='drill'?'预计专注：⏱️ '+Number(p.plannedMinutes||0)+' 分钟':completed?'✓ 执行记录已保存':'👉 点击卡片进入打卡页面')+'</span>'+button(blocked?'查看前置规划':completed?'查看执行记录':meta[2],'home-execution-primary')+'</footer>';
 }
 function renderHomeExecutionQueue(tasks,today){
@@ -29199,25 +29244,27 @@ function renderHomeExecutionQueue(tasks,today){
     const card=document.createElement('div');card.id='exec-sync-'+task.id;card.className='exec-task-card tertiary-'+(task.nodeType==='review'?'reflection':task.nodeType==='bounty'?'drill':task.nodeType)+'-card home-execution-card';
     Object.assign(card.dataset,{taskId:task.id,taskInstanceId:task.id,nodeId:task.nodeId||'',projectId:task.projectId||'',pavilion:task.pavilionId,label:task.title,checkinType:task.nodeType,taskStatus:task.status,nodeType:task.nodeType});
     card.setAttribute('onclick','handleTaskCardClick(event,this.dataset.checkinType)');
+    if(isChildSimpleMode()&&task.status==='blocked')card.setAttribute('onclick','openChildBlockedTask(this.dataset.taskId)');
     card.innerHTML=homeExecutionCardHtml(task,node,project);
     deck.appendChild(card);
   }
   let empty=document.getElementById('day-deck-empty-placeholder');
   if(!empty){
     empty=document.createElement('div');empty.id='day-deck-empty-placeholder';empty.className='exec-card-empty-placeholder';
-    empty.innerHTML='<span aria-hidden="true">🏝️</span><h3></h3><p></p><button type="button" class="card-graphic-pill" onclick="switchHomeGlobalView(\'plan\')">🧭 前往规划新课题</button>';deck.prepend(empty);
+    empty.innerHTML='<span aria-hidden="true">🏝️</span><h3></h3><p></p><button type="button" class="card-graphic-pill" onclick="openChildEmptyAction()">'+(isChildSimpleMode()?'✏️ 记一件事':'🧭 安排计划')+'</button>';deck.prepend(empty);
   }
   if(empty){
+    empty.querySelector('button').textContent=isChildSimpleMode()?'✏️ 记一件事':'🧭 安排计划';
     empty.style.display=queue.length?'none':'flex';
     const future=tasks.filter(t=>t.date>today).sort((a,b)=>a.date.localeCompare(b.date))[0];
     const title=empty.querySelector('h3'),text=empty.querySelector('p');
-    if(title)title.textContent=future?'任务尚未到计划日期':'今日暂无待执行任务';
-    if(text)text.textContent=future?'下一项计划：'+future.date+' · '+future.title+'。可在规划中调整计划日期。':'可在规划视图新增实训、习惯、复盘或自定义任务，并勾选“加入执行任务”。目标里程碑和文本便签默认不进入执行队列。';
+    if(title)title.textContent=future?'任务尚未到计划日期':'今日暂无待今天要做的事';
+    if(text)text.textContent=future?'下一项计划：'+future.date+' · '+future.title+'。可在规划中调整计划日期。':(isChildSimpleMode()?'今天没有安排也没关系，可以先记下一件想记住的小事。安排计划请点下方“更多”。':'到规划中添加练习、习惯或回顾，并选择“放到今天要做的事”。');
   }
   let summary=document.getElementById('home-execution-summary');
   if(!summary){summary=document.createElement('div');summary.id='home-execution-summary';summary.className='home-execution-summary';summary.setAttribute('aria-live','polite');document.getElementById('exec-subview-day')?.prepend(summary);}
   const counts=key=>queue.filter(t=>t.status===key).length;
-  summary.textContent='今日待执行 '+counts('ready')+' · 待前置 '+counts('blocked')+' · 今日已完成 '+counts('completed');
+  summary.textContent='今天要做 '+counts('ready')+' · 先做前面的事 '+counts('blocked')+' · 今日已完成 '+counts('completed');
   const activeIndex=queue.findIndex(t=>t.id===activeId);
   currentDayCardIndex=activeIndex>=0?activeIndex:Math.max(0,Math.min(currentDayCardIndex,queue.length-1));
   const dots=document.getElementById('exec-carousel-dots');
@@ -29258,6 +29305,7 @@ function captureNodeCreatorDraft(){
   if(!nodeCreatorSession)return;
   const d=nodeCreatorSession.drafts[nodeCreatorSession.type],panel=document.getElementById('node-creator-card');if(!panel)return;
   panel.querySelectorAll('[data-creator-field]').forEach(el=>d[el.dataset.creatorField]=el.multiple?Array.from(el.selectedOptions,o=>o.value):el.type==='checkbox'?el.checked:el.value);
+  if(panel.querySelector('[data-creator-dependencies]'))d.dependencies=Array.from(panel.querySelectorAll('[data-creator-dependency]:checked'),el=>el.value);
   const settings=panel.querySelector('.node-creator-settings');d.settingsOpen=!!settings?.open;
   if(settings)settings.querySelector('summary span').textContent=(d.plannedDate||'未排期')+' · '+({once:'一次性',daily:'每日',weekdays:'工作日',weekly:'每周'}[d.frequency]||'一次性');
   const list=panel.querySelector('[data-creator-list]');
@@ -29280,24 +29328,24 @@ function renderNodeCreatorList(key,title,items){
 function renderNodeCreatorCard(){
   const session=nodeCreatorSession;if(!session)return;
   const type=session.type,d=session.drafts[type],project=getDomainState().projects.find(p=>p.id===session.projectId),panel=document.getElementById('node-creator-card');if(!panel||!project)return;
-  const meta={goal:['🎯','目标分解','明确目标、量化指标与验收方式'],drill:['⚡','攻坚实训','写下练习要领，安排专注时长与交付要求'],habit:['🌿','习惯践行','把每天要坚持的行动整理为清单'],review:['📝','评估复盘','回看过程，让复盘形成下一步行动'],custom:['⚙️','自定义配置','按需要定义填报字段与交付标准'],text:['📄','文本便签','记录想法或 Markdown 资料，不加入执行任务']}[type];
+  const meta={goal:['🎯','我的目标','写下想做到什么，以及怎样知道自己做到了'],drill:['⚡','练一练','写下想练什么，再选择哪天做'],habit:['🌿','每天的小习惯','把每天要坚持的行动整理为清单'],review:['📝','回头想一想','回看过程，让发现下次可以怎样做'],custom:['⚙️','自己安排','需要特别的填写内容时，可以和大人一起设置'],text:['📄','文本便签','记录想法或 Markdown 资料，不放到今天要做的事']}[type];
   let html='<header class="node-creator-card-heading"><span>'+meta[0]+' '+meta[1]+'</span><p>'+meta[2]+'</p></header>';
-  html+=nodeCreatorField('title','节点名称',d.title,{placeholder:'填写 2～30 字名称',extra:'maxlength="30" required'});
+  html+=nodeCreatorField('title','这件事叫什么？',d.title,{placeholder:'填写 2～30 字名称',extra:'maxlength="30" required'});
   if(type==='text')html+=nodeCreatorField('textContent','正文 · 支持 Markdown',d.textContent,{area:true,placeholder:'写下资料、想法或备忘…'});
-  else html+=nodeCreatorField('description',({goal:'目标说明',drill:'核心攻坚要领',habit:'践行初衷',review:'复盘标的与说明',custom:'任务说明'})[type],d.description,{area:true,placeholder:'填写这张卡片的说明…'});
-  if(type==='goal')html+=renderNodeCreatorList('metrics','🎯 量化通关指标',d.metrics)+nodeCreatorField('acceptanceCriteria','验收标准',d.acceptanceCriteria,{area:true,placeholder:'什么成果可以说明目标达成？'})+nodeCreatorField('targetDeadline','期望完成时间',d.targetDeadline,{type:'datetime-local'});
+  else html+=nodeCreatorField('description',({goal:'目标说明',drill:'想练什么？',habit:'为什么想做？',review:'想回看哪件事？',custom:'任务说明'})[type],d.description,{area:true,placeholder:'填写这张卡片的说明…'});
+  if(type==='goal')html+=renderNodeCreatorList('metrics','🎯 想做到什么',d.metrics)+nodeCreatorField('acceptanceCriteria','验收标准',d.acceptanceCriteria,{area:true,placeholder:'什么成果可以说明目标达成？'})+nodeCreatorField('targetDeadline','期望完成时间',d.targetDeadline,{type:'datetime-local'});
   if(type==='drill')html+=nodeCreatorField('plannedMinutes','⏱ 计划专注时长（分钟）',d.plannedMinutes,{type:'number',extra:'min="0" max="120" step="1"'});
-  if(type==='habit')html+=renderNodeCreatorList('checklist','🛡 践行防守清单',d.checklist);
+  if(type==='habit')html+=renderNodeCreatorList('checklist','🌿 每次要做的小事',d.checklist);
   if(type==='review')html+=renderNodeCreatorList('improvementList','🚀 提升行动',d.improvementList);
   if(type==='custom')html+=renderNodeCreatorList('customFieldsSchema','📋 自定义字段',d.customFieldsSchema);
   if(type!=='text'){
     const options=(getDomainState().nodesByProject[project.id]||[]).filter(n=>n.isCheckinNode&&n.status!=='archived');
-    html+='<details class="node-creator-settings"'+(d.settingsOpen?' open':'')+'><summary>计划与交付要求 <span>'+escapeIslandText(d.plannedDate)+' · '+({once:'一次性',daily:'每日',weekdays:'工作日',weekly:'每周'}[d.frequency])+'</span></summary><div class="node-creator-settings-body"><div class="node-creator-field-grid">'+nodeCreatorField('plannedDate','计划日期',d.plannedDate,{type:'date',extra:'min="'+escapeIslandText(project.startDate)+'" max="'+escapeIslandText(project.endDate)+'"'})+nodeCreatorOptions('frequency','执行频次',d.frequency,{once:'一次性',daily:'每日',weekdays:'工作日',weekly:'每周'})+'</div><div class="node-creator-field-grid"><label class="node-creator-execution"><input type="checkbox" data-creator-field="isCheckinNode"'+(d.isCheckinNode?' checked':'')+'>加入执行任务</label>'+nodeCreatorOptions('evidenceType','物证要求',d.evidenceType,{none:'无需附件',text:'文字说明',photo:'照片',video:'视频',audio:'音频'})+'</div><label class="node-creator-field"><span>前置节点 · 可多选</span><select data-creator-field="dependencies" multiple size="'+Math.min(3,Math.max(2,options.length))+'">'+options.map(n=>'<option value="'+escapeIslandText(n.id)+'"'+(d.dependencies.includes(n.id)?' selected':'')+'>'+escapeIslandText(n.title)+'</option>').join('')+'</select></label></div></details>';
+    html+='<details class="node-creator-settings"'+(d.settingsOpen?' open':'')+'><summary>哪天做、需要留下什么 <span>'+escapeIslandText(d.plannedDate)+' · '+({once:'一次性',daily:'每日',weekdays:'工作日',weekly:'每周'}[d.frequency])+'</span></summary><div class="node-creator-settings-body"><div class="node-creator-field-grid">'+nodeCreatorField('plannedDate','计划日期',d.plannedDate,{type:'date',extra:'min="'+escapeIslandText(project.startDate)+'" max="'+escapeIslandText(project.endDate)+'"'})+nodeCreatorOptions('frequency','多久做一次',d.frequency,{once:'一次性',daily:'每日',weekdays:'工作日',weekly:'每周'})+'</div><div class="node-creator-field-grid"><label class="node-creator-execution"><input type="checkbox" data-creator-field="isCheckinNode"'+(d.isCheckinNode?' checked':'')+'>放到今天要做的事</label>'+nodeCreatorOptions('evidenceType','需要留下什么',d.evidenceType,{none:'无需附件',text:'文字说明',photo:'照片',video:'视频',audio:'音频'})+'</div><fieldset class="node-creator-dependencies" data-creator-dependencies><legend>需要先做完哪些事（选填）</legend>'+[...options,...d.dependencies.filter(id=>!options.some(n=>n.id===id)).map(id=>({id,title:getDomainNode(id)?.title||'已经移除的安排'}))].map(n=>'<label><input type="checkbox" data-creator-dependency value="'+escapeIslandText(n.id)+'"'+(d.dependencies.includes(n.id)?' checked':'')+'>'+escapeIslandText(n.title)+'</label>').join('')+'<p>没有先后顺序，就不用选。</p></fieldset></div></details>';
   }
   panel.dataset.nodeType=type;panel.setAttribute('aria-labelledby','node-creator-tab-'+type);panel.innerHTML=html;
   document.querySelectorAll('#modal-tertiary-add-node [data-creator-type]').forEach(tab=>{const active=tab.dataset.creatorType===type;tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;});
   document.getElementById('node-creator-error').textContent='';
-  document.getElementById('node-creator-hint').textContent=type==='text'?'文本便签仅供记录与阅读。':'规划标准将在执行时使用，实际结果在打卡页录入。';
+  document.getElementById('node-creator-hint').textContent=type==='text'?'文本便签仅供记录与阅读。':'规划标准将在执行时使用，做了以后再到打卡页记录结果。';
   document.querySelector('.node-creator-body').scrollTop=0;
 }
 function openNodeCreator(){
@@ -29308,7 +29356,7 @@ function openNodeCreator(){
   nodeCreatorReturnFocus=document.activeElement;
   nodeCreatorSession={projectId:project.id,type:nodeCreatorPreferredType,drafts:{},busy:false};
   nodeCreatorSession.drafts[nodeCreatorPreferredType]=freshNodeCreatorDraft(nodeCreatorPreferredType,project);
-  document.getElementById('node-creator-project').textContent=project.title+' · 先选择类型，再填写内容';
+  document.getElementById('node-creator-project').textContent=project.title+' · 先写下想做的事，再选择哪天做';
   document.getElementById('node-creator-submit').disabled=false;
   renderNodeCreatorCard();modal.style.display='flex';modal.classList.add('open','is-open');
   document.getElementById('node-creator-tab-'+nodeCreatorPreferredType).focus();return true;
@@ -29340,7 +29388,7 @@ function submitNodeCreator(continueAdding=false){
   const session=nodeCreatorSession;if(!session||session.busy)return false;captureNodeCreatorDraft();
   const d=session.drafts[session.type],project=getDomainState().projects.find(p=>p.id===session.projectId),fail=(text,selector)=>{document.getElementById('node-creator-error').textContent=text;const field=document.querySelector(selector||'[data-creator-field="title"]');if(field?.closest('details'))field.closest('details').open=true;field?.focus();return false;};
   if(!project||window.currentTertiaryProjId!==project.id)return fail('项目已切换，请关闭后重新新增节点。');
-  if(d.title.trim().length<2||d.title.trim().length>30)return fail('节点名称须为 2～30 字。');
+  if(d.title.trim().length<2||d.title.trim().length>30)return fail('这件事叫什么？须为 2～30 字。');
   if(!domainValidDate(d.plannedDate)||d.plannedDate<project.startDate||d.plannedDate>project.endDate)return fail('计划日期须在项目周期内。','[data-creator-field="plannedDate"]');
   if(session.type==='drill'&&(!Number.isFinite(Number(d.plannedMinutes))||Number(d.plannedMinutes)<0||Number(d.plannedMinutes)>120))return fail('专注时长须为 0～120 分钟。','[data-creator-field="plannedMinutes"]');
   if(session.type==='goal'&&d.metrics.some(m=>!!m.name.trim()!==!!m.targetValue.trim()))return fail('请为指标同时填写名称和目标标准。','[data-creator-list] input');
@@ -30265,15 +30313,18 @@ function closeGrowthDialog(id){
 function growthData(){const state=getDomainState();if(!state.growth||state.growth.schemaVersion!==1)state.growth=normalizeGrowthState(state.growth);return state.growth;}
 function openGrowthObservation(kind='self'){
   const data=growthData(),draft=data.draft||{id:domainId('observation'),date:domainDate(),kind,event:'',sourceKind:'',media:[]};data.draft=draft;
-  const mode=data.mode,visible=mode==='simple'?[]:mode==='guided'?['feeling','interpretation','action']:Object.keys(growthFields);
+  const simple=isChildSimpleMode(),mode=data.mode,visible=simple?[]:mode==='simple'?[]:mode==='guided'?['feeling','interpretation','action']:Object.keys(growthFields);
   const fields=keys=>keys.map(key=>growthInput('growth-'+key,growthFields[key]+'（可跳过）',draft[key]||'')).join('');
   const extra=Object.keys(growthFields).filter(key=>!visible.includes(key));
+  const context='<div class="growth-two-col"><label class="growth-field">想记在哪一类？<select id="growth-kind">'+Object.entries(growthTopics).map(([key,label])=>'<option value="'+key+'"'+(draft.kind===key?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'+growthInput('growth-date','发生在哪一天？',draft.date,'date')+'</div><label class="growth-field">这是从哪里知道的？（选填）<select id="growth-source"><option value="">先不选</option>'+Object.entries(growthSources).map(([key,label])=>'<option value="'+key+'"'+(draft.sourceKind===key?' selected':'')+'>'+label+'</option>').join('')+'</select></label>';
+  const media=mediaPickerControls('observation','image/*,video/*,audio/*')+'<div id="growth-observation-media">'+renderGrowthDraftMedia()+'</div>';
   const modal=growthDialog('growth-observation-dialog','记一件事',
-    '<p class="growth-muted">一句话、一段录音都可以。你可以有自己的想法，也可以暂时不知道。</p><div class="growth-two-col"><label class="growth-field">我想记录<select id="growth-kind">'+Object.entries(growthTopics).map(([key,label])=>'<option value="'+key+'"'+(draft.kind===key?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'+growthInput('growth-date','事情发生的日期',draft.date,'date')+'</div>'+growthInput('growth-event','发生了什么？',draft.event)+
-    '<label class="growth-field">这是从哪里知道的？（可跳过）<select id="growth-source"><option value="">尚未选择</option>'+Object.entries(growthSources).map(([key,label])=>'<option value="'+key+'"'+(draft.sourceKind===key?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'+fields(visible)+(extra.length?'<details><summary>我还想多想一点（选填）</summary>'+fields(extra)+'</details>':'')+
-    '<details><summary>加照片、视频或录音（选填）</summary>'+mediaPickerControls('observation','image/*,video/*,audio/*')+'<div id="growth-observation-media">'+renderGrowthDraftMedia()+'</div></details><p id="growth-observation-error" role="alert"></p>'+growthAction('保存这件事','saveGrowthObservation()'));
+    '<p class="growth-muted">写一句话，或加一张照片、一段录音，就能保存。</p>'+growthInput('growth-event','发生了什么？',draft.event)+
+    (simple?'<section aria-label="照片与录音">'+media+'</section><details><summary>改日期或分类（选填）</summary>'+context+'</details>':context)+fields(visible)+
+    (extra.length?'<details><summary>还想说说我的感受（选填）</summary>'+fields(extra)+'</details>':'')+
+    (simple?'':'<details><summary>加照片、视频或录音（选填）</summary>'+media+'</details>')+'<p id="growth-observation-error" role="alert"></p>'+growthAction('保存这件事','saveGrowthObservation()'));
   modal.addEventListener('input',captureGrowthObservationDraft);modal.addEventListener('change',captureGrowthObservationDraft);
-  modal.querySelector('#growth-date').max=domainDate();notifyIslandStateChanged();return true;
+  modal.querySelector('#growth-date').max=domainDate();modal.querySelector('#growth-event').focus();notifyIslandStateChanged();return true;
 }
 function captureGrowthObservationDraft(){
   const modal=document.getElementById('growth-observation-dialog'),draft=growthData().draft;if(!modal||!draft)return;
@@ -30288,7 +30339,7 @@ function saveGrowthObservation(){
   const item={...JSON.parse(JSON.stringify(draft)),event:String(draft.event||'').trim(),createdAt:new Date().toISOString(),followups:[]};
   if(!data.observations.some(o=>o.id===item.id))data.observations.unshift(item);
   data.draft=null;document.getElementById('growth-observation-dialog')?.remove();
-  domainEvent('observation.recorded',item.id,'留下了一件'+growthTopics[item.kind]+'的记录',{observationId:item.id});refreshGrowthHome();openGrowthObservationDetail(item.id);return item;
+  domainEvent('observation.recorded',item.id,'留下了一件'+growthTopics[item.kind]+'的记录',{observationId:item.id});refreshGrowthHome();if(currentWsPavilion==='achieve'){resetSimpleHall();simpleHall.message='已保存：'+(item.event||'照片或录音记录').slice(0,40);updateAchieveWorkspaceLiveDOM();}openGrowthObservationDetail(item.id);return item;
 }
 function observationContent(item){
   return '<p class="growth-muted">'+escapeIslandText(item.date+' · '+(growthTopics[item.kind]||'成长记录'))+'</p><p class="growth-story">'+escapeIslandText(item.event||'这次用影像或录音记录')+'</p>'+(item.sourceKind?'<p>信息来源：'+escapeIslandText(growthSources[item.sourceKind]||item.sourceKind)+'</p>':'')+
@@ -30368,7 +30419,7 @@ function refreshGrowthHome(){
   const host=document.getElementById('exec-subview-day');if(!host)return;
   let bar=document.getElementById('growth-home-actions');if(!bar){bar=document.createElement('section');bar.id='growth-home-actions';bar.setAttribute('aria-label','记录与回看');host.parentElement.insertBefore(bar,host);}
   const ongoing=getDomainState().bounties.filter(b=>b.status==='accepted');
-  bar.innerHTML='<div class="growth-home-main">'+growthAction('✏️ 记一件事',"openGrowthObservation('self')")+growthAction('📖 我的记录','openGrowthHistory()',true)+growthAction('🌱 回看这一周','openGrowthReview()',true)+growthAction('💬 我有个问题','openInquiryModal()',true)+(ongoing.length?growthAction('进行中的挑战 · '+ongoing.length,'openGrowthChallenges()',true):'')+'</div>';
+  bar.innerHTML=isChildSimpleMode()?'<p class="child-home-hint">想做什么？选一件就好。</p><div class="growth-home-main">'+growthAction('☀️ 今天要做的事','openChildToday()',true)+growthAction('✏️ 记一件事',"openGrowthObservation('self')")+growthAction('📖 我的记录','openChildRecords()',true)+(ongoing.length?growthAction('亲子挑战 · '+ongoing.length,'openGrowthChallenges()',true):'')+'</div>':'<div class="growth-home-main">'+growthAction('✏️ 记一件事',"openGrowthObservation('self')")+growthAction('📖 我的记录','openChildRecords()',true)+growthAction('🌱 回看这一周','openGrowthReview()',true)+growthAction('💬 我有个问题','openInquiryModal()',true)+(ongoing.length?growthAction('进行中的挑战 · '+ongoing.length,'openGrowthChallenges()',true):'')+'</div>';
 }
 function openGrowthChallenges(){growthDialog('growth-challenges-dialog','进行中的挑战',getDomainState().bounties.filter(b=>b.status==='accepted').map(b=>'<article class="growth-story-card"><h3>'+escapeIslandText(b.title)+'</h3><p>约定到 '+escapeIslandText(b.endDate)+'</p>'+growthAction('看看或提交记录','closeGrowthDialog(\'growth-challenges-dialog\');selectDomainBounty('+JSON.stringify(b.id)+');openBountyModal()',true)+'</article>').join('')||'<p>现在没有进行中的挑战。</p>');}
 const growthHomeQueue=renderHomeExecutionQueue;
@@ -30459,17 +30510,17 @@ renderNoteSpecializedWorkspace=function(){
   ensureBusinessDate();const note=window.NOTE_STATE,date=journalEditingDate||note.dateKey; journalEditingDate=date;
   const entry=growthJournalWorking(date),data=growthData(),history=growthJournalSubview==='history';
   const logs=(entry.autoLogs||[]).map(log=>'<li>'+escapeIslandText(typeof log==='string'?log:log.text)+(log.recordId?growthAction('原始记录','openDomainRecord('+JSON.stringify(log.recordId)+')',true):log.observationId?growthAction('查看发现','openGrowthObservationDetail('+JSON.stringify(log.observationId)+')',true):'')+'</li>').join('');
-  return '<section id="growth-journal-root" class="growth-journal"><header class="growth-page-header"><div><h2>我的每日随记</h2><p>记录自己的经历和感受。写多写少，都可以。</p></div><div>'+growthAction('今天的随记',"switchNoteSubView('today')",true)+growthAction('以前的随记',"switchNoteSubView('history')",true)+'</div></header>'+
+  return '<section id="growth-journal-root" class="growth-journal"><header class="growth-page-header"><div><h2>我的每日随记</h2><p>记录自己的经历和感受。写多写少，都可以。</p></div><div>'+growthAction('今天的随记',"switchNoteSubView('today')",true)+growthAction('以前的随记',isChildSimpleMode()?"openChildRecords('journal')":"switchNoteSubView('history')",true)+'</div></header>'+
     (history?'<div id="note-history-list">'+renderNoteHistoryEntriesHtml()+'</div>':
-    '<div class="growth-journal-card"><div class="growth-two-col"><label class="growth-field">正在记录哪一天？<input id="growth-journal-date" type="date" value="'+escapeIslandText(date)+'" max="'+domainDate()+'" onchange="openGrowthJournalDate(this.value)"></label><label class="growth-field">提问方式<select id="growth-mode" onchange="setGrowthMode(this.value)">'+Object.entries(growthModes).map(([key,label])=>'<option value="'+key+'"'+(data.mode===key?' selected':'')+'>'+label+'</option>').join('')+'</select></label></div>'+
-    '<p class="growth-prompt">'+escapeIslandText(data.mode==='simple'?'今天想记住哪件小事？':data.mode==='reflective'?'今天你观察到什么？哪些是事实，哪些还只是猜测？':'今天发生了什么？你当时有什么感受？')+'</p><label class="growth-field">我的随记<textarea id="note-journal-textarea" data-journal-date="'+escapeIslandText(date)+'" rows="5" oninput="updateNoteTextCounter()" placeholder="一句话也可以，或者加一段录音。">'+escapeIslandText(entry.text||'')+'</textarea></label><p id="note-text-counter" class="growth-muted">'+(entry.text||'').length+' 字 · 一句话也能正式保存</p>'+
-    '<fieldset class="growth-moods"><legend>我现在的感受（选填，没有好坏之分）</legend>'+growthMoods.map(m=>'<button type="button" aria-pressed="'+(entry.mood===m)+'" onclick="switchNoteMood('+escapeIslandText(JSON.stringify(m))+')">'+escapeIslandText(m)+'</button>').join('')+growthAction('暂不填写',"switchNoteMood('')",true)+'</fieldset><label class="growth-field">精力怎么样？（选填）<select id="growth-journal-energy" onchange="switchNoteEnergy(this.value)"><option value="">尚未填写</option>'+[1,2,3,4,5].map(n=>'<option value="'+n+'"'+(entry.energy===n?' selected':'')+'>'+n+' / 5</option>').join('')+'</select></label>'+
-    '<details><summary>加照片、视频或录音（选填）</summary>'+mediaPickerControls('journal','image/*,video/*,audio/*')+'<div id="note-media-gallery">'+renderGrowthJournalMedia(date)+'</div></details><div class="growth-form-footer">'+growthAction('保存这一天的随记','saveNoteDailyEntry()')+growthAction('把一件事接着想一想',"openGrowthObservation('self')",true)+'</div></div><details class="growth-journal-card"><summary>系统帮我记下的活动 · '+(entry.autoLogs||[]).length+' 条</summary><ul class="growth-auto-logs">'+(logs||'<li>还没有自动归集的活动。</li>')+'</ul></details>')+'</section>';
+    '<div class="growth-journal-card">'+(isChildSimpleMode()?'<details><summary>改日期和提问方式（选填）</summary>':'')+'<div class="growth-two-col"><label class="growth-field">正在记录哪一天？<input id="growth-journal-date" type="date" value="'+escapeIslandText(date)+'" max="'+domainDate()+'" onchange="openGrowthJournalDate(this.value)"></label><label class="growth-field">提问方式<select id="growth-mode" onchange="setGrowthMode(this.value)">'+Object.entries(growthModes).map(([key,label])=>'<option value="'+key+'"'+(data.mode===key?' selected':'')+'>'+label+'</option>').join('')+'</select></label></div>'+(isChildSimpleMode()?'</details>':'')+
+    '<p class="growth-muted">正在记录：'+escapeIslandText(date)+'</p><p class="growth-prompt">'+escapeIslandText(data.mode==='simple'?'今天想记住哪件小事？':data.mode==='reflective'?'今天你观察到什么？哪些是事实，哪些还只是猜测？':'今天发生了什么？你当时有什么感受？')+'</p><label class="growth-field">我的随记<textarea id="note-journal-textarea" data-journal-date="'+escapeIslandText(date)+'" rows="5" oninput="updateNoteTextCounter()" placeholder="一句话也可以，或者加一段录音。">'+escapeIslandText(entry.text||'')+'</textarea></label><p id="note-text-counter" class="growth-muted">'+(entry.text||'').length+' 字 · 一句话也能正式保存</p>'+
+    (isChildSimpleMode()?'<details'+(entry.mood!=null||entry.energy!=null?' open':'')+'><summary>说说心情和精力（选填）</summary>':'')+'<fieldset class="growth-moods"><legend>我现在的感受（选填，没有好坏之分）</legend>'+growthMoods.map(m=>'<button type="button" aria-pressed="'+(entry.mood===m)+'" onclick="switchNoteMood('+escapeIslandText(JSON.stringify(m))+')">'+escapeIslandText(m)+'</button>').join('')+growthAction('暂不填写',"switchNoteMood('')",true)+'</fieldset><label class="growth-field">精力怎么样？（选填）<select id="growth-journal-energy" onchange="switchNoteEnergy(this.value)"><option value="">尚未填写</option>'+[1,2,3,4,5].map(n=>'<option value="'+n+'"'+(entry.energy===n?' selected':'')+'>'+({1:'有点累',2:'不太有精神',3:'还可以',4:'有精神',5:'很有精神'}[n])+'</option>').join('')+'</select></label>'+(isChildSimpleMode()?'</details>':'')+
+    '<details><summary>加照片、视频或录音（选填）</summary>'+mediaPickerControls('journal','image/*,video/*,audio/*')+'<div id="note-media-gallery">'+renderGrowthJournalMedia(date)+'</div></details><div class="growth-form-footer">'+growthAction('保存这一天的随记','saveNoteDailyEntry()')+(isChildSimpleMode()?'':growthAction('把一件事接着想一想',"openGrowthObservation('self')",true))+'</div></div><details class="growth-journal-card"><summary>系统帮我记下的活动 · '+(entry.autoLogs||[]).length+' 条</summary><ul class="growth-auto-logs">'+(logs||'<li>还没有自动归集的活动。</li>')+'</ul></details>')+'</section>';
 };
 // Text-only highlights are first-class memories; media is an optional original attachment.
 submitRegisterAccidentalAchievement=function(){
   if(mediaJobs.has('achievement:'+window.__accidentalUploadToken)){showIslandToast('请等附件保存完成。');return false;}
-  const title=document.getElementById('achieve-acc-title').value.trim(),desc=document.getElementById('achieve-acc-desc').value.trim(),date=document.getElementById('achieve-acc-date').value,media=getHighlightDraftMedia();
+  const desc=document.getElementById('achieve-acc-desc').value.trim(),title=document.getElementById('achieve-acc-title').value.trim()||desc.slice(0,30)||'一次生活记录',date=document.getElementById('achieve-acc-date').value,media=getHighlightDraftMedia();
   if(!title||title.length>30||(!desc&&!media.length)||!domainValidDate(date)||date>domainDate()){showIslandToast('写个标题，留一句话或一份影像，并选择真实日期。');return false;}
   const item={id:domainId('achievement'),date,title,desc,category:document.getElementById('achieve-acc-category').value,issuer:document.getElementById('achieve-acc-issuer').value.trim(),image:media[0]?.path||'',media:media.map(m=>({...m}))};
   window.ACHIEVEMENT_STATE.accidentalItems.unshift(item);closeRegisterAccidentalAchievementModal();updateAchieveWorkspaceLiveDOM();domainEvent('achievement.accidental',item.id,'记下一个生活高光');return item;
@@ -30945,7 +30996,7 @@ function principleDialog(id,title,content){const modal=moduleManagementDialog(id
 function principleItem(id){return growthData().principles.find(p=>p.id===id);}
 function principleReferenceHtml(ref){const exists=currentHistoryEntries().some(e=>e.kind===ref.kind&&e.id===ref.id);return '<article class="principle-source"><small>'+escapeIslandText(ref.date+' · '+(historyKindNames[ref.kind]||ref.kind))+'</small><p>'+escapeIslandText(ref.title||'当时的来源')+'</p>'+(exists?principleButton('查看来源','openManagedHistoryItem('+JSON.stringify(ref.kind+':'+ref.id)+')'):'<p class="growth-muted">来源当前不可用，保留当时的名称与关联。</p>')+'</article>';}
 function principlesClassicHtml(){return '<details class="principle-classics"><summary>三纲八目，怎样用在生活里</summary><p>以下是面向日常成长的产品解释，可以讨论。八目可以从任何一点进入，也可以只记录一件事。</p><div class="principle-guides">'+principleGuides.map(g=>'<article><strong>'+g.name+'</strong><p>'+g.meaning+'</p></article>').join('')+'</div><div class="principle-step-grid">'+Object.entries(principleSteps).map(([key,s])=>'<article><h3>'+s.name+' · '+s.label+'</h3><p>'+s.prompt+'</p>'+principleButton('从这里想一想','openPrincipleEditor(\'\',\'\','+JSON.stringify(key)+')')+'</article>').join('')+'</div><p>“齐家”在这里强调家庭成员彼此负责；“治国”“平天下”联系班级协作、公共生活和关心世界。孩子无需承担成人治理责任。</p><a href="https://www.edb.gov.hk/attachment/tc/curriculum-development/kla/chi-edu/resources/secondary-edu/lang/culture/B001.pdf" target="_blank" rel="noopener noreferrer">查看《大学》节录与讨论资料</a></details>';}
-renderTreeSpecializedWorkspace=function(){return '<section id="principles-workspace" class="principles-workspace"><header class="principles-page-header"><div><small>个人行为规范</small><h2>我的原则</h2><p>留下目前重视的想法，用经历理解它，也允许以后改变。</p></div>'+principleButton('＋ 写下一个原则','openPrincipleEditor()')+'</header><div class="principles-toolbar">'+principleButton('正在思考','setPrincipleView(\'active\')')+principleButton('已收起','setPrincipleView(\'archived\')')+principleButton('我们的家庭约定','openFamilyPactModal()')+'</div><p class="growth-muted">这里由你表达自己的理解。家庭共同约定在双方商量确认后单独保存。</p>'+principlesClassicHtml()+'<div id="principle-list"></div><div id="principle-pages" class="batch-pagination"></div></section>';};
+renderTreeSpecializedWorkspace=function(){return '<section id="principles-workspace" class="principles-workspace"><header class="principles-page-header"><div><small>个人行为规范</small><h2>我重视的想法</h2><p>留下目前重视的想法，用经历理解它，也允许以后改变。</p></div>'+principleButton('＋ 写下一个原则','openPrincipleEditor()')+'</header><div class="principles-toolbar">'+principleButton('正在思考','setPrincipleView(\'active\')')+principleButton('已收起','setPrincipleView(\'archived\')')+principleButton('我们的家庭约定','openFamilyPactModal()')+'</div><p class="growth-muted">这里由你表达自己的理解。家庭共同约定在双方商量确认后单独保存。</p>'+principlesClassicHtml()+'<div id="principle-list"></div><div id="principle-pages" class="batch-pagination"></div></section>';};
 function setPrincipleView(view){principleListView=view==='archived'?'archived':'active';principleListPage=0;refreshPrincipleList();}
 function setPrinciplePage(delta){principleListPage+=delta;refreshPrincipleList();}
 function refreshPrincipleList(){
@@ -30959,7 +31010,7 @@ function openPrincipleEditor(id='',sourceKey='',step='xiushen'){
   const draft=previous||{id,title:item?.title||'',statement:item?.statement||'',reason:item?.reason||'',question:item?.question||'',step:item?.step||(principleSteps[step]?step:'xiushen'),sourceKeys:(item?.sourceRefs||[]).map(r=>r.kind+':'+r.id),expected:item?JSON.stringify(item):null};
   if(sourceKey&&!draft.sourceKeys.includes(sourceKey))draft.sourceKeys.push(sourceKey);
   principleEditorSession={...draft,sourceKeys:[...draft.sourceKeys],query:'',page:0};
-  const modal=principleDialog('principle-editor',item?'回看并修改我的原则':'写下我目前的原则',growthInput('principle-title','给这个想法起个名字',draft.title,'text')+growthInput('principle-statement','我目前重视什么，愿意怎样做？',draft.statement)+'<details><summary>为什么这样想，还有什么想了解？（选填）</summary>'+growthInput('principle-reason','为什么这样想？',draft.reason)+growthInput('principle-question','还有什么想继续了解？',draft.question)+'</details>'+'<label class="growth-field">从哪一个角度想一想<select id="principle-step" onchange="refreshPrinciplePrompt()">'+Object.entries(principleSteps).map(([key,s])=>'<option value="'+key+'"'+(draft.step===key?' selected':'')+'>'+s.name+' · '+s.label+'</option>').join('')+'</select></label><p id="principle-prompt" class="growth-muted"></p><details><summary>关联相关经历（选填，最多20条）</summary><label class="growth-field">找一条经历<input id="principle-source-query" type="search" oninput="filterPrincipleSources()"></label><div id="principle-sources"></div><div id="principle-source-pages" class="batch-pagination"></div></details><p>修改会保留之前的理解；关闭保留本次草稿。自己的原则不会自动成为家庭约定。</p><p id="principle-error" role="alert"></p>'+principleButton('保存我的理解','submitPersonalPrinciple()',false));
+  const modal=principleDialog('principle-editor',item?'回看并修改我的原则':'写下我目前的原则',growthInput('principle-title','给这个想法起个名字（选填，留空自动取名）',draft.title,'text')+growthInput('principle-statement','我目前重视什么，愿意怎样做？',draft.statement)+'<details><summary>为什么这样想，还有什么想了解？（选填）</summary>'+growthInput('principle-reason','为什么这样想？',draft.reason)+growthInput('principle-question','还有什么想继续了解？',draft.question)+'</details>'+(isChildSimpleMode()?'<details><summary>换个角度想一想（选填）</summary>':'')+'<label class="growth-field">从哪一个角度想一想<select id="principle-step" onchange="refreshPrinciplePrompt()">'+Object.entries(principleSteps).map(([key,s])=>'<option value="'+key+'"'+(draft.step===key?' selected':'')+'>'+s.name+' · '+s.label+'</option>').join('')+'</select></label><p id="principle-prompt" class="growth-muted"></p>'+(isChildSimpleMode()?'</details>':'')+'<details><summary>关联相关经历（选填，最多20条）</summary><label class="growth-field">找一条经历<input id="principle-source-query" type="search" oninput="filterPrincipleSources()"></label><div id="principle-sources"></div><div id="principle-source-pages" class="batch-pagination"></div></details><p>修改会保留之前的理解；关闭保留本次草稿。自己的原则不会自动成为家庭约定。</p><p id="principle-error" role="alert"></p>'+principleButton('保存我的理解','submitPersonalPrinciple()',false));
   modal.addEventListener('input',capturePrincipleDraft);modal.addEventListener('change',capturePrincipleDraft);refreshPrinciplePrompt();renderPrincipleSources();capturePrincipleDraft();if(item&&draft.expected!==JSON.stringify(item)){document.getElementById('principle-error').textContent='当前原则已有变化。本次草稿仍保留，可以放下草稿并载入当前版本。';document.getElementById('principle-error').insertAdjacentHTML('afterend',principleButton('放下草稿，载入当前版本','reloadPrincipleEditor('+JSON.stringify(id)+')'));}return true;
 }
 function reloadPrincipleEditor(id){growthData().principleDraft=null;return openPrincipleEditor(id);}
@@ -30974,7 +31025,7 @@ function renderPrincipleSources(){
   document.getElementById('principle-source-pages').innerHTML=principleButton('上一页','pagePrincipleSources(-1)')+'<span>'+ (s.page+1)+' / '+pages+'</span>'+principleButton('下一页','pagePrincipleSources(1)');
 }
 function togglePrincipleSource(key,checked){const s=principleEditorSession;if(checked&&!s.sourceKeys.includes(key)){if(s.sourceKeys.length>=20){showIslandToast('最多关联20条经历。');renderPrincipleSources();return false;}s.sourceKeys.push(key);}else if(!checked)s.sourceKeys=s.sourceKeys.filter(k=>k!==key);capturePrincipleDraft();renderPrincipleSources();return true;}
-function submitPersonalPrinciple(){capturePrincipleDraft();let item;try{item=savePersonalPrinciple(getDomainState(),principleEditorSession,currentHistoryEntries(),principleEditorSession.expected);}catch(error){document.getElementById('principle-error').textContent=error.message;return false;}growthData().principleDraft=null;principleEditorSession=null;closeGrowthDialog('principle-editor');domainEvent('principle.saved',item.id,'留下自己的一个原则与理解',{principleId:item.id});refreshPrincipleList();openPersonalPrinciple(item.id);return item;}
+function submitPersonalPrinciple(){const title=document.getElementById('principle-title'),statement=document.getElementById('principle-statement');if(title&&!title.value.trim()&&statement?.value.trim())title.value=statement.value.trim().slice(0,40);capturePrincipleDraft();let item;try{item=savePersonalPrinciple(getDomainState(),principleEditorSession,currentHistoryEntries(),principleEditorSession.expected);}catch(error){document.getElementById('principle-error').textContent=error.message;return false;}growthData().principleDraft=null;principleEditorSession=null;closeGrowthDialog('principle-editor');domainEvent('principle.saved',item.id,'留下自己的一个原则与理解',{principleId:item.id});refreshPrincipleList();openPersonalPrinciple(item.id);return item;}
 function openPersonalPrinciple(id,revisionId=''){
   const item=principleItem(id);if(!item){showIslandToast('没有找到这条个人原则。');return false;}const value=revisionId&&revisionId!==item.revisionId?item.versions.find(v=>v.revisionId===revisionId):item;if(!value){showIslandToast('没有找到当时的原则版本。');return false;}
   principleDetailSession={id,revisionId};const old=value!==item;
@@ -31076,6 +31127,17 @@ renderDomainCanvas=function(...args){const result=controlsRenderCanvas(...args);
 let projectWorkspaceScope=null,projectWorkspaceRange=null,projectWorkspaceView='list',projectWorkspaceDay=null;
 function scopedWorkspaceProjects(){return getDomainState().projects.filter(p=>!p.moduleRemoved&&projectBelongsToModule(p,currentWsPavilion,PAVILION_META));}
 function projectRowAction(label,action,extra='',disabled=false){return '<button type="button" class="gantt-op-btn modal-3d-btn parchment project-row-action '+extra+'" onclick="'+escapeIslandText(action)+'"'+(disabled?' disabled title="全部执行节点验收通过后可归档"':'')+'>'+escapeIslandText(label)+'</button>';}
+function projectWorkspaceActions(p,s){
+  const archived=s.key==='archived',stopped=['paused','ended'].includes(s.key);
+  let actions=projectRowAction(s.key==='adjustment'?'调整计划':'编辑','openEditProjectModal('+JSON.stringify(p.id)+')')+projectRowAction('脑图','enterTertiaryWorkspace('+JSON.stringify(p.id)+')')+(!stopped||s.complete?projectRowAction(archived?'解除归档':'归档','toggleProjectArchive('+JSON.stringify(p.id)+')',archived?'is-wide':'',!archived&&!s.complete):'');
+  if(!archived&&!s.complete)actions+=projectRowAction(stopped?'继续探索':'暂停','setGrowthProjectStatus('+JSON.stringify(p.id)+','+JSON.stringify(stopped?'active':'paused')+')',stopped?'is-wide':'')+(s.key!=='ended'?projectRowAction('结束这次探索','openGrowthProjectEnd('+JSON.stringify(p.id)+')','is-wide is-end'):'');
+  return actions;
+}
+function openChildProjectActions(id){
+  const p=scopedWorkspaceProjects().find(item=>item.id===id);if(!p)return false;
+  growthDialog('child-project-actions','计划的其他操作','<h3>'+escapeIslandText(p.title)+'</h3><p>继续安排、暂停或收起来，都不会删除以前的记录。</p><div class="child-project-actions">'+projectWorkspaceActions(p,computeProjectProgressAndStatus(p))+'</div>');
+  document.querySelectorAll('#child-project-actions .project-row-action').forEach(button=>button.addEventListener('click',()=>closeGrowthDialog('child-project-actions')));return true;
+}
 function renderProjectWorkspace(){
   const main=document.getElementById('ws-gantt-main-container'),table=document.getElementById('gantt-table-rows'),header=document.getElementById('gantt-timeline-header'),rows=document.getElementById('gantt-timeline-rows');if(!main||!table||!header||!rows)return;
   const changed=projectWorkspaceScope!==currentWsPavilion;if(changed){projectWorkspaceScope=currentWsPavilion;currentGanttStatus='all';}
@@ -31089,9 +31151,8 @@ function renderProjectWorkspace(){
   const projects=all.filter(p=>selected==='all'||summary.get(p.id).key===selected),left=document.getElementById('gantt-table-rows'),right=document.getElementById('gantt-timeline-col'),oldTop=changed?0:left.scrollTop,oldLeft=changed?0:right.scrollLeft;
   document.querySelector('#gantt-table-col .gantt-table-header').innerHTML='<div>项目与说明</div><div>周期与进度</div><div>状态</div><div>操作</div>';
   table.innerHTML=projects.map(p=>{
-    const s=summary.get(p.id),archived=s.key==='archived',stopped=['paused','ended'].includes(s.key);
-    let actions=projectRowAction(s.key==='adjustment'?'调整计划':'编辑','openEditProjectModal('+JSON.stringify(p.id)+')')+projectRowAction('脑图','enterTertiaryWorkspace('+JSON.stringify(p.id)+')')+(!stopped||s.complete?projectRowAction(archived?'解除归档':'归档','toggleProjectArchive('+JSON.stringify(p.id)+')',archived?'is-wide':'',!archived&&!s.complete):'');
-    if(!archived&&!s.complete)actions+=projectRowAction(stopped?'继续探索':'暂停','setGrowthProjectStatus('+JSON.stringify(p.id)+','+JSON.stringify(stopped?'active':'paused')+')',stopped?'is-wide':'')+(s.key!=='ended'?projectRowAction('结束这次探索','openGrowthProjectEnd('+JSON.stringify(p.id)+')','is-wide is-end'):'');
+    const s=summary.get(p.id);
+    const actions=isChildSimpleMode()?projectRowAction('打开计划','enterTertiaryWorkspace('+JSON.stringify(p.id)+')','project-row-primary')+projectRowAction('更多操作','openChildProjectActions('+JSON.stringify(p.id)+')'):projectWorkspaceActions(p,s);
     return '<article class="gantt-project-row" data-project-id="'+escapeIslandText(p.id)+'" data-project-state="'+s.key+'"><div class="project-row-title"><strong>'+escapeIslandText(p.title)+'</strong><p title="'+escapeIslandText(p.desc||p.description||'')+'">'+escapeIslandText(p.desc||p.description||'尚未填写说明')+'</p></div><div class="project-row-dates"><time>'+escapeIslandText(p.startDate||'未设置')+'</time><span>至 '+escapeIslandText(p.endDate||'未设置')+'</span><strong>验收 '+s.progress+'%</strong><small>'+s.completedNodesCount+'/'+s.totalNodesCount+' 执行节点<br>'+s.completedInstances+'/'+s.totalInstances+' 计划实例</small></div><div class="project-row-status"><span class="project-state-pill state-'+s.key+'">'+s.status+'</span><small>'+escapeIslandText(s.reason)+'</small></div><div class="project-row-actions">'+actions+'</div></article>';
   }).join('')||'<p class="project-list-empty">'+(all.length?'当前状态没有项目，可选择“全部”查看。':'这个模块还没有项目，可以从上方新增一个探索计划。')+'</p>';
   const range=projectWorkspaceRange=projectTimelineRange(projects,state.records,domainDate()),width=range.buckets.length*38;
@@ -31172,9 +31233,9 @@ function installCompactExecution(){
   const form=document.querySelector('.island-real-execution-form'),entry=form?.querySelector('.island-real-execution-entry'),standard=form?.querySelector('#island-execution-standard');if(!entry||!standard)return;
   form.classList.add('compact-execution');form.dataset.compactView='entry';
   const title=form.querySelector(':scope > h3');if(title){title.hidden=true;document.getElementById('exec-popup-title').title=title.textContent;}
-  const standardHeading=standard.querySelector('h4');if(standardHeading)standardHeading.textContent='规划标准 · '+(title?.textContent||'只读');
+  const standardHeading=standard.querySelector('h4');if(standardHeading)standardHeading.textContent='这次要做什么 · '+(title?.textContent||'只读');
   const tabs=document.createElement('div');tabs.className='compact-execution-tabs';tabs.setAttribute('role','group');tabs.setAttribute('aria-label','任务内容');
-  for(const [key,label]of [['entry','填写与交付'],['standard','规划标准']]){const button=document.createElement('button');button.type='button';button.className='modal-3d-btn parchment';button.textContent=label;button.setAttribute('aria-pressed',String(key==='entry'));button.onclick=()=>{form.dataset.compactView=key;tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));compactExecutionPages.forEach(p=>p.refresh());};tabs.appendChild(button);}
+  for(const [key,label]of [['entry','我来做'],['standard','要做什么']]){const button=document.createElement('button');button.type='button';button.className='modal-3d-btn parchment';button.textContent=label;button.setAttribute('aria-pressed',String(key==='entry'));button.onclick=()=>{form.dataset.compactView=key;tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));compactExecutionPages.forEach(p=>p.refresh());};tabs.appendChild(button);}
   form.prepend(tabs);
   const timer=entry.querySelector('.domain-planning-row'),actions=document.createElement('div'),body=document.createElement('div');actions.className='compact-execution-actions';actions.setAttribute('role','group');actions.setAttribute('aria-label','打卡操作');body.className='compact-execution-fields';
   for(const button of [...entry.children].filter(e=>e.matches('button'))){
@@ -31182,12 +31243,13 @@ function installCompactExecution(){
     button.classList.add('modal-3d-btn',button.id==='island-real-submit'?'vermilion':'parchment');
     if(button.id==='island-real-submit'){
       const acceptance=evidenceSession?.task.acceptance||evidenceSession?.planningNode?.nodeType==='goal';
-      button.textContent=evidenceSession?.saved?(acceptance?'✓ 本次已验收':'✓ 本次已打卡'):(acceptance?'提交验收':'完成打卡');
+      button.textContent=evidenceSession?.saved?(acceptance?'✓ 本次已验收':'✓ 本次已打卡'):(acceptance?'我做好了，检查一下':'我做好了');
       button.setAttribute('aria-label',button.textContent);button.title=acceptance?'按规划标准校验实际结果':'校验本次填写内容，通过后记录这次打卡';
-    }else if((button.getAttribute('onclick')||'').includes('saveExecutionAttempt')){button.textContent='记录尝试';button.title='保存实际尝试，未达标不会标记为完成';}
+    }else if((button.getAttribute('onclick')||'').includes('saveExecutionAttempt')){button.textContent='还没做完，先记下来';button.title='保存这次做到的部分，任务会保留为未完成';}
     else if((button.getAttribute('onclick')||'').includes('depositGoalToAchievement'))button.hidden=!evidenceSession?.saved;
     actions.appendChild(button);
   }
+  if(!evidenceSession?.saved){const hint=document.createElement('p');hint.className='child-task-save-hint';hint.textContent='做好了就检查并打卡；还没做完也能先记录，下次接着做。';actions.prepend(hint);}
   const errors=entry.querySelector('#domain-exec-errors');
   for(const element of [...entry.childNodes])if(element!==timer)body.appendChild(element);
   entry.replaceChildren(...(timer?[timer]:[]),body);
@@ -31238,7 +31300,7 @@ function simpleHallEntries(){
   const matches=entries.filter(e=>(simpleHall.kind==='all'||e.kind===simpleHall.kind)&&(!query||e.searchText.toLocaleLowerCase().includes(query))),visible=new Set(matches.map(e=>e.key));
   return matches.filter(e=>!e.representedBy||!visible.has(e.representedBy)).sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.data.completedAt||b.data.createdAt||b.data.updatedAt||'').localeCompare(String(a.data.completedAt||a.data.createdAt||a.data.updatedAt||''))||a.key.localeCompare(b.key));
 }
-function simpleHallHeader(){return '<header class="portfolio-hero"><div><small>成就馆</small><h1>我的成长记录</h1><p>打卡、随记和生活中的小事，都可以在这里找到。</p></div><div class="portfolio-hero-actions">'+growthAction('＋ 记一件事','openRegisterAccidentalAchievementModal()')+'</div></header><nav class="simple-hall-tabs" aria-label="记录范围">'+[['records','全部记录'],['collection','成果与收藏']].map(([key,label])=>'<button type="button" class="modal-3d-btn parchment" aria-pressed="'+(simpleHall.view===key)+'" onclick="setSimpleHallView(\''+key+'\')">'+label+'</button>').join('')+'</nav>';}
+function simpleHallHeader(){return '<header class="portfolio-hero"><div><small>成就馆</small><h1>我的成长记录</h1><p>打卡、随记和生活中的小事，都可以在这里找到。</p></div><div class="portfolio-hero-actions">'+growthAction('＋ 记一件事',isChildSimpleMode()?"openGrowthObservation('self')":'openRegisterAccidentalAchievementModal()')+'</div></header><nav class="simple-hall-tabs" aria-label="记录范围">'+[['records','全部记录'],['collection','成果与收藏']].map(([key,label])=>'<button type="button" class="modal-3d-btn parchment" aria-pressed="'+(simpleHall.view===key)+'" onclick="setSimpleHallView(\''+key+'\')">'+label+'</button>').join('')+'</nav>';}
 const simpleHallLegacyRender=renderAchieveSpecializedWorkspace,simpleHallLegacyResults=renderPortfolioResults;
 renderAchieveSpecializedWorkspace=function(){
   if(!portfolioSession)simpleHallLegacyRender();
@@ -31255,7 +31317,7 @@ function renderSimpleHallRecords(){
   const results=document.getElementById('simple-hall-results');if(!results)return;
   const matches=simpleHallEntries(),pages=Math.max(1,Math.ceil(matches.length/20));simpleHall.page=Math.max(0,Math.min(simpleHall.page,pages-1));
   const labels={passed:'已验收通过',attempted:'一次真实尝试',draft:'草稿 · 尚未正式保存',recorded:'已保存',legacy:'旧记录 · 尚未核验'};
-  results.innerHTML=matches.slice(simpleHall.page*20,(simpleHall.page+1)*20).map(e=>'<article class="simple-hall-record" data-record-key="'+escapeIslandText(e.key)+'"><div><small>'+escapeIslandText((e.date||'日期待确认')+' · '+(simpleHallKindNames[e.kind]||'记录')+' · '+(labels[e.status]||'已记录'))+'</small><h2>'+escapeIslandText(e.title)+'</h2><p>'+escapeIslandText(e.body.slice(0,180)||((e.data.media||[]).length?'留下了照片、视频或录音。':'留下了当时的感受。'))+'</p>'+((e.data.media||[]).length?'<span class="simple-hall-media">'+e.data.media.length+' 份附件</span>':'')+'</div><div class="simple-hall-record-actions">'+growthAction('查看内容','openSimpleHallRecord('+JSON.stringify(e.key)+')',true)+e.links.map(link=>growthAction(link.kind==='achievement'?'查看成果':'查看收藏','openSimpleHallRecord('+JSON.stringify(link.key)+')',true)).join('')+'</div></article>').join('')||'<div class="portfolio-empty"><h2>'+(simpleHall.query||simpleHall.kind!=='all'?'没有找到符合条件的记录':'从一件小事开始')+'</h2><p>'+(simpleHall.query||simpleHall.kind!=='all'?'试试清空筛选，或换一个关键词。':'保存后的打卡、观察、随记和生活记录会在这里出现，不需要再收藏一次。')+'</p>'+growthAction('＋ 记一件事','openRegisterAccidentalAchievementModal()',true)+'</div>';
+  results.innerHTML=matches.slice(simpleHall.page*20,(simpleHall.page+1)*20).map(e=>'<article class="simple-hall-record" data-record-key="'+escapeIslandText(e.key)+'"><div><small>'+escapeIslandText((e.date||'日期待确认')+' · '+(simpleHallKindNames[e.kind]||'记录')+' · '+(labels[e.status]||'已记录'))+'</small><h2>'+escapeIslandText(e.title)+'</h2><p>'+escapeIslandText(e.body.slice(0,180)||((e.data.media||[]).length?'留下了照片、视频或录音。':'留下了当时的感受。'))+'</p>'+((e.data.media||[]).length?'<span class="simple-hall-media">'+e.data.media.length+' 份附件</span>':'')+'</div><div class="simple-hall-record-actions">'+growthAction('查看内容','openSimpleHallRecord('+JSON.stringify(e.key)+')',true)+e.links.map(link=>growthAction(link.kind==='achievement'?'查看成果':'查看收藏','openSimpleHallRecord('+JSON.stringify(link.key)+')',true)).join('')+'</div></article>').join('')||'<div class="portfolio-empty"><h2>'+(simpleHall.query||simpleHall.kind!=='all'?'没有找到符合条件的记录':'从一件小事开始')+'</h2><p>'+(simpleHall.query||simpleHall.kind!=='all'?'试试清空筛选，或换一个关键词。':'保存后的打卡、观察、随记和生活记录会在这里出现，不需要再收藏一次。')+'</p>'+growthAction('＋ 记一件事',isChildSimpleMode()?"openGrowthObservation('self')":'openRegisterAccidentalAchievementModal()',true)+'</div>';
   document.getElementById('simple-hall-count').textContent='共 '+matches.length+' 条 · 按发生日期从新到旧';document.getElementById('simple-hall-message').textContent=simpleHall.message;
   document.getElementById('simple-hall-reset').hidden=!simpleHall.query&&simpleHall.kind==='all';
   document.getElementById('simple-hall-pagination').innerHTML=pages>1?growthAction('上一页','pageSimpleHall(-1)',true)+'<span>第 '+(simpleHall.page+1)+' / '+pages+' 页</span>'+growthAction('下一页','pageSimpleHall(1)',true):'';
@@ -31285,6 +31347,9 @@ configurePortfolioMetadata();
 
 const simpleHallOpenHighlight=openRegisterAccidentalAchievementModal;
 openRegisterAccidentalAchievementModal=function(...args){const result=simpleHallOpenHighlight(...args);if(simpleHall.view==='records')document.getElementById('achieve-acc-category').value='other';return result;};
+
+const childHallOpenHighlight=openRegisterAccidentalAchievementModal;
+openRegisterAccidentalAchievementModal=function(...args){if(isChildSimpleMode()&&currentWsPavilion==='achieve')return openGrowthObservation('self');return childHallOpenHighlight(...args);};
 
 // Standalone stopwatch: no task selection, task mutation or execution navigation.
 let independentFocusHydratedTimer=null;
@@ -31320,7 +31385,7 @@ function openIndependentFocusTimer(){
     '<div class="independent-focus-clock" id="independent-focus-clock" role="timer" aria-label="已专注时间">00:00:00</div><p class="independent-focus-status" id="independent-focus-status" role="status"></p>'+
     '<div class="independent-focus-actions"><button type="button" class="growth-button" id="independent-focus-toggle" onclick="toggleIndependentFocus()">开始</button>'+growthAction('结束并记录','finishIndependentFocus()',true)+growthAction('重新计时','requestIndependentFocusReset()',true)+'</div>'+
     '<div id="independent-focus-reset" class="independent-focus-reset" hidden><p>重新计时会放弃这次尚未保存的时间。</p>'+growthAction('确认重新计时','resetIndependentFocus()',true)+growthAction('保留当前计时','cancelIndependentFocusReset()',true)+'</div>'+
-    '<p class="growth-muted">关闭窗口后仍继续计时。约每15秒保存一次；退出插件后恢复至最近保存点并暂停。记录可在成就馆的“专注记录”中查找。</p>');
+    '<p class="growth-muted">关闭窗口也会继续计时，结束后点“结束并记录”。</p><details><summary>保存和找回记录</summary><p>约每15秒保存一次；退出插件后恢复至最近保存点并暂停。记录在成就馆的“专注记录”里。</p></details>');
   paintIndependentFocus();scheduleIndependentFocusTick();
 }
 function renameIndependentFocus(label){independentFocusDraft().label=String(label).slice(0,60);notifyIslandStateChanged();}
@@ -31373,6 +31438,55 @@ function openIndependentFocusRecord(id){
   const record=growthData().focusSessions.find(item=>item.id===id);if(!record)return false;
   growthDialog('independent-focus-record','专注记录','<h3>'+escapeIslandText(record.title)+'</h3><p>'+escapeIslandText(record.date)+'</p><p class="independent-focus-clock">'+independentFocusClock(record.focusSeconds*1000)+'</p><p class="growth-muted">这是一次独立专注记录。</p>');return true;
 }
+
+// A presentation preference, not a parent identity or a permission boundary.
+function isChildSimpleMode(){return growthData().interfaceMode!=='full';}
+function installChildExperience(){
+  const root=document.querySelector('.youth-island-plugin-root')||document.body;
+  root.classList.toggle('child-simple-mode',isChildSimpleMode());
+  const launcher=document.getElementById('home-island-launcher');
+  if(launcher&&!document.getElementById('launcher-btn-child-tools')){
+    const button=document.createElement('button');button.type='button';button.id='launcher-btn-child-tools';button.className='a-my-island-plugin-launcher-button';button.onclick=openChildMoreTools;
+    button.innerHTML='<span class="a-my-island-plugin-launcher-icon" aria-hidden="true">🧰</span><span class="a-my-island-plugin-launcher-label">更多</span>';button.title='其他记录与一起设置';launcher.appendChild(button);
+  }
+}
+function openChildToday(){switchMainSection('island');switchHomeGlobalView('exec');switchExecSubView('day');}
+function openChildRecords(kind='all'){
+  saveGrowthJournalDraft();const result=enterSecondaryWorkspace('achieve','specialized');
+  if(kind!=='all'&&simpleHallKindNames[kind]){simpleHall.kind=kind;updateAchieveWorkspaceLiveDOM();}return result;
+}
+function openChildEmptyAction(){if(isChildSimpleMode())return openGrowthObservation('self');switchHomeGlobalView('plan');}
+function openChildBlockedTask(id){
+  const task=domainTasks().find(item=>item.id===id),node=task&&getDomainNode(task.nodeId);if(!task)return false;
+  const tasks=domainTasks(),dependencies=node?.dependencies||[];
+  growthDialog('child-blocked-task','先做前面的事','<p>“'+escapeIslandText(task.title)+'”要等下面的事情完成后再做。</p>'+dependencies.map(id=>{
+    const previous=getDomainNode(id),ready=tasks.filter(item=>item.nodeId===id&&['ready','overdue'].includes(item.status)).sort((a,b)=>a.date.localeCompare(b.date))[0];
+    return '<article class="growth-story-card"><h3>'+escapeIslandText(previous?.title||'前面的安排需要确认')+'</h3>'+(ready?growthAction('去做这件事','closeGrowthDialog(\'child-blocked-task\');openDomainTask('+JSON.stringify(ready.id)+')',true):'<p>现在还不能开始，可以请大人一起看看安排。</p>')+'</article>';
+  }).join('')+(dependencies.length?'':'<p>可以请大人一起看看计划安排。</p>'));return true;
+}
+function openChildMoreTools(){
+  growthDialog('child-more-tools','还想做什么？','<div class="child-tool-grid">'+growthAction('📝 写日记',"openChildTool('journal')",true)+growthAction('🌱 我的想法',"openChildTool('principles')",true)+growthAction('❓ 我有个问题',"openChildTool('question')",true)+growthAction('💰 记零用钱',"openChildTool('money')",true)+growthAction('📖 回看这一周',"openChildTool('review')",true)+'</div>'+
+    '<details class="child-optional"><summary>和大人一起设置</summary><p>安排计划、商量约定时，可以请大人一起看。</p><div class="child-tool-grid">'+growthAction('安排计划',"openChildTool('plan')",true)+growthAction('家庭约定',"openChildTool('family')",true)+growthAction('亲子挑战',"openChildTool('bounty')",true)+'</div><p>现在使用'+(isChildSimpleMode()?'简单页面，日常入口更少。':'完整工具，显示全部入口。')+'</p>'+growthAction(isChildSimpleMode()?'显示完整工具':'回到简单页面','setChildInterfaceMode('+JSON.stringify(isChildSimpleMode()?'full':'simple')+')',true)+'<p class="growth-muted">只改变页面显示，不会删除记录；这不是家长身份验证。</p></details>');
+}
+function openChildTool(key){
+  closeGrowthDialog('child-more-tools');
+  switch(key){
+    case 'journal':return openGrowthJournalDate(domainDate());
+    case 'principles':return enterSecondaryWorkspace('tree','specialized');
+    case 'question':return openInquiryModal();
+    case 'money':return enterSecondaryWorkspace('treasury','specialized');
+    case 'review':return openGrowthReview();
+    case 'plan':switchMainSection('island');return switchHomeGlobalView('plan');
+    case 'family':return openFamilyPactModal();
+    case 'bounty':return openBountyModal();
+  }
+}
+function setChildInterfaceMode(mode){
+  growthData().interfaceMode=mode==='full'?'full':'simple';notifyIslandStateChanged();closeGrowthDialog('child-more-tools');
+  installChildExperience();refreshDomainProjections();openChildToday();showIslandToast(isChildSimpleMode()?'已回到简单页面，所有记录都还在。':'已显示完整工具，可在“更多”中切回简单页面。');
+}
+const childExperienceRestore=restoreBusinessViews;
+restoreBusinessViews=function(...args){const result=childExperienceRestore(...args);installChildExperience();return result;};
 
 // PRODUCT_RULES_END
 </script>
@@ -31569,11 +31683,11 @@ function openIndependentFocusRecord(id){
   <div class="portfolio-modal-sheet">
     <header><div><small>成就馆 · 成长记录</small><h2 id="portfolio-highlight-title">记一件事</h2><p>学会了、试过了、有发现，或只是想记住。</p></div><button type="button" class="growth-button is-secondary" aria-label="关闭收藏录入" onclick="closeRegisterAccidentalAchievementModal()">关闭</button></header>
     <div class="portfolio-modal-body">
-      <label class="growth-field" for="achieve-acc-title">给这件事起个名字<input id="achieve-acc-title" maxlength="30" placeholder="这一次，你想留住什么？"></label>
+      <label class="growth-field" for="achieve-acc-title">给这件事起个名字（选填）<input id="achieve-acc-title" maxlength="30" placeholder="不填也可以，会从内容里取一个名字"></label>
       <label class="growth-field" for="achieve-acc-date">发生在哪一天？<input type="date" id="achieve-acc-date"></label>
 
       <label class="growth-field" for="achieve-acc-desc">发生了什么？<textarea id="achieve-acc-desc" rows="3" placeholder="一句话也可以，也可以放照片、视频或录音。"></textarea></label>
-      <section><label>照片或视频物证</label><div><input type="file" id="accidental-image-file" accept="image/*,video/*" multiple onchange="handleAccidentalImageUpload(this)"></div><div id="achieve-acc-image-preview" style="display:none;"></div></section>
+      <section><label>加照片或视频（选填）</label><div><input type="file" id="accidental-image-file" accept="image/*,video/*" multiple onchange="handleAccidentalImageUpload(this)"></div><div id="achieve-acc-image-preview" style="display:none;"></div></section>
       <details><summary>分类与补充（选填）</summary><label class="growth-field" for="achieve-acc-category">它属于哪方面？<select id="achieve-acc-category"><option value="other" selected>暂不分类</option><option value="learning">学习与方法</option><option value="life">生活与自立</option><option value="interest">兴趣与创造</option><option value="health">运动与健康</option><option value="relationships">相处与责任</option><option value="discovery">探索与发现</option></select></label><label class="growth-field" for="portfolio-highlight-moment">我想这样记住它<select id="portfolio-highlight-moment"><option value="remember">值得记住</option><option value="achieved">我做到了</option><option value="progress">我有进步</option><option value="trying">我愿意尝试</option><option value="discovered">我有新发现</option></select></label><label class="growth-field">这对我有什么意义？<textarea id="portfolio-highlight-meaning" maxlength="1000" rows="2"></textarea></label><label class="growth-field">和哪个兴趣有关？<input id="portfolio-highlight-interest" maxlength="24" placeholder="用自己的名字，比如画画、昆虫或篮球"></label><label class="growth-field">一起经历的人或地点<input id="achieve-acc-issuer" placeholder="可以留空"></label></details>
     </div>
     <footer><span>留下一句话或一份原件就可以。</span><button type="button" class="growth-button" onclick="submitRegisterAccidentalAchievement()">保存记录</button></footer>

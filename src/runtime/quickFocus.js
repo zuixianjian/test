@@ -32,7 +32,7 @@ function openIndependentFocusTimer(){
     '<div class="independent-focus-clock" id="independent-focus-clock" role="timer" aria-label="已专注时间">00:00:00</div><p class="independent-focus-status" id="independent-focus-status" role="status"></p>'+
     '<div class="independent-focus-actions"><button type="button" class="growth-button" id="independent-focus-toggle" onclick="toggleIndependentFocus()">开始</button>'+growthAction('结束并记录','finishIndependentFocus()',true)+growthAction('重新计时','requestIndependentFocusReset()',true)+'</div>'+
     '<div id="independent-focus-reset" class="independent-focus-reset" hidden><p>重新计时会放弃这次尚未保存的时间。</p>'+growthAction('确认重新计时','resetIndependentFocus()',true)+growthAction('保留当前计时','cancelIndependentFocusReset()',true)+'</div>'+
-    '<p class="growth-muted">关闭窗口后仍继续计时。约每15秒保存一次；退出插件后恢复至最近保存点并暂停。记录可在成就馆的“专注记录”中查找。</p>');
+    '<p class="growth-muted">关闭窗口也会继续计时，结束后点“结束并记录”。</p><details><summary>保存和找回记录</summary><p>约每15秒保存一次；退出插件后恢复至最近保存点并暂停。记录在成就馆的“专注记录”里。</p></details>');
   paintIndependentFocus();scheduleIndependentFocusTick();
 }
 function renameIndependentFocus(label){independentFocusDraft().label=String(label).slice(0,60);notifyIslandStateChanged();}
