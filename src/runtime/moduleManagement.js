@@ -1,6 +1,6 @@
 // Reversible deletion removes only the planning entry, keeping its stable data origin.
 let moduleManagerSession=null,moduleDeletePreview=null;
-function moduleManagementAction(label,action,secondary=false){return '<button type="button" class="modal-3d-btn '+(secondary?'parchment':'vermilion')+' module-manager-action" onclick="'+escapeIslandText(action)+'">'+escapeIslandText(label)+'</button>';}
+function moduleManagementAction(label,action,secondary=false,danger=false){return '<button type="button" class="modal-3d-btn '+(secondary?'parchment':'vermilion')+' module-manager-action'+(danger?' is-danger':'')+'" onclick="'+escapeIslandText(action)+'">'+escapeIslandText(label)+'</button>';}
 function moduleManagementDialog(id,title,content){
   const modal=growthDialog(id,title,content);modal.classList.add('module-management-dialog','workbench-modal-backdrop','open');
   const sheet=modal.querySelector('.growth-sheet'),header=sheet.querySelector('header'),heading=header.querySelector('h2'),close=header.querySelector('button');sheet.classList.add('workbench-window');header.classList.add('workbench-header');
@@ -33,7 +33,7 @@ function renderManagedModules(){
 function openModuleDeleteDialog(id){
   if(!planningWriteAllowed())return false;let impact;try{impact=customModuleImpact(getDomainState(),PAVILION_META,id);}catch(error){showIslandToast(error.message);return false;}if(impact.deleted)return false;
   captureDomainLayout();moduleDeletePreview={id,fingerprint:customModuleFingerprint(getDomainState(),PAVILION_META,id)};
-  moduleManagementDialog('module-delete-dialog','删除这个自定义模块？','<h3>'+escapeIslandText(impact.name)+'</h3><p>将从规划地图移除这个模块；'+impact.projects+' 个项目、'+impact.nodes+' 个节点和 '+impact.records+' 条原始记录仍会保留，项目停止派发任务。</p><p>原有照片、录音、成果和随记不删除。以后可在“管理模块 → 已删除”恢复；原本暂停或结束的项目仍保持原状态。</p>'+(impact.activeChallenges?'<p>还有 '+impact.activeChallenges+' 个已揭榜的独立挑战，可从首页“进行中的挑战”继续处理，不会被删除。</p>':'')+'<p id="module-delete-error" role="alert"></p><div class="module-delete-actions">'+moduleManagementAction('取消','closeGrowthDialog(\'module-delete-dialog\')',true)+moduleManagementAction('删除模块，保留资料','confirmManagedModuleDeletion()')+'</div>');return impact;
+  moduleManagementDialog('module-delete-dialog','删除这个自定义模块？','<h3>'+escapeIslandText(impact.name)+'</h3><p>将从规划地图移除这个模块；'+impact.projects+' 个项目、'+impact.nodes+' 个节点和 '+impact.records+' 条原始记录仍会保留，项目停止派发任务。</p><p>原有照片、录音、成果和随记不删除。以后可在“管理模块 → 已删除”恢复；原本暂停或结束的项目仍保持原状态。</p>'+(impact.activeChallenges?'<p>还有 '+impact.activeChallenges+' 个已揭榜的独立挑战，可从首页“进行中的挑战”继续处理，不会被删除。</p>':'')+'<p id="module-delete-error" role="alert"></p><div class="module-delete-actions">'+moduleManagementAction('取消','closeGrowthDialog(\'module-delete-dialog\')',true)+moduleManagementAction('删除模块，保留资料','confirmManagedModuleDeletion()',false,true)+'</div>');return impact;
 }
 function confirmManagedModuleDeletion(){
   const preview=moduleDeletePreview;if(!preview||!document.getElementById('module-delete-dialog')||!planningWriteAllowed())return false;let impact;

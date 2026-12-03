@@ -13151,11 +13151,61 @@ select.island-select-native { display:none!important; }
 .node-creator-dependencies p { margin:4px 0; color:#785d3c; font-size:13px; }
 @media(max-width:420px){.child-tool-grid{grid-template-columns:minmax(0,1fr)}}
 
+/* Reference: original a-diary-habits island skin (cream/text) and
+   a-my-island work-table confirmation (paper, sage primary, coral danger).
+   Reuse palette/materials; keep child-sized controls and existing layouts. */
+:root,.youth-island-plugin-root {
+  --island-paper:#fffdf2;
+  --island-paper-soft:#fffbee;
+  --island-ink:#5a3824;
+  --island-muted:#725335;
+  --island-border:#b98649;
+  --island-shadow:0 18px 42px #412c184d;
+  --workbench-button-paper:linear-gradient(180deg,#fffdf2,#fff4cf);
+  --workbench-button-paper-border:#b98649;
+  --workbench-button-paper-ink:#654322;
+  --workbench-button-paper-shadow:inset 0 0 0 2px #fffff2b8,0 2px 0 #78542d42;
+  --workbench-button-primary:linear-gradient(180deg,#a6cd91,#8fbd75);
+  --workbench-button-primary-border:#789d68;
+  --workbench-button-primary-ink:#294322;
+  --workbench-button-primary-shadow:inset 0 1px 0 #fffff2b8,0 2px 0 #527e4c47;
+}
+:is(.growth-modal,.portfolio-modal,.domain-modal,.module-management-dialog.growth-modal,#modal-tertiary-add-node,#bounty-modal-backdrop) {
+  background:#3f301d66!important;
+}
+:is(.growth-sheet,.portfolio-modal-sheet,.node-creator-window,.bounty-dialog-window,.module-management-dialog .workbench-window,.domain-modal>.note-card-box) {
+  background:var(--island-paper); color:var(--island-ink); border-color:var(--island-border); box-shadow:var(--island-shadow);
+}
+:is(.growth-sheet,.portfolio-modal-sheet,.node-creator-window,.bounty-dialog-window)>:is(header,footer) {
+  background:var(--island-paper-soft); color:var(--island-ink); border-color:#b9864959;
+}
+:is(.growth-journal,.portfolio-hall,.principles-workspace) { color:var(--island-ink); }
+:is(.growth-sheet,.growth-journal,.portfolio-hall,.portfolio-modal-sheet) :is(h1,h2,h3,h4,.growth-field,.growth-story) { color:var(--island-ink); }
+:is(.growth-story-card,.growth-journal-card,.portfolio-hero,.portfolio-card,.simple-hall-record,.principle-card,.principle-classics,.principle-source) {
+  background:var(--island-paper); border-color:#b9864973; color:var(--island-ink); box-shadow:inset 0 0 0 2px #fffff29e,0 2px 0 #78542d26;
+}
+.portfolio-hero { background:linear-gradient(150deg,var(--island-paper),#f7eac0); }
+:is(.growth-muted,.portfolio-hero p,.portfolio-hero small,.growth-page-header p,.simple-hall-record small,.growth-journal .growth-field) { color:var(--island-muted); }
+:is(.growth-field,.domain-modal) :is(input:not([type=checkbox]),select,textarea),.portfolio-hall :is(input[type=search],input[type=date],select) { background:#fffef9; border-color:#b986498f; color:var(--island-ink); }
+.growth-sheet blockquote { background:#fff4cf; border-left-color:var(--island-border); color:var(--island-ink); }
+:is(.growth-field,.portfolio-hall) :is(input,select,textarea):focus-visible { outline:3px solid #cc8242; outline-offset:2px; }
+:is(.growth-button:not(.is-secondary),.node-creator-submit,.bounty-primary) { text-shadow:none; }
+.module-management-dialog .module-manager-action.vermilion:not(.is-danger),#exec-task-workspace #island-real-submit {
+  background:var(--workbench-button-primary)!important; border-color:var(--workbench-button-primary-border)!important;
+  color:var(--workbench-button-primary-ink)!important; box-shadow:var(--workbench-button-primary-shadow)!important; text-shadow:none;
+}
+:is(.growth-button,.module-manager-action).is-danger,.module-management-dialog .module-manager-action.vermilion.is-danger {
+  --control-background:#ef8b65!important; --control-border:#e58a71!important; --control-ink:#4e2519!important;
+  --control-shadow:inset 0 1px 0 #fffff299,0 2px 0 #a64f3947!important;
+  background:var(--control-background)!important; border-color:var(--control-border)!important;
+  color:var(--control-ink)!important; box-shadow:var(--control-shadow)!important; text-shadow:none;
+}
+
 /* PRODUCT_CSS_END */
 </style>
 </head>
 <body>
-<div class="global-header product-contract-banner" data-product-contract="3">1.6.14 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
+<div class="global-header product-contract-banner" data-product-contract="3">1.6.15 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
   <!-- 顶部主控导航栏 (设备控制与主模态切换) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -27796,6 +27846,7 @@ function projectTimelineCells(project,nodes,records,range){
 
 
 
+
 function normalizeGrowthState(value={}) {
   value=value||{};
   return {...value,schemaVersion:1,mode:['simple','guided','reflective'].includes(value.mode)?value.mode:'simple',
@@ -27816,14 +27867,13 @@ function growthWeekStart(date=domainDate()) {
   const weekday=new Date(date+'T12:00:00').getDay();
   return domainShift(date,-((weekday+6)%7));
 }
-function growthWeekSources(state,note,date=domainDate()) {
+function growthWeekSources(state,note,date=domainDate(),achievements={}) {
   const from=growthWeekStart(date),within=d=>domainValidDate(d)&&d>=from&&d<=date;
-  return [
-    ...(state.growth?.principles||[]).filter(p=>within(p.date)).map(p=>({kind:'principle',id:p.id,date:p.date,title:p.title})),
-    ...(state.growth?.observations||[]).filter(o=>within(o.date)).map(o=>({kind:'observation',id:o.id,date:o.date,title:o.event||'一段影像或录音'})),
-    ...(state.records||[]).filter(r=>within(r.date)&&(r.validated===true||r.outcome==='attempted')).map(r=>({kind:'record',id:r.id,date:r.date,title:r.title||'一次尝试'})),
-    ...(note.historyEntries||[]).filter(e=>within(e.date)&&(e.text||(e.media||[]).length||e.mood!=null||e.energy!=null)).map(e=>({kind:'journal',id:e.id||'entry-'+e.date,date:e.date,title:e.text||((e.media||[]).length?'一段影像或录音':'一份感受随记')}))
-  ].sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));
+  const entries=historyEntries(state,note,achievements);
+  return entries.filter(entry=>within(entry.date)&&!['week','collection'].includes(entry.kind)&&
+    (entry.kind!=='record'||['passed','attempted'].includes(entry.status))&&
+    !(entry.kind==='achievement'&&entry.data.sourceRecordId&&entries.some(source=>source.kind==='record'&&source.id===entry.data.sourceRecordId&&within(source.date)&&['passed','attempted'].includes(source.status))))
+    .map(({kind,id,date,title})=>({kind,id,date,title}));
 }
 /** Family repairs have their own lifecycle; they never reduce a child's daily rate. */
 function repairCanClose(violation,state) {
@@ -28104,7 +28154,7 @@ function collectionItemMarkdown(entry,mediaTargets={}){
   if(entry.kind==='journal')parts.push('感受：'+(d.mood??'未填写')+'；精力：'+(d.energy??'未填写'));
   if(entry.kind==='principle')parts.push('理解版本：'+d.revisionId+'；思考角度：'+d.step+'；'+(d.archived?'已收起':'正在思考'),'## 关联行动ID\n'+(d.actionRefs||[]).map(r=>'- 项目：'+r.projectId+'；节点：'+r.nodeId+'；来源理解版本：'+r.principleRevisionId).join('\n')+'\n行动的未选执行记录不会自动加入合集。');
   if(d.portfolioKey){parts.push('## 我想记住\n'+(d.meaning||'未填写'),'主题：'+(d.themeLabel||d.theme)+'；收藏理由：'+(d.momentLabel||d.moment)+'；兴趣：'+(d.interest||'未填写'));for(const r of d.reflections||[])parts.push('## '+r.date+' 后来的发现\n'+(r.noticed||'')+'\n\n接下来：'+(r.next||'未填写'));if(d.annotationVersions?.length)parts.push('## 之前写下的理解\n```json\n'+JSON.stringify(d.annotationVersions,null,2)+'\n```');if(entry.kind==='collection')parts.push('## 收藏时的原始记录\n```json\n'+JSON.stringify(d.sourceSnapshot,null,2)+'\n```');}
-  if(d.sourceRefs)parts.push('## 当时参考的来源ID\n'+d.sourceRefs.map(r=>'- '+r.kind+'：'+r.id+'；'+r.date).join('\n')+'\n未选择的来源内容不自动加入本合集。');
+  if(d.sourceRefs)parts.push((entry.kind==='week'?'## 保存时的本周记录索引（不代表逐条查看或评价）\n':'## 当时参考的来源ID\n')+d.sourceRefs.map(r=>'- '+r.kind+'：'+r.id+'；'+r.date).join('\n')+'\n未选择的来源内容不自动加入本合集。');
   if(d.metrics&&entry.kind==='achievement')parts.push('## 真实指标\n```json\n'+JSON.stringify(d.metrics,null,2)+'\n```');
   const media=[...(d.media||[]),...(d.versions||[]).flatMap(v=>v.media||[])];
   if(media.length)parts.push('## 原件\n'+[...new Map(media.filter(m=>m.path).map(m=>[m.path,m])).values()].map(m=>mediaTargets[m.path]?'['+String(m.name||'原件').replace(/[\[\]\r\n]/g,'')+'](../'+mediaTargets[m.path].split('/').map(part=>encodeURIComponent(part).replace(/[!'()*]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase())).join('/')+')':'原件引用：`'+m.path+'`（原件未随包导出）').join('\n\n'));
@@ -30292,7 +30342,7 @@ const growthTopics={self:'认识自己',world:'观察世界',relationships:'和�
 const growthSources={observed:'我亲眼观察的',reported:'听别人说的',guess:'我的猜测',unsure:'还不确定'};
 const growthModes={simple:'一句话',guided:'想一想',reflective:'多角度'};
 const growthFields={feeling:'我有什么感受？',interpretation:'我现在怎样理解？',evidence:'我知道的依据是什么？',alternative:'还有别的解释吗？',choice:'有哪些选择，会影响谁？',action:'我想试一个什么小行动？'};
-function growthAction(label,action,secondary=false){return '<button type="button" class="growth-button'+(secondary?' is-secondary':'')+'" onclick="'+escapeIslandText(action)+'">'+escapeIslandText(label)+'</button>';}
+function growthAction(label,action,secondary=false,danger=false){return '<button type="button" class="growth-button'+(secondary?' is-secondary':'')+(danger?' is-danger':'')+'" onclick="'+escapeIslandText(action)+'">'+escapeIslandText(label)+'</button>';}
 function growthInput(id,label,value='',type='textarea'){
   return '<label class="growth-field" for="'+id+'">'+escapeIslandText(label)+(type==='textarea'?'<textarea id="'+id+'" rows="3">'+escapeIslandText(value)+'</textarea>':'<input id="'+id+'" type="'+type+'" value="'+escapeIslandText(value)+'">')+'</label>';
 }
@@ -30362,14 +30412,14 @@ function saveGrowthFollowup(id){
   const followup={id:domainId('followup'),date:domainDate(),createdAt:new Date().toISOString(),result,understanding,nextAction};item.followups=item.followups||[];item.followups.push(followup);closeGrowthDialog('growth-followup-dialog');domainEvent('observation.revisited',item.id,'回看一件事，留下了新的发现',{observationId:item.id,followupId:followup.id});openGrowthObservationDetail(id);return followup;
 }
 function openGrowthReview(){
-  saveGrowthJournalDraft();const data=growthData(),sources=growthWeekSources(getDomainState(),window.NOTE_STATE),weekStart=growthWeekStart(),previous=data.weeklyReviews.find(r=>r.weekStart===weekStart);
-  const rows=sources.map(s=>'<article class="growth-story-card"><small>'+escapeIslandText(s.date)+'</small><p>'+escapeIslandText(s.title.slice(0,160))+'</p>'+growthAction('看看这条记录',s.kind==='principle'?'openPersonalPrinciple('+JSON.stringify(s.id)+')':s.kind==='observation'?'openGrowthObservationDetail('+JSON.stringify(s.id)+')':s.kind==='record'?'openDomainRecord('+JSON.stringify(s.id)+')':'openGrowthJournalDate('+JSON.stringify(s.date)+')',true)+'</article>').join('');
-  growthDialog('growth-week-dialog','回看这一周','<p>从 '+weekStart+' 到今天。选一两件想聊的事就好，不需要每周都交作业。</p><div class="growth-source-list">'+(rows||'<p>这一周还没有记录。可以先去记一件事。</p>')+'</div>'+growthInput('growth-week-noticed','我发现自己或世界有什么特点？（选填）',previous?.noticed||'')+growthInput('growth-week-changed','哪个想法变了？是什么让我改变？（选填）',previous?.changed||'')+growthInput('growth-week-next','接下来想试什么，或需要谁帮忙？（选填）',previous?.next||'')+'<p id="growth-week-error" role="alert"></p>'+growthAction('保存这次回看','saveGrowthWeekReview()'));
+  saveGrowthJournalDraft();const data=growthData(),sources=growthWeekSources(getDomainState(),window.NOTE_STATE,domainDate(),window.ACHIEVEMENT_STATE),weekStart=growthWeekStart(),previous=data.weeklyReviews.find(r=>r.weekStart===weekStart);
+  const rows=sources.map(s=>'<article class="growth-story-card"><small>'+escapeIslandText(s.date)+'</small><p>'+escapeIslandText(s.title.slice(0,160))+'</p>'+growthAction('看看这条记录','openManagedHistoryItem('+JSON.stringify(s.kind+':'+s.id)+')',true)+'</article>').join('');
+  growthDialog('growth-week-dialog','回看这一周','<p>从 '+weekStart+' 到今天。写一句想记住的发现就好，不需要每周交作业。</p><details><summary>看看这一周的记录（'+sources.length+'条）</summary><div class="growth-source-list">'+(rows||'<p>这一周还没有记录。可以先去记一件事。</p>')+'</div><p class="growth-muted">保存时会保留这些记录的索引，方便以后找回，不表示逐条评价过。</p></details>'+growthInput('growth-week-noticed','我发现自己或世界有什么特点？（选填）',previous?.noticed||'')+growthInput('growth-week-changed','哪个想法变了？是什么让我改变？（选填）',previous?.changed||'')+growthInput('growth-week-next','接下来想试什么，或需要谁帮忙？（选填）',previous?.next||'')+'<p id="growth-week-error" role="alert"></p>'+growthAction('保存这次回看','saveGrowthWeekReview()'));
 }
 function saveGrowthWeekReview(){
   const values=Object.fromEntries(['noticed','changed','next'].map(key=>[key,document.getElementById('growth-week-'+key).value.trim()]));
   if(!Object.values(values).some(Boolean)){document.getElementById('growth-week-error').textContent='一句发现也可以；现在不想写，可以直接关闭。';return false;}
-  const data=growthData(),weekStart=growthWeekStart(),index=data.weeklyReviews.findIndex(r=>r.weekStart===weekStart),previous=data.weeklyReviews[index],sources=growthWeekSources(getDomainState(),window.NOTE_STATE);
+  const data=growthData(),weekStart=growthWeekStart(),index=data.weeklyReviews.findIndex(r=>r.weekStart===weekStart),previous=data.weeklyReviews[index],sources=growthWeekSources(getDomainState(),window.NOTE_STATE,domainDate(),window.ACHIEVEMENT_STATE);
   const item={id:previous?.id||domainId('week-review'),weekStart,date:domainDate(),updatedAt:new Date().toISOString(),...values,sourceRefs:sources.map(s=>({kind:s.kind,id:s.id,date:s.date})),versions:[...(previous?.versions||[]),...(previous?[{...previous,versions:undefined}]:[])]};
   if(index>=0)data.weeklyReviews.splice(index,1,item);else data.weeklyReviews.unshift(item);
   domainEvent('growth.week-reviewed',item.id,'留下本周自己的发现');closeGrowthDialog('growth-week-dialog');showIslandToast('这次回看已记录。');return item;
@@ -30430,7 +30480,8 @@ const growthMediaList=allDomainMedia;
 allDomainMedia=function(){const data=growthData(),note=window.NOTE_STATE;return [...growthMediaList(),...getHighlightDraftMedia(),...(data.draft?.media||[]),...data.observations.flatMap(o=>o.media||[]),...Object.values(note.historyDrafts||{}).flatMap(d=>d.media||[]),...note.historyEntries.flatMap(e=>(e.versions||[]).flatMap(v=>v.media||[]))];};
 const growthInspectDate=inspectMonthDate;
 inspectMonthDate=function(...args){growthInspectDate(...args);const date=window.activeDomainInspectorDate,container=document.getElementById('domain-actual-deliveries');if(!container)return;
-  container.innerHTML='<h4>当天留下的原始记录</h4>'+getDomainState().records.filter(r=>r.date===date).map(r=>growthAction((r.outcome==='attempted'?'尝试 · ':'')+r.title,'openDomainRecord('+JSON.stringify(r.id)+')',true)).join('');
+  const entries=currentHistoryEntries().filter(entry=>entry.date===date);
+  container.innerHTML='<h4>当天留下的记录</h4>'+entries.map(entry=>growthAction((historyKindNames[entry.kind]||'记录')+' · '+entry.title,'openManagedHistoryItem('+JSON.stringify(entry.key)+')',true)).join('')+(entries.length?'':'<p>这一天还没有保存的记录。</p>');
 };
 const growthOriginalOpenMedia=openDomainMedia;
 openDomainMedia=function(...args){const result=growthOriginalOpenMedia(...args);const raise=()=>{if(Array.from(document.querySelectorAll('.growth-modal')).some(e=>e.getClientRects().length)){const modal=document.getElementById('note-media-preview-modal');if(modal)modal.style.zIndex='31000';}};if(result?.then)return result.then(value=>{raise();return value;});raise();return result;};
@@ -30610,7 +30661,7 @@ function confirmFamilyRepair(id){
 printFamilyPact=async function(){const f=getDomainState().family;if(!f.signedAt){showIslandToast('请先共同确认约定。');return false;}const repairs=window.USER_PROFILE_STATE.violationRecords||[];const body='# 我们的家庭约定\n\n孩子：'+f.childName+'\n家长：'+f.guardianNames+'\n版本：'+f.version+'\n共同确认时间：'+f.signedAt+'\n\n'+f.clauses.map(c=>'- '+(clauseActorNames[c.actor]||'孩子')+'：'+c.text+'（'+c.id+'）').join('\n')+'\n\n## 沟通与修复\n'+repairs.map(r=>'- '+r.date+' '+r.reason+'；责任主体：'+(clauseActorNames[r.actor]||'孩子')+'；原约定版本：'+r.familyVersion+'；改善项目：'+r.remedyProjectId+'；'+(r.repairStatus==='confirmed'?'双方确认修复':'待共同回看')+'；'+(r.repairNote||'')).join('\n');return exportDomainDocument('exports/family-pact-v'+f.version+'.md','我们的家庭约定',body);};
 function openGrowthProjectEnd(id){
   const p=getDomainState().projects.find(p=>p.id===id);if(!p)return false;const error=projectLifecycleError(p,'ended',computeProjectProgressAndStatus(p));if(error){showIslandToast(error);return false;}
-  const modal=growthDialog('growth-project-end','结束这次探索','<p>会保留已有经历和记录，停止派发剩余任务。以后仍可以继续；恢复不会自动延长原计划周期。</p>'+growthInput('growth-project-end-reason','为什么想先结束？（选填）')+growthAction('确认结束探索','confirmGrowthProjectEnd('+JSON.stringify(id)+')'));modal.dataset.projectId=id;modal.dataset.projectToken=projectBatchToken(p);return true;
+  const modal=growthDialog('growth-project-end','结束这次探索','<p>会保留已有经历和记录，停止派发剩余任务。以后仍可以继续；恢复不会自动延长原计划周期。</p>'+growthInput('growth-project-end-reason','为什么想先结束？（选填）')+growthAction('确认结束探索','confirmGrowthProjectEnd('+JSON.stringify(id)+')',false,true));modal.dataset.projectId=id;modal.dataset.projectToken=projectBatchToken(p);return true;
 }
 function setGrowthProjectStatus(id,status){
   const p=getDomainState().projects.find(p=>p.id===id);if(!p||!['active','paused','ended'].includes(status))return false;
@@ -30646,7 +30697,7 @@ function applyNodeTemplate(id){
   let draft;try{draft=instantiateNodePlan(template.plan,project);}catch(error){document.getElementById('node-template-library-error').textContent=error.message;return false;}
   session.type=template.plan.nodeType;nodeCreatorPreferredType=session.type;session.drafts[session.type]={...draft,title};renderNodeCreatorCard();closeGrowthDialog('node-template-library');document.querySelector('[data-creator-field="title"]')?.focus();return true;
 }
-function confirmDeleteNodeTemplate(id){const t=managementData().templates.find(t=>t.id===id);if(!t)return;growthDialog('node-template-delete','删除这个模板？','<p>'+escapeIslandText(t.name)+'。已创建的节点和记录会保留。</p>'+growthAction('确认删除模板','deleteNodeTemplate('+JSON.stringify(id)+')'));}
+function confirmDeleteNodeTemplate(id){const t=managementData().templates.find(t=>t.id===id);if(!t)return;growthDialog('node-template-delete','删除这个模板？','<p>'+escapeIslandText(t.name)+'。已创建的节点和记录会保留。</p>'+growthAction('确认删除模板','deleteNodeTemplate('+JSON.stringify(id)+')',false,true));}
 function deleteNodeTemplate(id){const data=managementData(),template=data.templates.find(t=>t.id===id);if(!template)return false;data.lastDeletedTemplate=template;data.templates=data.templates.filter(t=>t.id!==id);closeGrowthDialog('node-template-delete');domainEvent('template.deleted',id,'删除一个规划模板');openNodeTemplateLibrary();return true;}
 function undoDeletedNodeTemplate(){const data=managementData(),template=data.lastDeletedTemplate;if(!template||data.templates.some(t=>t.name===template.name||t.id===template.id))return false;data.templates.push(template);delete data.lastDeletedTemplate;notifyIslandStateChanged();openNodeTemplateLibrary();return true;}
 function batchSelectionLabel(id,title,action,checked=false,attribute=''){
@@ -30782,7 +30833,7 @@ function openManagedHistoryItem(key){
   if(entry.kind==='observation')return openGrowthObservationDetail(entry.id);
   if(entry.kind==='journal'){closeGrowthDialog('growth-history-dialog');return openGrowthJournalDate(entry.date);}
   if(entry.kind==='highlight'||entry.kind==='achievement'){closeGrowthDialog('growth-history-dialog');openAchievementDetailModal(entry.kind==='highlight'?'accidental':'cultivation',entry.id);return true;}
-  const w=entry.data;growthDialog('history-week-detail','这一周的发现','<p>'+escapeIslandText(w.weekStart)+' 起的一周</p><h3>我的发现</h3><p>'+escapeIslandText(w.noticed||'未填写')+'</p><h3>想法的变化</h3><p>'+escapeIslandText(w.changed||'未填写')+'</p><h3>接下来</h3><p>'+escapeIslandText(w.next||'未填写')+'</p>'+(w.sourceRefs||[]).map(ref=>growthAction(ref.date+' · 看看当时的来源','openManagedHistoryItem('+JSON.stringify(({observation:'observation',record:'record',journal:'journal'}[ref.kind]||ref.kind)+':'+ref.id)+')',true)).join(''));return true;
+  const w=entry.data;growthDialog('history-week-detail','这一周的发现','<p>'+escapeIslandText(w.weekStart)+' 起的一周</p><h3>我的发现</h3><p>'+escapeIslandText(w.noticed||'未填写')+'</p><h3>想法的变化</h3><p>'+escapeIslandText(w.changed||'未填写')+'</p><h3>接下来</h3><p>'+escapeIslandText(w.next||'未填写')+'</p>'+(w.sourceRefs||[]).map(ref=>growthAction(ref.date+' · 查看本周记录','openManagedHistoryItem('+JSON.stringify(({observation:'observation',record:'record',journal:'journal'}[ref.kind]||ref.kind)+':'+ref.id)+')',true)).join(''));return true;
 }
 function previewHistoryExport(){
   const s=historyManagementSession;if(!s?.selected.size){showIslandToast('先选择要导出的记录。');return false;}
@@ -30930,7 +30981,7 @@ configurePortfolioMetadata();
 
 // Reversible deletion removes only the planning entry, keeping its stable data origin.
 let moduleManagerSession=null,moduleDeletePreview=null;
-function moduleManagementAction(label,action,secondary=false){return '<button type="button" class="modal-3d-btn '+(secondary?'parchment':'vermilion')+' module-manager-action" onclick="'+escapeIslandText(action)+'">'+escapeIslandText(label)+'</button>';}
+function moduleManagementAction(label,action,secondary=false,danger=false){return '<button type="button" class="modal-3d-btn '+(secondary?'parchment':'vermilion')+' module-manager-action'+(danger?' is-danger':'')+'" onclick="'+escapeIslandText(action)+'">'+escapeIslandText(label)+'</button>';}
 function moduleManagementDialog(id,title,content){
   const modal=growthDialog(id,title,content);modal.classList.add('module-management-dialog','workbench-modal-backdrop','open');
   const sheet=modal.querySelector('.growth-sheet'),header=sheet.querySelector('header'),heading=header.querySelector('h2'),close=header.querySelector('button');sheet.classList.add('workbench-window');header.classList.add('workbench-header');
@@ -30963,7 +31014,7 @@ function renderManagedModules(){
 function openModuleDeleteDialog(id){
   if(!planningWriteAllowed())return false;let impact;try{impact=customModuleImpact(getDomainState(),PAVILION_META,id);}catch(error){showIslandToast(error.message);return false;}if(impact.deleted)return false;
   captureDomainLayout();moduleDeletePreview={id,fingerprint:customModuleFingerprint(getDomainState(),PAVILION_META,id)};
-  moduleManagementDialog('module-delete-dialog','删除这个自定义模块？','<h3>'+escapeIslandText(impact.name)+'</h3><p>将从规划地图移除这个模块；'+impact.projects+' 个项目、'+impact.nodes+' 个节点和 '+impact.records+' 条原始记录仍会保留，项目停止派发任务。</p><p>原有照片、录音、成果和随记不删除。以后可在“管理模块 → 已删除”恢复；原本暂停或结束的项目仍保持原状态。</p>'+(impact.activeChallenges?'<p>还有 '+impact.activeChallenges+' 个已揭榜的独立挑战，可从首页“进行中的挑战”继续处理，不会被删除。</p>':'')+'<p id="module-delete-error" role="alert"></p><div class="module-delete-actions">'+moduleManagementAction('取消','closeGrowthDialog(\'module-delete-dialog\')',true)+moduleManagementAction('删除模块，保留资料','confirmManagedModuleDeletion()')+'</div>');return impact;
+  moduleManagementDialog('module-delete-dialog','删除这个自定义模块？','<h3>'+escapeIslandText(impact.name)+'</h3><p>将从规划地图移除这个模块；'+impact.projects+' 个项目、'+impact.nodes+' 个节点和 '+impact.records+' 条原始记录仍会保留，项目停止派发任务。</p><p>原有照片、录音、成果和随记不删除。以后可在“管理模块 → 已删除”恢复；原本暂停或结束的项目仍保持原状态。</p>'+(impact.activeChallenges?'<p>还有 '+impact.activeChallenges+' 个已揭榜的独立挑战，可从首页“进行中的挑战”继续处理，不会被删除。</p>':'')+'<p id="module-delete-error" role="alert"></p><div class="module-delete-actions">'+moduleManagementAction('取消','closeGrowthDialog(\'module-delete-dialog\')',true)+moduleManagementAction('删除模块，保留资料','confirmManagedModuleDeletion()',false,true)+'</div>');return impact;
 }
 function confirmManagedModuleDeletion(){
   const preview=moduleDeletePreview;if(!preview||!document.getElementById('module-delete-dialog')||!planningWriteAllowed())return false;let impact;
@@ -31073,7 +31124,7 @@ function openPlanningNodeDeletion(id,event){
   if(!id){showIslandToast('请先点击要删除的节点，也可使用卡片上的“删除”。');return false;}
   let impact;try{impact=planningNodeDeletionImpact(id);}catch(error){showIslandToast(error.message);return false;}
   selectPlanningNode(document.getElementById(id));captureDomainLayout();planningNodeDeletePreview={id,projectId:impact.projectId,scope:'node'};
-  const modal=moduleManagementDialog('planning-node-delete-dialog','删除规划节点？','<h3 id="planning-node-delete-name"></h3>'+(impact.groupCount>1?'<fieldset class="planning-delete-scope"><legend>删除范围</legend><label><input type="radio" name="planning-delete-scope" value="node" checked onchange="setPlanningNodeDeleteScope(this.value)">仅此节点</label><label><input type="radio" name="planning-delete-scope" value="group" onchange="setPlanningNodeDeleteScope(this.value)">整组 '+impact.groupCount+' 个节点</label></fieldset>':'')+'<p id="planning-node-delete-impact"></p><p>原始执行记录、照片、录音和成长日志会保留。删除后可用工具栏“撤销”恢复规划。</p><p id="planning-node-delete-error" role="alert"></p><div class="module-delete-actions">'+moduleManagementAction('取消','closeGrowthDialog(\'planning-node-delete-dialog\')',true)+moduleManagementAction('删除此节点','confirmPlanningNodeDeletion()')+'</div>');
+  const modal=moduleManagementDialog('planning-node-delete-dialog','删除规划节点？','<h3 id="planning-node-delete-name"></h3>'+(impact.groupCount>1?'<fieldset class="planning-delete-scope"><legend>删除范围</legend><label><input type="radio" name="planning-delete-scope" value="node" checked onchange="setPlanningNodeDeleteScope(this.value)">仅此节点</label><label><input type="radio" name="planning-delete-scope" value="group" onchange="setPlanningNodeDeleteScope(this.value)">整组 '+impact.groupCount+' 个节点</label></fieldset>':'')+'<p id="planning-node-delete-impact"></p><p>原始执行记录、照片、录音和成长日志会保留。删除后可用工具栏“撤销”恢复规划。</p><p id="planning-node-delete-error" role="alert"></p><div class="module-delete-actions">'+moduleManagementAction('取消','closeGrowthDialog(\'planning-node-delete-dialog\')',true)+moduleManagementAction('删除此节点','confirmPlanningNodeDeletion()',false,true)+'</div>');
   modal.querySelector('.wb-icon').textContent='🗑️';setPlanningNodeDeleteScope('node');modal.querySelector('.module-delete-actions button').focus();return true;
 }
 function setPlanningNodeDeleteScope(scope){
@@ -31487,6 +31538,17 @@ function setChildInterfaceMode(mode){
 }
 const childExperienceRestore=restoreBusinessViews;
 restoreBusinessViews=function(...args){const result=childExperienceRestore(...args);installChildExperience();return result;};
+
+// Read projections refresh after mutations; editors and export snapshots stay intact.
+let growthRecordRefreshFrame=0;
+window.addEventListener('youth-island:domain-event',()=>{
+  if(growthRecordRefreshFrame)return;
+  growthRecordRefreshFrame=requestAnimationFrame(()=>{
+    growthRecordRefreshFrame=0;
+    const hall=document.getElementById('portfolio-hall');
+    if(hall?.getClientRects().length)renderPortfolioResults();
+  });
+});
 
 // PRODUCT_RULES_END
 </script>

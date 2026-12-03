@@ -282,8 +282,26 @@ ${item.changed || "\u672A\u586B\u5199"}
 ## \u63A5\u4E0B\u6765
 ${item.next || "\u672A\u586B\u5199"}
 
-## \u5F53\u65F6\u53C2\u8003\u7684\u539F\u59CB\u8BB0\u5F55
+## \u4FDD\u5B58\u65F6\u7684\u672C\u5468\u8BB0\u5F55\u7D22\u5F15\uFF08\u4E0D\u4EE3\u8868\u9010\u6761\u67E5\u770B\u6216\u8BC4\u4EF7\uFF09
 ${lines(item.sourceRefs, (r) => `- ${r.kind}\uFF1A${r.id}\uFF1B${r.date}`)}
+`;
+}
+function focusSessionMarkdown(item) {
+  const seconds = Number.isFinite(item.focusSeconds) && item.focusSeconds > 0 ? item.focusSeconds : 0;
+  return `---
+type: independent-focus
+focus_id: ${JSON.stringify(item.id)}
+date: ${item.date}
+focus_seconds: ${seconds}
+started_at: ${JSON.stringify(item.startedAt || null)}
+ended_at: ${JSON.stringify(item.endedAt || null)}
+---
+
+# ${item.title || "\u4E00\u6B21\u4E13\u6CE8"}
+
+\u4E13\u6CE8\u65F6\u957F\uFF1A${seconds}\u79D2
+
+\u8FD9\u662F\u72EC\u7ACB\u4E13\u6CE8\u8BB0\u5F55\uFF0C\u4E0D\u4EE3\u8868\u4EFB\u4F55\u5F85\u529E\u5DF2\u5B8C\u6210\u3002
 `;
 }
 
@@ -762,7 +780,12 @@ var VaultStorageAdapter = class {
         } else if (note) {
           entries = entries.map((entry) => entry.date === date ? { ...entry, text: note.journalText ?? entry.text, draft: entry.draft || note.journalText !== entry.text, autoLogs: note.todayAutoLogs, media: note.mediaList, mood: note.currentMood, energy: note.currentEnergy } : entry);
         }
+        const focusSessions = (growth.focusSessions || []).filter((item) => item.id && isNoteDate(item.date));
         const written = /* @__PURE__ */ new Set();
+        for (const item of focusSessions) {
+          if (!entries.some((entry) => entry.date === item.date))
+            entries.push({ date: item.date, text: "", autoLogs: [], media: [] });
+        }
         for (const observation of growth.observations || []) {
           if (isNoteDate(observation.date) && !entries.some((entry) => entry.date === observation.date))
             entries.push({ date: observation.date, text: "", autoLogs: [], media: [] });
@@ -792,13 +815,18 @@ var VaultStorageAdapter = class {
           await this.writeText(path, observationMarkdown(item));
           growthNotes.push({ id: item.id, kind: "observation", path: this.resolvePath(path) });
         }
+        for (const item of focusSessions) {
+          const path = `11_Growth_\u6210\u957F\u53D1\u73B0/focus-${safeFileStem(item.id)}.md`;
+          await this.writeText(path, focusSessionMarkdown(item));
+          growthNotes.push({ id: item.id, kind: "focus", path: this.resolvePath(path) });
+        }
         for (const item of growth.weeklyReviews || []) {
           const path = `11_Growth_\u6210\u957F\u53D1\u73B0/week-${safeFileStem(item.weekStart)}.md`;
           await this.writeText(path, weekReviewMarkdown(item));
           growthNotes.push({ id: item.id, kind: "week-review", path: this.resolvePath(path) });
         }
         await this.writeText("11_Growth_\u6210\u957F\u53D1\u73B0/index.md", "# \u81EA\u5DF1\u7684\u6210\u957F\u53D1\u73B0\n\n" + growthNotes.map((item) => `- [[${item.path}]]\uFF1B${item.id}`).join("\n"));
-        const journals = [...written].map((date2) => ({ date: date2, path: this.resolvePath(`08_Daily_\u6BCF\u65E5\u968F\u8BB0/${date2.slice(0, 4)}/${date2}.md`), recordIds: (state.DOMAIN_STATE?.records || []).filter((record) => record.date === date2).map((record) => record.id) }));
+        const journals = [...written].map((date2) => ({ date: date2, path: this.resolvePath(`08_Daily_\u6BCF\u65E5\u968F\u8BB0/${date2.slice(0, 4)}/${date2}.md`), recordIds: (state.DOMAIN_STATE?.records || []).filter((record) => record.date === date2).map((record) => record.id), focusIds: focusSessions.filter((item) => item.date === date2).map((item) => item.id), observationIds: (growth.observations || []).filter((item) => item.date === date2).map((item) => item.id) }));
         const retiredProjects = [...previousNotes?.retiredProjects || [], ...previousNotes?.projects || []].filter((item, index, all) => !projects.some((project) => project.id === item.projectId) && all.findIndex((other) => other.projectId === item.projectId) === index);
         await this.writeJson("00_Island_Core/notes_index.json", {
           storageRevision: state.DOMAIN_STATE?.storageRevision || 0,
@@ -808,7 +836,12 @@ var VaultStorageAdapter = class {
           growth: growthNotes,
           family: { version: state.DOMAIN_STATE?.family?.version || 0, path: this.resolvePath("07_Baseline_\u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303/family_pact.md") }
         });
-        await this.writeText("00_Island_Core/notes_index.md", "# \u6210\u957F\u7B14\u8BB0\u7D22\u5F15\n\n\u4ECE\u7A33\u5B9A\u6765\u6E90ID\u67E5\u8BE2\u5F53\u524D\u7B14\u8BB0\u3002Markdown\u662F\u5BFC\u51FA\u6295\u5F71\uFF0C\u9886\u57DF\u4E8B\u5B9E\u4FDD\u5B58\u5728domain_state.json\u3002\n\n## \u9879\u76EE\n" + projectNotes.map((item) => `- [[${item.path}]]\uFF1B\u9879\u76EEID: ${item.projectId}`).join("\n") + "\n\n## \u6BCF\u65E5\u968F\u8BB0\n" + journals.map((item) => `- [[${item.path}|${item.date}]]\uFF1B\u8BB0\u5F55ID: ${item.recordIds.join("\u3001") || "\u65E0\u6267\u884C\u8BB0\u5F55"}`).join("\n") + "\n\n## \u4FDD\u7559\u7684\u5386\u53F2\u9879\u76EE\u5BFC\u51FA\n" + retiredProjects.map((item) => `- [[${item.path}]]\uFF1B\u9879\u76EEID: ${item.projectId}\uFF08\u5F53\u524D\u89C4\u5212\u4E2D\u5DF2\u79FB\u9664\uFF0C\u5386\u53F2\u6587\u4EF6\u4FDD\u7559\uFF09`).join("\n") + `
+        await this.writeText("00_Island_Core/notes_index.md", "# \u6210\u957F\u7B14\u8BB0\u7D22\u5F15\n\n\u4ECE\u7A33\u5B9A\u6765\u6E90ID\u67E5\u8BE2\u5F53\u524D\u7B14\u8BB0\u3002Markdown\u662F\u5BFC\u51FA\u6295\u5F71\uFF0C\u9886\u57DF\u4E8B\u5B9E\u4FDD\u5B58\u5728domain_state.json\u3002\n\n## \u9879\u76EE\n" + projectNotes.map((item) => `- [[${item.path}]]\uFF1B\u9879\u76EEID: ${item.projectId}`).join("\n") + "\n\n## \u6BCF\u65E5\u968F\u8BB0\n" + journals.map((item) => `- [[${item.path}|${item.date}]]\uFF1B\u8BB0\u5F55ID: ${item.recordIds.join("\u3001") || "\u65E0\u6267\u884C\u8BB0\u5F55"}`).join("\n") + "\n\n## \u6210\u957F\u53D1\u73B0\u3001\u4E2A\u4EBA\u60F3\u6CD5\u4E0E\u4E13\u6CE8\n" + growthNotes.map((item) => `- [[${item.path}]]\uFF1B${item.kind}\uFF1A${item.id}`).join("\n") + `
+
+[[${this.resolvePath("06_Achievements_\u6210\u5C31\u9986/my_growth_collection.md")}|\u6210\u957F\u6536\u85CF\u4E0E\u6210\u679C]]
+
+## \u4FDD\u7559\u7684\u5386\u53F2\u9879\u76EE\u5BFC\u51FA
+` + retiredProjects.map((item) => `- [[${item.path}]]\uFF1B\u9879\u76EEID: ${item.projectId}\uFF08\u5F53\u524D\u89C4\u5212\u4E2D\u5DF2\u79FB\u9664\uFF0C\u5386\u53F2\u6587\u4EF6\u4FDD\u7559\uFF09`).join("\n") + `
 
 [[${this.resolvePath("07_Baseline_\u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303/family_pact.md")}|\u5F53\u524D\u5171\u540C\u7B7E\u7F72\u516C\u7EA6]]
 `);
@@ -909,6 +942,8 @@ ${end}
     const media = entry.media || entry.mediaList || [];
     const text = String(entry.text || entry.reflection || entry.content || "");
     const records = (domain?.records || []).filter((record) => record.date === entry.date);
+    const observations = (domain?.growth?.observations || []).filter((item) => item.date === entry.date);
+    const focusSessions = (domain?.growth?.focusSessions || []).filter((item) => item.date === entry.date);
     return `---
 type: daily-journal
 generated_by: youth-holistic-growth-island
@@ -936,6 +971,14 @@ ${records.map((record) => {
 
 [[${this.projectNotePath(project)}|\u6765\u6E90\u9879\u76EE]]` : "");
     }).join("\n\n") || "\u5C1A\u65E0\u6267\u884C\u8BB0\u5F55"}
+
+## \u5F53\u5929\u8BB0\u4E0B\u7684\u4E8B
+${observations.map((item) => `- [[${this.resolvePath(`11_Growth_\u6210\u957F\u53D1\u73B0/observation-${safeFileStem(item.id)}.md`)}|${String(item.event || "\u7167\u7247\u6216\u5F55\u97F3\u8BB0\u5F55").replace(/[\[\]\r\n|]/g, " ").slice(0, 80)}]]\uFF1B\u8BB0\u5F55ID\uFF1A${item.id}`).join("\n") || "\u5C1A\u65E0\u6210\u957F\u53D1\u73B0"}
+
+## \u5F53\u65E5\u72EC\u7ACB\u4E13\u6CE8
+${focusSessions.map((item) => `### ${item.title || "\u4E00\u6B21\u4E13\u6CE8"}
+${item.focusSeconds || 0}\u79D2\uFF1B\u8BB0\u5F55ID\uFF1A${item.id}
+[[${this.resolvePath(`11_Growth_\u6210\u957F\u53D1\u73B0/focus-${safeFileStem(item.id)}.md`)}|\u72EC\u7ACB\u4E13\u6CE8\u539F\u59CB\u8BB0\u5F55]]`).join("\n\n") || "\u5C1A\u65E0\u72EC\u7ACB\u4E13\u6CE8\u8BB0\u5F55"}
 
 ## \u9644\u4EF6\u539F\u4EF6
 ${media.filter((m) => m.path).map((m) => `![[${m.path}]]`).join("\n")}
@@ -998,7 +1041,7 @@ ${executions || "\u5C1A\u65E0\u6267\u884C\u8BB0\u5F55"}
 var import_obsidian2 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.6.14 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.6.15 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -14813,14 +14856,10 @@ function bootPrototypeRuntime() {
     const weekday = (/* @__PURE__ */ new Date(date + "T12:00:00")).getDay();
     return domainShift(date, -((weekday + 6) % 7));
   }
-  function growthWeekSources(state, note, date = domainDate2()) {
+  function growthWeekSources(state, note, date = domainDate2(), achievements = {}) {
     const from = growthWeekStart(date), within = (d) => domainValidDate2(d) && d >= from && d <= date;
-    return [
-      ...(state.growth?.principles || []).filter((p) => within(p.date)).map((p) => ({ kind: "principle", id: p.id, date: p.date, title: p.title })),
-      ...(state.growth?.observations || []).filter((o) => within(o.date)).map((o) => ({ kind: "observation", id: o.id, date: o.date, title: o.event || "\u4E00\u6BB5\u5F71\u50CF\u6216\u5F55\u97F3" })),
-      ...(state.records || []).filter((r) => within(r.date) && (r.validated === true || r.outcome === "attempted")).map((r) => ({ kind: "record", id: r.id, date: r.date, title: r.title || "\u4E00\u6B21\u5C1D\u8BD5" })),
-      ...(note.historyEntries || []).filter((e) => within(e.date) && (e.text || (e.media || []).length || e.mood != null || e.energy != null)).map((e) => ({ kind: "journal", id: e.id || "entry-" + e.date, date: e.date, title: e.text || ((e.media || []).length ? "\u4E00\u6BB5\u5F71\u50CF\u6216\u5F55\u97F3" : "\u4E00\u4EFD\u611F\u53D7\u968F\u8BB0") }))
-    ].sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+    const entries = historyEntries(state, note, achievements);
+    return entries.filter((entry) => within(entry.date) && !["week", "collection"].includes(entry.kind) && (entry.kind !== "record" || ["passed", "attempted"].includes(entry.status)) && !(entry.kind === "achievement" && entry.data.sourceRecordId && entries.some((source) => source.kind === "record" && source.id === entry.data.sourceRecordId && within(source.date) && ["passed", "attempted"].includes(source.status)))).map(({ kind, id, date: date2, title }) => ({ kind, id, date: date2, title }));
   }
   function repairCanClose(violation, state) {
     const project = (state.projects || []).find((p) => p.id === violation.remedyProjectId);
@@ -15290,7 +15329,7 @@ function bootPrototypeRuntime() {
         parts.push("## \u6536\u85CF\u65F6\u7684\u539F\u59CB\u8BB0\u5F55\n```json\n" + JSON.stringify(d.sourceSnapshot, null, 2) + "\n```");
     }
     if (d.sourceRefs)
-      parts.push("## \u5F53\u65F6\u53C2\u8003\u7684\u6765\u6E90ID\n" + d.sourceRefs.map((r) => "- " + r.kind + "\uFF1A" + r.id + "\uFF1B" + r.date).join("\n") + "\n\u672A\u9009\u62E9\u7684\u6765\u6E90\u5185\u5BB9\u4E0D\u81EA\u52A8\u52A0\u5165\u672C\u5408\u96C6\u3002");
+      parts.push((entry.kind === "week" ? "## \u4FDD\u5B58\u65F6\u7684\u672C\u5468\u8BB0\u5F55\u7D22\u5F15\uFF08\u4E0D\u4EE3\u8868\u9010\u6761\u67E5\u770B\u6216\u8BC4\u4EF7\uFF09\n" : "## \u5F53\u65F6\u53C2\u8003\u7684\u6765\u6E90ID\n") + d.sourceRefs.map((r) => "- " + r.kind + "\uFF1A" + r.id + "\uFF1B" + r.date).join("\n") + "\n\u672A\u9009\u62E9\u7684\u6765\u6E90\u5185\u5BB9\u4E0D\u81EA\u52A8\u52A0\u5165\u672C\u5408\u96C6\u3002");
     if (d.metrics && entry.kind === "achievement")
       parts.push("## \u771F\u5B9E\u6307\u6807\n```json\n" + JSON.stringify(d.metrics, null, 2) + "\n```");
     const media = [...d.media || [], ...(d.versions || []).flatMap((v) => v.media || [])];
@@ -20663,8 +20702,8 @@ function bootPrototypeRuntime() {
   const growthSources = { observed: "\u6211\u4EB2\u773C\u89C2\u5BDF\u7684", reported: "\u542C\u522B\u4EBA\u8BF4\u7684", guess: "\u6211\u7684\u731C\u6D4B", unsure: "\u8FD8\u4E0D\u786E\u5B9A" };
   const growthModes = { simple: "\u4E00\u53E5\u8BDD", guided: "\u60F3\u4E00\u60F3", reflective: "\u591A\u89D2\u5EA6" };
   const growthFields = { feeling: "\u6211\u6709\u4EC0\u4E48\u611F\u53D7\uFF1F", interpretation: "\u6211\u73B0\u5728\u600E\u6837\u7406\u89E3\uFF1F", evidence: "\u6211\u77E5\u9053\u7684\u4F9D\u636E\u662F\u4EC0\u4E48\uFF1F", alternative: "\u8FD8\u6709\u522B\u7684\u89E3\u91CA\u5417\uFF1F", choice: "\u6709\u54EA\u4E9B\u9009\u62E9\uFF0C\u4F1A\u5F71\u54CD\u8C01\uFF1F", action: "\u6211\u60F3\u8BD5\u4E00\u4E2A\u4EC0\u4E48\u5C0F\u884C\u52A8\uFF1F" };
-  function growthAction(label, action, secondary = false) {
-    return '<button type="button" class="growth-button' + (secondary ? " is-secondary" : "") + '" onclick="' + escapeIslandText(action) + '">' + escapeIslandText(label) + "</button>";
+  function growthAction(label, action, secondary = false, danger = false) {
+    return '<button type="button" class="growth-button' + (secondary ? " is-secondary" : "") + (danger ? " is-danger" : "") + '" onclick="' + escapeIslandText(action) + '">' + escapeIslandText(label) + "</button>";
   }
   function growthInput(id, label, value = "", type = "textarea") {
     return '<label class="growth-field" for="' + id + '">' + escapeIslandText(label) + (type === "textarea" ? '<textarea id="' + id + '" rows="3">' + escapeIslandText(value) + "</textarea>" : '<input id="' + id + '" type="' + type + '" value="' + escapeIslandText(value) + '">') + "</label>";
@@ -20816,9 +20855,9 @@ function bootPrototypeRuntime() {
   }
   function openGrowthReview() {
     saveGrowthJournalDraft();
-    const data = growthData(), sources = growthWeekSources(getDomainState(), window2.NOTE_STATE), weekStart = growthWeekStart(), previous = data.weeklyReviews.find((r) => r.weekStart === weekStart);
-    const rows = sources.map((s) => '<article class="growth-story-card"><small>' + escapeIslandText(s.date) + "</small><p>" + escapeIslandText(s.title.slice(0, 160)) + "</p>" + growthAction("\u770B\u770B\u8FD9\u6761\u8BB0\u5F55", s.kind === "principle" ? "openPersonalPrinciple(" + JSON.stringify(s.id) + ")" : s.kind === "observation" ? "openGrowthObservationDetail(" + JSON.stringify(s.id) + ")" : s.kind === "record" ? "openDomainRecord(" + JSON.stringify(s.id) + ")" : "openGrowthJournalDate(" + JSON.stringify(s.date) + ")", true) + "</article>").join("");
-    growthDialog("growth-week-dialog", "\u56DE\u770B\u8FD9\u4E00\u5468", "<p>\u4ECE " + weekStart + ' \u5230\u4ECA\u5929\u3002\u9009\u4E00\u4E24\u4EF6\u60F3\u804A\u7684\u4E8B\u5C31\u597D\uFF0C\u4E0D\u9700\u8981\u6BCF\u5468\u90FD\u4EA4\u4F5C\u4E1A\u3002</p><div class="growth-source-list">' + (rows || "<p>\u8FD9\u4E00\u5468\u8FD8\u6CA1\u6709\u8BB0\u5F55\u3002\u53EF\u4EE5\u5148\u53BB\u8BB0\u4E00\u4EF6\u4E8B\u3002</p>") + "</div>" + growthInput("growth-week-noticed", "\u6211\u53D1\u73B0\u81EA\u5DF1\u6216\u4E16\u754C\u6709\u4EC0\u4E48\u7279\u70B9\uFF1F\uFF08\u9009\u586B\uFF09", previous?.noticed || "") + growthInput("growth-week-changed", "\u54EA\u4E2A\u60F3\u6CD5\u53D8\u4E86\uFF1F\u662F\u4EC0\u4E48\u8BA9\u6211\u6539\u53D8\uFF1F\uFF08\u9009\u586B\uFF09", previous?.changed || "") + growthInput("growth-week-next", "\u63A5\u4E0B\u6765\u60F3\u8BD5\u4EC0\u4E48\uFF0C\u6216\u9700\u8981\u8C01\u5E2E\u5FD9\uFF1F\uFF08\u9009\u586B\uFF09", previous?.next || "") + '<p id="growth-week-error" role="alert"></p>' + growthAction("\u4FDD\u5B58\u8FD9\u6B21\u56DE\u770B", "saveGrowthWeekReview()"));
+    const data = growthData(), sources = growthWeekSources(getDomainState(), window2.NOTE_STATE, domainDate2(), window2.ACHIEVEMENT_STATE), weekStart = growthWeekStart(), previous = data.weeklyReviews.find((r) => r.weekStart === weekStart);
+    const rows = sources.map((s) => '<article class="growth-story-card"><small>' + escapeIslandText(s.date) + "</small><p>" + escapeIslandText(s.title.slice(0, 160)) + "</p>" + growthAction("\u770B\u770B\u8FD9\u6761\u8BB0\u5F55", "openManagedHistoryItem(" + JSON.stringify(s.kind + ":" + s.id) + ")", true) + "</article>").join("");
+    growthDialog("growth-week-dialog", "\u56DE\u770B\u8FD9\u4E00\u5468", "<p>\u4ECE " + weekStart + " \u5230\u4ECA\u5929\u3002\u5199\u4E00\u53E5\u60F3\u8BB0\u4F4F\u7684\u53D1\u73B0\u5C31\u597D\uFF0C\u4E0D\u9700\u8981\u6BCF\u5468\u4EA4\u4F5C\u4E1A\u3002</p><details><summary>\u770B\u770B\u8FD9\u4E00\u5468\u7684\u8BB0\u5F55\uFF08" + sources.length + '\u6761\uFF09</summary><div class="growth-source-list">' + (rows || "<p>\u8FD9\u4E00\u5468\u8FD8\u6CA1\u6709\u8BB0\u5F55\u3002\u53EF\u4EE5\u5148\u53BB\u8BB0\u4E00\u4EF6\u4E8B\u3002</p>") + '</div><p class="growth-muted">\u4FDD\u5B58\u65F6\u4F1A\u4FDD\u7559\u8FD9\u4E9B\u8BB0\u5F55\u7684\u7D22\u5F15\uFF0C\u65B9\u4FBF\u4EE5\u540E\u627E\u56DE\uFF0C\u4E0D\u8868\u793A\u9010\u6761\u8BC4\u4EF7\u8FC7\u3002</p></details>' + growthInput("growth-week-noticed", "\u6211\u53D1\u73B0\u81EA\u5DF1\u6216\u4E16\u754C\u6709\u4EC0\u4E48\u7279\u70B9\uFF1F\uFF08\u9009\u586B\uFF09", previous?.noticed || "") + growthInput("growth-week-changed", "\u54EA\u4E2A\u60F3\u6CD5\u53D8\u4E86\uFF1F\u662F\u4EC0\u4E48\u8BA9\u6211\u6539\u53D8\uFF1F\uFF08\u9009\u586B\uFF09", previous?.changed || "") + growthInput("growth-week-next", "\u63A5\u4E0B\u6765\u60F3\u8BD5\u4EC0\u4E48\uFF0C\u6216\u9700\u8981\u8C01\u5E2E\u5FD9\uFF1F\uFF08\u9009\u586B\uFF09", previous?.next || "") + '<p id="growth-week-error" role="alert"></p>' + growthAction("\u4FDD\u5B58\u8FD9\u6B21\u56DE\u770B", "saveGrowthWeekReview()"));
   }
   function saveGrowthWeekReview() {
     const values = Object.fromEntries(["noticed", "changed", "next"].map((key) => [key, document.getElementById("growth-week-" + key).value.trim()]));
@@ -20826,7 +20865,7 @@ function bootPrototypeRuntime() {
       document.getElementById("growth-week-error").textContent = "\u4E00\u53E5\u53D1\u73B0\u4E5F\u53EF\u4EE5\uFF1B\u73B0\u5728\u4E0D\u60F3\u5199\uFF0C\u53EF\u4EE5\u76F4\u63A5\u5173\u95ED\u3002";
       return false;
     }
-    const data = growthData(), weekStart = growthWeekStart(), index = data.weeklyReviews.findIndex((r) => r.weekStart === weekStart), previous = data.weeklyReviews[index], sources = growthWeekSources(getDomainState(), window2.NOTE_STATE);
+    const data = growthData(), weekStart = growthWeekStart(), index = data.weeklyReviews.findIndex((r) => r.weekStart === weekStart), previous = data.weeklyReviews[index], sources = growthWeekSources(getDomainState(), window2.NOTE_STATE, domainDate2(), window2.ACHIEVEMENT_STATE);
     const item = { id: previous?.id || domainId2("week-review"), weekStart, date: domainDate2(), updatedAt: (/* @__PURE__ */ new Date()).toISOString(), ...values, sourceRefs: sources.map((s) => ({ kind: s.kind, id: s.id, date: s.date })), versions: [...previous?.versions || [], ...previous ? [{ ...previous, versions: void 0 }] : []] };
     if (index >= 0)
       data.weeklyReviews.splice(index, 1, item);
@@ -20974,7 +21013,8 @@ function bootPrototypeRuntime() {
     const date = window2.activeDomainInspectorDate, container = document.getElementById("domain-actual-deliveries");
     if (!container)
       return;
-    container.innerHTML = "<h4>\u5F53\u5929\u7559\u4E0B\u7684\u539F\u59CB\u8BB0\u5F55</h4>" + getDomainState().records.filter((r) => r.date === date).map((r) => growthAction((r.outcome === "attempted" ? "\u5C1D\u8BD5 \xB7 " : "") + r.title, "openDomainRecord(" + JSON.stringify(r.id) + ")", true)).join("");
+    const entries = currentHistoryEntries().filter((entry) => entry.date === date);
+    container.innerHTML = "<h4>\u5F53\u5929\u7559\u4E0B\u7684\u8BB0\u5F55</h4>" + entries.map((entry) => growthAction((historyKindNames[entry.kind] || "\u8BB0\u5F55") + " \xB7 " + entry.title, "openManagedHistoryItem(" + JSON.stringify(entry.key) + ")", true)).join("") + (entries.length ? "" : "<p>\u8FD9\u4E00\u5929\u8FD8\u6CA1\u6709\u4FDD\u5B58\u7684\u8BB0\u5F55\u3002</p>");
   };
   const growthOriginalOpenMedia = openDomainMedia;
   openDomainMedia = function(...args) {
@@ -21378,7 +21418,7 @@ function bootPrototypeRuntime() {
       showIslandToast(error);
       return false;
     }
-    const modal = growthDialog("growth-project-end", "\u7ED3\u675F\u8FD9\u6B21\u63A2\u7D22", "<p>\u4F1A\u4FDD\u7559\u5DF2\u6709\u7ECF\u5386\u548C\u8BB0\u5F55\uFF0C\u505C\u6B62\u6D3E\u53D1\u5269\u4F59\u4EFB\u52A1\u3002\u4EE5\u540E\u4ECD\u53EF\u4EE5\u7EE7\u7EED\uFF1B\u6062\u590D\u4E0D\u4F1A\u81EA\u52A8\u5EF6\u957F\u539F\u8BA1\u5212\u5468\u671F\u3002</p>" + growthInput("growth-project-end-reason", "\u4E3A\u4EC0\u4E48\u60F3\u5148\u7ED3\u675F\uFF1F\uFF08\u9009\u586B\uFF09") + growthAction("\u786E\u8BA4\u7ED3\u675F\u63A2\u7D22", "confirmGrowthProjectEnd(" + JSON.stringify(id) + ")"));
+    const modal = growthDialog("growth-project-end", "\u7ED3\u675F\u8FD9\u6B21\u63A2\u7D22", "<p>\u4F1A\u4FDD\u7559\u5DF2\u6709\u7ECF\u5386\u548C\u8BB0\u5F55\uFF0C\u505C\u6B62\u6D3E\u53D1\u5269\u4F59\u4EFB\u52A1\u3002\u4EE5\u540E\u4ECD\u53EF\u4EE5\u7EE7\u7EED\uFF1B\u6062\u590D\u4E0D\u4F1A\u81EA\u52A8\u5EF6\u957F\u539F\u8BA1\u5212\u5468\u671F\u3002</p>" + growthInput("growth-project-end-reason", "\u4E3A\u4EC0\u4E48\u60F3\u5148\u7ED3\u675F\uFF1F\uFF08\u9009\u586B\uFF09") + growthAction("\u786E\u8BA4\u7ED3\u675F\u63A2\u7D22", "confirmGrowthProjectEnd(" + JSON.stringify(id) + ")", false, true));
     modal.dataset.projectId = id;
     modal.dataset.projectToken = projectBatchToken(p);
     return true;
@@ -21480,7 +21520,7 @@ function bootPrototypeRuntime() {
     const t = managementData().templates.find((t2) => t2.id === id);
     if (!t)
       return;
-    growthDialog("node-template-delete", "\u5220\u9664\u8FD9\u4E2A\u6A21\u677F\uFF1F", "<p>" + escapeIslandText(t.name) + "\u3002\u5DF2\u521B\u5EFA\u7684\u8282\u70B9\u548C\u8BB0\u5F55\u4F1A\u4FDD\u7559\u3002</p>" + growthAction("\u786E\u8BA4\u5220\u9664\u6A21\u677F", "deleteNodeTemplate(" + JSON.stringify(id) + ")"));
+    growthDialog("node-template-delete", "\u5220\u9664\u8FD9\u4E2A\u6A21\u677F\uFF1F", "<p>" + escapeIslandText(t.name) + "\u3002\u5DF2\u521B\u5EFA\u7684\u8282\u70B9\u548C\u8BB0\u5F55\u4F1A\u4FDD\u7559\u3002</p>" + growthAction("\u786E\u8BA4\u5220\u9664\u6A21\u677F", "deleteNodeTemplate(" + JSON.stringify(id) + ")", false, true));
   }
   function deleteNodeTemplate(id) {
     const data = managementData(), template = data.templates.find((t) => t.id === id);
@@ -21921,7 +21961,7 @@ function bootPrototypeRuntime() {
       return true;
     }
     const w = entry.data;
-    growthDialog("history-week-detail", "\u8FD9\u4E00\u5468\u7684\u53D1\u73B0", "<p>" + escapeIslandText(w.weekStart) + " \u8D77\u7684\u4E00\u5468</p><h3>\u6211\u7684\u53D1\u73B0</h3><p>" + escapeIslandText(w.noticed || "\u672A\u586B\u5199") + "</p><h3>\u60F3\u6CD5\u7684\u53D8\u5316</h3><p>" + escapeIslandText(w.changed || "\u672A\u586B\u5199") + "</p><h3>\u63A5\u4E0B\u6765</h3><p>" + escapeIslandText(w.next || "\u672A\u586B\u5199") + "</p>" + (w.sourceRefs || []).map((ref) => growthAction(ref.date + " \xB7 \u770B\u770B\u5F53\u65F6\u7684\u6765\u6E90", "openManagedHistoryItem(" + JSON.stringify(({ observation: "observation", record: "record", journal: "journal" }[ref.kind] || ref.kind) + ":" + ref.id) + ")", true)).join(""));
+    growthDialog("history-week-detail", "\u8FD9\u4E00\u5468\u7684\u53D1\u73B0", "<p>" + escapeIslandText(w.weekStart) + " \u8D77\u7684\u4E00\u5468</p><h3>\u6211\u7684\u53D1\u73B0</h3><p>" + escapeIslandText(w.noticed || "\u672A\u586B\u5199") + "</p><h3>\u60F3\u6CD5\u7684\u53D8\u5316</h3><p>" + escapeIslandText(w.changed || "\u672A\u586B\u5199") + "</p><h3>\u63A5\u4E0B\u6765</h3><p>" + escapeIslandText(w.next || "\u672A\u586B\u5199") + "</p>" + (w.sourceRefs || []).map((ref) => growthAction(ref.date + " \xB7 \u67E5\u770B\u672C\u5468\u8BB0\u5F55", "openManagedHistoryItem(" + JSON.stringify(({ observation: "observation", record: "record", journal: "journal" }[ref.kind] || ref.kind) + ":" + ref.id) + ")", true)).join(""));
     return true;
   }
   function previewHistoryExport() {
@@ -22522,8 +22562,8 @@ function bootPrototypeRuntime() {
   };
   configurePortfolioMetadata();
   let moduleManagerSession = null, moduleDeletePreview = null;
-  function moduleManagementAction(label, action, secondary = false) {
-    return '<button type="button" class="modal-3d-btn ' + (secondary ? "parchment" : "vermilion") + ' module-manager-action" onclick="' + escapeIslandText(action) + '">' + escapeIslandText(label) + "</button>";
+  function moduleManagementAction(label, action, secondary = false, danger = false) {
+    return '<button type="button" class="modal-3d-btn ' + (secondary ? "parchment" : "vermilion") + " module-manager-action" + (danger ? " is-danger" : "") + '" onclick="' + escapeIslandText(action) + '">' + escapeIslandText(label) + "</button>";
   }
   function moduleManagementDialog(id, title, content) {
     const modal = growthDialog(id, title, content);
@@ -22646,7 +22686,7 @@ function bootPrototypeRuntime() {
       return false;
     captureDomainLayout();
     moduleDeletePreview = { id, fingerprint: customModuleFingerprint(getDomainState(), PAVILION_META, id) };
-    moduleManagementDialog("module-delete-dialog", "\u5220\u9664\u8FD9\u4E2A\u81EA\u5B9A\u4E49\u6A21\u5757\uFF1F", "<h3>" + escapeIslandText(impact.name) + "</h3><p>\u5C06\u4ECE\u89C4\u5212\u5730\u56FE\u79FB\u9664\u8FD9\u4E2A\u6A21\u5757\uFF1B" + impact.projects + " \u4E2A\u9879\u76EE\u3001" + impact.nodes + " \u4E2A\u8282\u70B9\u548C " + impact.records + " \u6761\u539F\u59CB\u8BB0\u5F55\u4ECD\u4F1A\u4FDD\u7559\uFF0C\u9879\u76EE\u505C\u6B62\u6D3E\u53D1\u4EFB\u52A1\u3002</p><p>\u539F\u6709\u7167\u7247\u3001\u5F55\u97F3\u3001\u6210\u679C\u548C\u968F\u8BB0\u4E0D\u5220\u9664\u3002\u4EE5\u540E\u53EF\u5728\u201C\u7BA1\u7406\u6A21\u5757 \u2192 \u5DF2\u5220\u9664\u201D\u6062\u590D\uFF1B\u539F\u672C\u6682\u505C\u6216\u7ED3\u675F\u7684\u9879\u76EE\u4ECD\u4FDD\u6301\u539F\u72B6\u6001\u3002</p>" + (impact.activeChallenges ? "<p>\u8FD8\u6709 " + impact.activeChallenges + " \u4E2A\u5DF2\u63ED\u699C\u7684\u72EC\u7ACB\u6311\u6218\uFF0C\u53EF\u4ECE\u9996\u9875\u201C\u8FDB\u884C\u4E2D\u7684\u6311\u6218\u201D\u7EE7\u7EED\u5904\u7406\uFF0C\u4E0D\u4F1A\u88AB\u5220\u9664\u3002</p>" : "") + '<p id="module-delete-error" role="alert"></p><div class="module-delete-actions">' + moduleManagementAction("\u53D6\u6D88", "closeGrowthDialog('module-delete-dialog')", true) + moduleManagementAction("\u5220\u9664\u6A21\u5757\uFF0C\u4FDD\u7559\u8D44\u6599", "confirmManagedModuleDeletion()") + "</div>");
+    moduleManagementDialog("module-delete-dialog", "\u5220\u9664\u8FD9\u4E2A\u81EA\u5B9A\u4E49\u6A21\u5757\uFF1F", "<h3>" + escapeIslandText(impact.name) + "</h3><p>\u5C06\u4ECE\u89C4\u5212\u5730\u56FE\u79FB\u9664\u8FD9\u4E2A\u6A21\u5757\uFF1B" + impact.projects + " \u4E2A\u9879\u76EE\u3001" + impact.nodes + " \u4E2A\u8282\u70B9\u548C " + impact.records + " \u6761\u539F\u59CB\u8BB0\u5F55\u4ECD\u4F1A\u4FDD\u7559\uFF0C\u9879\u76EE\u505C\u6B62\u6D3E\u53D1\u4EFB\u52A1\u3002</p><p>\u539F\u6709\u7167\u7247\u3001\u5F55\u97F3\u3001\u6210\u679C\u548C\u968F\u8BB0\u4E0D\u5220\u9664\u3002\u4EE5\u540E\u53EF\u5728\u201C\u7BA1\u7406\u6A21\u5757 \u2192 \u5DF2\u5220\u9664\u201D\u6062\u590D\uFF1B\u539F\u672C\u6682\u505C\u6216\u7ED3\u675F\u7684\u9879\u76EE\u4ECD\u4FDD\u6301\u539F\u72B6\u6001\u3002</p>" + (impact.activeChallenges ? "<p>\u8FD8\u6709 " + impact.activeChallenges + " \u4E2A\u5DF2\u63ED\u699C\u7684\u72EC\u7ACB\u6311\u6218\uFF0C\u53EF\u4ECE\u9996\u9875\u201C\u8FDB\u884C\u4E2D\u7684\u6311\u6218\u201D\u7EE7\u7EED\u5904\u7406\uFF0C\u4E0D\u4F1A\u88AB\u5220\u9664\u3002</p>" : "") + '<p id="module-delete-error" role="alert"></p><div class="module-delete-actions">' + moduleManagementAction("\u53D6\u6D88", "closeGrowthDialog('module-delete-dialog')", true) + moduleManagementAction("\u5220\u9664\u6A21\u5757\uFF0C\u4FDD\u7559\u8D44\u6599", "confirmManagedModuleDeletion()", false, true) + "</div>");
     return impact;
   }
   function confirmManagedModuleDeletion() {
@@ -23049,7 +23089,7 @@ function bootPrototypeRuntime() {
     selectPlanningNode(document.getElementById(id));
     captureDomainLayout();
     planningNodeDeletePreview = { id, projectId: impact.projectId, scope: "node" };
-    const modal = moduleManagementDialog("planning-node-delete-dialog", "\u5220\u9664\u89C4\u5212\u8282\u70B9\uFF1F", '<h3 id="planning-node-delete-name"></h3>' + (impact.groupCount > 1 ? '<fieldset class="planning-delete-scope"><legend>\u5220\u9664\u8303\u56F4</legend><label><input type="radio" name="planning-delete-scope" value="node" checked onchange="setPlanningNodeDeleteScope(this.value)">\u4EC5\u6B64\u8282\u70B9</label><label><input type="radio" name="planning-delete-scope" value="group" onchange="setPlanningNodeDeleteScope(this.value)">\u6574\u7EC4 ' + impact.groupCount + " \u4E2A\u8282\u70B9</label></fieldset>" : "") + '<p id="planning-node-delete-impact"></p><p>\u539F\u59CB\u6267\u884C\u8BB0\u5F55\u3001\u7167\u7247\u3001\u5F55\u97F3\u548C\u6210\u957F\u65E5\u5FD7\u4F1A\u4FDD\u7559\u3002\u5220\u9664\u540E\u53EF\u7528\u5DE5\u5177\u680F\u201C\u64A4\u9500\u201D\u6062\u590D\u89C4\u5212\u3002</p><p id="planning-node-delete-error" role="alert"></p><div class="module-delete-actions">' + moduleManagementAction("\u53D6\u6D88", "closeGrowthDialog('planning-node-delete-dialog')", true) + moduleManagementAction("\u5220\u9664\u6B64\u8282\u70B9", "confirmPlanningNodeDeletion()") + "</div>");
+    const modal = moduleManagementDialog("planning-node-delete-dialog", "\u5220\u9664\u89C4\u5212\u8282\u70B9\uFF1F", '<h3 id="planning-node-delete-name"></h3>' + (impact.groupCount > 1 ? '<fieldset class="planning-delete-scope"><legend>\u5220\u9664\u8303\u56F4</legend><label><input type="radio" name="planning-delete-scope" value="node" checked onchange="setPlanningNodeDeleteScope(this.value)">\u4EC5\u6B64\u8282\u70B9</label><label><input type="radio" name="planning-delete-scope" value="group" onchange="setPlanningNodeDeleteScope(this.value)">\u6574\u7EC4 ' + impact.groupCount + " \u4E2A\u8282\u70B9</label></fieldset>" : "") + '<p id="planning-node-delete-impact"></p><p>\u539F\u59CB\u6267\u884C\u8BB0\u5F55\u3001\u7167\u7247\u3001\u5F55\u97F3\u548C\u6210\u957F\u65E5\u5FD7\u4F1A\u4FDD\u7559\u3002\u5220\u9664\u540E\u53EF\u7528\u5DE5\u5177\u680F\u201C\u64A4\u9500\u201D\u6062\u590D\u89C4\u5212\u3002</p><p id="planning-node-delete-error" role="alert"></p><div class="module-delete-actions">' + moduleManagementAction("\u53D6\u6D88", "closeGrowthDialog('planning-node-delete-dialog')", true) + moduleManagementAction("\u5220\u9664\u6B64\u8282\u70B9", "confirmPlanningNodeDeletion()", false, true) + "</div>");
     modal.querySelector(".wb-icon").textContent = "\u{1F5D1}\uFE0F";
     setPlanningNodeDeleteScope("node");
     modal.querySelector(".module-delete-actions button").focus();
@@ -23977,6 +24017,17 @@ function bootPrototypeRuntime() {
     installChildExperience();
     return result;
   };
+  let growthRecordRefreshFrame = 0;
+  window2.addEventListener("youth-island:domain-event", () => {
+    if (growthRecordRefreshFrame)
+      return;
+    growthRecordRefreshFrame = requestAnimationFrame(() => {
+      growthRecordRefreshFrame = 0;
+      const hall = document.getElementById("portfolio-hall");
+      if (hall?.getClientRects().length)
+        renderPortfolioResults();
+    });
+  });
   if (typeof applyIslandTransform === "function")
     window2.applyIslandTransform = applyIslandTransform;
   if (typeof zoomIslandCanvas === "function")

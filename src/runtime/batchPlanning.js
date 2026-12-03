@@ -22,7 +22,7 @@ function applyNodeTemplate(id){
   let draft;try{draft=instantiateNodePlan(template.plan,project);}catch(error){document.getElementById('node-template-library-error').textContent=error.message;return false;}
   session.type=template.plan.nodeType;nodeCreatorPreferredType=session.type;session.drafts[session.type]={...draft,title};renderNodeCreatorCard();closeGrowthDialog('node-template-library');document.querySelector('[data-creator-field="title"]')?.focus();return true;
 }
-function confirmDeleteNodeTemplate(id){const t=managementData().templates.find(t=>t.id===id);if(!t)return;growthDialog('node-template-delete','删除这个模板？','<p>'+escapeIslandText(t.name)+'。已创建的节点和记录会保留。</p>'+growthAction('确认删除模板','deleteNodeTemplate('+JSON.stringify(id)+')'));}
+function confirmDeleteNodeTemplate(id){const t=managementData().templates.find(t=>t.id===id);if(!t)return;growthDialog('node-template-delete','删除这个模板？','<p>'+escapeIslandText(t.name)+'。已创建的节点和记录会保留。</p>'+growthAction('确认删除模板','deleteNodeTemplate('+JSON.stringify(id)+')',false,true));}
 function deleteNodeTemplate(id){const data=managementData(),template=data.templates.find(t=>t.id===id);if(!template)return false;data.lastDeletedTemplate=template;data.templates=data.templates.filter(t=>t.id!==id);closeGrowthDialog('node-template-delete');domainEvent('template.deleted',id,'删除一个规划模板');openNodeTemplateLibrary();return true;}
 function undoDeletedNodeTemplate(){const data=managementData(),template=data.lastDeletedTemplate;if(!template||data.templates.some(t=>t.name===template.name||t.id===template.id))return false;data.templates.push(template);delete data.lastDeletedTemplate;notifyIslandStateChanged();openNodeTemplateLibrary();return true;}
 function batchSelectionLabel(id,title,action,checked=false,attribute=''){

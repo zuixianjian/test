@@ -1,4 +1,5 @@
 import {domainDate,domainShift,domainValidDate,projectProgress} from './domain.mjs';
+import {historyEntries} from './batch.mjs';
 
 export function normalizeGrowthState(value={}) {
   value=value||{};
@@ -20,14 +21,13 @@ export function growthWeekStart(date=domainDate()) {
   const weekday=new Date(date+'T12:00:00').getDay();
   return domainShift(date,-((weekday+6)%7));
 }
-export function growthWeekSources(state,note,date=domainDate()) {
+export function growthWeekSources(state,note,date=domainDate(),achievements={}) {
   const from=growthWeekStart(date),within=d=>domainValidDate(d)&&d>=from&&d<=date;
-  return [
-    ...(state.growth?.principles||[]).filter(p=>within(p.date)).map(p=>({kind:'principle',id:p.id,date:p.date,title:p.title})),
-    ...(state.growth?.observations||[]).filter(o=>within(o.date)).map(o=>({kind:'observation',id:o.id,date:o.date,title:o.event||'一段影像或录音'})),
-    ...(state.records||[]).filter(r=>within(r.date)&&(r.validated===true||r.outcome==='attempted')).map(r=>({kind:'record',id:r.id,date:r.date,title:r.title||'一次尝试'})),
-    ...(note.historyEntries||[]).filter(e=>within(e.date)&&(e.text||(e.media||[]).length||e.mood!=null||e.energy!=null)).map(e=>({kind:'journal',id:e.id||'entry-'+e.date,date:e.date,title:e.text||((e.media||[]).length?'一段影像或录音':'一份感受随记')}))
-  ].sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id));
+  const entries=historyEntries(state,note,achievements);
+  return entries.filter(entry=>within(entry.date)&&!['week','collection'].includes(entry.kind)&&
+    (entry.kind!=='record'||['passed','attempted'].includes(entry.status))&&
+    !(entry.kind==='achievement'&&entry.data.sourceRecordId&&entries.some(source=>source.kind==='record'&&source.id===entry.data.sourceRecordId&&within(source.date)&&['passed','attempted'].includes(source.status))))
+    .map(({kind,id,date,title})=>({kind,id,date,title}));
 }
 /** Family repairs have their own lifecycle; they never reduce a child's daily rate. */
 export function repairCanClose(violation,state) {

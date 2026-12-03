@@ -39,5 +39,9 @@ export function observationMarkdown(item: any): string {
   return `---\ntype: growth-observation\nobservation_id: ${JSON.stringify(item.id)}\ndate: ${item.date}\ntopic: ${JSON.stringify(item.kind)}\n---\n\n# ${item.event || "影像或录音记录"}\n\n${Object.entries(fields).filter(([key])=>item[key]).map(([key,label])=>`## ${label}\n${item[key]}`).join("\n\n")}\n\n## 后来的发现\n${(item.followups || []).map((f:any)=>`### ${f.date}（${f.id}）\n${f.result || ""}\n\n现在的理解：${f.understanding || "未填写"}\n下一步：${f.nextAction || "未填写"}`).join("\n\n") || "还没有回看，不预设已有结论。"}\n\n${mediaMarkdown(item.media)}\n`;
 }
 export function weekReviewMarkdown(item: any): string {
-  return `---\ntype: growth-week-review\nreview_id: ${JSON.stringify(item.id)}\nweek_start: ${item.weekStart}\n---\n\n# 这一周自己的发现\n\n${item.noticed || ""}\n\n## 想法的变化\n${item.changed || "未填写"}\n\n## 接下来\n${item.next || "未填写"}\n\n## 当时参考的原始记录\n${lines(item.sourceRefs, r=>`- ${r.kind}：${r.id}；${r.date}`)}\n`;
+  return `---\ntype: growth-week-review\nreview_id: ${JSON.stringify(item.id)}\nweek_start: ${item.weekStart}\n---\n\n# 这一周自己的发现\n\n${item.noticed || ""}\n\n## 想法的变化\n${item.changed || "未填写"}\n\n## 接下来\n${item.next || "未填写"}\n\n## 保存时的本周记录索引（不代表逐条查看或评价）\n${lines(item.sourceRefs, r=>`- ${r.kind}：${r.id}；${r.date}`)}\n`;
+}
+export function focusSessionMarkdown(item: any): string {
+  const seconds = Number.isFinite(item.focusSeconds) && item.focusSeconds > 0 ? item.focusSeconds : 0;
+  return `---\ntype: independent-focus\nfocus_id: ${JSON.stringify(item.id)}\ndate: ${item.date}\nfocus_seconds: ${seconds}\nstarted_at: ${JSON.stringify(item.startedAt || null)}\nended_at: ${JSON.stringify(item.endedAt || null)}\n---\n\n# ${item.title || "一次专注"}\n\n专注时长：${seconds}秒\n\n这是独立专注记录，不代表任何待办已完成。\n`;
 }

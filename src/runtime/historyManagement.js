@@ -50,7 +50,7 @@ function openManagedHistoryItem(key){
   if(entry.kind==='observation')return openGrowthObservationDetail(entry.id);
   if(entry.kind==='journal'){closeGrowthDialog('growth-history-dialog');return openGrowthJournalDate(entry.date);}
   if(entry.kind==='highlight'||entry.kind==='achievement'){closeGrowthDialog('growth-history-dialog');openAchievementDetailModal(entry.kind==='highlight'?'accidental':'cultivation',entry.id);return true;}
-  const w=entry.data;growthDialog('history-week-detail','这一周的发现','<p>'+escapeIslandText(w.weekStart)+' 起的一周</p><h3>我的发现</h3><p>'+escapeIslandText(w.noticed||'未填写')+'</p><h3>想法的变化</h3><p>'+escapeIslandText(w.changed||'未填写')+'</p><h3>接下来</h3><p>'+escapeIslandText(w.next||'未填写')+'</p>'+(w.sourceRefs||[]).map(ref=>growthAction(ref.date+' · 看看当时的来源','openManagedHistoryItem('+JSON.stringify(({observation:'observation',record:'record',journal:'journal'}[ref.kind]||ref.kind)+':'+ref.id)+')',true)).join(''));return true;
+  const w=entry.data;growthDialog('history-week-detail','这一周的发现','<p>'+escapeIslandText(w.weekStart)+' 起的一周</p><h3>我的发现</h3><p>'+escapeIslandText(w.noticed||'未填写')+'</p><h3>想法的变化</h3><p>'+escapeIslandText(w.changed||'未填写')+'</p><h3>接下来</h3><p>'+escapeIslandText(w.next||'未填写')+'</p>'+(w.sourceRefs||[]).map(ref=>growthAction(ref.date+' · 查看本周记录','openManagedHistoryItem('+JSON.stringify(({observation:'observation',record:'record',journal:'journal'}[ref.kind]||ref.kind)+':'+ref.id)+')',true)).join(''));return true;
 }
 function previewHistoryExport(){
   const s=historyManagementSession;if(!s?.selected.size){showIslandToast('先选择要导出的记录。');return false;}

@@ -2,7 +2,7 @@ import { App, normalizePath, Notice } from "obsidian";
 import { YouthIslandPluginSettings } from "../types/models";
 import { globalIslandEventBus } from "../core/EventBus";
 import { localDateKey, safeFileStem, validateVaultRoot } from "../core/GrowthMetrics";
-import { executionMarkdown, familyMarkdown, isNoteDate, planningMarkdown, projectNoteRelativePath, observationMarkdown, weekReviewMarkdown, personalPrincipleMarkdown } from "./MarkdownExport";
+import { executionMarkdown, familyMarkdown, isNoteDate, planningMarkdown, projectNoteRelativePath, observationMarkdown, weekReviewMarkdown, personalPrincipleMarkdown, focusSessionMarkdown } from "./MarkdownExport";
 import { portfolioMarkdown } from "../core/portfolio.mjs";
 
 const PAVILIONS: Record<string, string> = {
@@ -352,7 +352,11 @@ export class VaultStorageAdapter {
       } else if (note) {
         entries = entries.map((entry: any) => entry.date === date ? { ...entry, text: note.journalText ?? entry.text, draft: entry.draft || note.journalText !== entry.text, autoLogs: note.todayAutoLogs, media: note.mediaList, mood: note.currentMood, energy: note.currentEnergy } : entry);
       }
+      const focusSessions = (growth.focusSessions || []).filter((item: any) => item.id && isNoteDate(item.date));
       const written = new Set<string>();
+      for (const item of focusSessions) {
+        if (!entries.some((entry: any) => entry.date === item.date)) entries.push({date:item.date,text:"",autoLogs:[],media:[]});
+      }
       for (const observation of growth.observations || []) {
         if (isNoteDate(observation.date) && !entries.some((entry:any)=>entry.date===observation.date)) entries.push({date:observation.date,text:"",autoLogs:[],media:[]});
       }
@@ -377,19 +381,23 @@ export class VaultStorageAdapter {
         const path = `11_Growth_成长发现/observation-${safeFileStem(item.id)}.md`;
         await this.writeText(path, observationMarkdown(item)); growthNotes.push({id:item.id,kind:"observation",path:this.resolvePath(path)});
       }
+      for (const item of focusSessions) {
+        const path = `11_Growth_成长发现/focus-${safeFileStem(item.id)}.md`;
+        await this.writeText(path, focusSessionMarkdown(item)); growthNotes.push({id:item.id,kind:"focus",path:this.resolvePath(path)});
+      }
       for (const item of growth.weeklyReviews || []) {
         const path = `11_Growth_成长发现/week-${safeFileStem(item.weekStart)}.md`;
         await this.writeText(path, weekReviewMarkdown(item)); growthNotes.push({id:item.id,kind:"week-review",path:this.resolvePath(path)});
       }
       await this.writeText("11_Growth_成长发现/index.md", "# 自己的成长发现\n\n" + growthNotes.map(item=>`- [[${item.path}]]；${item.id}`).join("\n"));
-      const journals = [...written].map(date => ({ date, path: this.resolvePath(`08_Daily_每日随记/${date.slice(0, 4)}/${date}.md`), recordIds: (state.DOMAIN_STATE?.records || []).filter((record: any) => record.date === date).map((record: any) => record.id) }));
+      const journals = [...written].map(date => ({ date, path: this.resolvePath(`08_Daily_每日随记/${date.slice(0, 4)}/${date}.md`), recordIds: (state.DOMAIN_STATE?.records || []).filter((record: any) => record.date === date).map((record: any) => record.id), focusIds: focusSessions.filter((item: any) => item.date === date).map((item: any) => item.id), observationIds: (growth.observations || []).filter((item: any) => item.date === date).map((item: any) => item.id) }));
       const retiredProjects = [...(previousNotes?.retiredProjects || []), ...(previousNotes?.projects || [])].filter((item: any, index: number, all: any[]) => !projects.some((project: any) => project.id === item.projectId) && all.findIndex(other => other.projectId === item.projectId) === index);
       await this.writeJson("00_Island_Core/notes_index.json", {
         storageRevision: state.DOMAIN_STATE?.storageRevision || 0,
         projects: projectNotes, retiredProjects, journals, growth: growthNotes,
         family: { version: state.DOMAIN_STATE?.family?.version || 0, path: this.resolvePath("07_Baseline_个人行为规范/family_pact.md") }
       });
-      await this.writeText("00_Island_Core/notes_index.md", "# 成长笔记索引\n\n从稳定来源ID查询当前笔记。Markdown是导出投影，领域事实保存在domain_state.json。\n\n## 项目\n" + projectNotes.map(item => `- [[${item.path}]]；项目ID: ${item.projectId}`).join("\n") + "\n\n## 每日随记\n" + journals.map(item => `- [[${item.path}|${item.date}]]；记录ID: ${item.recordIds.join("、") || "无执行记录"}`).join("\n") + "\n\n## 保留的历史项目导出\n" + retiredProjects.map((item: any) => `- [[${item.path}]]；项目ID: ${item.projectId}（当前规划中已移除，历史文件保留）`).join("\n") + `\n\n[[${this.resolvePath("07_Baseline_个人行为规范/family_pact.md")}|当前共同签署公约]]\n`);
+      await this.writeText("00_Island_Core/notes_index.md", "# 成长笔记索引\n\n从稳定来源ID查询当前笔记。Markdown是导出投影，领域事实保存在domain_state.json。\n\n## 项目\n" + projectNotes.map(item => `- [[${item.path}]]；项目ID: ${item.projectId}`).join("\n") + "\n\n## 每日随记\n" + journals.map(item => `- [[${item.path}|${item.date}]]；记录ID: ${item.recordIds.join("、") || "无执行记录"}`).join("\n") + "\n\n## 成长发现、个人想法与专注\n" + growthNotes.map(item => `- [[${item.path}]]；${item.kind}：${item.id}`).join("\n") + `\n\n[[${this.resolvePath("06_Achievements_成就馆/my_growth_collection.md")}|成长收藏与成果]]` + "\n\n## 保留的历史项目导出\n" + retiredProjects.map((item: any) => `- [[${item.path}]]；项目ID: ${item.projectId}（当前规划中已移除，历史文件保留）`).join("\n") + `\n\n[[${this.resolvePath("07_Baseline_个人行为规范/family_pact.md")}|当前共同签署公约]]\n`);
     }
     globalIslandEventBus.emit("vault:synced", { timestamp: state.updatedAt });
     this.lastExportError = "";
@@ -460,7 +468,9 @@ export class VaultStorageAdapter {
     const media = entry.media || entry.mediaList || [];
     const text = String(entry.text || entry.reflection || entry.content || "");
     const records = (domain?.records || []).filter((record: any) => record.date === entry.date);
-    return `---\ntype: daily-journal\ngenerated_by: youth-holistic-growth-island\ndate: ${entry.date}\ndraft: ${entry.draft !== false}\nmood: ${JSON.stringify(entry.mood || null)}\nenergy_level: ${entry.energy ?? "null"}\nauto_logs: ${JSON.stringify(logs)}\nmedia_attachments: ${JSON.stringify(media.map((m: any) => ({ id: m.id, type: m.type, path: m.path || "", desc: m.caption || m.name || "" })))}\ncontent_reflection: ${JSON.stringify(text)}\n---\n\n# ${entry.date} 每日随记\n\n## 客观事实流水\n${logs.map((l: string) => `- ${l}`).join("\n") || "尚无自动事件"}\n\n## 心流随笔\n${text}\n\n## 当日原始执行记录\n${records.map((record: any) => { const project = domain?.projects?.find((p: any) => p.id === record.projectId); return executionMarkdown(record) + (project ? `\n\n[[${this.projectNotePath(project)}|来源项目]]` : ""); }).join("\n\n") || "尚无执行记录"}\n\n## 附件原件\n${media.filter((m: any) => m.path).map((m: any) => `![[${m.path}]]`).join("\n")}\n\n[[${this.resolvePath("07_Baseline_个人行为规范/family_pact.md")}|当前共同签署公约]]\n[[${this.resolvePath("07_Baseline_个人行为规范/personal_code.md")}|个人行为规范笔记]]\n`;
+    const observations = (domain?.growth?.observations || []).filter((item: any) => item.date === entry.date);
+    const focusSessions = (domain?.growth?.focusSessions || []).filter((item: any) => item.date === entry.date);
+    return `---\ntype: daily-journal\ngenerated_by: youth-holistic-growth-island\ndate: ${entry.date}\ndraft: ${entry.draft !== false}\nmood: ${JSON.stringify(entry.mood || null)}\nenergy_level: ${entry.energy ?? "null"}\nauto_logs: ${JSON.stringify(logs)}\nmedia_attachments: ${JSON.stringify(media.map((m: any) => ({ id: m.id, type: m.type, path: m.path || "", desc: m.caption || m.name || "" })))}\ncontent_reflection: ${JSON.stringify(text)}\n---\n\n# ${entry.date} 每日随记\n\n## 客观事实流水\n${logs.map((l: string) => `- ${l}`).join("\n") || "尚无自动事件"}\n\n## 心流随笔\n${text}\n\n## 当日原始执行记录\n${records.map((record: any) => { const project = domain?.projects?.find((p: any) => p.id === record.projectId); return executionMarkdown(record) + (project ? `\n\n[[${this.projectNotePath(project)}|来源项目]]` : ""); }).join("\n\n") || "尚无执行记录"}\n\n## 当天记下的事\n${observations.map((item: any) => `- [[${this.resolvePath(`11_Growth_成长发现/observation-${safeFileStem(item.id)}.md`)}|${String(item.event || "照片或录音记录").replace(/[\[\]\r\n|]/g, " ").slice(0,80)}]]；记录ID：${item.id}`).join("\n") || "尚无成长发现"}\n\n## 当日独立专注\n${focusSessions.map((item: any) => `### ${item.title || "一次专注"}\n${item.focusSeconds || 0}秒；记录ID：${item.id}\n[[${this.resolvePath(`11_Growth_成长发现/focus-${safeFileStem(item.id)}.md`)}|独立专注原始记录]]`).join("\n\n") || "尚无独立专注记录"}\n\n## 附件原件\n${media.filter((m: any) => m.path).map((m: any) => `![[${m.path}]]`).join("\n")}\n\n[[${this.resolvePath("07_Baseline_个人行为规范/family_pact.md")}|当前共同签署公约]]\n[[${this.resolvePath("07_Baseline_个人行为规范/personal_code.md")}|个人行为规范笔记]]\n`;
   }
   private projectMarkdown(project: any, key: string, data: any, domain?: any): string {
     const records = (domain?.records || []).filter((record: any) => record.projectId === project.id);

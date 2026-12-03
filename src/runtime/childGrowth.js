@@ -3,7 +3,7 @@ const growthTopics={self:'认识自己',world:'观察世界',relationships:'和�
 const growthSources={observed:'我亲眼观察的',reported:'听别人说的',guess:'我的猜测',unsure:'还不确定'};
 const growthModes={simple:'一句话',guided:'想一想',reflective:'多角度'};
 const growthFields={feeling:'我有什么感受？',interpretation:'我现在怎样理解？',evidence:'我知道的依据是什么？',alternative:'还有别的解释吗？',choice:'有哪些选择，会影响谁？',action:'我想试一个什么小行动？'};
-function growthAction(label,action,secondary=false){return '<button type="button" class="growth-button'+(secondary?' is-secondary':'')+'" onclick="'+escapeIslandText(action)+'">'+escapeIslandText(label)+'</button>';}
+function growthAction(label,action,secondary=false,danger=false){return '<button type="button" class="growth-button'+(secondary?' is-secondary':'')+(danger?' is-danger':'')+'" onclick="'+escapeIslandText(action)+'">'+escapeIslandText(label)+'</button>';}
 function growthInput(id,label,value='',type='textarea'){
   return '<label class="growth-field" for="'+id+'">'+escapeIslandText(label)+(type==='textarea'?'<textarea id="'+id+'" rows="3">'+escapeIslandText(value)+'</textarea>':'<input id="'+id+'" type="'+type+'" value="'+escapeIslandText(value)+'">')+'</label>';
 }
@@ -73,14 +73,14 @@ function saveGrowthFollowup(id){
   const followup={id:domainId('followup'),date:domainDate(),createdAt:new Date().toISOString(),result,understanding,nextAction};item.followups=item.followups||[];item.followups.push(followup);closeGrowthDialog('growth-followup-dialog');domainEvent('observation.revisited',item.id,'回看一件事，留下了新的发现',{observationId:item.id,followupId:followup.id});openGrowthObservationDetail(id);return followup;
 }
 function openGrowthReview(){
-  saveGrowthJournalDraft();const data=growthData(),sources=growthWeekSources(getDomainState(),window.NOTE_STATE),weekStart=growthWeekStart(),previous=data.weeklyReviews.find(r=>r.weekStart===weekStart);
-  const rows=sources.map(s=>'<article class="growth-story-card"><small>'+escapeIslandText(s.date)+'</small><p>'+escapeIslandText(s.title.slice(0,160))+'</p>'+growthAction('看看这条记录',s.kind==='principle'?'openPersonalPrinciple('+JSON.stringify(s.id)+')':s.kind==='observation'?'openGrowthObservationDetail('+JSON.stringify(s.id)+')':s.kind==='record'?'openDomainRecord('+JSON.stringify(s.id)+')':'openGrowthJournalDate('+JSON.stringify(s.date)+')',true)+'</article>').join('');
-  growthDialog('growth-week-dialog','回看这一周','<p>从 '+weekStart+' 到今天。选一两件想聊的事就好，不需要每周都交作业。</p><div class="growth-source-list">'+(rows||'<p>这一周还没有记录。可以先去记一件事。</p>')+'</div>'+growthInput('growth-week-noticed','我发现自己或世界有什么特点？（选填）',previous?.noticed||'')+growthInput('growth-week-changed','哪个想法变了？是什么让我改变？（选填）',previous?.changed||'')+growthInput('growth-week-next','接下来想试什么，或需要谁帮忙？（选填）',previous?.next||'')+'<p id="growth-week-error" role="alert"></p>'+growthAction('保存这次回看','saveGrowthWeekReview()'));
+  saveGrowthJournalDraft();const data=growthData(),sources=growthWeekSources(getDomainState(),window.NOTE_STATE,domainDate(),window.ACHIEVEMENT_STATE),weekStart=growthWeekStart(),previous=data.weeklyReviews.find(r=>r.weekStart===weekStart);
+  const rows=sources.map(s=>'<article class="growth-story-card"><small>'+escapeIslandText(s.date)+'</small><p>'+escapeIslandText(s.title.slice(0,160))+'</p>'+growthAction('看看这条记录','openManagedHistoryItem('+JSON.stringify(s.kind+':'+s.id)+')',true)+'</article>').join('');
+  growthDialog('growth-week-dialog','回看这一周','<p>从 '+weekStart+' 到今天。写一句想记住的发现就好，不需要每周交作业。</p><details><summary>看看这一周的记录（'+sources.length+'条）</summary><div class="growth-source-list">'+(rows||'<p>这一周还没有记录。可以先去记一件事。</p>')+'</div><p class="growth-muted">保存时会保留这些记录的索引，方便以后找回，不表示逐条评价过。</p></details>'+growthInput('growth-week-noticed','我发现自己或世界有什么特点？（选填）',previous?.noticed||'')+growthInput('growth-week-changed','哪个想法变了？是什么让我改变？（选填）',previous?.changed||'')+growthInput('growth-week-next','接下来想试什么，或需要谁帮忙？（选填）',previous?.next||'')+'<p id="growth-week-error" role="alert"></p>'+growthAction('保存这次回看','saveGrowthWeekReview()'));
 }
 function saveGrowthWeekReview(){
   const values=Object.fromEntries(['noticed','changed','next'].map(key=>[key,document.getElementById('growth-week-'+key).value.trim()]));
   if(!Object.values(values).some(Boolean)){document.getElementById('growth-week-error').textContent='一句发现也可以；现在不想写，可以直接关闭。';return false;}
-  const data=growthData(),weekStart=growthWeekStart(),index=data.weeklyReviews.findIndex(r=>r.weekStart===weekStart),previous=data.weeklyReviews[index],sources=growthWeekSources(getDomainState(),window.NOTE_STATE);
+  const data=growthData(),weekStart=growthWeekStart(),index=data.weeklyReviews.findIndex(r=>r.weekStart===weekStart),previous=data.weeklyReviews[index],sources=growthWeekSources(getDomainState(),window.NOTE_STATE,domainDate(),window.ACHIEVEMENT_STATE);
   const item={id:previous?.id||domainId('week-review'),weekStart,date:domainDate(),updatedAt:new Date().toISOString(),...values,sourceRefs:sources.map(s=>({kind:s.kind,id:s.id,date:s.date})),versions:[...(previous?.versions||[]),...(previous?[{...previous,versions:undefined}]:[])]};
   if(index>=0)data.weeklyReviews.splice(index,1,item);else data.weeklyReviews.unshift(item);
   domainEvent('growth.week-reviewed',item.id,'留下本周自己的发现');closeGrowthDialog('growth-week-dialog');showIslandToast('这次回看已记录。');return item;
@@ -141,7 +141,8 @@ const growthMediaList=allDomainMedia;
 allDomainMedia=function(){const data=growthData(),note=window.NOTE_STATE;return [...growthMediaList(),...getHighlightDraftMedia(),...(data.draft?.media||[]),...data.observations.flatMap(o=>o.media||[]),...Object.values(note.historyDrafts||{}).flatMap(d=>d.media||[]),...note.historyEntries.flatMap(e=>(e.versions||[]).flatMap(v=>v.media||[]))];};
 const growthInspectDate=inspectMonthDate;
 inspectMonthDate=function(...args){growthInspectDate(...args);const date=window.activeDomainInspectorDate,container=document.getElementById('domain-actual-deliveries');if(!container)return;
-  container.innerHTML='<h4>当天留下的原始记录</h4>'+getDomainState().records.filter(r=>r.date===date).map(r=>growthAction((r.outcome==='attempted'?'尝试 · ':'')+r.title,'openDomainRecord('+JSON.stringify(r.id)+')',true)).join('');
+  const entries=currentHistoryEntries().filter(entry=>entry.date===date);
+  container.innerHTML='<h4>当天留下的记录</h4>'+entries.map(entry=>growthAction((historyKindNames[entry.kind]||'记录')+' · '+entry.title,'openManagedHistoryItem('+JSON.stringify(entry.key)+')',true)).join('')+(entries.length?'':'<p>这一天还没有保存的记录。</p>');
 };
 const growthOriginalOpenMedia=openDomainMedia;
 openDomainMedia=function(...args){const result=growthOriginalOpenMedia(...args);const raise=()=>{if(Array.from(document.querySelectorAll('.growth-modal')).some(e=>e.getClientRects().length)){const modal=document.getElementById('note-media-preview-modal');if(modal)modal.style.zIndex='31000';}};if(result?.then)return result.then(value=>{raise();return value;});raise();return result;};
