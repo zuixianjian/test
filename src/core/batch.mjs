@@ -69,6 +69,7 @@ export function previewScheduleBatch(state,projectId,ids,request,today=domainDat
 export function historyEntries(state,note,achievements={}){
   const item=(kind,data,title,topic,body,status)=>({key:kind+':'+data.id,kind,id:data.id,date:data.date||data.weekStart,title:String(title||'未命名记录'),topic:topic||'',body:String(body||''),status:status||'',data});
   return [
+    ...(state.growth?.focusSessions||[]).map(r=>item('focus',r,r.title,'','专注时长：'+r.focusSeconds+'秒','recorded')),
     ...(state.growth?.principles||[]).map(p=>item('principle',p,p.title,'self',personalPrincipleBody(p),'recorded')),
     ...(state.growth?.observations||[]).map(o=>item('observation',o,o.event||'影像或录音记录',o.kind,[o.event,o.feeling,o.interpretation,o.evidence,o.alternative,o.choice,o.action,...(o.followups||[]).flatMap(f=>[f.result,f.understanding,f.nextAction])].filter(Boolean).join('\n'),'recorded')),
     ...(state.records||[]).map(r=>item('record',r,r.title,r.pavilionId,r.reflection,r.validated?'passed':r.outcome==='attempted'?'attempted':'legacy')),

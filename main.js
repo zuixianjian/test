@@ -998,7 +998,7 @@ ${executions || "\u5C1A\u65E0\u6267\u884C\u8BB0\u5F55"}
 var import_obsidian2 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.6.10 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.6.11 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -1679,7 +1679,7 @@ var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-pr
     <div class="a-my-island-plugin-launcher-separator" aria-hidden="true"></div>
 
     <!-- \u7C7B\u522B 3: \u5FEB\u6377\u5DE5\u5177\u4E0E\u60AC\u8D4F -->
-    <button class="a-my-island-plugin-launcher-button" id="launcher-btn-pomo" onclick="launchQuickFocusTimer()" title="\u9009\u62E9\u5F85\u529E\u5E76\u5F00\u59CB\u4E13\u6CE8\u8BA1\u65F6">
+    <button class="a-my-island-plugin-launcher-button" id="launcher-btn-pomo" onclick="launchQuickFocusTimer()" title="\u6253\u5F00\u72EC\u7ACB\u4E13\u6CE8\u79D2\u8868">
       <span class="a-my-island-plugin-launcher-icon">\u23F1\uFE0F</span>
       <span class="a-my-island-plugin-launcher-label">\u4E13\u6CE8\u79D2\u8868</span>
     </button>
@@ -5822,7 +5822,7 @@ function bootPrototypeRuntime() {
     });
   }
   function launchQuickFocusTimer() {
-    openQuickFocusPicker();
+    openIndependentFocusTimer();
   }
   window2.toggleObsidianSplit = function(side) {
     if (typeof window2.__toggleObsidianSidebar === "function") {
@@ -14790,6 +14790,7 @@ function bootPrototypeRuntime() {
       schemaVersion: 1,
       mode: ["simple", "guided", "reflective"].includes(value.mode) ? value.mode : "guided",
       observations: Array.isArray(value.observations) ? value.observations : [],
+      focusSessions: Array.isArray(value.focusSessions) ? value.focusSessions : [],
       weeklyReviews: Array.isArray(value.weeklyReviews) ? value.weeklyReviews : [],
       principles: Array.isArray(value.principles) ? value.principles : [],
       draft: value.draft || null
@@ -15164,6 +15165,7 @@ function bootPrototypeRuntime() {
   function historyEntries(state, note, achievements = {}) {
     const item = (kind, data, title, topic, body, status) => ({ key: kind + ":" + data.id, kind, id: data.id, date: data.date || data.weekStart, title: String(title || "\u672A\u547D\u540D\u8BB0\u5F55"), topic: topic || "", body: String(body || ""), status: status || "", data });
     return [
+      ...(state.growth?.focusSessions || []).map((r) => item("focus", r, r.title, "", "\u4E13\u6CE8\u65F6\u957F\uFF1A" + r.focusSeconds + "\u79D2", "recorded")),
       ...(state.growth?.principles || []).map((p) => item("principle", p, p.title, "self", personalPrincipleBody(p), "recorded")),
       ...(state.growth?.observations || []).map((o) => item("observation", o, o.event || "\u5F71\u50CF\u6216\u5F55\u97F3\u8BB0\u5F55", o.kind, [o.event, o.feeling, o.interpretation, o.evidence, o.alternative, o.choice, o.action, ...(o.followups || []).flatMap((f) => [f.result, f.understanding, f.nextAction])].filter(Boolean).join("\n"), "recorded")),
       ...(state.records || []).map((r) => item("record", r, r.title, r.pavilionId, r.reflection, r.validated ? "passed" : r.outcome === "attempted" ? "attempted" : "legacy")),
@@ -15262,7 +15264,7 @@ function bootPrototypeRuntime() {
     return output;
   }
   function collectionItemMarkdown(entry, mediaTargets = {}) {
-    const d = entry.data, parts = ["# " + entry.title, "\u65E5\u671F\uFF1A" + entry.date, "\u7C7B\u578B\uFF1A" + ({ collection: "\u6210\u957F\u6536\u85CF", achievement: "\u6210\u679C\u6863\u6848", highlight: "\u751F\u6D3B\u6536\u85CF" }[entry.kind] || entry.kind) + "\uFF1B\u6765\u6E90ID\uFF1A" + entry.id, "\u72B6\u6001\uFF1A" + entry.status];
+    const d = entry.data, parts = ["# " + entry.title, "\u65E5\u671F\uFF1A" + entry.date, "\u7C7B\u578B\uFF1A" + ({ focus: "\u4E13\u6CE8\u8BB0\u5F55", collection: "\u6210\u957F\u6536\u85CF", achievement: "\u6210\u679C\u6863\u6848", highlight: "\u751F\u6D3B\u6536\u85CF" }[entry.kind] || entry.kind) + "\uFF1B\u6765\u6E90ID\uFF1A" + entry.id, "\u72B6\u6001\uFF1A" + entry.status];
     if (entry.kind === "observation") {
       for (const [key, label] of Object.entries({ event: "\u53D1\u751F\u7684\u4E8B", sourceKind: "\u4FE1\u606F\u6765\u6E90", feeling: "\u611F\u53D7", interpretation: "\u5F53\u65F6\u7684\u7406\u89E3", evidence: "\u4F9D\u636E", alternative: "\u5176\u4ED6\u89E3\u91CA", choice: "\u9009\u62E9\u4E0E\u5F71\u54CD", action: "\u60F3\u5C1D\u8BD5\u7684\u884C\u52A8" }))
         if (d[key])
@@ -16830,8 +16832,8 @@ function bootPrototypeRuntime() {
     st.streakDays = st.continuousDays;
     st.maxContinuousDays = Math.max(st.maxContinuousDays || 0, st.continuousDays);
     st.fulfillmentRate = fulfillmentRate(done(planned), planned.length, done(contracts), contracts.length, st.violationCount || 0);
-    st.totalFocusMinutes = Math.round(state.records.filter((r) => r.validated === true).reduce((sum, r) => sum + (r.focusSeconds || 0), 0) / 60);
-    window2.NOTE_STATE.todayFocusMinutes = state.records.filter((r) => r.date === today && r.validated === true).reduce((sum, r) => sum + (r.focusSeconds || 0), 0) / 60;
+    st.totalFocusMinutes = Math.round((state.records.filter((r) => r.validated === true).reduce((sum, r) => sum + (r.focusSeconds || 0), 0) + standaloneFocusSeconds(state)) / 60);
+    window2.NOTE_STATE.todayFocusMinutes = (state.records.filter((r) => r.date === today && r.validated === true).reduce((sum, r) => sum + (r.focusSeconds || 0), 0) + standaloneFocusSeconds(state, today)) / 60;
     return st.fulfillmentRate;
   };
   computeCurrentFulfillmentRate = refreshBusinessMetrics;
@@ -21765,7 +21767,7 @@ function bootPrototypeRuntime() {
     return result;
   };
   let historyManagementSession = null;
-  const historyKindNames = { observation: "\u89C2\u5BDF\u4E0E\u53D1\u73B0", record: "\u6267\u884C\u4E0E\u5C1D\u8BD5", journal: "\u6BCF\u65E5\u968F\u8BB0", week: "\u6BCF\u5468\u56DE\u770B", principle: "\u6211\u7684\u539F\u5219", highlight: "\u751F\u6D3B\u6536\u85CF", achievement: "\u6210\u679C\u6863\u6848", collection: "\u4ECE\u8BB0\u5F55\u6536\u85CF" };
+  const historyKindNames = { focus: "\u4E13\u6CE8\u8BB0\u5F55", observation: "\u89C2\u5BDF\u4E0E\u53D1\u73B0", record: "\u6267\u884C\u4E0E\u5C1D\u8BD5", journal: "\u6BCF\u65E5\u968F\u8BB0", week: "\u6BCF\u5468\u56DE\u770B", principle: "\u6211\u7684\u539F\u5219", highlight: "\u751F\u6D3B\u6536\u85CF", achievement: "\u6210\u679C\u6863\u6848", collection: "\u4ECE\u8BB0\u5F55\u6536\u85CF" };
   const historyStatusNames = { passed: "\u5DF2\u9A8C\u6536\u901A\u8FC7", attempted: "\u771F\u5B9E\u5C1D\u8BD5", legacy: "\u5386\u53F2\u672A\u6838\u9A8C", draft: "\u8349\u7A3F", recorded: "\u5DF2\u8BB0\u5F55" };
   function currentHistoryEntries() {
     return historyEntries(getDomainState(), window2.NOTE_STATE, window2.ACHIEVEMENT_STATE);
@@ -21880,6 +21882,8 @@ function bootPrototypeRuntime() {
     const entry = currentHistoryEntries().find((e) => e.key === key);
     if (!entry)
       return false;
+    if (entry.kind === "focus")
+      return openIndependentFocusRecord(entry.id);
     if (entry.kind === "collection")
       return openPortfolioItem(entry.key);
     if (entry.kind === "principle")
@@ -23706,51 +23710,137 @@ function bootPrototypeRuntime() {
       document.getElementById("achieve-acc-category").value = "other";
     return result;
   };
-  let quickFocusPage = 0;
-  function quickFocusTasks() {
-    const today = domainDate2();
-    return domainTasks().filter((t) => t.nodeId && ["ready", "overdue"].includes(t.status)).sort((a, b) => (a.date === today ? 0 : 1) - (b.date === today ? 0 : 1) || a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
-  }
-  function openQuickFocusPicker() {
-    quickFocusPage = 0;
-    growthDialog("quick-focus-dialog", "\u4E13\u6CE8\u79D2\u8868", '<p>\u9009\u62E9\u8FD9\u6B21\u8981\u505A\u7684\u4E8B\u3002\u8BA1\u65F6\u8BB0\u5F55\u5B9E\u9645\u6295\u5165\uFF0C\u5B8C\u6210\u540E\u4ECD\u9700\u63D0\u4EA4\u6253\u5361\u3002</p><div id="quick-focus-list"></div><div class="quick-focus-pagination" id="quick-focus-pagination"></div>');
-    renderQuickFocusTasks();
-  }
-  function renderQuickFocusTasks() {
-    const tasks = quickFocusTasks(), pages = Math.max(1, Math.ceil(tasks.length / 4));
-    quickFocusPage = Math.max(0, Math.min(quickFocusPage, pages - 1));
-    document.getElementById("quick-focus-list").innerHTML = tasks.slice(quickFocusPage * 4, quickFocusPage * 4 + 4).map((t) => '<button type="button" class="modal-3d-btn parchment quick-focus-task" onclick="startQuickFocusTask(' + escapeIslandText(JSON.stringify(t.id)) + ')"><strong>' + escapeIslandText(t.title) + "</strong><span>" + escapeIslandText(t.date + " \xB7 " + (t.date === domainDate2() ? "\u4ECA\u65E5\u5F85\u529E" : "\u8865\u505A\u4EFB\u52A1")) + "</span></button>").join("") || "<p>\u5F53\u524D\u6CA1\u6709\u53EF\u4EE5\u5F00\u59CB\u7684\u5F85\u529E\u3002\u5148\u5B89\u6392\u4E00\u9879\u4EFB\u52A1\uFF0C\u518D\u6765\u8BA1\u65F6\u3002</p>" + growthAction("\u53BB\u89C4\u5212\u4EFB\u52A1", "openQuickFocusPlanning()", true);
-    const nav = document.getElementById("quick-focus-pagination");
-    nav.innerHTML = pages > 1 ? growthAction("\u4E0A\u4E00\u9875", "pageQuickFocus(-1)", true) + "<span>\u7B2C " + (quickFocusPage + 1) + " / " + pages + " \u9875</span>" + growthAction("\u4E0B\u4E00\u9875", "pageQuickFocus(1)", true) : "";
-    const buttons = nav.querySelectorAll("button");
-    if (buttons.length) {
-      buttons[0].disabled = quickFocusPage === 0;
-      buttons[1].disabled = quickFocusPage === pages - 1;
+  let independentFocusHydratedTimer = null;
+  let independentFocusTick = null;
+  function independentFocusDraft() {
+    const data = growthData();
+    if (!data.focusTimer || typeof data.focusTimer !== "object")
+      data.focusTimer = { id: domainId2("focus"), label: "", elapsedMs: 0, runningSince: 0, checkpointAt: 0 };
+    const timer = data.focusTimer;
+    if (independentFocusHydratedTimer !== timer) {
+      independentFocusHydratedTimer = timer;
+      timer.elapsedMs = Math.max(0, Number(timer.elapsedMs) || 0);
+      timer.label = String(timer.label || "").slice(0, 60);
+      if (!timer.id)
+        timer.id = domainId2("focus");
+      if (timer.runningSince) {
+        timer.elapsedMs += Math.max(0, (Number(timer.checkpointAt) || Number(timer.runningSince)) - Number(timer.runningSince));
+        timer.runningSince = 0;
+        timer.recovered = true;
+        notifyIslandStateChanged();
+      }
     }
+    return timer;
   }
-  function pageQuickFocus(delta) {
-    quickFocusPage += delta;
-    renderQuickFocusTasks();
+  function independentFocusElapsed(timer = independentFocusDraft(), now = Date.now()) {
+    return timer.elapsedMs + (timer.runningSince ? Math.max(0, now - timer.runningSince) : 0);
   }
-  function startQuickFocusTask(id) {
-    if (!quickFocusTasks().some((t) => t.id === id)) {
-      showIslandToast("\u4EFB\u52A1\u5DF2\u66F4\u65B0\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9\u3002");
-      renderQuickFocusTasks();
+  function independentFocusClock(milliseconds) {
+    const seconds = Math.floor(milliseconds / 1e3);
+    return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map((n) => String(n).padStart(2, "0")).join(":");
+  }
+  function openIndependentFocusTimer() {
+    const timer = independentFocusDraft();
+    growthDialog(
+      "quick-focus-dialog",
+      "\u4E13\u6CE8\u79D2\u8868",
+      '<p class="growth-muted">\u8BFB\u4E66\u3001\u753B\u753B\u3001\u8FD0\u52A8\uFF0C\u60F3\u505A\u4EC0\u4E48\u90FD\u53EF\u4EE5\u76F4\u63A5\u5F00\u59CB\u3002</p><label class="growth-field" for="independent-focus-label">\u8FD9\u6B21\u60F3\u505A\u4EC0\u4E48\uFF08\u9009\u586B\uFF09<input id="independent-focus-label" maxlength="60" value="' + escapeIslandText(timer.label) + '" placeholder="\u4F8B\u5982\uFF1A\u8BFB\u4E00\u4F1A\u513F\u4E66" oninput="renameIndependentFocus(this.value)"></label><div class="independent-focus-clock" id="independent-focus-clock" role="timer" aria-label="\u5DF2\u4E13\u6CE8\u65F6\u95F4">00:00:00</div><p class="independent-focus-status" id="independent-focus-status" role="status"></p><div class="independent-focus-actions"><button type="button" class="growth-button" id="independent-focus-toggle" onclick="toggleIndependentFocus()">\u5F00\u59CB</button>' + growthAction("\u7ED3\u675F\u5E76\u8BB0\u5F55", "finishIndependentFocus()", true) + growthAction("\u91CD\u65B0\u8BA1\u65F6", "requestIndependentFocusReset()", true) + '</div><div id="independent-focus-reset" class="independent-focus-reset" hidden><p>\u91CD\u65B0\u8BA1\u65F6\u4F1A\u653E\u5F03\u8FD9\u6B21\u5C1A\u672A\u4FDD\u5B58\u7684\u65F6\u95F4\u3002</p>' + growthAction("\u786E\u8BA4\u91CD\u65B0\u8BA1\u65F6", "resetIndependentFocus()", true) + growthAction("\u4FDD\u7559\u5F53\u524D\u8BA1\u65F6", "cancelIndependentFocusReset()", true) + '</div><p class="growth-muted">\u5173\u95ED\u7A97\u53E3\u540E\u4ECD\u7EE7\u7EED\u8BA1\u65F6\u3002\u7EA6\u6BCF15\u79D2\u4FDD\u5B58\u4E00\u6B21\uFF1B\u9000\u51FA\u63D2\u4EF6\u540E\u6062\u590D\u81F3\u6700\u8FD1\u4FDD\u5B58\u70B9\u5E76\u6682\u505C\u3002\u8BB0\u5F55\u53EF\u5728\u6210\u5C31\u9986\u7684\u201C\u4E13\u6CE8\u8BB0\u5F55\u201D\u4E2D\u67E5\u627E\u3002</p>'
+    );
+    paintIndependentFocus();
+    scheduleIndependentFocusTick();
+  }
+  function renameIndependentFocus(label) {
+    independentFocusDraft().label = String(label).slice(0, 60);
+    notifyIslandStateChanged();
+  }
+  function paintIndependentFocus() {
+    const timer = independentFocusDraft(), clock = document.getElementById("independent-focus-clock");
+    if (!clock)
+      return;
+    clock.textContent = independentFocusClock(independentFocusElapsed(timer));
+    document.getElementById("independent-focus-toggle").textContent = timer.runningSince ? "\u6682\u505C" : timer.elapsedMs ? "\u7EE7\u7EED" : "\u5F00\u59CB";
+    document.getElementById("independent-focus-status").textContent = timer.recovered ? "\u5DF2\u6062\u590D\u4E0A\u6B21\u8BA1\u65F6\uFF0C\u70B9\u51FB\u7EE7\u7EED\u5373\u53EF\u3002" : timer.runningSince ? "\u6B63\u5728\u4E13\u6CE8" : timer.elapsedMs ? "\u5DF2\u6682\u505C" : "\u51C6\u5907\u597D\u5C31\u5F00\u59CB";
+  }
+  function scheduleIndependentFocusTick() {
+    if (independentFocusTick !== null)
+      return;
+    independentFocusTick = setTimeout2(() => {
+      independentFocusTick = null;
+      const timer = independentFocusDraft(), now = Date.now();
+      if (timer.runningSince && now - timer.checkpointAt >= 15e3) {
+        timer.checkpointAt = now;
+        notifyIslandStateChanged();
+      }
+      paintIndependentFocus();
+      if (timer.runningSince || document.getElementById("quick-focus-dialog"))
+        scheduleIndependentFocusTick();
+    }, 1e3);
+  }
+  function toggleIndependentFocus() {
+    const timer = independentFocusDraft(), now = Date.now();
+    if (timer.runningSince) {
+      timer.elapsedMs = independentFocusElapsed(timer, now);
+      timer.runningSince = 0;
+    } else {
+      timer.runningSince = now;
+      timer.checkpointAt = now;
+      if (!timer.startedAt)
+        timer.startedAt = new Date(now).toISOString();
+    }
+    timer.recovered = false;
+    notifyIslandStateChanged();
+    paintIndependentFocus();
+    scheduleIndependentFocusTick();
+  }
+  function requestIndependentFocusReset() {
+    document.getElementById("independent-focus-reset").hidden = false;
+  }
+  function cancelIndependentFocusReset() {
+    document.getElementById("independent-focus-reset").hidden = true;
+  }
+  function clearIndependentFocusDraft() {
+    growthData().focusTimer = null;
+    independentFocusHydratedTimer = null;
+    const timer = independentFocusDraft(), input = document.getElementById("independent-focus-label");
+    if (input)
+      input.value = timer.label;
+    cancelIndependentFocusReset();
+    notifyIslandStateChanged();
+    paintIndependentFocus();
+  }
+  function resetIndependentFocus() {
+    clearIndependentFocusDraft();
+    showIslandToast("\u5DF2\u91CD\u65B0\u8BA1\u65F6\uFF0C\u51C6\u5907\u597D\u540E\u70B9\u51FB\u5F00\u59CB\u3002");
+  }
+  function finishIndependentFocus() {
+    const timer = independentFocusDraft(), seconds = Math.floor(independentFocusElapsed(timer) / 1e3);
+    if (seconds < 1) {
+      showIslandToast("\u5148\u5F00\u59CB\u4E13\u6CE8\uFF0C\u81F3\u5C11\u8BA1\u65F61\u79D2\u540E\u518D\u8BB0\u5F55\u3002");
       return false;
     }
-    closeGrowthDialog("quick-focus-dialog");
-    if (openDomainTask(id) !== true || !evidenceSession || evidenceSession.saved)
-      return false;
-    if (!evidenceSession.startedAt)
-      toggleEvidenceTimer();
-    document.getElementById("island-real-timer")?.focus({ preventScroll: true });
-    showIslandToast("\u5DF2\u5F00\u59CB\u4E13\u6CE8\u8BA1\u65F6\uFF0C\u7ED3\u675F\u540E\u53EF\u63D0\u4EA4\u6253\u5361\u6216\u8BB0\u5F55\u5C1D\u8BD5\u3002");
+    ensureBusinessDate();
+    const data = growthData(), endedAt = (/* @__PURE__ */ new Date()).toISOString();
+    if (!data.focusSessions.some((record) => record.id === timer.id)) {
+      const record = { id: timer.id, date: domainDate2(), title: timer.label.trim() || "\u4E00\u6B21\u4E13\u6CE8", focusSeconds: seconds, startedAt: timer.startedAt, endedAt, createdAt: endedAt };
+      data.focusSessions.unshift(record);
+      data.focusTimer = null;
+      domainEvent("focus.recorded", record.id, "\u8BB0\u5F55\u4E86\u4E00\u6B21\u72EC\u7ACB\u4E13\u6CE8\uFF1A" + record.title + " \xB7 " + independentFocusClock(seconds * 1e3), { focusId: record.id });
+    }
+    clearIndependentFocusDraft();
+    refreshDomainProjections();
+    notifyIslandStateChanged();
+    showIslandToast("\u4E13\u6CE8\u8BB0\u5F55\u5DF2\u4FDD\u5B58\uFF0C\u53EF\u5728\u6210\u5C31\u9986\u67E5\u770B\u3002");
     return true;
   }
-  function openQuickFocusPlanning() {
-    closeGrowthDialog("quick-focus-dialog");
-    switchMainSection("island");
-    switchHomeGlobalView("plan");
+  function standaloneFocusSeconds(state, date = null) {
+    return (state.growth?.focusSessions || []).filter((record) => !date || record.date === date).reduce((sum, record) => sum + (Number.isFinite(record.focusSeconds) && record.focusSeconds > 0 ? record.focusSeconds : 0), 0);
+  }
+  function openIndependentFocusRecord(id) {
+    const record = growthData().focusSessions.find((item) => item.id === id);
+    if (!record)
+      return false;
+    growthDialog("independent-focus-record", "\u4E13\u6CE8\u8BB0\u5F55", "<h3>" + escapeIslandText(record.title) + "</h3><p>" + escapeIslandText(record.date) + '</p><p class="independent-focus-clock">' + independentFocusClock(record.focusSeconds * 1e3) + '</p><p class="growth-muted">\u8FD9\u662F\u4E00\u6B21\u72EC\u7ACB\u4E13\u6CE8\u8BB0\u5F55\u3002</p>');
+    return true;
   }
   if (typeof applyIslandTransform === "function")
     window2.applyIslandTransform = applyIslandTransform;
@@ -25362,18 +25452,36 @@ function bootPrototypeRuntime() {
     window2.openSimpleHallRecord = openSimpleHallRecord;
   if (typeof resetSimpleHall === "function")
     window2.resetSimpleHall = resetSimpleHall;
-  if (typeof quickFocusTasks === "function")
-    window2.quickFocusTasks = quickFocusTasks;
-  if (typeof openQuickFocusPicker === "function")
-    window2.openQuickFocusPicker = openQuickFocusPicker;
-  if (typeof renderQuickFocusTasks === "function")
-    window2.renderQuickFocusTasks = renderQuickFocusTasks;
-  if (typeof pageQuickFocus === "function")
-    window2.pageQuickFocus = pageQuickFocus;
-  if (typeof startQuickFocusTask === "function")
-    window2.startQuickFocusTask = startQuickFocusTask;
-  if (typeof openQuickFocusPlanning === "function")
-    window2.openQuickFocusPlanning = openQuickFocusPlanning;
+  if (typeof independentFocusDraft === "function")
+    window2.independentFocusDraft = independentFocusDraft;
+  if (typeof independentFocusElapsed === "function")
+    window2.independentFocusElapsed = independentFocusElapsed;
+  if (typeof independentFocusClock === "function")
+    window2.independentFocusClock = independentFocusClock;
+  if (typeof openIndependentFocusTimer === "function")
+    window2.openIndependentFocusTimer = openIndependentFocusTimer;
+  if (typeof renameIndependentFocus === "function")
+    window2.renameIndependentFocus = renameIndependentFocus;
+  if (typeof paintIndependentFocus === "function")
+    window2.paintIndependentFocus = paintIndependentFocus;
+  if (typeof scheduleIndependentFocusTick === "function")
+    window2.scheduleIndependentFocusTick = scheduleIndependentFocusTick;
+  if (typeof toggleIndependentFocus === "function")
+    window2.toggleIndependentFocus = toggleIndependentFocus;
+  if (typeof requestIndependentFocusReset === "function")
+    window2.requestIndependentFocusReset = requestIndependentFocusReset;
+  if (typeof cancelIndependentFocusReset === "function")
+    window2.cancelIndependentFocusReset = cancelIndependentFocusReset;
+  if (typeof clearIndependentFocusDraft === "function")
+    window2.clearIndependentFocusDraft = clearIndependentFocusDraft;
+  if (typeof resetIndependentFocus === "function")
+    window2.resetIndependentFocus = resetIndependentFocus;
+  if (typeof finishIndependentFocus === "function")
+    window2.finishIndependentFocus = finishIndependentFocus;
+  if (typeof standaloneFocusSeconds === "function")
+    window2.standaloneFocusSeconds = standaloneFocusSeconds;
+  if (typeof openIndependentFocusRecord === "function")
+    window2.openIndependentFocusRecord = openIndependentFocusRecord;
   if (typeof USER_PROFILE_STATE !== "undefined")
     window2.USER_PROFILE_STATE = USER_PROFILE_STATE;
   if (typeof GANTT_PROJECTS !== "undefined")

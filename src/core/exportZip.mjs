@@ -19,7 +19,7 @@ export function buildStoredZip(files,maxBytes=100*1024*1024){
   const centralSize=cursor-centralStart;u32(0,0x06054b50);u16(4,0);u16(6,0);u16(8,entries.length);u16(10,entries.length);u32(12,centralSize);u32(16,centralStart);u16(20,0);return output;
 }
 export function collectionItemMarkdown(entry,mediaTargets={}){
-  const d=entry.data,parts=['# '+entry.title,'日期：'+entry.date,'类型：'+({collection:'成长收藏',achievement:'成果档案',highlight:'生活收藏'}[entry.kind]||entry.kind)+'；来源ID：'+entry.id,'状态：'+entry.status];
+  const d=entry.data,parts=['# '+entry.title,'日期：'+entry.date,'类型：'+({focus:'专注记录',collection:'成长收藏',achievement:'成果档案',highlight:'生活收藏'}[entry.kind]||entry.kind)+'；来源ID：'+entry.id,'状态：'+entry.status];
   if(entry.kind==='observation'){
     for(const [key,label]of Object.entries({event:'发生的事',sourceKind:'信息来源',feeling:'感受',interpretation:'当时的理解',evidence:'依据',alternative:'其他解释',choice:'选择与影响',action:'想尝试的行动'}))if(d[key])parts.push('## '+label+'\n'+d[key]);
     for(const f of d.followups||[])parts.push('## '+f.date+' 后来的发现\n'+(f.result||'')+'\n\n新的理解：'+(f.understanding||'未填写')+'\n下一步：'+(f.nextAction||'未填写'));

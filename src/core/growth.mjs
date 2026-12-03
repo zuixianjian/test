@@ -4,6 +4,7 @@ export function normalizeGrowthState(value={}) {
   value=value||{};
   return {...value,schemaVersion:1,mode:['simple','guided','reflective'].includes(value.mode)?value.mode:'guided',
     observations:Array.isArray(value.observations)?value.observations:[],
+    focusSessions:Array.isArray(value.focusSessions)?value.focusSessions:[],
     weeklyReviews:Array.isArray(value.weeklyReviews)?value.weeklyReviews:[],principles:Array.isArray(value.principles)?value.principles:[],draft:value.draft||null};
 }
 export function validateGrowthObservation(value,today=domainDate()) {
