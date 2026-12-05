@@ -604,13 +604,14 @@ var VaultStorageAdapter = class {
       const topology = await this.readJson("00_Island_Core/island_topology.json");
       if (topology && !primary?.stores)
         restore("PAVILION_META", topology);
-      const keys = /* @__PURE__ */ new Set([...Object.keys(PAVILIONS), ...Object.keys(win.PAVILION_META || {}).filter((key) => key.startsWith("custom-")), ...(primary?.projects || []).map((p) => p.pavilion)]);
+      const keys = /* @__PURE__ */ new Set([...Object.keys(PAVILIONS), ...Object.keys(win.PAVILION_META || {}).filter((key) => key.startsWith("custom-")), ...(primary?.projects || []).map((p) => p.pavilion || p.moduleKey || "study")]);
       const loadedProjects = [];
+      const seenProjectIds = /* @__PURE__ */ new Set();
       let foundIndex = false;
       for (const key of keys) {
         let list = await this.readJson(`${this.pavilionDir(key)}/projects.json`);
         if (list === void 0) {
-          list = (primary?.projects || []).filter((p) => p.pavilion === key);
+          list = (primary?.projects || []).filter((p) => (p.pavilion || p.moduleKey || "study") === key);
         } else {
           foundIndex = true;
           if (!Array.isArray(list))
@@ -618,10 +619,14 @@ var VaultStorageAdapter = class {
         }
         const indexRevision = await this.readJson(`${this.pavilionDir(key)}/projects.revision.json`);
         if (primary && indexRevision && indexRevision.storageRevision < primary.storageRevision)
-          list = primary.projects.filter((p) => p.pavilion === key);
+          list = primary.projects.filter((p) => (p.pavilion || p.moduleKey || "study") === key);
         if (primary && list.some((p) => (p.storageRevision || 0) < (primary.storageRevision || 0)))
-          list = primary.projects.filter((p) => p.pavilion === key);
+          list = primary.projects.filter((p) => (p.pavilion || p.moduleKey || "study") === key);
         for (const project of list) {
+          if (project?.id && seenProjectIds.has(project.id))
+            continue;
+          if (project?.id)
+            seenProjectIds.add(project.id);
           loadedProjects.push(project);
           const data = await this.readJson(`${this.pavilionDir(key)}/02_Projects/nodes_${safeFileStem(project.id)}.json`);
           if (data && (!primary || (data.storageRevision || 0) >= (primary.storageRevision || 0)))
@@ -892,7 +897,7 @@ var VaultStorageAdapter = class {
     return path;
   }
   projectNotePath(project) {
-    return this.resolvePath(projectNoteRelativePath(project, this.pavilionDir(project.pavilion)));
+    return this.resolvePath(projectNoteRelativePath(project, this.pavilionDir(project.pavilion || project.moduleKey || "study")));
   }
   async updateHistoricalNoteLink(path, current, id) {
     const normalized = (0, import_obsidian.normalizePath)(path), prefix = this.resolvePath("");
@@ -1041,7 +1046,7 @@ ${executions || "\u5C1A\u65E0\u6267\u884C\u8BB0\u5F55"}
 var import_obsidian2 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.6.15 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.6.16 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -12059,7 +12064,7 @@ function bootPrototypeRuntime() {
       ledger: []
     };
     const isIncome = state.currentRecordType !== "expense";
-    return '<div class="ws-layout-treasury-jars">  <!-- \u9876\u680F\u72EC\u7ACB\u6027\u89C4\u8303\u6A2A\u5E45 -->  <div class="ws-spec-notice-banner" style="background:linear-gradient(135deg, rgba(255, 251, 235, 0.95) 0%, rgba(254, 243, 199, 0.92) 50%, rgba(254, 215, 170, 0.88) 100%); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); border-color:#d97706; border-left-color:#b45309;">    <div style="flex:1;">      <div class="ws-spec-notice-title" style="color:#78350f; display:flex; align-items:center; gap:8px;">        <span>\u{1F4B0} \u85CF\u91D1\u5C4B \xB7 \u6211\u7684\u96F6\u7528\u94B1</span>        <span style="font-size:10px; background:#fef3c7; color:#92400e; border:1px solid #f59e0b; padding:2px 8px; border-radius:10px; font-weight:800;">\u8BB0\u4E0B\u771F\u6B63\u6536\u5230\u548C\u82B1\u6389\u7684\u94B1</span>      </div>      <div class="ws-spec-notice-desc" style="color:#92400e;">\u6536\u5230\u94B1\u6216\u82B1\u4E86\u94B1\uFF0C\u5C31\u6765\u8BB0\u4E00\u7B14\u3002</div>    </div>    <div style="display:flex; align-items:center; gap:8px;">      <button class="treasury-cta-btn" onclick="scrollToTreasurySection(&apos;treasury-quick-record-card&apos;)">\u270D\uFE0F \u5FEB\u901F\u8BB0\u4E00\u7B14</button>    </div>  </div>  <!-- \u5361\u7247 1: \u{1F4CA} \u8D44\u4EA7\u603B\u89C8\u770B\u677F -->  <div class="treasury-card-box">    <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:1.5px dashed #d4c5a9; padding-bottom:12px; margin-bottom:16px;">      <div>        <h3 style="margin:0; font-size:16px; color:#78350f; font-weight:900; display:flex; align-items:center; gap:8px;">          <span>\u{1F4CA} \u6211\u8FD8\u6709\u591A\u5C11\u94B1</span>          <span style="font-size:11px; font-weight:normal; color:#8c6b49;">\uFF08\u6309\u5DF2\u8BB0\u4E0B\u7684\u6536\u652F\u8BA1\u7B97\uFF09</span>        </h3>      </div>      <div style="display:flex; align-items:center; gap:10px;">        <span style="background:#fef3c7; color:#92400e; font-size:13px; font-weight:900; padding:5px 14px; border-radius:14px; border:1.5px solid #f59e0b; box-shadow:0 2px 6px rgba(245,158,11,0.2);" id="treasury-total-assets">\u8FD8\u5269\uFF1A\xA5' + state.totalBalance.toFixed(2) + '</span>      </div>    </div>    <div class="treasury-jars-row" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:14px;">      <!-- \u6307\u6807 1: \u5F53\u524D\u96F6\u7528\u91D1\u7ED3\u4F59 -->      <div class="treasury-jar-card" style="background:linear-gradient(180deg, #fffcf5 0%, #ffffff 100%); border:2px solid #f59e0b; border-radius:16px; padding:14px; text-align:center; box-shadow:0 4px 12px rgba(245,158,11,0.12);">        <div style="font-size:28px; margin-bottom:2px;">\u{1F4B0}</div>        <div style="font-size:13px; font-weight:900; color:#78350f;">\u73B0\u5728\u8FD8\u5269</div>        <div style="font-size:24px; font-weight:900; color:#b45309; margin:8px 0;" id="treasury-stat-balance-val">\xA5' + state.totalBalance.toFixed(2) + '</div>        <div style="font-size:11px; color:#8c6b49;">\u968F\u65F6\u81EA\u4E3B\u652F\u914D\uFF1A\u6587\u5177\u3001\u8D2D\u4E66\u4E0E\u65E5\u5E38</div>      </div>      <!-- \u6307\u6807 2: \u4E00\u5171\u6536\u5230 -->      <div class="treasury-jar-card" style="background:linear-gradient(180deg, #f0fdf4 0%, #ffffff 100%); border:2px solid #10b981; border-radius:16px; padding:14px; text-align:center; box-shadow:0 4px 12px rgba(16,185,129,0.12);">        <div style="font-size:28px; margin-bottom:2px;">\u{1F4E5}</div>        <div style="font-size:13px; font-weight:900; color:#065f46;">\u4E00\u5171\u6536\u5230</div>        <div style="font-size:24px; font-weight:900; color:#059669; margin:8px 0;" id="treasury-stat-income-val">+\xA5' + state.totalIncome.toFixed(2) + '</div>        <div style="font-size:11px; color:#047857;">\u6765\u6E90\uFF1A\u6BCF\u5468\u5E38\u89C4\u96F6\u82B1\u94B1\u3001\u52B3\u52A8\u6240\u5F97\u7B49</div>      </div>      <!-- \u6307\u6807 3: \u4E00\u5171\u82B1\u4E86 -->      <div class="treasury-jar-card" style="background:linear-gradient(180deg, #fef2f2 0%, #ffffff 100%); border:2px solid #ef4444; border-radius:16px; padding:14px; text-align:center; box-shadow:0 4px 12px rgba(239,68,68,0.12);">        <div style="font-size:28px; margin-bottom:2px;">\u{1F4E4}</div>        <div style="font-size:13px; font-weight:900; color:#991b1b;">\u4E00\u5171\u82B1\u4E86</div>        <div style="font-size:24px; font-weight:900; color:#dc2626; margin:8px 0;" id="treasury-stat-expense-val">-\xA5' + state.totalExpense.toFixed(2) + '</div>        <div style="font-size:11px; color:#b91c1c;">\u7528\u9014\uFF1A\u5B66\u79D1\u6587\u5177\u3001\u4E66\u7C4D\u3001\u793C\u7269\u7B49\u5B9E\u7269\u5F00\u9500</div>      </div>    </div>  </div>  <!-- \u5361\u7247 2: \u270D\uFE0F \u8BB0\u4E00\u7B14\u94B1 -->  <div id="treasury-quick-record-card" class="treasury-card-box" style="border-color:#f59e0b;">    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">      <div>        <h3 style="margin:0; font-size:15px; color:#78350f; font-weight:900;">\u270D\uFE0F \u8BB0\u4E00\u7B14\u94B1</h3>        <div style="font-size:11px; color:#8c6b49; margin-top:2px;">\u5148\u9009\u6536\u5230\u8FD8\u662F\u82B1\u6389\uFF0C\u518D\u586B\u591A\u5C11\u94B1\u3002\u82B1\u7684\u94B1\u4E0D\u80FD\u8D85\u8FC7\u73B0\u5728\u7684\u4F59\u989D\u3002</div>      </div>      <div style="display:flex; gap:8px;">        <button type="button" id="treasury-type-btn-income" class="treasury-type-tab-btn is-income' + (isIncome ? " is-active" : "") + '" onclick="switchTreasuryRecordType(&apos;income&apos;)">\u{1F7E2} \u8BB0\u6536\u5165 (+\xA5)</button>        <button type="button" id="treasury-type-btn-expense" class="treasury-type-tab-btn is-expense' + (!isIncome ? " is-active" : "") + '" onclick="switchTreasuryRecordType(&apos;expense&apos;)">\u{1F534} \u8BB0\u652F\u51FA (-\xA5)</button>      </div>    </div>    <div style="background:rgba(255, 252, 245, 0.9); border:1.5px solid #fed7aa; border-radius:14px; padding:14px;">      <div style="display:grid; grid-template-columns: 200px 180px 1fr; gap:12px; margin-bottom:12px;">        <div>          <label style="font-size:11px; font-weight:bold; color:#78350f; display:block; margin-bottom:4px;">\u591A\u5C11\u94B1\uFF08\u5143\uFF09\uFF1F</label>          <div style="position:relative;">            <span style="position:absolute; left:10px; top:50%; transform:translateY(-50%); font-size:15px; font-weight:bold; color:#b45309;">\xA5</span>            <input id="treasury-tx-amount-input" type="number" step="1" min="0.1" placeholder="\u5982 50.00" style="width:100%; padding:8px 12px 8px 26px; border:1.5px solid #f59e0b; border-radius:8px; font-size:14px; font-weight:bold; color:#78350f; background:#fff; box-sizing:border-box;">          </div>        </div>        <div>          <label style="font-size:11px; font-weight:bold; color:#78350f; display:block; margin-bottom:4px;">\u8FD9\u7B14\u94B1\u7528\u6765\u505A\u4EC0\u4E48\uFF1F</label>          <select id="treasury-tx-category-select" style="width:100%; padding:8px; border:1.5px solid #f59e0b; border-radius:8px; font-size:12px; font-weight:bold; color:#78350f; background:#fff;">' + (isIncome ? '            <option value="\u96F6\u82B1\u94B1">\u{1F4B5} \u5E38\u89C4\u96F6\u82B1\u94B1</option>            <option value="\u52B3\u52A8\u5956\u52B1">\u{1F9F9} \u81EA\u4E3B\u52B3\u52A8\u5956\u52B1</option>            <option value="\u8282\u65E5\u7EA2\u5305">\u{1F9E7} \u8282\u65E5\u538B\u5C81\u7EA2\u5305</option>            <option value="\u5176\u4ED6\u6240\u5F97">\u2728 \u5176\u4ED6\u81EA\u4E3B\u6240\u5F97</option>' : '            <option value="\u5B66\u79D1\u6587\u5177">\u270F\uFE0F \u5B66\u79D1\u6587\u5177\u4E0E\u7B14\u8BB0\u672C</option>            <option value="\u8BFE\u5916\u4E66\u7C4D">\u{1F4DA} \u7ECF\u5178\u8BFE\u5916\u8BFB\u7269</option>            <option value="\u5065\u5EB7\u96F6\u98DF">\u{1F95B} \u5065\u5EB7\u9178\u5976/\u6C34\u679C</option>            <option value="\u5B5D\u4EB2\u793C\u7269">\u{1F381} \u957F\u8F88\u8282\u65E5\u5B5D\u4EB2\u793C\u7269</option>            <option value="\u5176\u4ED6\u65E5\u5E38">\u{1F6D2} \u5176\u4ED6\u65E5\u5E38\u5C0F\u5F00\u9500</option>') + '          </select>        </div>        <div>          <label style="font-size:11px; font-weight:bold; color:#78350f; display:block; margin-bottom:4px;">\u7528\u9014\u6216\u6765\u6E90\u8BF4\u660E\uFF1A</label>          <input id="treasury-tx-desc-input" type="text" placeholder="' + (isIncome ? "\u5982\uFF1A\u6BCF\u5468\u81EA\u4E3B\u751F\u6D3B\u96F6\u82B1\u94B1\u5E38\u89C4\u53D1\u653E\u5B58\u5165" : "\u5982\uFF1A\u65B0\u534E\u4E66\u5E97\u8D2D\u4E70\u9519\u9898\u6D3B\u9875\u672C\u4E0E\u7EA2\u7B14") + '" style="width:100%; padding:8px 12px; border:1.5px solid #d4c5a9; border-radius:8px; font-size:12px; background:#fff; box-sizing:border-box;">        </div>      </div>      <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px dashed #fed7aa; padding-top:10px;">        <div style="display:flex; align-items:center; gap:6px;">          <span style="font-size:11px; color:#8c6b49; font-weight:bold;">\u5FEB\u6377\u91D1\u989D\uFF1A</span>          <button type="button" class="treasury-quick-amt-token" onclick="setQuickRecordAmount(10)">\xA510</button>          <button type="button" class="treasury-quick-amt-token" onclick="setQuickRecordAmount(20)">\xA520</button>          <button type="button" class="treasury-quick-amt-token" onclick="setQuickRecordAmount(50)">\xA550</button>          <button type="button" class="treasury-quick-amt-token" onclick="setQuickRecordAmount(100)">\xA5100</button>        </div>        <div style="display:flex; align-items:center; gap:10px;">          <input id="treasury-tx-proof-input" type="text" placeholder="\u7269\u8BC1/\u51ED\u636E\u8BF4\u660E (\u5982\uFF1A\u{1F9FE} \u65B0\u534E\u4E66\u5E97\u6536\u94F6\u5C0F\u7968)" style="width:220px; padding:7px 10px; font-size:11px; border:1.5px solid #d4c5a9; border-radius:8px; background:#fff;">          <button type="button" class="treasury-submit-btn" onclick="recordLiveTreasuryTransaction()">\u{1F4DD} \u786E\u8BA4\u8BB0\u5165\u8D26\u672C</button>        </div>      </div>    </div>  </div>  <!-- \u5361\u7247 3: \u{1F3DB}\uFE0F \u96F6\u7528\u91D1\u6536\u652F\u660E\u7EC6\u53F0\u8D26 -->  <div id="treasury-ledger-card" class="treasury-card-box" style="border-color:#78350f;">    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1.5px dashed #d4c5a9; padding-bottom:12px; margin-bottom:14px;">      <div>        <h3 style="margin:0; font-size:15px; color:#78350f; font-weight:900; display:flex; align-items:center; gap:8px;">          <span>\u{1F4D6} \u4EE5\u524D\u8BB0\u4E0B\u7684\u94B1</span>          <span style="font-size:10px; background:#fee2e2; color:#991b1b; padding:2px 8px; border-radius:8px; font-weight:bold;">\u{1F512} \u771F\u5B9E\u5BA2\u89C2\u8D26\u672C \xB7 \u4E0D\u53EF\u968F\u610F\u7BE1\u6539</span>        </h3>        <div style="font-size:11px; color:#8c6b49; margin-top:2px;">\u6BCF\u4E00\u7B14\u6536\u5165\u4E0E\u652F\u51FA\u5747\u8BB0\u5F55\u65F6\u95F4\u3001\u4E1A\u52A1\u5206\u7C7B\u3001\u53D1\u751F\u91D1\u989D\u4E0E\u51ED\u636E\u8BF4\u660E</div>      </div>      <div style="display:flex; gap:6px;">        <button class="treasury-filter-tab-btn is-active" onclick="filterTreasuryLedgerRows(&apos;all&apos;, this)">\u5168\u90E8\u660E\u7EC6</button>        <button class="treasury-filter-tab-btn" onclick="filterTreasuryLedgerRows(&apos;income&apos;, this)">\u{1F7E2} \u6536\u5165\u6D41\u6C34</button>        <button class="treasury-filter-tab-btn" onclick="filterTreasuryLedgerRows(&apos;expense&apos;, this)">\u{1F534} \u652F\u51FA\u6D41\u6C34</button>      </div>    </div>    <div style="max-height:360px; overflow-y:auto; border-radius:10px; border:1px solid #e2e8f0;">      <table class="treasury-ledger-table" style="width:100%; border-collapse:collapse; font-size:11.5px;">        <thead>          <tr style="background:#faf4e6; color:#78350f; position:sticky; top:0; z-index:2;">            <th style="padding:8px 10px; text-align:left;">\u4EA4\u6613\u65F6\u95F4</th>            <th style="padding:8px 10px; text-align:center;">\u7C7B\u578B</th>            <th style="padding:8px 10px; text-align:left;">\u6536\u652F\u5206\u7C7B</th>            <th style="padding:8px 10px; text-align:right;">\u53D1\u751F\u91D1\u989D</th>            <th style="padding:8px 10px; text-align:right;">\u8D26\u6237\u7ED3\u4F59</th>            <th style="padding:8px 10px; text-align:left;">\u8BF4\u660E\u548C\u5C0F\u7968</th>          </tr>        </thead>        <tbody id="treasury-ledger-tbody">' + renderTreasuryLedgerRows(state.ledger) + "        </tbody>      </table>    </div>  </div></div>";
+    return '<div class="ws-layout-treasury-jars">  <!-- \u9876\u680F\u72EC\u7ACB\u6027\u89C4\u8303\u6A2A\u5E45 -->  <div class="ws-spec-notice-banner" style="background:linear-gradient(135deg, rgba(255, 251, 235, 0.95) 0%, rgba(254, 243, 199, 0.92) 50%, rgba(254, 215, 170, 0.88) 100%); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); border-color:#d97706; border-left-color:#b45309;">    <div style="flex:1;">      <div class="ws-spec-notice-title" style="color:#78350f; display:flex; align-items:center; gap:8px;">        <span>\u{1F4B0} \u85CF\u91D1\u5C4B \xB7 \u6211\u7684\u96F6\u7528\u94B1</span>        <span style="font-size:10px; background:#fef3c7; color:#92400e; border:1px solid #f59e0b; padding:2px 8px; border-radius:10px; font-weight:800;">\u8BB0\u4E0B\u771F\u6B63\u6536\u5230\u548C\u82B1\u6389\u7684\u94B1</span>      </div>      <div class="ws-spec-notice-desc" style="color:#92400e;">\u6536\u5230\u94B1\u6216\u82B1\u4E86\u94B1\uFF0C\u5C31\u6765\u8BB0\u4E00\u7B14\u3002</div>    </div>    <div style="display:flex; align-items:center; gap:8px;">      <button class="treasury-cta-btn" onclick="scrollToTreasurySection(&apos;treasury-quick-record-card&apos;)">\u270D\uFE0F \u5FEB\u901F\u8BB0\u4E00\u7B14</button>    </div>  </div>  <!-- \u5361\u7247 1: \u{1F4CA} \u8D44\u4EA7\u603B\u89C8\u770B\u677F -->  <div class="treasury-card-box">    <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:1.5px dashed #d4c5a9; padding-bottom:12px; margin-bottom:16px;">      <div>        <h3 style="margin:0; font-size:16px; color:#78350f; font-weight:900; display:flex; align-items:center; gap:8px;">          <span>\u{1F4CA} \u6211\u8FD8\u6709\u591A\u5C11\u94B1</span>          <span style="font-size:11px; font-weight:normal; color:#8c6b49;">\uFF08\u6309\u5DF2\u8BB0\u4E0B\u7684\u6536\u652F\u8BA1\u7B97\uFF09</span>        </h3>      </div>      <div style="display:flex; align-items:center; gap:10px;">        <span style="background:#fef3c7; color:#92400e; font-size:13px; font-weight:900; padding:5px 14px; border-radius:14px; border:1.5px solid #f59e0b; box-shadow:0 2px 6px rgba(245,158,11,0.2);" id="treasury-total-assets">\u8FD8\u5269\uFF1A\xA5' + state.totalBalance.toFixed(2) + '</span>      </div>    </div>    <div class="treasury-jars-row" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:14px;">      <!-- \u6307\u6807 1: \u5F53\u524D\u96F6\u7528\u91D1\u7ED3\u4F59 -->      <div class="treasury-jar-card" style="background:linear-gradient(180deg, #fffcf5 0%, #ffffff 100%); border:2px solid #f59e0b; border-radius:16px; padding:14px; text-align:center; box-shadow:0 4px 12px rgba(245,158,11,0.12);">        <div style="font-size:28px; margin-bottom:2px;">\u{1F4B0}</div>        <div style="font-size:13px; font-weight:900; color:#78350f;">\u73B0\u5728\u8FD8\u5269</div>        <div style="font-size:24px; font-weight:900; color:#b45309; margin:8px 0;" id="treasury-stat-balance-val">\xA5' + state.totalBalance.toFixed(2) + '</div>        <div style="font-size:11px; color:#8c6b49;">\u968F\u65F6\u81EA\u4E3B\u652F\u914D\uFF1A\u6587\u5177\u3001\u8D2D\u4E66\u4E0E\u65E5\u5E38</div>      </div>      <!-- \u6307\u6807 2: \u4E00\u5171\u6536\u5230 -->      <div class="treasury-jar-card" style="background:linear-gradient(180deg, #f0fdf4 0%, #ffffff 100%); border:2px solid #10b981; border-radius:16px; padding:14px; text-align:center; box-shadow:0 4px 12px rgba(16,185,129,0.12);">        <div style="font-size:28px; margin-bottom:2px;">\u{1F4E5}</div>        <div style="font-size:13px; font-weight:900; color:#065f46;">\u4E00\u5171\u6536\u5230</div>        <div style="font-size:24px; font-weight:900; color:#059669; margin:8px 0;" id="treasury-stat-income-val">+\xA5' + state.totalIncome.toFixed(2) + '</div>        <div style="font-size:11px; color:#047857;">\u6765\u6E90\uFF1A\u6BCF\u5468\u5E38\u89C4\u96F6\u82B1\u94B1\u3001\u52B3\u52A8\u6240\u5F97\u7B49</div>      </div>      <!-- \u6307\u6807 3: \u4E00\u5171\u82B1\u4E86 -->      <div class="treasury-jar-card" style="background:linear-gradient(180deg, #fef2f2 0%, #ffffff 100%); border:2px solid #ef4444; border-radius:16px; padding:14px; text-align:center; box-shadow:0 4px 12px rgba(239,68,68,0.12);">        <div style="font-size:28px; margin-bottom:2px;">\u{1F4E4}</div>        <div style="font-size:13px; font-weight:900; color:#991b1b;">\u4E00\u5171\u82B1\u4E86</div>        <div style="font-size:24px; font-weight:900; color:#dc2626; margin:8px 0;" id="treasury-stat-expense-val">-\xA5' + state.totalExpense.toFixed(2) + '</div>        <div style="font-size:11px; color:#b91c1c;">\u7528\u9014\uFF1A\u5B66\u79D1\u6587\u5177\u3001\u4E66\u7C4D\u3001\u793C\u7269\u7B49\u5B9E\u7269\u5F00\u9500</div>      </div>    </div>  </div>  <!-- \u5361\u7247 2: \u270D\uFE0F \u8BB0\u4E00\u7B14\u94B1 -->  <div id="treasury-quick-record-card" class="treasury-card-box" style="border-color:#f59e0b;">    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">      <div>        <h3 style="margin:0; font-size:15px; color:#78350f; font-weight:900;">\u270D\uFE0F \u8BB0\u4E00\u7B14\u94B1</h3>        <div style="font-size:11px; color:#8c6b49; margin-top:2px;">\u5148\u9009\u6536\u5230\u8FD8\u662F\u82B1\u6389\uFF0C\u518D\u586B\u591A\u5C11\u94B1\u3002\u82B1\u7684\u94B1\u4E0D\u80FD\u8D85\u8FC7\u73B0\u5728\u7684\u4F59\u989D\u3002</div>      </div>      <div style="display:flex; gap:8px;">        <button type="button" id="treasury-type-btn-income" class="treasury-type-tab-btn is-income' + (isIncome ? " is-active" : "") + '" onclick="switchTreasuryRecordType(&apos;income&apos;)">\u{1F7E2} \u8BB0\u6536\u5165 (+\xA5)</button>        <button type="button" id="treasury-type-btn-expense" class="treasury-type-tab-btn is-expense' + (!isIncome ? " is-active" : "") + '" onclick="switchTreasuryRecordType(&apos;expense&apos;)">\u{1F534} \u8BB0\u652F\u51FA (-\xA5)</button>      </div>    </div>    <div style="background:rgba(255, 252, 245, 0.9); border:1.5px solid #fed7aa; border-radius:14px; padding:14px;">      <div style="display:grid; grid-template-columns: 200px 180px 1fr; gap:12px; margin-bottom:12px;">        <div>          <label style="font-size:11px; font-weight:bold; color:#78350f; display:block; margin-bottom:4px;">\u591A\u5C11\u94B1\uFF08\u5143\uFF09\uFF1F</label>          <div style="position:relative;">            <span style="position:absolute; left:10px; top:50%; transform:translateY(-50%); font-size:15px; font-weight:bold; color:#b45309;">\xA5</span>            <input id="treasury-tx-amount-input" type="number" step="1" min="0.1" placeholder="\u5982 50.00" style="width:100%; padding:8px 12px 8px 26px; border:1.5px solid #f59e0b; border-radius:8px; font-size:14px; font-weight:bold; color:#78350f; background:#fff; box-sizing:border-box;">          </div>        </div>        <div>          <label style="font-size:11px; font-weight:bold; color:#78350f; display:block; margin-bottom:4px;">\u8FD9\u7B14\u94B1\u7528\u6765\u505A\u4EC0\u4E48\uFF1F</label>          <select id="treasury-tx-category-select" style="width:100%; padding:8px; border:1.5px solid #f59e0b; border-radius:8px; font-size:12px; font-weight:bold; color:#78350f; background:#fff;">' + (isIncome ? '            <option value="\u96F6\u82B1\u94B1">\u{1F4B5} \u5E38\u89C4\u96F6\u82B1\u94B1</option>            <option value="\u52B3\u52A8\u5956\u52B1">\u{1F9F9} \u81EA\u4E3B\u52B3\u52A8\u5956\u52B1</option>            <option value="\u8282\u65E5\u7EA2\u5305">\u{1F9E7} \u8282\u65E5\u538B\u5C81\u7EA2\u5305</option>            <option value="\u5176\u4ED6\u6240\u5F97">\u2728 \u5176\u4ED6\u81EA\u4E3B\u6240\u5F97</option>' : '            <option value="\u5B66\u79D1\u6587\u5177">\u270F\uFE0F \u5B66\u79D1\u6587\u5177\u4E0E\u7B14\u8BB0\u672C</option>            <option value="\u8BFE\u5916\u4E66\u7C4D">\u{1F4DA} \u7ECF\u5178\u8BFE\u5916\u8BFB\u7269</option>            <option value="\u5065\u5EB7\u96F6\u98DF">\u{1F95B} \u5065\u5EB7\u9178\u5976/\u6C34\u679C</option>            <option value="\u5B5D\u4EB2\u793C\u7269">\u{1F381} \u957F\u8F88\u8282\u65E5\u5B5D\u4EB2\u793C\u7269</option>            <option value="\u5176\u4ED6\u65E5\u5E38">\u{1F6D2} \u5176\u4ED6\u65E5\u5E38\u5C0F\u5F00\u9500</option>') + '          </select>        </div>        <div>          <label style="font-size:11px; font-weight:bold; color:#78350f; display:block; margin-bottom:4px;">\u7528\u9014\u6216\u6765\u6E90\u8BF4\u660E\uFF1A</label>          <input id="treasury-tx-desc-input" type="text" placeholder="' + (isIncome ? "\u5982\uFF1A\u6BCF\u5468\u81EA\u4E3B\u751F\u6D3B\u96F6\u82B1\u94B1\u5E38\u89C4\u53D1\u653E\u5B58\u5165" : "\u5982\uFF1A\u65B0\u534E\u4E66\u5E97\u8D2D\u4E70\u9519\u9898\u6D3B\u9875\u672C\u4E0E\u7EA2\u7B14") + '" style="width:100%; padding:8px 12px; border:1.5px solid #d4c5a9; border-radius:8px; font-size:12px; background:#fff; box-sizing:border-box;">        </div>      </div>      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; border-top:1px dashed #fed7aa; padding-top:10px;">        <div style="display:flex; align-items:center; gap:6px;">          <span style="font-size:11px; color:#8c6b49; font-weight:bold;">\u5FEB\u6377\u91D1\u989D\uFF1A</span>          <button type="button" class="treasury-quick-amt-token" onclick="setQuickRecordAmount(1)">\xA51</button><button type="button" class="treasury-quick-amt-token" onclick="setQuickRecordAmount(2)">\xA52</button><button type="button" class="treasury-quick-amt-token" onclick="setQuickRecordAmount(5)">\xA55</button><button type="button" class="treasury-quick-amt-token" onclick="setQuickRecordAmount(10)">\xA510</button>          <button type="button" class="treasury-quick-amt-token" onclick="setQuickRecordAmount(20)">\xA520</button>          <button type="button" class="treasury-quick-amt-token" onclick="setQuickRecordAmount(50)">\xA550</button>          <button type="button" class="treasury-quick-amt-token" onclick="setQuickRecordAmount(100)">\xA5100</button>        </div>        <div style="display:flex; align-items:center; gap:10px;">          <input id="treasury-tx-proof-input" type="text" placeholder="\u5199\u4E00\u53E5\u5C0F\u7968\u6216\u5907\u6CE8\uFF08\u9009\u586B\uFF09" style="width:220px; padding:7px 10px; font-size:11px; border:1.5px solid #d4c5a9; border-radius:8px; background:#fff;">          <button type="button" class="treasury-submit-btn" onclick="recordLiveTreasuryTransaction()">\u{1F4DD} \u8BB0\u597D\u8FD9\u7B14\u94B1</button>        </div>      </div>    </div>  </div>  <!-- \u5361\u7247 3: \u{1F3DB}\uFE0F \u96F6\u7528\u91D1\u6536\u652F\u660E\u7EC6\u53F0\u8D26 -->  <div id="treasury-ledger-card" class="treasury-card-box" style="border-color:#78350f;">    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1.5px dashed #d4c5a9; padding-bottom:12px; margin-bottom:14px;">      <div>        <h3 style="margin:0; font-size:15px; color:#78350f; font-weight:900; display:flex; align-items:center; gap:8px;">          <span>\u{1F4D6} \u4EE5\u524D\u8BB0\u4E0B\u7684\u94B1</span>          <span style="font-size:10px; background:#fff4cf; color:#5a3824; border:1px solid #b98649; padding:2px 8px; border-radius:8px; font-weight:bold;">\u{1F4D2} \u8BA4\u771F\u8BB0\u597D\u6BCF\u4E00\u7B14</span>        </h3>        <div style="font-size:11px; color:#8c6b49; margin-top:2px;">\u6BCF\u4E00\u7B14\u6536\u5165\u4E0E\u652F\u51FA\u5747\u8BB0\u5F55\u65F6\u95F4\u3001\u4E1A\u52A1\u5206\u7C7B\u3001\u53D1\u751F\u91D1\u989D\u4E0E\u51ED\u636E\u8BF4\u660E</div>      </div>      <div style="display:flex; gap:6px;">        <button class="treasury-filter-tab-btn is-active" onclick="filterTreasuryLedgerRows(&apos;all&apos;, this)">\u5168\u90E8\u660E\u7EC6</button>        <button class="treasury-filter-tab-btn" onclick="filterTreasuryLedgerRows(&apos;income&apos;, this)">\u{1F7E2} \u6536\u5165\u6D41\u6C34</button>        <button class="treasury-filter-tab-btn" onclick="filterTreasuryLedgerRows(&apos;expense&apos;, this)">\u{1F534} \u652F\u51FA\u6D41\u6C34</button>      </div>    </div>    <div style="max-height:360px; overflow-y:auto; border-radius:10px; border:1px solid #e2e8f0;">      <table class="treasury-ledger-table" style="width:100%; border-collapse:collapse; font-size:11.5px;">        <thead>          <tr style="background:#faf4e6; color:#78350f; position:sticky; top:0; z-index:2;">            <th style="padding:8px 10px; text-align:left;">\u4EA4\u6613\u65F6\u95F4</th>            <th style="padding:8px 10px; text-align:center;">\u7C7B\u578B</th>            <th style="padding:8px 10px; text-align:left;">\u6536\u652F\u5206\u7C7B</th>            <th style="padding:8px 10px; text-align:right;">\u53D1\u751F\u91D1\u989D</th>            <th style="padding:8px 10px; text-align:right;">\u8D26\u6237\u7ED3\u4F59</th>            <th style="padding:8px 10px; text-align:left;">\u8BF4\u660E\u548C\u5C0F\u7968</th>          </tr>        </thead>        <tbody id="treasury-ledger-tbody">' + renderTreasuryLedgerRows(state.ledger) + "        </tbody>      </table>    </div>  </div></div>";
   }
   window2.CURRENT_DAXUE_TAB = "all";
   window2.UNIVERSITY_EIGHT_ITEMS_DATA = [
@@ -16393,7 +16398,7 @@ function bootPrototypeRuntime() {
     const today = ensureBusinessDate(), state = getDomainState();
     const event = { id: domainId2("event"), kind, sourceId, date: today, timestamp: (/* @__PURE__ */ new Date()).toISOString(), text, ...extra };
     state.events.push(event);
-    window2.NOTE_STATE.todayAutoLogs.unshift({ id: event.id, time: (/* @__PURE__ */ new Date()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), text, sourceId, kind, projectId: extra.projectId || null, nodeId: extra.nodeId || null, recordId: extra.recordId || null });
+    window2.NOTE_STATE.todayAutoLogs.unshift({ id: event.id, time: (/* @__PURE__ */ new Date()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), text, sourceId, kind, projectId: extra.projectId || null, nodeId: extra.nodeId || null, recordId: extra.recordId || null, observationId: extra.observationId || null, focusId: extra.focusId || null, principleId: extra.principleId || null });
     const entry = window2.NOTE_STATE.historyEntries?.find((e) => e.date === event.date);
     if (entry)
       entry.autoLogs = [...window2.NOTE_STATE.todayAutoLogs];
@@ -16411,13 +16416,20 @@ function bootPrototypeRuntime() {
       const editor = document.getElementById("note-journal-textarea");
       if (editor?.dataset.journalDate === note.dateKey)
         note.journalText = editor.value;
-      const index = note.historyEntries.findIndex((e) => e.date === note.dateKey), old = index >= 0 ? note.historyEntries[index] : {};
-      const entry = { ...old, id: old.id || "entry-" + note.dateKey, date: note.dateKey, text: note.journalText ?? old.text ?? "", mood: note.currentMood, energy: note.currentEnergy, autoLogs: note.todayAutoLogs || [], media: note.mediaList || [], draft: true, updatedAt: (/* @__PURE__ */ new Date()).toISOString() };
-      if (index >= 0) {
-        entry.versions = [...old.versions || [], { ...old, versions: void 0 }];
-        note.historyEntries.splice(index, 1, entry);
-      } else
-        note.historyEntries.unshift(entry);
+      const index = note.historyEntries.findIndex((e) => e.date === note.dateKey), old = index >= 0 ? note.historyEntries[index] : null;
+      const text = note.journalText ?? old?.text ?? "", mood = note.currentMood ?? null, energy = note.currentEnergy ?? null, media = note.mediaList || [], autoLogs = note.todayAutoLogs || [];
+      const hasContent = Boolean(String(text).trim() || media.length || mood != null || energy != null || autoLogs.length);
+      const sameSealed = old && !old.draft && JSON.stringify([old.text || "", old.mood ?? null, old.energy ?? null, old.media || []]) === JSON.stringify([text, mood, energy, media]);
+      if (sameSealed) {
+        old.autoLogs = autoLogs.length ? autoLogs : old.autoLogs || [];
+      } else if (old || hasContent) {
+        const entry = { ...old || {}, id: old?.id || "entry-" + note.dateKey, date: note.dateKey, text, mood, energy, autoLogs, media, draft: true, updatedAt: (/* @__PURE__ */ new Date()).toISOString() };
+        if (index >= 0) {
+          entry.versions = [...old.versions || [], { ...old, versions: void 0 }];
+          note.historyEntries.splice(index, 1, entry);
+        } else
+          note.historyEntries.unshift(entry);
+      }
       note.todayAutoLogs = [];
       note.todayFocusMinutes = 0;
       note.journalText = "";
@@ -16766,22 +16778,37 @@ function bootPrototypeRuntime() {
       return false;
     }
     const editId = document.getElementById("input-proj-edit-id")?.value;
-    const idBefore = new Set(window2.GANTT_PROJECTS.map((p) => p.id));
+    const idBefore = new Set(window2.GANTT_PROJECTS.map((p) => p.id)), logsBefore = window2.NOTE_STATE.todayAutoLogs?.length || 0;
     domainOldConfirmProject();
     const state = getDomainState(), project = window2.GANTT_PROJECTS.find((p) => p.id === editId) || window2.GANTT_PROJECTS.find((p) => !idBefore.has(p.id));
     if (!project)
       return false;
+    if (!editId && /^proj_\d+$/.test(project.id)) {
+      const oldId = project.id, newId = domainId2("project");
+      project.id = newId;
+      if (window2.PROJECT_CANVAS_STORE[oldId]) {
+        window2.PROJECT_CANVAS_STORE[newId] = window2.PROJECT_CANVAS_STORE[oldId];
+        delete window2.PROJECT_CANVAS_STORE[oldId];
+      }
+    }
     const custom = Object.entries(PAVILION_META).find(([key, meta]) => key.startsWith("custom-") && meta.cat === selectedNewProjCategory);
     if (custom)
       project.pavilion = custom[0];
     if (!state.nodesByProject[project.id])
       state.nodesByProject[project.id] = migrateCanvasNodes(window2.PROJECT_CANVAS_STORE[project.id] || {}, project);
     for (const node of state.nodesByProject[project.id]) {
+      node.projectId = project.id;
       node.pavilionId = project.pavilion;
       if (node.plannedDate < start)
         node.plannedDate = start;
     }
+    if ((window2.NOTE_STATE.todayAutoLogs?.length || 0) > logsBefore)
+      window2.NOTE_STATE.todayAutoLogs.splice(0, window2.NOTE_STATE.todayAutoLogs.length - logsBefore);
     refreshDomainProjections();
+    if (typeof renderGanttChart === "function")
+      renderGanttChart();
+    if (typeof updatePavilionBadges === "function")
+      updatePavilionBadges();
     domainEvent(editId ? "project.updated" : "project.created", project.id, project.title, { projectId: project.id });
     return true;
   };
@@ -16899,7 +16926,7 @@ function bootPrototypeRuntime() {
     if (task.historical)
       return openDomainRecord(task.recordId);
     if (["blocked", "scheduled"].includes(task.status)) {
-      showIslandToast("\u8BE5\u4EFB\u52A1\u5C1A\u672A\u5230\u671F\u6216\u524D\u7F6E\u8282\u70B9\u672A\u5B8C\u6210");
+      showIslandToast("\u8FD9\u4EF6\u4E8B\u8FD8\u6CA1\u5230\u65E5\u5B50\uFF0C\u6216\u8005\u8981\u5148\u505A\u5B8C\u524D\u9762\u7684\u4E8B\u54E6");
       return false;
     }
     saveExecutionDraft();
@@ -16950,15 +16977,15 @@ function bootPrototypeRuntime() {
     if (node?.nodeType === "goal" && !p.metrics.length)
       fields += `<p>\u5C1A\u65E0\u9A8C\u6536\u6307\u6807\uFF0C\u8BF7\u5148\u56DE\u5230\u76EE\u6807\u89C4\u5212\u7EF4\u62A4\u6807\u51C6\u3002</p><button class="ui-btn" onclick="jumpToDomainSource('` + node.projectId + "','" + node.id + "');editDomainList('" + node.id + `','metrics')">\u5B8C\u5584\u76EE\u6807\u6307\u6807</button>`;
     if (node?.nodeType === "goal")
-      fields += "<h4>\u76EE\u6807\u5B9E\u6D4B\u4E0E\u9A8C\u6536</h4>" + p.metrics.map((m) => "<label>" + escapeIslandText(m.name) + "\uFF08\u76EE\u6807 " + escapeIslandText(m.targetValue) + '\uFF09<input class="domain-metric-value" data-key="' + m.id + '" value="' + escapeIslandText(saved?.metricValues?.[m.id] || draft.metricValues?.[m.id] || "") + '"><label><input class="domain-metric-confirm" data-key="' + m.id + '" type="checkbox">\u6587\u5B57\u6307\u6807\u7ECF\u4EB2\u5B50\u6838\u9A8C\uFF08\u6570\u503C\u6307\u6807\u81EA\u52A8\u6BD4\u8F83\uFF09</label></label>').join("");
+      fields += "<h4>\u770B\u770B\u505A\u5230\u591A\u5C11</h4>" + p.metrics.map((m) => "<label>" + escapeIslandText(m.name) + "\uFF08\u76EE\u6807 " + escapeIslandText(m.targetValue) + '\uFF09<input class="domain-metric-value" data-key="' + m.id + '" value="' + escapeIslandText(saved?.metricValues?.[m.id] || draft.metricValues?.[m.id] || "") + '"><label><input class="domain-metric-confirm" data-key="' + m.id + '" type="checkbox">\u6587\u5B57\u7ED3\u679C\u5DF2\u4E00\u8D77\u6838\u5BF9\uFF08\u6570\u5B57\u4F1A\u81EA\u52A8\u5BF9\u6BD4\uFF09</label></label>').join("");
     if (node?.nodeType === "habit")
-      fields += "<h4>\u8DF5\u884C\u6838\u9A8C</h4>" + p.checklist.map((c) => '<label class="domain-check-row"><input class="domain-check-result" data-key="' + c.id + '" type="checkbox"' + (saved?.checklistResults?.[c.id] || draft.checklistResults?.[c.id] ? " checked" : "") + ">" + escapeIslandText(c.title) + (c.required !== false ? " *" : "") + "</label>").join("");
+      fields += "<h4>\u505A\u5B8C\u4E00\u9879\u52FE\u4E00\u9879</h4>" + p.checklist.map((c) => '<label class="domain-check-row"><input class="domain-check-result" data-key="' + c.id + '" type="checkbox"' + (saved?.checklistResults?.[c.id] || draft.checklistResults?.[c.id] ? " checked" : "") + ">" + escapeIslandText(c.title) + (c.required !== false ? " *" : "") + "</label>").join("");
     if (node?.nodeType === "review")
-      fields += '<label>\u4E0B\u9636\u6BB5\u63D0\u5347\u884C\u52A8\uFF08\u6BCF\u884C\u4E00\u9879\uFF09<textarea id="domain-review-improvements">' + escapeIslandText((saved?.improvementList || draft.improvementList || p.improvementList).map((x) => x.actionItem).join("\n")) + "</textarea></label>";
+      fields += '<label>\u4E0B\u6B21\u60F3\u8BD5\u7684\u5C0F\u529E\u6CD5\uFF08\u6BCF\u884C\u4E00\u6761\uFF09<textarea id="domain-review-improvements">' + escapeIslandText((saved?.improvementList || draft.improvementList || p.improvementList).map((x) => x.actionItem).join("\n")) + "</textarea></label>";
     if (node?.nodeType === "custom")
-      fields += "<h4>\u5B9E\u6D4B\u5B57\u6BB5</h4>" + p.customFieldsSchema.map((f) => "<label>" + escapeIslandText(f.label) + (f.required ? " *" : "") + (f.type === "boolean" ? '<input class="domain-custom-value" data-key="' + escapeIslandText(f.key) + '" type="checkbox">' : '<input class="domain-custom-value" data-key="' + escapeIslandText(f.key) + '" type="' + (f.type === "number" ? "number" : f.type === "date" ? "date" : "text") + '" value="' + escapeIslandText(saved?.customFieldValues?.[f.key] ?? draft.customFieldValues?.[f.key] ?? "") + '">') + "</label>").join("");
+      fields += "<h4>\u586B\u4E00\u586B\u8FD9\u6B21\u7684\u7ED3\u679C</h4>" + p.customFieldsSchema.map((f) => "<label>" + escapeIslandText(f.label) + (f.required ? " *" : "") + (f.type === "boolean" ? '<input class="domain-custom-value" data-key="' + escapeIslandText(f.key) + '" type="checkbox">' : '<input class="domain-custom-value" data-key="' + escapeIslandText(f.key) + '" type="' + (f.type === "number" ? "number" : f.type === "date" ? "date" : "text") + '" value="' + escapeIslandText(saved?.customFieldValues?.[f.key] ?? draft.customFieldValues?.[f.key] ?? "") + '">') + "</label>").join("");
     const bounty = evidenceSession.task.bountyId ? getDomainState().bounties.find((b) => b.id === evidenceSession.task.bountyId) : null;
-    container.innerHTML = '<div class="note-card-box island-real-execution-form"><h3>' + escapeIslandText(evidenceSession.title) + "</h3>" + executionPlanningHtml(node, bounty) + '<section class="island-real-execution-entry" oninput="saveExecutionDraft()"><div class="domain-planning-row"><strong id="island-real-elapsed">00:00</strong><button class="ui-btn" id="island-real-timer" onclick="toggleEvidenceTimer()">\u25B6 \u5F00\u59CB/\u7EE7\u7EED\u4E13\u6CE8</button></div>' + fields + "<label>" + (node?.nodeType === "review" ? "\u590D\u76D8\u8BF4\u660E\uFF08\u81F3\u5C1115\u5B57\uFF09" : "\u6267\u884C\u5FC3\u5F97\u4E0E\u4EA4\u4ED8\u8BF4\u660E") + '<textarea id="island-real-reflection">' + escapeIslandText(saved?.reflection || draft.reflection || "") + "</textarea></label>" + mediaPickerControls("execution", p.evidenceType === "audio" ? "audio/*" : "image/*,video/*", !!saved) + '<div id="island-real-media-list"></div><div id="domain-exec-errors" role="alert"></div><button class="ui-btn primary" id="island-real-submit" onclick="submitRealExecution()">' + (saved ? "\u2713 \u5DF2\u8BB0\u5F55" : "\u63D0\u4EA4\u5E76\u6821\u9A8C") + "</button>" + (node?.nodeType === "goal" ? `<button class="ui-btn" onclick="depositGoalToAchievement('` + node.id + `',event)">\u{1F3C6} \u5F52\u6863\u5DF2\u9A8C\u6536\u6210\u679C</button>` : "") + "</section></div>";
+    container.innerHTML = '<div class="note-card-box island-real-execution-form"><h3>' + escapeIslandText(evidenceSession.title) + "</h3>" + executionPlanningHtml(node, bounty) + '<section class="island-real-execution-entry" oninput="saveExecutionDraft()"><div class="domain-planning-row"><strong id="island-real-elapsed">00:00</strong><button class="ui-btn" id="island-real-timer" onclick="toggleEvidenceTimer()">\u25B6 \u5F00\u59CB/\u7EE7\u7EED\u4E13\u6CE8</button></div>' + fields + "<label>" + (node?.nodeType === "review" ? "\u8BF4\u8BF4\u8FD9\u6B21\u7684\u53D1\u73B0\uFF08\u81F3\u5C1115\u5B57\uFF09" : "\u5199\u4E00\u53E5\u611F\u53D7\u6216\u7ECF\u8FC7\uFF08\u9009\u586B\uFF09") + '<textarea id="island-real-reflection">' + escapeIslandText(saved?.reflection || draft.reflection || "") + "</textarea></label>" + mediaPickerControls("execution", p.evidenceType === "audio" ? "audio/*" : "image/*,video/*", !!saved) + '<div id="island-real-media-list"></div><div id="domain-exec-errors" role="alert"></div><button class="ui-btn primary" id="island-real-submit" onclick="submitRealExecution()">' + (saved ? "\u2713 \u5DF2\u8BB0\u5F55" : "\u63D0\u4EA4\u5E76\u6821\u9A8C") + "</button>" + (node?.nodeType === "goal" ? `<button class="ui-btn" onclick="depositGoalToAchievement('` + node.id + `',event)">\u{1F3C6} \u653E\u8FDB\u6210\u957F\u6210\u679C</button>` : "") + "</section></div>";
     container.querySelectorAll(".domain-metric-confirm").forEach((el) => el.checked = !!(saved?.metricConfirmations || draft.metricConfirmations || {})[el.dataset.key]);
     container.querySelectorAll(".domain-custom-value[type=checkbox]").forEach((el) => el.checked = !!(saved?.customFieldValues || draft.customFieldValues || {})[el.dataset.key]);
     if (saved)
@@ -17009,10 +17036,11 @@ function bootPrototypeRuntime() {
       return false;
     const result = triggerGlobalCheckinClosedLoop({ ...collectDomainExecution(), taskInstanceId: evidenceSession.taskId, acceptance: evidenceSession.task.acceptance });
     if (result) {
-      evidenceSession.saved = true;
+      evidenceSession.pendingParentReview = Boolean(result.pendingParentReview);
+      evidenceSession.saved = !result.pendingParentReview;
       evidenceSession.seconds = getEvidenceElapsed();
       evidenceSession.startedAt = 0;
-      renderDomainExecution(getDomainNode(evidenceSession.nodeId), result);
+      renderDomainExecution(getDomainNode(evidenceSession.nodeId), result.pendingParentReview ? null : result);
     }
     return !!result;
   };
@@ -17029,19 +17057,24 @@ function bootPrototypeRuntime() {
     if (task.bountyId) {
       const b = state.bounties.find((x) => x.id === task.bountyId);
       if (!input.media?.some((m) => m.path && ["image", "video"].includes(m.type))) {
-        showIslandToast("\u8BF7\u63D0\u4EA4\u6311\u6218\u7167\u7247\u6216\u89C6\u9891");
+        showIslandToast("\u8BF7\u5148\u4EA4\u4E00\u5F20\u7167\u7247\u6216\u4E00\u6BB5\u89C6\u9891\u518D\u63D0\u4EA4\u54E6");
         return false;
       }
-      b.evidence = input.media.map((m) => ({ ...m }));
-      b.evidencePath = input.media[0].path;
-      b.evidenceName = input.media[0].name;
+      const merged = [...b.evidence || []];
+      for (const m of input.media)
+        if (!merged.some((old) => old.id === m.id))
+          merged.push({ ...m });
+      b.evidence = merged;
+      b.evidencePath = merged[0].path;
+      b.evidenceName = merged[0].name;
       b.evidenceUploaded = true;
       b.childReport = input.reflection || "";
+      delete state.drafts[task.id];
       invalidateBountyVerification(b.id);
       domainEvent("bounty.evidence", b.id, "\u60AC\u8D4F\u7269\u8BC1\u5DF2\u4EA4\u4ED8\uFF0C\u7B49\u5F85\u5BB6\u957F\u6838\u9A8C");
       renderBountyModalAndBillboard();
-      showIslandToast("\u7269\u8BC1\u5DF2\u4FDD\u5B58\uFF0C\u8BF7\u5BB6\u957F\u586B\u5199\u5BC4\u8BED\u5E76\u6838\u51C6\u5151\u73B0");
-      return { id: domainId2("submission"), ...input, validated: false };
+      showIslandToast("\u4F5C\u54C1\u4EA4\u597D\u5566\uFF01\u8BF7\u7238\u7238\u5988\u5988\u770B\u770B\u5E76\u5199\u53E5\u9F13\u52B1\u5427\u3002");
+      return { id: domainId2("submission"), ...input, validated: false, pendingParentReview: true };
     }
     const source = getDomainNode(task.nodeId);
     if (!source)
@@ -17073,7 +17106,7 @@ function bootPrototypeRuntime() {
     refreshDomainProjections();
     notifyIslandStateChanged();
     syncDomainMilestones();
-    showIslandToast("\u6267\u884C\u8BB0\u5F55\u5DF2\u6821\u9A8C\u5E76\u56DE\u5199");
+    showIslandToast("\u592A\u68D2\u5566\uFF01\u8FD9\u6B21\u6253\u5361\u5DF2\u7ECF\u5B58\u8FDB\u6210\u957F\u8BB0\u5F55\u5566\u3002");
     return record;
   };
   closeExecCardPopupView = function() {
@@ -17263,9 +17296,9 @@ function bootPrototypeRuntime() {
   };
   async function persistDomainMedia(file) {
     if (!/^(image|video|audio)\//.test(file.type))
-      throw new Error("\u8BF7\u9009\u62E9\u771F\u5B9E\u7167\u7247\u3001\u89C6\u9891\u6216\u97F3\u9891");
+      throw new Error("\u8BF7\u9009\u62E9\u7167\u7247\u3001\u89C6\u9891\u6216\u5F55\u97F3\u6587\u4EF6\u54E6");
     if (file.size > 200 * 1024 * 1024)
-      throw new Error("File exceeds 200 MB");
+      throw new Error("\u6587\u4EF6\u8D85\u8FC7 200 MB \u5566\uFF0C\u6362\u4E00\u4E2A\u5C0F\u4E00\u70B9\u7684\u5427");
     const saved = await window2.__saveIslandAttachment(file);
     const media = { id: domainId2("media"), path: saved.path, name: file.name, type: file.type.split("/")[0], mime: file.type, size: file.size, uploadedAt: (/* @__PURE__ */ new Date()).toISOString() };
     if (media.type !== "image") {
@@ -17402,7 +17435,7 @@ function bootPrototypeRuntime() {
     return record;
   };
   renderTreasuryLedgerRows = function(rows) {
-    return rows.length ? rows.map((r) => "<tr><td>" + escapeIslandText(r.time) + "</td><td>" + (r.type === "income" ? "\u6536\u5165" : "\u652F\u51FA") + "</td><td>" + escapeIslandText(r.category) + "</td><td>\xA5" + Number(r.amount).toFixed(2) + "</td><td>\xA5" + Number(r.balanceAfter).toFixed(2) + "</td><td>" + escapeIslandText(r.note) + "<br>\u51ED\u636E\u8BF4\u660E\uFF1A" + escapeIslandText(r.proof || "\u672A\u63D0\u4F9B") + "</td></tr>").join("") : '<tr><td colspan="6">\u6682\u65E0\u771F\u5B9E\u6536\u652F\u8BB0\u5F55</td></tr>';
+    return rows.length ? rows.map((r) => "<tr><td>" + escapeIslandText(String(r.time || "").replace("T", " ").slice(0, 16)) + "</td><td>" + (r.type === "income" ? "\u6536\u5230" : "\u82B1\u4E86") + "</td><td>" + escapeIslandText(r.category) + "</td><td>\xA5" + Number(r.amount).toFixed(2) + "</td><td>\xA5" + Number(r.balanceAfter).toFixed(2) + "</td><td>" + escapeIslandText(r.note) + (r.proof ? "<br>\u5907\u6CE8\uFF1A" + escapeIslandText(r.proof) : "") + "</td></tr>").join("") : '<tr><td colspan="6">\u8FD8\u6CA1\u6709\u8BB0\u8FC7\u96F6\u7528\u94B1</td></tr>';
   };
   const domainOldRenderBounty = renderBountyModalAndBillboard;
   renderBountyModalAndBillboard = function() {
@@ -17503,7 +17536,7 @@ function bootPrototypeRuntime() {
     b.verifiedDate = domainDate2();
     b.verifiedBy = getDomainState().family.guardianNames || "\u4EB2\u5B50\u5171\u540C\u6838\u9A8C";
     const id = domainId2("record");
-    getDomainState().records.push({ id, taskInstanceId: "bounty-" + b.id + "@" + b.acceptedDate, taskId: b.id, nodeId: null, projectId: null, pavilionId: b.pavilionId, bountyId: b.id, scheduledDate: b.endDate, completedAt: b.verifiedAt, date: domainDate2(), title: b.title, media: b.evidence, focusSeconds: 0, validated: true, kind: "bounty", reflection: comment });
+    getDomainState().records.push({ id, taskInstanceId: "bounty-" + b.id + "@" + (b.acceptedDate || b.createdDate || domainDate2()), taskId: b.id, nodeId: null, projectId: null, pavilionId: b.pavilionId, bountyId: b.id, scheduledDate: b.endDate, completedAt: b.verifiedAt, date: domainDate2(), title: b.title, media: b.evidence, focusSeconds: 0, validated: true, kind: "bounty", reflection: comment });
     const award = { id: domainId2("achievement"), bountyId: b.id, sourceRecordId: id, title: "\u4EB2\u5B50\u5951\u7EA6 \xB7 " + b.title, date: domainDate2(), projectType: b.pavilionId, projectName: b.title, projectTypeLabel: b.pavilionLabel, metrics: [{ name: "\u4EBA\u5DE5\u9A8C\u6536", target: b.criteria, actual: comment }], media: b.evidence, proof: b.evidence.map((m) => m.path).join("\n"), issuer: b.verifiedBy, desc: comment };
     window2.ACHIEVEMENT_STATE.cultivationItems.push(award);
     b.achievementId = award.id;
@@ -17719,7 +17752,7 @@ function bootPrototypeRuntime() {
     for (const [id, filter] of [["inspector-list-done", (t) => t.status === "completed"], ["inspector-list-overdue", (t) => t.status === "overdue"], ["inspector-list-pending", (t) => !["completed", "overdue"].includes(t.status)]]) {
       const el = document.getElementById(id);
       if (el)
-        el.innerHTML = tasks.filter(filter).map((t) => `<button class="ui-btn" onclick="closeDayInspector();openDomainTask('` + t.id + `')">` + escapeIslandText(t.title) + " \xB7 " + escapeIslandText({ blocked: "\u524D\u7F6E\u672A\u5B8C\u6210", ready: "\u5C31\u7EEA", scheduled: "\u672A\u5230\u671F", completed: "\u5DF2\u5B8C\u6210", overdue: "\u903E\u671F" }[t.status]) + "</button>").join("") || "<p>\u6682\u65E0\u4E8B\u9879</p>";
+        el.innerHTML = tasks.filter(filter).map((t) => `<button class="ui-btn" onclick="closeDayInspector();openDomainTask('` + t.id + `')">` + escapeIslandText(t.title) + " \xB7 " + escapeIslandText({ blocked: "\u5148\u505A\u524D\u9762\u7684\u4E8B", ready: "\u53EF\u4EE5\u5F00\u59CB", scheduled: "\u8FD8\u6CA1\u5230\u65E5\u5B50", completed: "\u5DF2\u505A\u597D", overdue: "\u8FD8\u6CA1\u505A\u5B8C", attempted: "\u7559\u4E0B\u8FC7\u5C1D\u8BD5" }[t.status] || "\u5DF2\u8BB0\u5F55") + "</button>").join("") || "<p>\u6682\u65E0\u4E8B\u9879</p>";
     }
     document.getElementById("domain-actual-deliveries")?.remove();
     const list = document.createElement("section");
@@ -18055,7 +18088,8 @@ function bootPrototypeRuntime() {
     if (isChildSimpleMode()) {
       const next = blocked ? "\u5148\u770B\u770B\u8981\u505A\u4EC0\u4E48" : completed ? "\u770B\u770B\u8BB0\u5F55" : "\u5F00\u59CB\u505A", evidence3 = task.nodeType === "bounty" ? "\u7167\u7247\u6216\u89C6\u9891" : domainEvidenceLabel(p.evidenceType || "none");
       const checklist = (p.checklist || []).slice(0, 3).map((item) => "<li>" + escapeIslandText(item.title) + "</li>").join("");
-      return '<header class="work-node-card-header"><span class="work-node-badge">' + meta[0] + " " + meta[1] + '</span><span class="work-node-title">' + escapeIslandText(task.title) + '</span></header><div class="home-task-origin">' + escapeIslandText(task.date) + " \xB7 " + (blocked ? "\u5148\u505A\u524D\u9762\u7684\u4E8B" : completed ? "\u2713 \u5DF2\u505A\u597D" : "\u4ECA\u5929\u8981\u505A") + '</div><div class="work-node-body home-execution-content">' + (description ? "<p>" + escapeIslandText(description.slice(0, 140)) + (description.length > 140 ? "\u2026" : "") + "</p>" : "") + (checklist ? "<ul>" + checklist + "</ul>" + ((p.checklist || []).length > 3 ? "<p>\u8FD8\u6709 " + (p.checklist.length - 3) + " \u4EF6\u5C0F\u4E8B\uFF0C\u70B9\u201C\u5F00\u59CB\u505A\u201D\u67E5\u770B\u3002</p>" : "") : "") + (Number(p.plannedMinutes) > 0 ? "<p>\u9884\u8BA1 " + Number(p.plannedMinutes) + " \u5206\u949F</p>" : "") + "<p>\u9700\u8981\u7559\u4E0B\uFF1A" + escapeIslandText(evidence3) + '</p></div><footer class="home-execution-footer">' + button(next, "home-execution-primary") + "</footer>";
+      const blockedHint = blocked ? '<p class="home-task-blocked">\u8981\u5148\u5B8C\u6210\uFF1A' + escapeIslandText((node?.dependencies || []).map((id) => getDomainNode(id)?.title || "\u524D\u9762\u7684\u4E8B").join("\u3001")) + "</p>" : "";
+      return '<header class="work-node-card-header"><span class="work-node-badge">' + meta[0] + " " + meta[1] + '</span><span class="work-node-title">' + escapeIslandText(task.title) + '</span></header><div class="home-task-origin">' + escapeIslandText(task.date) + " \xB7 " + (blocked ? "\u5148\u505A\u524D\u9762\u7684\u4E8B" : completed ? "\u2713 \u5DF2\u505A\u597D" : "\u4ECA\u5929\u8981\u505A") + '</div><div class="work-node-body home-execution-content">' + (description ? "<p>" + escapeIslandText(description.slice(0, 140)) + (description.length > 140 ? "\u2026" : "") + "</p>" : "") + (checklist ? "<ul>" + checklist + "</ul>" + ((p.checklist || []).length > 3 ? "<p>\u8FD8\u6709 " + (p.checklist.length - 3) + " \u4EF6\u5C0F\u4E8B\uFF0C\u70B9\u201C\u5F00\u59CB\u505A\u201D\u67E5\u770B\u3002</p>" : "") : "") + (Number(p.plannedMinutes) > 0 ? "<p>\u9884\u8BA1 " + Number(p.plannedMinutes) + " \u5206\u949F</p>" : "") + "<p>\u9700\u8981\u7559\u4E0B\uFF1A" + escapeIslandText(evidence3) + "</p>" + blockedHint + '</div><footer class="home-execution-footer">' + button(next, "home-execution-primary") + "</footer>";
     }
     let body = description ? '<p class="home-execution-description">' + escapeIslandText(description) + "</p>" : "";
     if (task.nodeType === "goal") {
@@ -18110,14 +18144,19 @@ function bootPrototypeRuntime() {
       deck.prepend(empty);
     }
     if (empty) {
-      empty.querySelector("button").textContent = isChildSimpleMode() ? "\u270F\uFE0F \u8BB0\u4E00\u4EF6\u4E8B" : "\u{1F9ED} \u5B89\u6392\u8BA1\u5212";
+      const emptyButton = empty.querySelector("button");
+      if (emptyButton) {
+        emptyButton.textContent = isChildSimpleMode() ? "\u270F\uFE0F \u8BB0\u4E00\u4EF6\u4E8B" : "\u{1F9ED} \u5B89\u6392\u8BA1\u5212";
+        emptyButton.setAttribute("onclick", "openChildEmptyAction()");
+        emptyButton.onclick = () => openChildEmptyAction();
+      }
       empty.style.display = queue.length ? "none" : "flex";
       const future = tasks.filter((t) => t.date > today).sort((a, b) => a.date.localeCompare(b.date))[0];
       const title = empty.querySelector("h3"), text = empty.querySelector("p");
       if (title)
-        title.textContent = future ? "\u4EFB\u52A1\u5C1A\u672A\u5230\u8BA1\u5212\u65E5\u671F" : "\u4ECA\u65E5\u6682\u65E0\u5F85\u4ECA\u5929\u8981\u505A\u7684\u4E8B";
+        title.textContent = future ? "\u8FD8\u6CA1\u5230\u8BA1\u5212\u7684\u65E5\u5B50" : isChildSimpleMode() ? "\u4ECA\u5929\u6CA1\u6709\u5B89\u6392\u8981\u505A\u7684\u4E8B" : "\u4ECA\u65E5\u6682\u65E0\u5F85\u529E\u4E8B\u9879";
       if (text)
-        text.textContent = future ? "\u4E0B\u4E00\u9879\u8BA1\u5212\uFF1A" + future.date + " \xB7 " + future.title + "\u3002\u53EF\u5728\u89C4\u5212\u4E2D\u8C03\u6574\u8BA1\u5212\u65E5\u671F\u3002" : isChildSimpleMode() ? "\u4ECA\u5929\u6CA1\u6709\u5B89\u6392\u4E5F\u6CA1\u5173\u7CFB\uFF0C\u53EF\u4EE5\u5148\u8BB0\u4E0B\u4E00\u4EF6\u60F3\u8BB0\u4F4F\u7684\u5C0F\u4E8B\u3002\u5B89\u6392\u8BA1\u5212\u8BF7\u70B9\u4E0B\u65B9\u201C\u66F4\u591A\u201D\u3002" : "\u5230\u89C4\u5212\u4E2D\u6DFB\u52A0\u7EC3\u4E60\u3001\u4E60\u60EF\u6216\u56DE\u987E\uFF0C\u5E76\u9009\u62E9\u201C\u653E\u5230\u4ECA\u5929\u8981\u505A\u7684\u4E8B\u201D\u3002";
+        text.textContent = future ? "\u4E0B\u4E00\u9879\u8BA1\u5212\uFF1A" + future.date + " \xB7 " + future.title + "\u3002\u53EF\u4EE5\u5728\u8BA1\u5212\u91CC\u8C03\u6574\u65E5\u671F\u3002" : isChildSimpleMode() ? "\u4ECA\u5929\u6CA1\u6709\u5B89\u6392\u4E5F\u6CA1\u5173\u7CFB\uFF0C\u53EF\u4EE5\u5148\u8BB0\u4E0B\u4E00\u4EF6\u60F3\u8BB0\u4F4F\u7684\u5C0F\u4E8B\u3002\u5B89\u6392\u8BA1\u5212\u8BF7\u70B9\u4E0B\u65B9\u201C\u66F4\u591A\u201D\u3002" : "\u5230\u89C4\u5212\u4E2D\u6DFB\u52A0\u7EC3\u4E60\u3001\u4E60\u60EF\u6216\u56DE\u987E\uFF0C\u5E76\u9009\u62E9\u201C\u653E\u5230\u4ECA\u5929\u8981\u505A\u7684\u4E8B\u201D\u3002";
     }
     let summary = document.getElementById("home-execution-summary");
     if (!summary) {
@@ -18898,7 +18937,12 @@ function bootPrototypeRuntime() {
     const id = document.getElementById("input-proj-edit-id")?.value, project = getDomainState().projects.find((p) => p.id === id);
     if (project) {
       const start = document.getElementById("input-proj-start").value, end = document.getElementById("input-proj-end").value;
-      const outside = (getDomainState().nodesByProject[id] || []).filter((node) => node.plannedDate < start || node.plannedDate > end);
+      const outside = (getDomainState().nodesByProject[id] || []).filter((node) => {
+        if (node.nodeType === "text")
+          return false;
+        const dates = [node.plannedDate, ...(node.scheduleVersions || []).map((v) => v.plannedDate)].filter(Boolean);
+        return dates.some((d) => d < start || d > end);
+      });
       if (outside.length) {
         showIslandToast("\u65B0\u5468\u671F\u4F1A\u6392\u9664\u5DF2\u6709\u8282\u70B9\uFF0C\u8BF7\u5148\u8C03\u6574\u8282\u70B9\u8BA1\u5212\u65E5\uFF1A" + outside.map((n) => n.title).join("\u3001"));
         return false;
@@ -20907,7 +20951,7 @@ function bootPrototypeRuntime() {
       ...Object.entries(record.customFieldValues || {}).map(([key, value]) => (p.customFieldsSchema?.find((f) => f.key === key)?.label || key) + "\uFF1A" + value),
       ...(record.improvementList || []).map((a) => "\u4E0B\u4E00\u6B65\uFF1A" + a.actionItem)
     ];
-    growthDialog("growth-record-dialog", record.title || "\u5F53\u65F6\u7684\u8BB0\u5F55", "<p>" + escapeIslandText(record.date) + " \xB7 " + (record.validated ? "\u9A8C\u6536\u901A\u8FC7" : record.outcome === "attempted" ? "\u771F\u5B9E\u5C1D\u8BD5\uFF0C\u5C1A\u672A\u9A8C\u6536\u901A\u8FC7" : "\u5386\u53F2\u672A\u6838\u9A8C") + '</p><p class="growth-muted">\u8BA1\u5212\u65E5\uFF1A' + escapeIslandText(record.scheduledDate || record.date) + " \xB7 \u5F53\u65F6\u9879\u76EE\uFF1A" + escapeIslandText(record.sourceProjectSnapshot?.title || getDomainState().projects.find((p2) => p2.id === record.projectId)?.title || "\u5386\u53F2\u9879\u76EE") + '</p><p class="growth-story">' + escapeIslandText(record.reflection || "") + "</p><p>\u8BB0\u5F55\u7684\u4E13\u6CE8\u65F6\u95F4\uFF1A" + Math.floor((record.focusSeconds || 0) / 60) + " \u5206\u949F</p><ul>" + actual.map((s) => "<li>" + escapeIslandText(s) + "</li>").join("") + "</ul>" + (record.assessmentErrors?.length ? "<p>\u5F53\u65F6\u8FD8\u672A\u6EE1\u8DB3\uFF1A" + escapeIslandText(record.assessmentErrors.join("\uFF1B")) + "</p>" : "") + (record.media || []).map((m) => growthAction(m.name, "openDomainMedia(" + JSON.stringify(m.id) + ")", true)).join("") + "<details><summary>\u67E5\u770B\u5F53\u65F6\u7684\u89C4\u5212\u6807\u51C6\u4E0E\u6765\u6E90</summary><p>\u8BB0\u5F55ID\uFF1A" + escapeIslandText(record.id) + "</p><p>\u4EFB\u52A1\u5B9E\u4F8B\uFF1A" + escapeIslandText(record.taskInstanceId || "\u5386\u53F2\u672A\u8BB0\u5F55") + "</p><pre>" + escapeIslandText(snapshot ? JSON.stringify(snapshot, null, 2) : "\u5F53\u65F6\u6CA1\u6709\u5B8C\u6574\u6807\u51C6\u5FEB\u7167\uFF0C\u672A\u8865\u9020\u5185\u5BB9\u3002") + "</pre></details>");
+    growthDialog("growth-record-dialog", record.title || "\u5F53\u65F6\u7684\u8BB0\u5F55", "<p>" + escapeIslandText(record.date) + " \xB7 " + (record.validated ? "\u2713 \u5DF2\u505A\u597D" : record.outcome === "attempted" ? "\u7559\u4E0B\u4E86\u4E00\u6B21\u5C1D\u8BD5\uFF08\u8FD8\u6CA1\u5168\u90E8\u5B8C\u6210\uFF09" : "\u4EE5\u524D\u7684\u8BB0\u5F55") + '</p><p class="growth-muted">\u8BA1\u5212\u65E5\uFF1A' + escapeIslandText(record.scheduledDate || record.date) + " \xB7 \u6765\u81EA\uFF1A" + escapeIslandText(record.sourceProjectSnapshot?.title || getDomainState().projects.find((p2) => p2.id === record.projectId)?.title || "\u4EE5\u524D\u7684\u8BA1\u5212") + '</p><p class="growth-story">' + escapeIslandText(record.reflection || "") + "</p><p>\u4E13\u6CE8\u65F6\u95F4\uFF1A" + Math.floor((record.focusSeconds || 0) / 60) + " \u5206\u949F</p><ul>" + actual.map((s) => "<li>" + escapeIslandText(s) + "</li>").join("") + "</ul>" + (record.assessmentErrors?.length ? "<p>\u5F53\u65F6\u8FD8\u5DEE\u4E00\u70B9\uFF1A" + escapeIslandText(record.assessmentErrors.join("\uFF1B")) + "</p>" : "") + (record.media || []).map((m) => growthAction(m.name, "openDomainMedia(" + JSON.stringify(m.id) + ")", true)).join("") + (isChildSimpleMode() ? "" : "<details><summary>\u67E5\u770B\u5F53\u65F6\u7684\u89C4\u5212\u6807\u51C6\u4E0E\u6765\u6E90</summary><p>\u8BB0\u5F55ID\uFF1A" + escapeIslandText(record.id) + "</p><p>\u4EFB\u52A1\u5B9E\u4F8B\uFF1A" + escapeIslandText(record.taskInstanceId || "\u5386\u53F2\u672A\u8BB0\u5F55") + "</p><pre>" + escapeIslandText(snapshot ? JSON.stringify(snapshot, null, 2) : "\u5F53\u65F6\u6CA1\u6709\u5B8C\u6574\u6807\u51C6\u5FEB\u7167\uFF0C\u672A\u8865\u9020\u5185\u5BB9\u3002") + "</pre></details>"));
     return true;
   }
   function saveExecutionAttempt() {
@@ -21038,6 +21082,7 @@ function bootPrototypeRuntime() {
   let journalEditingDate = null;
   let growthJournalSubview = "today";
   const growthMoods = ["\u5F00\u5FC3", "\u5E73\u9759", "\u96BE\u8FC7", "\u751F\u6C14", "\u62C5\u5FC3", "\u597D\u5947", "\u6709\u70B9\u590D\u6742", "\u8FD8\u8BF4\u4E0D\u6E05", "\u6682\u65F6\u4E0D\u60F3\u8BF4"];
+  const growthMoodIcons = { "\u5F00\u5FC3": "\u{1F60A} ", "\u5E73\u9759": "\u{1F60C} ", "\u96BE\u8FC7": "\u{1F622} ", "\u751F\u6C14": "\u{1F620} ", "\u62C5\u5FC3": "\u{1F61F} ", "\u597D\u5947": "\u{1F914} ", "\u6709\u70B9\u590D\u6742": "\u{1F636} ", "\u8FD8\u8BF4\u4E0D\u6E05": "\u{1F4AD} ", "\u6682\u65F6\u4E0D\u60F3\u8BF4": "\u{1F92B} " };
   function growthJournalWorking(date = journalEditingDate || domainDate2()) {
     const note = window2.NOTE_STATE, draft = note.historyDrafts?.[date], entry = note.historyEntries.find((e) => e.date === date);
     if (draft)
@@ -21057,8 +21102,13 @@ function bootPrototypeRuntime() {
     if (date === note.dateKey)
       note.journalText = editor.value;
     else {
-      note.historyDrafts = note.historyDrafts || {};
-      note.historyDrafts[date] = { ...growthJournalWorking(date), text: editor.value, draft: true };
+      const existing = note.historyEntries.find((e) => e.date === date), working = growthJournalWorking(date);
+      const unchanged = existing && !note.historyDrafts?.[date] && editor.value === (existing.text || "");
+      const emptyNew = !existing && !note.historyDrafts?.[date] && !editor.value.trim() && !(working.media || []).length && working.mood == null && working.energy == null;
+      if (!unchanged && !emptyNew) {
+        note.historyDrafts = note.historyDrafts || {};
+        note.historyDrafts[date] = { ...working, text: editor.value, draft: true };
+      }
     }
     const status = document.getElementById("note-text-counter");
     if (status)
@@ -21084,7 +21134,18 @@ function bootPrototypeRuntime() {
     saveGrowthJournalDraft();
     journalEditingDate = date;
     growthJournalSubview = "today";
-    closeGrowthDialog("growth-week-dialog");
+    for (const modal of document.querySelectorAll(".growth-modal")) {
+      if (modal.id === "family-pact-modal" && typeof closeFamilyPactModal === "function")
+        closeFamilyPactModal();
+      else if (modal.id)
+        closeGrowthDialog(modal.id);
+    }
+    if (typeof closeDayInspector === "function")
+      closeDayInspector();
+    if (typeof closeInquiryModal === "function")
+      closeInquiryModal();
+    if (typeof closeAchievementDetailModal === "function")
+      closeAchievementDetailModal();
     enterSecondaryWorkspace("note", "specialized");
     return true;
   }
@@ -21155,12 +21216,15 @@ function bootPrototypeRuntime() {
     return entry;
   };
   saveNoteDailyEntry = function() {
+    const before = window2.NOTE_STATE.historyEntries.find((e) => e.date === (document.getElementById("note-journal-textarea")?.dataset.journalDate || journalEditingDate || window2.NOTE_STATE.dateKey));
+    const prevUpdated = before?.updatedAt;
     const entry = sealDomainJournal();
     if (!entry)
       return false;
-    domainEvent("journal.sealed", entry.id, "\u4FDD\u5B58 " + entry.date + " \u7684\u968F\u8BB0", { journalDate: entry.date });
+    if (!before || entry.updatedAt !== prevUpdated)
+      domainEvent("journal.sealed", entry.id, "\u4FDD\u5B58 " + entry.date + " \u7684\u968F\u8BB0", { journalDate: entry.date });
     refreshGrowthJournal();
-    showIslandToast("\u8FD9\u4E00\u5929\u7684\u968F\u8BB0\u5DF2\u8BB0\u5F55\u3002");
+    showIslandToast("\u597D\u5566\uFF01\u8FD9\u4E00\u5929\u7684\u65E5\u8BB0\u5DF2\u7ECF\u5B58\u597D\u5566\u3002");
     return true;
   };
   function renderGrowthJournalMedia(date = journalEditingDate || domainDate2()) {
@@ -21194,8 +21258,8 @@ function bootPrototypeRuntime() {
     const note = window2.NOTE_STATE, date = journalEditingDate || note.dateKey;
     journalEditingDate = date;
     const entry = growthJournalWorking(date), data = growthData(), history = growthJournalSubview === "history";
-    const logs = (entry.autoLogs || []).map((log) => "<li>" + escapeIslandText(typeof log === "string" ? log : log.text) + (log.recordId ? growthAction("\u539F\u59CB\u8BB0\u5F55", "openDomainRecord(" + JSON.stringify(log.recordId) + ")", true) : log.observationId ? growthAction("\u67E5\u770B\u53D1\u73B0", "openGrowthObservationDetail(" + JSON.stringify(log.observationId) + ")", true) : "") + "</li>").join("");
-    return '<section id="growth-journal-root" class="growth-journal"><header class="growth-page-header"><div><h2>\u6211\u7684\u6BCF\u65E5\u968F\u8BB0</h2><p>\u8BB0\u5F55\u81EA\u5DF1\u7684\u7ECF\u5386\u548C\u611F\u53D7\u3002\u5199\u591A\u5199\u5C11\uFF0C\u90FD\u53EF\u4EE5\u3002</p></div><div>' + growthAction("\u4ECA\u5929\u7684\u968F\u8BB0", "switchNoteSubView('today')", true) + growthAction("\u4EE5\u524D\u7684\u968F\u8BB0", isChildSimpleMode() ? "openChildRecords('journal')" : "switchNoteSubView('history')", true) + "</div></header>" + (history ? '<div id="note-history-list">' + renderNoteHistoryEntriesHtml() + "</div>" : '<div class="growth-journal-card">' + (isChildSimpleMode() ? "<details><summary>\u6539\u65E5\u671F\u548C\u63D0\u95EE\u65B9\u5F0F\uFF08\u9009\u586B\uFF09</summary>" : "") + '<div class="growth-two-col"><label class="growth-field">\u6B63\u5728\u8BB0\u5F55\u54EA\u4E00\u5929\uFF1F<input id="growth-journal-date" type="date" value="' + escapeIslandText(date) + '" max="' + domainDate2() + '" onchange="openGrowthJournalDate(this.value)"></label><label class="growth-field">\u63D0\u95EE\u65B9\u5F0F<select id="growth-mode" onchange="setGrowthMode(this.value)">' + Object.entries(growthModes).map(([key, label]) => '<option value="' + key + '"' + (data.mode === key ? " selected" : "") + ">" + label + "</option>").join("") + "</select></label></div>" + (isChildSimpleMode() ? "</details>" : "") + '<p class="growth-muted">\u6B63\u5728\u8BB0\u5F55\uFF1A' + escapeIslandText(date) + '</p><p class="growth-prompt">' + escapeIslandText(data.mode === "simple" ? "\u4ECA\u5929\u60F3\u8BB0\u4F4F\u54EA\u4EF6\u5C0F\u4E8B\uFF1F" : data.mode === "reflective" ? "\u4ECA\u5929\u4F60\u89C2\u5BDF\u5230\u4EC0\u4E48\uFF1F\u54EA\u4E9B\u662F\u4E8B\u5B9E\uFF0C\u54EA\u4E9B\u8FD8\u53EA\u662F\u731C\u6D4B\uFF1F" : "\u4ECA\u5929\u53D1\u751F\u4E86\u4EC0\u4E48\uFF1F\u4F60\u5F53\u65F6\u6709\u4EC0\u4E48\u611F\u53D7\uFF1F") + '</p><label class="growth-field">\u6211\u7684\u968F\u8BB0<textarea id="note-journal-textarea" data-journal-date="' + escapeIslandText(date) + '" rows="5" oninput="updateNoteTextCounter()" placeholder="\u4E00\u53E5\u8BDD\u4E5F\u53EF\u4EE5\uFF0C\u6216\u8005\u52A0\u4E00\u6BB5\u5F55\u97F3\u3002">' + escapeIslandText(entry.text || "") + '</textarea></label><p id="note-text-counter" class="growth-muted">' + (entry.text || "").length + " \u5B57 \xB7 \u4E00\u53E5\u8BDD\u4E5F\u80FD\u6B63\u5F0F\u4FDD\u5B58</p>" + (isChildSimpleMode() ? "<details" + (entry.mood != null || entry.energy != null ? " open" : "") + "><summary>\u8BF4\u8BF4\u5FC3\u60C5\u548C\u7CBE\u529B\uFF08\u9009\u586B\uFF09</summary>" : "") + '<fieldset class="growth-moods"><legend>\u6211\u73B0\u5728\u7684\u611F\u53D7\uFF08\u9009\u586B\uFF0C\u6CA1\u6709\u597D\u574F\u4E4B\u5206\uFF09</legend>' + growthMoods.map((m) => '<button type="button" aria-pressed="' + (entry.mood === m) + '" onclick="switchNoteMood(' + escapeIslandText(JSON.stringify(m)) + ')">' + escapeIslandText(m) + "</button>").join("") + growthAction("\u6682\u4E0D\u586B\u5199", "switchNoteMood('')", true) + '</fieldset><label class="growth-field">\u7CBE\u529B\u600E\u4E48\u6837\uFF1F\uFF08\u9009\u586B\uFF09<select id="growth-journal-energy" onchange="switchNoteEnergy(this.value)"><option value="">\u5C1A\u672A\u586B\u5199</option>' + [1, 2, 3, 4, 5].map((n) => '<option value="' + n + '"' + (entry.energy === n ? " selected" : "") + ">" + { 1: "\u6709\u70B9\u7D2F", 2: "\u4E0D\u592A\u6709\u7CBE\u795E", 3: "\u8FD8\u53EF\u4EE5", 4: "\u6709\u7CBE\u795E", 5: "\u5F88\u6709\u7CBE\u795E" }[n] + "</option>").join("") + "</select></label>" + (isChildSimpleMode() ? "</details>" : "") + "<details><summary>\u52A0\u7167\u7247\u3001\u89C6\u9891\u6216\u5F55\u97F3\uFF08\u9009\u586B\uFF09</summary>" + mediaPickerControls("journal", "image/*,video/*,audio/*") + '<div id="note-media-gallery">' + renderGrowthJournalMedia(date) + '</div></details><div class="growth-form-footer">' + growthAction("\u4FDD\u5B58\u8FD9\u4E00\u5929\u7684\u968F\u8BB0", "saveNoteDailyEntry()") + (isChildSimpleMode() ? "" : growthAction("\u628A\u4E00\u4EF6\u4E8B\u63A5\u7740\u60F3\u4E00\u60F3", "openGrowthObservation('self')", true)) + '</div></div><details class="growth-journal-card"><summary>\u7CFB\u7EDF\u5E2E\u6211\u8BB0\u4E0B\u7684\u6D3B\u52A8 \xB7 ' + (entry.autoLogs || []).length + ' \u6761</summary><ul class="growth-auto-logs">' + (logs || "<li>\u8FD8\u6CA1\u6709\u81EA\u52A8\u5F52\u96C6\u7684\u6D3B\u52A8\u3002</li>") + "</ul></details>") + "</section>";
+    const logs = (entry.autoLogs || []).map((log) => "<li>" + escapeIslandText(typeof log === "string" ? log : log.text) + (log.recordId ? growthAction("\u67E5\u770B\u6253\u5361", "openDomainRecord(" + JSON.stringify(log.recordId) + ")", true) : log.observationId ? growthAction("\u67E5\u770B\u53D1\u73B0", "openGrowthObservationDetail(" + JSON.stringify(log.observationId) + ")", true) : log.focusId ? growthAction("\u67E5\u770B\u4E13\u6CE8", "openIndependentFocusRecord(" + JSON.stringify(log.focusId) + ")", true) : log.principleId ? growthAction("\u67E5\u770B\u60F3\u6CD5", "openPersonalPrinciple(" + JSON.stringify(log.principleId) + ")", true) : "") + "</li>").join("");
+    return '<section id="growth-journal-root" class="growth-journal"><header class="growth-page-header"><div><h2>\u6211\u7684\u6BCF\u65E5\u968F\u8BB0</h2><p>\u8BB0\u5F55\u81EA\u5DF1\u7684\u7ECF\u5386\u548C\u611F\u53D7\u3002\u5199\u591A\u5199\u5C11\uFF0C\u90FD\u53EF\u4EE5\u3002</p></div><div>' + growthAction("\u4ECA\u5929\u7684\u968F\u8BB0", "switchNoteSubView('today')", true) + growthAction("\u4EE5\u524D\u7684\u968F\u8BB0", isChildSimpleMode() ? "openChildRecords('journal')" : "switchNoteSubView('history')", true) + "</div></header>" + (history ? '<div id="note-history-list">' + renderNoteHistoryEntriesHtml() + "</div>" : '<div class="growth-journal-card">' + (isChildSimpleMode() ? "<details><summary>\u6539\u65E5\u671F\u548C\u63D0\u95EE\u65B9\u5F0F\uFF08\u9009\u586B\uFF09</summary>" : "") + '<div class="growth-two-col"><label class="growth-field">\u6B63\u5728\u8BB0\u5F55\u54EA\u4E00\u5929\uFF1F<input id="growth-journal-date" type="date" value="' + escapeIslandText(date) + '" max="' + domainDate2() + '" onchange="openGrowthJournalDate(this.value)"></label><label class="growth-field">\u63D0\u95EE\u65B9\u5F0F<select id="growth-mode" onchange="setGrowthMode(this.value)">' + Object.entries(growthModes).map(([key, label]) => '<option value="' + key + '"' + (data.mode === key ? " selected" : "") + ">" + label + "</option>").join("") + "</select></label></div>" + (isChildSimpleMode() ? "</details>" : "") + '<p class="growth-muted">\u6B63\u5728\u8BB0\u5F55\uFF1A' + escapeIslandText(date) + '</p><p class="growth-prompt">' + escapeIslandText(data.mode === "simple" ? "\u4ECA\u5929\u60F3\u8BB0\u4F4F\u54EA\u4EF6\u5C0F\u4E8B\uFF1F" : data.mode === "reflective" ? "\u4ECA\u5929\u4F60\u89C2\u5BDF\u5230\u4EC0\u4E48\uFF1F\u54EA\u4E9B\u662F\u4E8B\u5B9E\uFF0C\u54EA\u4E9B\u8FD8\u53EA\u662F\u731C\u6D4B\uFF1F" : "\u4ECA\u5929\u53D1\u751F\u4E86\u4EC0\u4E48\uFF1F\u4F60\u5F53\u65F6\u6709\u4EC0\u4E48\u611F\u53D7\uFF1F") + '</p><label class="growth-field">\u6211\u7684\u968F\u8BB0<textarea id="note-journal-textarea" data-journal-date="' + escapeIslandText(date) + '" rows="5" oninput="updateNoteTextCounter()" placeholder="\u4E00\u53E5\u8BDD\u4E5F\u53EF\u4EE5\uFF0C\u6216\u8005\u52A0\u4E00\u6BB5\u5F55\u97F3\u3002">' + escapeIslandText(entry.text || "") + '</textarea></label><p id="note-text-counter" class="growth-muted">' + (entry.text || "").length + " \u5B57 \xB7 \u4E00\u53E5\u8BDD\u4E5F\u80FD\u6B63\u5F0F\u4FDD\u5B58</p>" + (isChildSimpleMode() ? '<section aria-label="\u62CD\u7167\u6216\u5F55\u97F3">' + mediaPickerControls("journal", "image/*,video/*,audio/*") + '<div id="note-media-gallery">' + renderGrowthJournalMedia(date) + "</div></section>" : "") + (isChildSimpleMode() ? "<details" + (entry.mood != null || entry.energy != null ? " open" : "") + "><summary>\u{1F60A} \u9009\u4E2A\u5FC3\u60C5\u548C\u7CBE\u529B\uFF08\u9009\u586B\uFF09</summary>" : "") + '<fieldset class="growth-moods"><legend>\u6211\u73B0\u5728\u7684\u611F\u53D7\uFF08\u9009\u586B\uFF0C\u6CA1\u6709\u597D\u574F\u4E4B\u5206\uFF09</legend>' + growthMoods.map((m) => '<button type="button" aria-pressed="' + (entry.mood === m) + '" onclick="switchNoteMood(' + escapeIslandText(JSON.stringify(m)) + ')">' + escapeIslandText((growthMoodIcons[m] || "") + m) + "</button>").join("") + growthAction("\u6682\u4E0D\u586B\u5199", "switchNoteMood('')", true) + '</fieldset><label class="growth-field">\u7CBE\u529B\u600E\u4E48\u6837\uFF1F\uFF08\u9009\u586B\uFF09<select id="growth-journal-energy" onchange="switchNoteEnergy(this.value)"><option value="">\u5C1A\u672A\u586B\u5199</option>' + [1, 2, 3, 4, 5].map((n) => '<option value="' + n + '"' + (entry.energy === n ? " selected" : "") + ">" + { 1: "\u6709\u70B9\u7D2F", 2: "\u4E0D\u592A\u6709\u7CBE\u795E", 3: "\u8FD8\u53EF\u4EE5", 4: "\u6709\u7CBE\u795E", 5: "\u5F88\u6709\u7CBE\u795E" }[n] + "</option>").join("") + "</select></label>" + (isChildSimpleMode() ? "</details>" : "") + (isChildSimpleMode() ? "" : "<details><summary>\u52A0\u7167\u7247\u3001\u89C6\u9891\u6216\u5F55\u97F3\uFF08\u9009\u586B\uFF09</summary>" + mediaPickerControls("journal", "image/*,video/*,audio/*") + '<div id="note-media-gallery">' + renderGrowthJournalMedia(date) + "</div></details>") + '<div class="growth-form-footer">' + growthAction("\u4FDD\u5B58\u8FD9\u4E00\u5929\u7684\u968F\u8BB0", "saveNoteDailyEntry()") + (isChildSimpleMode() ? "" : growthAction("\u628A\u4E00\u4EF6\u4E8B\u63A5\u7740\u60F3\u4E00\u60F3", "openGrowthObservation('self')", true)) + '</div></div><details class="growth-journal-card"><summary>\u7CFB\u7EDF\u5E2E\u6211\u8BB0\u4E0B\u7684\u6D3B\u52A8 \xB7 ' + (entry.autoLogs || []).length + ' \u6761</summary><ul class="growth-auto-logs">' + (logs || "<li>\u8FD8\u6CA1\u6709\u81EA\u52A8\u5F52\u96C6\u7684\u6D3B\u52A8\u3002</li>") + "</ul></details>") + "</section>";
   };
   submitRegisterAccidentalAchievement = function() {
     if (mediaJobs.has("achievement:" + window2.__accidentalUploadToken)) {
@@ -21240,9 +21304,29 @@ function bootPrototypeRuntime() {
     const modal = document.getElementById("inquiry-pool-modal");
     if (!modal)
       return;
-    const heading = modal.querySelector("h2,h3");
+    const heading = modal.querySelector("h2,h3,.inquiry-modal-title") || modal.querySelector("div > div > span:nth-of-type(2)") || modal.querySelector('span[style*="font-size:15px"]');
     if (heading)
       heading.textContent = "\u6211\u7684\u95EE\u9898 \xB7 \u4E00\u8D77\u60F3\u60F3";
+    const banner = modal.querySelector('div[style*="border-left:4px solid"]');
+    if (banner)
+      banner.textContent = "\u9047\u5230\u4E0D\u660E\u767D\u6216\u62FF\u4E0D\u51C6\u7684\u4E8B\uFF0C\u90FD\u53EF\u4EE5\u5148\u5199\u5728\u8FD9\u91CC\uFF0C\u548C\u4FE1\u4EFB\u7684\u5927\u4EBA\u4E00\u8D77\u6162\u6162\u60F3\u3002";
+    const submit = modal.querySelector('button[onclick*="submitNewInquiry"]');
+    if (submit)
+      submit.textContent = "\u2728 \u8BB0\u4E0B\u8FD9\u4E2A\u95EE\u9898";
+    const listHeading = Array.from(modal.querySelectorAll("div")).find((el) => el.children.length === 0 && el.textContent.includes("\u95EE\u9053\u6C60\u5F85\u5316\u89E3\u56F0\u60D1"));
+    if (listHeading)
+      listHeading.textContent = "\u{1F4DD} \u6211\u8BB0\u4E0B\u7684\u95EE\u9898";
+    const closeBtn = modal.querySelector('button[onclick="closeInquiryModal()"]');
+    if (closeBtn && closeBtn.textContent.trim() === "\u2715") {
+      closeBtn.classList.add("modal-close-chip");
+      closeBtn.removeAttribute("style");
+    }
+    const footerBtn = Array.from(modal.querySelectorAll('button[onclick="closeInquiryModal()"]')).find((b) => b.textContent.trim() !== "\u2715");
+    if (footerBtn) {
+      footerBtn.textContent = "\u6536\u8D77";
+      footerBtn.className = "modal-3d-btn parchment";
+      footerBtn.removeAttribute("style");
+    }
     const select = document.getElementById("inquiry-new-cat");
     if (select && !select.querySelector('[value="\u89C2\u5BDF\u4E16\u754C"]'))
       for (const label of ["\u89C2\u5BDF\u4E16\u754C", "\u8FA8\u522B\u4FE1\u606F", "\u9009\u62E9\u4E0E\u8D23\u4EFB"]) {
@@ -21255,8 +21339,10 @@ function bootPrototypeRuntime() {
     if (!hint) {
       hint = document.createElement("p");
       hint.className = "growth-inquiry-hint growth-muted";
-      hint.textContent = "\u8FD9\u91CC\u662F\u672C\u5730\u63D0\u95EE\u63D0\u793A\uFF0C\u4E0D\u4F1A\u81EA\u52A8\u7406\u89E3\u95EE\u9898\u6216\u7ED9\u51FA\u6807\u51C6\u7B54\u6848\u3002\u7ECF\u5178\u662F\u53EF\u8BA8\u8BBA\u7684\u53C2\u8003\uFF1B\u53EF\u4EE5\u4E0D\u540C\u610F\uFF0C\u4E5F\u53EF\u4EE5\u6682\u65F6\u6CA1\u6709\u7B54\u6848\u3002";
-      heading?.after(hint);
+      hint.textContent = "\u8FD9\u91CC\u662F\u672C\u5730\u63D0\u95EE\u63D0\u793A\uFF0C\u4E0D\u4F1A\u81EA\u52A8\u66FF\u4F60\u627E\u6807\u51C6\u7B54\u6848\uFF1B\u53EF\u4EE5\u6709\u81EA\u5DF1\u7684\u60F3\u6CD5\uFF0C\u4E5F\u53EF\u4EE5\u6682\u65F6\u5148\u653E\u4E00\u653E\u3002";
+      const body = modal.querySelector("#inquiry-new-text")?.closest('div[style*="padding"]') || modal.firstElementChild?.children[1];
+      if (body)
+        body.prepend(hint);
     }
   };
   submitNewInquiry = function() {
@@ -21287,7 +21373,7 @@ function bootPrototypeRuntime() {
         inquiry.resolutionStatus = project ? "practicing" : "pending";
       }
       const status = { pending: "\u8FD8\u5728\u60F3", practicing: "\u6B63\u5728\u8BD5\u4E00\u8BD5", improved: "\u6709\u4E00\u70B9\u5E2E\u52A9", resolved: "\u81EA\u5DF1\u786E\u8BA4\u5DF2\u89E3\u51B3", resting: "\u5148\u653E\u4E00\u653E", unresolved: "\u8FD8\u6CA1\u6709\u53D8\u5316", new_question: "\u6709\u4E86\u65B0\u7684\u95EE\u9898" }[inquiry.resolutionStatus] || "\u8FD8\u5728\u60F3";
-      return '<article class="growth-story-card"><h3>' + escapeIslandText(inquiry.question) + "</h3><p>" + escapeIslandText(inquiry.guide || "\u548C\u53EF\u4FE1\u4EFB\u7684\u4EBA\u4E00\u8D77\u60F3\u4E00\u60F3\uFF0C\u5141\u8BB8\u6709\u4E0D\u540C\u770B\u6CD5\u3002") + "</p>" + (inquiry.classicFull || inquiry.classic ? "<details><summary>\u5F53\u65F6\u4FDD\u5B58\u7684\u7ECF\u5178\u53C2\u8003\uFF08\u53EF\u8BA8\u8BBA\uFF09</summary><p>" + escapeIslandText(inquiry.classicFull || inquiry.classic) + "</p></details>" : "") + "<p><strong>" + status + "</strong>" + (progress ? " \xB7 \u884C\u52A8" + (progress.complete ? "\u5DF2\u5B8C\u6210\uFF0C\u95EE\u9898\u662F\u5426\u6539\u5584\u7531\u4F60\u51B3\u5B9A" : "\u8FDB\u884C\u4E2D " + progress.progress + "%") : "") + "</p>" + (project ? growthAction("\u770B\u770B\u5173\u8054\u884C\u52A8", "enterTertiaryWorkspace(" + JSON.stringify(project.id) + ")", true) : growthInput("growth-inquiry-action-" + inquiry.id, "\u5982\u679C\u613F\u610F\uFF0C\u6211\u60F3\u5148\u8BD5\u2026\u2026\uFF08\u4E5F\u53EF\u4E0D\u5EFA\u8BA1\u5212\uFF09", "\u5148\u89C2\u5BDF\u4E00\u4EF6\u76F8\u5173\u7684\u5C0F\u4E8B") + growthAction("\u628A\u8FD9\u4E2A\u5C0F\u884C\u52A8\u653E\u8FDB\u8BA1\u5212", "convertInquiryToPlan(" + JSON.stringify(inquiry.id) + ")", true)) + '<details><summary>\u540E\u6765\u6709\u53D8\u5316\u5417\uFF1F</summary><label class="growth-field">\u6211\u7684\u611F\u53D7<select id="growth-inquiry-status-' + inquiry.id + '"><option value="">\u8BF7\u9009\u62E9\uFF0C\u4E5F\u53EF\u4EE5\u4EE5\u540E\u518D\u7B54</option>' + Object.entries(inquiryFeedbackNames).map(([key, label]) => '<option value="' + key + '">' + label + "</option>").join("") + "</select></label>" + growthInput("growth-inquiry-feedback-" + inquiry.id, "\u60F3\u8865\u5145\u7684\u8BDD\uFF08\u9009\u586B\uFF09") + growthAction("\u4FDD\u5B58\u6211\u7684\u53CD\u9988", "saveInquiryFeedback(" + JSON.stringify(inquiry.id) + ")") + "</details>" + (inquiry.followups || []).map((f) => '<p class="growth-muted">' + escapeIslandText(f.date + " \xB7 " + inquiryFeedbackNames[f.status] + " " + (f.text || "")) + "</p>").join("") + "</article>";
+      return '<article class="growth-story-card"><h3>' + escapeIslandText(inquiry.question) + "</h3><p>" + escapeIslandText(inquiry.guide || "\u548C\u53EF\u4FE1\u4EFB\u7684\u4EBA\u4E00\u8D77\u60F3\u4E00\u60F3\uFF0C\u5141\u8BB8\u6709\u4E0D\u540C\u770B\u6CD5\u3002") + "</p>" + (inquiry.classicFull || inquiry.classic ? "<details><summary>\u5F53\u65F6\u4FDD\u5B58\u7684\u7ECF\u5178\u53C2\u8003\uFF08\u53EF\u8BA8\u8BBA\uFF09</summary><p>" + escapeIslandText(inquiry.classicFull || inquiry.classic) + "</p></details>" : "") + "<p><strong>" + status + "</strong>" + (progress ? " \xB7 \u884C\u52A8" + (progress.complete ? "\u5DF2\u5B8C\u6210\uFF0C\u95EE\u9898\u662F\u5426\u6539\u5584\u7531\u4F60\u51B3\u5B9A" : "\u8FDB\u884C\u4E2D " + progress.progress + "%") : "") + "</p>" + (project ? growthAction("\u770B\u770B\u5173\u8054\u884C\u52A8", "closeInquiryModal();enterTertiaryWorkspace(" + JSON.stringify(project.id) + ")", true) : growthInput("growth-inquiry-action-" + inquiry.id, "\u5982\u679C\u613F\u610F\uFF0C\u6211\u60F3\u5148\u8BD5\u2026\u2026\uFF08\u4E5F\u53EF\u4E0D\u5EFA\u8BA1\u5212\uFF09", "\u5148\u89C2\u5BDF\u4E00\u4EF6\u76F8\u5173\u7684\u5C0F\u4E8B") + growthAction("\u628A\u8FD9\u4E2A\u5C0F\u884C\u52A8\u653E\u8FDB\u8BA1\u5212", "convertInquiryToPlan(" + JSON.stringify(inquiry.id) + ")", true)) + '<details><summary>\u540E\u6765\u6709\u53D8\u5316\u5417\uFF1F</summary><label class="growth-field">\u6211\u7684\u611F\u53D7<select id="growth-inquiry-status-' + inquiry.id + '"><option value="">\u8BF7\u9009\u62E9\uFF0C\u4E5F\u53EF\u4EE5\u4EE5\u540E\u518D\u7B54</option>' + Object.entries(inquiryFeedbackNames).map(([key, label]) => '<option value="' + key + '">' + label + "</option>").join("") + "</select></label>" + growthInput("growth-inquiry-feedback-" + inquiry.id, "\u60F3\u8865\u5145\u7684\u8BDD\uFF08\u9009\u586B\uFF09") + growthAction("\u4FDD\u5B58\u6211\u7684\u53CD\u9988", "saveInquiryFeedback(" + JSON.stringify(inquiry.id) + ")") + "</details>" + (inquiry.followups || []).map((f) => '<p class="growth-muted">' + escapeIslandText(f.date + " \xB7 " + inquiryFeedbackNames[f.status] + " " + (f.text || "")) + "</p>").join("") + "</article>";
     }).join("") || "<p>\u597D\u5947\u3001\u56F0\u60D1\u548C\u6682\u65F6\u4E0D\u77E5\u9053\uFF0C\u90FD\u53EF\u4EE5\u8BB0\u5F55\u5728\u8FD9\u91CC\u3002</p>";
   };
   convertInquiryToPlan = function(id) {
@@ -21295,6 +21381,7 @@ function bootPrototypeRuntime() {
     if (!inquiry)
       return false;
     if (inquiry.linkedProjectId && state.projects.some((p) => p.id === inquiry.linkedProjectId)) {
+      closeInquiryModal();
       enterTertiaryWorkspace(inquiry.linkedProjectId);
       return inquiry.linkedProjectId;
     }
@@ -21310,6 +21397,8 @@ function bootPrototypeRuntime() {
       inquiry.resolutionStatus = "practicing";
     closeInquiryModal();
     refreshDomainProjections();
+    if (typeof updatePavilionBadges === "function")
+      updatePavilionBadges();
     enterTertiaryWorkspace(project.id);
     domainEvent("inquiry.converted", inquiry.id, "\u628A\u81EA\u5DF1\u7684\u4E00\u4E2A\u5C0F\u884C\u52A8\u653E\u8FDB\u8BA1\u5212", { projectId: project.id });
     return project.id;
@@ -21355,7 +21444,7 @@ function bootPrototypeRuntime() {
       return;
     const history = violations.map((v) => {
       const status = v.repairStatus || "planned", canClose = repairCanClose(v, state), closed = status === "confirmed";
-      return '<article class="growth-story-card"><p>' + escapeIslandText(v.date || v.time?.slice(0, 10) || "\u5386\u53F2\u65E5\u671F") + " \xB7 " + escapeIslandText(v.reason) + "</p><p>\u8D23\u4EFB\u4E3B\u4F53\uFF1A" + escapeIslandText(clauseActorNames[v.actor] || "\u5B69\u5B50") + " \xB7 " + (closed ? "\u53CC\u65B9\u5DF2\u786E\u8BA4\u4FEE\u590D" : canClose ? "\u884C\u52A8\u5DF2\u5B8C\u6210\uFF0C\u7B49\u5F85\u4E00\u8D77\u56DE\u770B" : "\u8FD8\u5728\u6C9F\u901A\u6216\u5C1D\u8BD5\u6539\u5584") + "</p>" + (v.remedyProjectId ? growthAction("\u770B\u770B\u7EA6\u5B9A\u7684\u6539\u5584\u884C\u52A8", "enterTertiaryWorkspace(" + JSON.stringify(v.remedyProjectId) + ")", true) : "") + (!closed ? '<label><input type="checkbox" id="repair-child-' + v.id + '">\u5B69\u5B50\u786E\u8BA4\u5DF2\u4E00\u8D77\u56DE\u770B</label><label><input type="checkbox" id="repair-guardian-' + v.id + '">\u5BB6\u957F\u786E\u8BA4\u5DF2\u4E00\u8D77\u56DE\u770B</label>' + growthInput("repair-note-" + v.id, "\u6211\u4EEC\u600E\u6837\u4FEE\u590D\u4E86\u5F71\u54CD\uFF1F") + growthAction("\u5171\u540C\u786E\u8BA4\u8FD9\u6B21\u4FEE\u590D", "confirmFamilyRepair(" + JSON.stringify(v.id) + ")", true) : "<p>" + escapeIslandText(v.repairNote || "") + "</p>") + "</article>";
+      return '<article class="growth-story-card"><p>' + escapeIslandText(v.date || v.time?.slice(0, 10) || "\u5386\u53F2\u65E5\u671F") + " \xB7 " + escapeIslandText(v.reason) + "</p><p>\u8D23\u4EFB\u4E3B\u4F53\uFF1A" + escapeIslandText(clauseActorNames[v.actor] || "\u5B69\u5B50") + " \xB7 " + (closed ? "\u53CC\u65B9\u5DF2\u786E\u8BA4\u4FEE\u590D" : canClose ? "\u884C\u52A8\u5DF2\u5B8C\u6210\uFF0C\u7B49\u5F85\u4E00\u8D77\u56DE\u770B" : "\u8FD8\u5728\u6C9F\u901A\u6216\u5C1D\u8BD5\u6539\u5584") + "</p>" + (v.remedyProjectId ? growthAction("\u770B\u770B\u7EA6\u5B9A\u7684\u6539\u5584\u884C\u52A8", "closeFamilyPactModal();enterTertiaryWorkspace(" + JSON.stringify(v.remedyProjectId) + ")", true) : "") + (!closed ? '<label><input type="checkbox" id="repair-child-' + v.id + '">\u5B69\u5B50\u786E\u8BA4\u5DF2\u4E00\u8D77\u56DE\u770B</label><label><input type="checkbox" id="repair-guardian-' + v.id + '">\u5BB6\u957F\u786E\u8BA4\u5DF2\u4E00\u8D77\u56DE\u770B</label>' + growthInput("repair-note-" + v.id, "\u6211\u4EEC\u600E\u6837\u4FEE\u590D\u4E86\u5F71\u54CD\uFF1F") + growthAction("\u5171\u540C\u786E\u8BA4\u8FD9\u6B21\u4FEE\u590D", "confirmFamilyRepair(" + JSON.stringify(v.id) + ")", true) : "<p>" + escapeIslandText(v.repairNote || "") + "</p>") + "</article>";
     }).join("");
     modal.innerHTML = '<div class="growth-sheet"><header><h2>\u6211\u4EEC\u7684\u5BB6\u5EAD\u7EA6\u5B9A \xB7 ' + (f.signedAt ? "\u7B2C" + f.version + "\u7248" : "\u5C1A\u672A\u786E\u8BA4") + "</h2>" + growthAction("\u5173\u95ED", "closeFamilyPactModal()", true) + '</header><div class="growth-sheet-body"><p>' + escapeIslandText((f.childName || "\u5B69\u5B50") + " \u4E0E " + (f.guardianNames || "\u5BB6\u957F")) + "</p><ul>" + f.clauses.map((c) => "<li>" + escapeIslandText((clauseActorNames[c.actor] || "\u5B69\u5B50") + "\uFF1A" + c.text) + "</li>").join("") + "</ul>" + growthAction("\u4E00\u8D77\u4FEE\u6539\u7EA6\u5B9A", "openFamilyProfile()", true) + growthAction("\u5BFC\u51FA\u7EA6\u5B9A", "printFamilyPact()", true) + '<details><summary>\u6709\u4EF6\u4E8B\u6CA1\u6709\u6309\u7EA6\u5B9A\u505A\u5230\uFF0C\u60F3\u4E00\u8D77\u5546\u91CF</summary><p>\u8BB0\u5F55\u5177\u4F53\u4E8B\u5B9E\u548C\u9700\u8981\u4FEE\u590D\u7684\u5F71\u54CD\uFF0C\u4E0D\u8BC4\u4EF7\u8C01\u662F\u201C\u597D\u5B69\u5B50\u201D\u3002</p><label class="growth-field">\u8FD9\u6B21\u6D89\u53CA\u7684\u7EA6\u5B9A<select id="pact-violation-clause">' + f.clauses.map((c) => '<option value="' + c.id + '">' + escapeIslandText((clauseActorNames[c.actor] || "\u5B69\u5B50") + "\uFF1A" + c.text) + "</option>").join("") + "</select></label>" + growthInput("pact-violation-reason", "\u53D1\u751F\u4E86\u4EC0\u4E48\uFF1F", "", "text") + growthInput("pact-remedy-action", "\u6211\u4EEC\u5546\u91CF\u613F\u610F\u5C1D\u8BD5\u7684\u6539\u5584\u884C\u52A8", "", "text") + growthInput("pact-remedy-days", "\u5C1D\u8BD5\u51E0\u5929\uFF1F\uFF081\uFF5E30\u5929\uFF0C\u53EF\u8C03\u6574\uFF09", 1, "number") + '<label><input id="pact-violation-confirm-chk" type="checkbox">\u53CC\u65B9\u5DF2\u5E73\u9759\u6838\u5B9E\uFF0C\u5E76\u540C\u610F\u8FD9\u4E2A\u6539\u5584\u884C\u52A8</label>' + growthAction("\u8BB0\u5F55\u5E76\u8BD5\u4E00\u8BD5", "submitPactViolationAdjudication()") + '</details><section id="pact-violation-history-list"><h3>\u4EE5\u524D\u7684\u6C9F\u901A\u4E0E\u4FEE\u590D</h3>' + (history || "<p>\u8FD8\u6CA1\u6709\u8BB0\u5F55\u3002</p>") + '</section><p class="growth-muted">\u8FD9\u662F\u672C\u673A\u5171\u540C\u8BB0\u5F55\uFF0C\u4E0D\u63D0\u4F9B\u5BB6\u957F\u8EAB\u4EFD\u8BA4\u8BC1\uFF0C\u4E5F\u4E0D\u662F\u6CD5\u5F8B\u7B7E\u7F72\u3002\u5386\u53F2\u8BB0\u5F55\u4E0D\u4F1A\u6263\u51CF\u4ECA\u5929\u7684\u7EA6\u5B9A\u8FDB\u5EA6\u3002</p></div></div>';
     modal.classList.add("growth-modal");
@@ -21377,6 +21466,8 @@ function bootPrototypeRuntime() {
     window2.USER_PROFILE_STATE.violationCount = window2.USER_PROFILE_STATE.violationRecords.length;
     domainEvent("family.repair-planned", id, "\u5171\u540C\u7EA6\u5B9A\u4E86\u4E00\u4E2A\u6539\u5584\u884C\u52A8", { projectId: project.id });
     refreshDomainProjections();
+    if (typeof updatePavilionBadges === "function")
+      updatePavilionBadges();
     openFamilyPactModal();
     return record;
   };
@@ -21958,6 +22049,9 @@ function bootPrototypeRuntime() {
     if (entry.kind === "highlight" || entry.kind === "achievement") {
       closeGrowthDialog("growth-history-dialog");
       openAchievementDetailModal(entry.kind === "highlight" ? "accidental" : "cultivation", entry.id);
+      const detail = document.getElementById("achievement-detail-modal");
+      if (detail && Array.from(document.querySelectorAll(".growth-modal")).some((e) => e.getClientRects().length))
+        detail.style.zIndex = "29500";
       return true;
     }
     const w = entry.data;
@@ -22203,10 +22297,15 @@ function bootPrototypeRuntime() {
     renderPortfolioResults();
   }
   function portfolioDetailHtml(entry) {
-    return '<article class="portfolio-detail"><p class="portfolio-detail-meta">' + escapeIslandText(entry.date + " \xB7 " + portfolioThemes2[entry.theme].label + " \xB7 " + portfolioMoments2[entry.moment]) + "</p><h2>" + escapeIslandText(entry.title) + '</h2><p class="portfolio-source-state">' + escapeIslandText(portfolioStatusText(entry)) + '</p><p class="portfolio-story">' + escapeIslandText(entry.description || "\u8FD9\u6B21\u7559\u4F4F\u4E86\u5F71\u50CF\u3002") + "</p>" + (entry.meaning ? '<section><h3>\u6211\u60F3\u8BB0\u4F4F</h3><p class="portfolio-story">' + escapeIslandText(entry.meaning) + "</p></section>" : "") + (entry.interest ? "<p>\u548C\u6211\u7684\u5174\u8DA3\u201C" + escapeIslandText(entry.interest) + "\u201D\u6709\u5173</p>" : "") + (entry.metrics.length ? "<details><summary>\u5F53\u65F6\u8BB0\u5F55\u7684\u6307\u6807\u4E0E\u7ED3\u679C</summary>" + entry.metrics.map((m) => "<p>" + escapeIslandText(m.name) + "\uFF1A\u76EE\u6807 " + escapeIslandText(m.target ?? m.targetValue ?? "\u672A\u8BB0\u5F55") + "\uFF1B\u5B9E\u9645 " + escapeIslandText(m.actual ?? "\u672A\u8BB0\u5F55") + "</p>").join("") + "</details>" : "") + '<div class="portfolio-detail-media">' + entry.media.map((m) => growthAction(m.name, "openDomainMedia(" + JSON.stringify(m.id) + ")", true)).join("") + '</div><div class="portfolio-detail-actions">' + growthAction("\u7528\u81EA\u5DF1\u7684\u8BDD\u8BB0\u4F4F", "openPortfolioMeaning(" + JSON.stringify(entry.key) + ")") + growthAction("\u5199\u4E0B\u540E\u6765\u7684\u53D1\u73B0", "openPortfolioReflection(" + JSON.stringify(entry.key) + ")", true) + (entry.sourceRef ? growthAction("\u67E5\u770B\u539F\u59CB\u8BB0\u5F55", "openPortfolioOriginal(" + JSON.stringify(entry.key) + ")", true) : entry.sourceRecordId ? growthAction("\u67E5\u770B\u5F53\u65F6\u7684\u6267\u884C\u8BB0\u5F55", "openDomainRecord(" + JSON.stringify(entry.sourceRecordId) + ")", true) : "") + (entry.sourceProjectId ? growthAction("\u56DE\u5230\u6E90\u9879\u76EE", "jumpFromAchieveToProjectWorkspace(" + JSON.stringify(entry.raw.projectType) + "," + JSON.stringify(entry.id) + ")", true) : "") + growthAction("\u5BFC\u51FA\u8FD9\u9875\u6536\u85CF", "exportPortfolioKeys(" + JSON.stringify([entry.key]) + ")", true) + (entry.kind === "collection" ? growthAction("\u79FB\u51FA\u6536\u85CF", "confirmPortfolioRemoval(" + JSON.stringify(entry.key) + ")", true) : "") + "</div>" + (entry.reflections.length ? "<section><h3>\u540E\u6765\u7684\u53D1\u73B0</h3>" + entry.reflections.map((r) => '<article class="portfolio-reflection"><small>' + escapeIslandText(r.date) + '</small><p class="portfolio-story">' + escapeIslandText(r.noticed) + "</p>" + (r.next ? "<p>\u63A5\u4E0B\u6765\u60F3\u8BD5\uFF1A" + escapeIslandText(r.next) + "</p>" : "") + "</article>").join("") + "</section>" : "") + (entry.sourceSnapshot ? "<details><summary>\u6536\u85CF\u65F6\u7684\u6765\u6E90\u4E0E\u5185\u5BB9</summary><p>\u539F\u8BB0\u5F55\u4E4B\u540E\u53D8\u5316\u6216\u88AB\u79FB\u8D70\uFF0C\u4E5F\u4FDD\u7559\u8FD9\u6B21\u6536\u85CF\u7684\u5185\u5BB9\u3002</p><pre>" + escapeIslandText(JSON.stringify(entry.sourceSnapshot, null, 2)) + "</pre></details>" : "") + "</article>";
+    return '<article class="portfolio-detail"><p class="portfolio-detail-meta">' + escapeIslandText(entry.date + " \xB7 " + portfolioThemes2[entry.theme].label + " \xB7 " + portfolioMoments2[entry.moment]) + "</p><h2>" + escapeIslandText(entry.title) + '</h2><p class="portfolio-source-state">' + escapeIslandText(portfolioStatusText(entry)) + '</p><p class="portfolio-story">' + escapeIslandText(entry.description || "\u8FD9\u6B21\u7559\u4F4F\u4E86\u5F71\u50CF\u3002") + "</p>" + (entry.meaning ? '<section><h3>\u6211\u60F3\u8BB0\u4F4F</h3><p class="portfolio-story">' + escapeIslandText(entry.meaning) + "</p></section>" : "") + (entry.interest ? "<p>\u548C\u6211\u7684\u5174\u8DA3\u201C" + escapeIslandText(entry.interest) + "\u201D\u6709\u5173</p>" : "") + (entry.metrics.length ? "<details><summary>\u5F53\u65F6\u8BB0\u5F55\u7684\u6307\u6807\u4E0E\u7ED3\u679C</summary>" + entry.metrics.map((m) => "<p>" + escapeIslandText(m.name) + "\uFF1A\u76EE\u6807 " + escapeIslandText(m.target ?? m.targetValue ?? "\u672A\u8BB0\u5F55") + "\uFF1B\u5B9E\u9645 " + escapeIslandText(m.actual ?? "\u672A\u8BB0\u5F55") + "</p>").join("") + "</details>" : "") + '<div class="portfolio-detail-media">' + entry.media.map((m) => growthAction(m.name, "openDomainMedia(" + JSON.stringify(m.id) + ")", true)).join("") + '</div><div class="portfolio-detail-actions">' + growthAction("\u7528\u81EA\u5DF1\u7684\u8BDD\u8BB0\u4F4F", "openPortfolioMeaning(" + JSON.stringify(entry.key) + ")") + growthAction("\u5199\u4E0B\u540E\u6765\u7684\u53D1\u73B0", "openPortfolioReflection(" + JSON.stringify(entry.key) + ")", true) + (entry.sourceRef ? growthAction("\u67E5\u770B\u539F\u59CB\u8BB0\u5F55", "openPortfolioOriginal(" + JSON.stringify(entry.key) + ")", true) : entry.sourceRecordId ? growthAction("\u67E5\u770B\u5F53\u65F6\u7684\u6267\u884C\u8BB0\u5F55", "openDomainRecord(" + JSON.stringify(entry.sourceRecordId) + ")", true) : "") + (entry.sourceProjectId ? growthAction("\u56DE\u5230\u6E90\u9879\u76EE", "jumpFromAchieveToProjectWorkspace(" + JSON.stringify(entry.raw.projectType) + "," + JSON.stringify(entry.id) + ")", true) : "") + growthAction("\u5BFC\u51FA\u8FD9\u9875\u6536\u85CF", "exportPortfolioKeys(" + JSON.stringify([entry.key]) + ")", true) + (entry.kind === "collection" ? growthAction("\u79FB\u51FA\u6536\u85CF", "confirmPortfolioRemoval(" + JSON.stringify(entry.key) + ")", true) : "") + "</div>" + (entry.reflections.length ? "<section><h3>\u540E\u6765\u7684\u53D1\u73B0</h3>" + entry.reflections.map((r) => '<article class="portfolio-reflection"><small>' + escapeIslandText(r.date) + '</small><p class="portfolio-story">' + escapeIslandText(r.noticed) + "</p>" + (r.next ? "<p>\u63A5\u4E0B\u6765\u60F3\u8BD5\uFF1A" + escapeIslandText(r.next) + "</p>" : "") + "</article>").join("") + "</section>" : "") + (entry.sourceSnapshot && !isChildSimpleMode() ? "<details><summary>\u6536\u85CF\u65F6\u7684\u6765\u6E90\u4E0E\u5185\u5BB9</summary><p>\u539F\u8BB0\u5F55\u4E4B\u540E\u53D8\u5316\u6216\u88AB\u79FB\u8D70\uFF0C\u4E5F\u4FDD\u7559\u8FD9\u6B21\u6536\u85CF\u7684\u5185\u5BB9\u3002</p><pre>" + escapeIslandText(JSON.stringify(entry.sourceSnapshot, null, 2)) + "</pre></details>" : "") + "</article>";
   }
   renderAchievementModalBody = function(type, item) {
-    const entry = currentPortfolioEntries().find((e) => e.key === (type === "cultivation" ? "achievement:" : "highlight:") + item.id);
+    const kind = type === "cultivation" ? "achievement" : "highlight";
+    let entry = currentPortfolioEntries().find((e) => e.key === kind + ":" + item.id);
+    if (!entry && item) {
+      const note = portfolioData().notes[kind + ":" + item.id] || {};
+      entry = { key: kind + ":" + item.id, id: item.id, kind, date: domainValidDate2(item.date) ? item.date : "\u65E5\u671F\u5F85\u786E\u8BA4", title: String(item.title || "\u65E7\u8BB0\u5F55"), description: String(item.desc || item.description || ""), theme: portfolioThemes2[note.theme] ? note.theme : portfolioDefaultTheme2(item), moment: portfolioMoments2[note.moment] ? note.moment : "remember", interest: String(note.interest || ""), meaning: String(note.meaning || ""), favorite: !!note.favorite, reflections: Array.isArray(note.reflections) ? note.reflections : [], versions: note.versions || [], media: item.media || [], metrics: item.metrics || [], sourceRef: null, sourceRecordId: item.sourceRecordId || null, sourceProjectId: item.sourceProjectId || null, sourceNodeId: item.sourceNodeId || null, sourceSnapshot: null, status: "legacy", raw: item, note };
+    }
     return entry ? portfolioDetailHtml(entry) : "<p>\u8FD9\u6761\u5386\u53F2\u6536\u85CF\u6682\u65F6\u65E0\u6CD5\u8BFB\u53D6\u3002</p>";
   };
   function openPortfolioItem(key) {
@@ -22973,6 +23072,8 @@ function bootPrototypeRuntime() {
     principleActionSession = null;
     refreshDomainProjections();
     renderGanttChart();
+    if (typeof updatePavilionBadges === "function")
+      updatePavilionBadges();
     openPersonalPrinciple(s.id);
     return result.reference;
   }
@@ -23012,7 +23113,7 @@ function bootPrototypeRuntime() {
   renderDomainExecution = function(node, saved, ...args) {
     const result = principlesRenderExecution(node, saved, ...args), origin = (saved?.sourceSnapshot?.cardPayload || node?.cardPayload)?.principleOrigin;
     if (origin)
-      document.querySelector(".island-real-execution-form")?.insertAdjacentHTML("afterbegin", '<div class="principle-execution-origin">' + principleButton("\u56DE\u770B\u8FD9\u4E2A\u884C\u52A8\u6765\u81EA\u7684\u539F\u5219", "openPersonalPrinciple(" + JSON.stringify(origin.id) + "," + JSON.stringify(origin.revisionId) + ")") + "</div>");
+      (document.querySelector(".island-real-execution-entry") || document.querySelector(".island-real-execution-form"))?.insertAdjacentHTML("afterbegin", '<div class="principle-execution-origin">' + principleButton("\u56DE\u770B\u8FD9\u4E2A\u884C\u52A8\u6765\u81EA\u7684\u539F\u5219", "openPersonalPrinciple(" + JSON.stringify(origin.id) + "," + JSON.stringify(origin.revisionId) + ")") + "</div>");
     return result;
   };
   const principlesPortfolioDetail = portfolioDetailHtml;
@@ -23026,13 +23127,27 @@ function bootPrototypeRuntime() {
     document.getElementById("secondary-workspace-view")?.classList.toggle("is-principles", active);
     const button = document.getElementById("ws-top-action-btn");
     if (button && active) {
-      button.setAttribute("onclick", "openPrincipleEditor()");
+      button.removeAttribute("onclick");
+      button.onclick = () => openPrincipleEditor();
       button.title = "\u5199\u4E0B\u81EA\u5DF1\u76EE\u524D\u91CD\u89C6\u7684\u60F3\u6CD5";
       const label = button.querySelector(".a-my-island-graph-tool-label");
       if (label)
-        label.textContent = "\u5199\u4E2A\u539F\u5219";
-    } else if (button?.getAttribute("onclick") === "openPrincipleEditor()")
-      button.setAttribute("onclick", "openAddProjectModal()");
+        label.textContent = "\u5199\u4E2A\u60F3\u6CD5";
+    } else if (button && currentWsPavilion === "note") {
+      button.removeAttribute("onclick");
+      button.onclick = () => {
+        const editor = document.getElementById("note-journal-textarea");
+        if (editor) {
+          editor.scrollIntoView({ block: "center" });
+          editor.focus();
+        } else
+          openGrowthJournalDate(domainDate2());
+      };
+      button.title = "\u76F4\u63A5\u5199\u4ECA\u5929\u7684\u65E5\u8BB0";
+      const label = button.querySelector(".a-my-island-graph-tool-label");
+      if (label)
+        label.textContent = "\u5199\u65E5\u8BB0";
+    }
     refreshPrincipleList();
     return result;
   };
@@ -23495,10 +23610,10 @@ function bootPrototypeRuntime() {
       button.type = "button";
       button.classList.add("modal-3d-btn", button.id === "island-real-submit" ? "vermilion" : "parchment");
       if (button.id === "island-real-submit") {
-        const acceptance = evidenceSession?.task.acceptance || evidenceSession?.planningNode?.nodeType === "goal";
-        button.textContent = evidenceSession?.saved ? acceptance ? "\u2713 \u672C\u6B21\u5DF2\u9A8C\u6536" : "\u2713 \u672C\u6B21\u5DF2\u6253\u5361" : acceptance ? "\u6211\u505A\u597D\u4E86\uFF0C\u68C0\u67E5\u4E00\u4E0B" : "\u6211\u505A\u597D\u4E86";
+        const acceptance = evidenceSession?.task.acceptance || evidenceSession?.planningNode?.nodeType === "goal", bountyPending = Boolean(evidenceSession?.pendingParentReview);
+        button.textContent = bountyPending ? "\u2713 \u5DF2\u4EA4\u4F5C\u54C1\uFF0C\u7B49\u5927\u4EBA\u770B\u770B" : evidenceSession?.saved ? acceptance ? "\u2713 \u672C\u6B21\u5DF2\u9A8C\u6536" : "\u2713 \u672C\u6B21\u5DF2\u6253\u5361" : acceptance ? "\u6211\u505A\u597D\u4E86\uFF0C\u68C0\u67E5\u4E00\u4E0B" : "\u6211\u505A\u597D\u4E86";
         button.setAttribute("aria-label", button.textContent);
-        button.title = acceptance ? "\u6309\u89C4\u5212\u6807\u51C6\u6821\u9A8C\u5B9E\u9645\u7ED3\u679C" : "\u6821\u9A8C\u672C\u6B21\u586B\u5199\u5185\u5BB9\uFF0C\u901A\u8FC7\u540E\u8BB0\u5F55\u8FD9\u6B21\u6253\u5361";
+        button.title = bountyPending ? "\u4F5C\u54C1\u5DF2\u4FDD\u5B58\uFF0C\u8BF7\u7238\u7238\u5988\u5988\u4E00\u8D77\u6838\u5BF9" : acceptance ? "\u6309\u89C4\u5212\u6807\u51C6\u6821\u9A8C\u5B9E\u9645\u7ED3\u679C" : "\u6821\u9A8C\u672C\u6B21\u586B\u5199\u5185\u5BB9\uFF0C\u901A\u8FC7\u540E\u8BB0\u5F55\u8FD9\u6B21\u6253\u5361";
       } else if ((button.getAttribute("onclick") || "").includes("saveExecutionAttempt")) {
         button.textContent = "\u8FD8\u6CA1\u505A\u5B8C\uFF0C\u5148\u8BB0\u4E0B\u6765";
         button.title = "\u4FDD\u5B58\u8FD9\u6B21\u505A\u5230\u7684\u90E8\u5206\uFF0C\u4EFB\u52A1\u4F1A\u4FDD\u7559\u4E3A\u672A\u5B8C\u6210";
@@ -23513,6 +23628,13 @@ function bootPrototypeRuntime() {
       actions.prepend(hint);
     }
     const errors = entry.querySelector("#domain-exec-errors");
+    if (evidenceSession?.saved) {
+      const banner = document.createElement("div");
+      banner.className = "child-complete-banner";
+      banner.setAttribute("role", "status");
+      banner.textContent = "\u{1F389} \u505A\u597D\u5566\uFF01\u8FD9\u6B21\u7684\u8BB0\u5F55\u5DF2\u7ECF\u5B89\u5168\u5B58\u8FDB\u4F60\u7684\u6210\u957F\u8BB0\u5F55\u91CC\u3002";
+      body.appendChild(banner);
+    }
     for (const element of [...entry.childNodes])
       if (element !== timer)
         body.appendChild(element);
@@ -23666,7 +23788,7 @@ function bootPrototypeRuntime() {
       return;
     const matches = simpleHallEntries(), pages = Math.max(1, Math.ceil(matches.length / 20));
     simpleHall.page = Math.max(0, Math.min(simpleHall.page, pages - 1));
-    const labels = { passed: "\u5DF2\u9A8C\u6536\u901A\u8FC7", attempted: "\u4E00\u6B21\u771F\u5B9E\u5C1D\u8BD5", draft: "\u8349\u7A3F \xB7 \u5C1A\u672A\u6B63\u5F0F\u4FDD\u5B58", recorded: "\u5DF2\u4FDD\u5B58", legacy: "\u65E7\u8BB0\u5F55 \xB7 \u5C1A\u672A\u6838\u9A8C" };
+    const labels = isChildSimpleMode() ? { passed: "\u2713 \u5DF2\u505A\u597D", attempted: "\u4E00\u6B21\u5C1D\u8BD5", draft: "\u8FD8\u6CA1\u70B9\u4FDD\u5B58\uFF08\u8349\u7A3F\uFF09", recorded: "\u5DF2\u4FDD\u5B58", legacy: "\u4EE5\u524D\u7684\u8BB0\u5F55" } : { passed: "\u5DF2\u9A8C\u6536\u901A\u8FC7", attempted: "\u4E00\u6B21\u771F\u5B9E\u5C1D\u8BD5", draft: "\u8349\u7A3F \xB7 \u5C1A\u672A\u6B63\u5F0F\u4FDD\u5B58", recorded: "\u5DF2\u4FDD\u5B58", legacy: "\u65E7\u8BB0\u5F55 \xB7 \u5C1A\u672A\u6838\u9A8C" };
     results.innerHTML = matches.slice(simpleHall.page * 20, (simpleHall.page + 1) * 20).map((e) => '<article class="simple-hall-record" data-record-key="' + escapeIslandText(e.key) + '"><div><small>' + escapeIslandText((e.date || "\u65E5\u671F\u5F85\u786E\u8BA4") + " \xB7 " + (simpleHallKindNames[e.kind] || "\u8BB0\u5F55") + " \xB7 " + (labels[e.status] || "\u5DF2\u8BB0\u5F55")) + "</small><h2>" + escapeIslandText(e.title) + "</h2><p>" + escapeIslandText(e.body.slice(0, 180) || ((e.data.media || []).length ? "\u7559\u4E0B\u4E86\u7167\u7247\u3001\u89C6\u9891\u6216\u5F55\u97F3\u3002" : "\u7559\u4E0B\u4E86\u5F53\u65F6\u7684\u611F\u53D7\u3002")) + "</p>" + ((e.data.media || []).length ? '<span class="simple-hall-media">' + e.data.media.length + " \u4EFD\u9644\u4EF6</span>" : "") + '</div><div class="simple-hall-record-actions">' + growthAction("\u67E5\u770B\u5185\u5BB9", "openSimpleHallRecord(" + JSON.stringify(e.key) + ")", true) + e.links.map((link) => growthAction(link.kind === "achievement" ? "\u67E5\u770B\u6210\u679C" : "\u67E5\u770B\u6536\u85CF", "openSimpleHallRecord(" + JSON.stringify(link.key) + ")", true)).join("") + "</div></article>").join("") || '<div class="portfolio-empty"><h2>' + (simpleHall.query || simpleHall.kind !== "all" ? "\u6CA1\u6709\u627E\u5230\u7B26\u5408\u6761\u4EF6\u7684\u8BB0\u5F55" : "\u4ECE\u4E00\u4EF6\u5C0F\u4E8B\u5F00\u59CB") + "</h2><p>" + (simpleHall.query || simpleHall.kind !== "all" ? "\u8BD5\u8BD5\u6E05\u7A7A\u7B5B\u9009\uFF0C\u6216\u6362\u4E00\u4E2A\u5173\u952E\u8BCD\u3002" : "\u4FDD\u5B58\u540E\u7684\u6253\u5361\u3001\u89C2\u5BDF\u3001\u968F\u8BB0\u548C\u751F\u6D3B\u8BB0\u5F55\u4F1A\u5728\u8FD9\u91CC\u51FA\u73B0\uFF0C\u4E0D\u9700\u8981\u518D\u6536\u85CF\u4E00\u6B21\u3002") + "</p>" + growthAction("\uFF0B \u8BB0\u4E00\u4EF6\u4E8B", isChildSimpleMode() ? "openGrowthObservation('self')" : "openRegisterAccidentalAchievementModal()", true) + "</div>";
     document.getElementById("simple-hall-count").textContent = "\u5171 " + matches.length + " \u6761 \xB7 \u6309\u53D1\u751F\u65E5\u671F\u4ECE\u65B0\u5230\u65E7";
     document.getElementById("simple-hall-message").textContent = simpleHall.message;
@@ -23826,12 +23948,35 @@ function bootPrototypeRuntime() {
     const seconds = Math.floor(milliseconds / 1e3);
     return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map((n) => String(n).padStart(2, "0")).join(":");
   }
+  const independentFocusPresets = ["\u{1F4D6} \u8BFB\u4E66", "\u{1F3A8} \u753B\u753B", "\u{1F3B9} \u7EC3\u7434", "\u{1F3C3} \u8FD0\u52A8", "\u270F\uFE0F \u5199\u5B57"];
+  function checkpointIndependentFocus() {
+    const timer = growthData().focusTimer;
+    if (timer?.runningSince) {
+      timer.checkpointAt = Date.now();
+    }
+  }
+  function paintIndependentFocusLauncher(timer = growthData().focusTimer) {
+    const button = document.getElementById("launcher-btn-pomo");
+    if (!button)
+      return;
+    const running = Boolean(timer?.runningSince), label = button.querySelector(".a-my-island-plugin-launcher-label");
+    button.classList.toggle("is-focus-running", running);
+    if (label)
+      label.textContent = running ? independentFocusClock(independentFocusElapsed(timer)).replace(/^00:/, "") : "\u4E13\u6CE8\u79D2\u8868";
+  }
+  function pickIndependentFocusPreset(text) {
+    const clean = String(text || "").replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+/, "").trim();
+    renameIndependentFocus(clean);
+    const input = document.getElementById("independent-focus-label");
+    if (input)
+      input.value = clean;
+  }
   function openIndependentFocusTimer() {
     const timer = independentFocusDraft();
     growthDialog(
       "quick-focus-dialog",
       "\u4E13\u6CE8\u79D2\u8868",
-      '<p class="growth-muted">\u8BFB\u4E66\u3001\u753B\u753B\u3001\u8FD0\u52A8\uFF0C\u60F3\u505A\u4EC0\u4E48\u90FD\u53EF\u4EE5\u76F4\u63A5\u5F00\u59CB\u3002</p><label class="growth-field" for="independent-focus-label">\u8FD9\u6B21\u60F3\u505A\u4EC0\u4E48\uFF08\u9009\u586B\uFF09<input id="independent-focus-label" maxlength="60" value="' + escapeIslandText(timer.label) + '" placeholder="\u4F8B\u5982\uFF1A\u8BFB\u4E00\u4F1A\u513F\u4E66" oninput="renameIndependentFocus(this.value)"></label><div class="independent-focus-clock" id="independent-focus-clock" role="timer" aria-label="\u5DF2\u4E13\u6CE8\u65F6\u95F4">00:00:00</div><p class="independent-focus-status" id="independent-focus-status" role="status"></p><div class="independent-focus-actions"><button type="button" class="growth-button" id="independent-focus-toggle" onclick="toggleIndependentFocus()">\u5F00\u59CB</button>' + growthAction("\u7ED3\u675F\u5E76\u8BB0\u5F55", "finishIndependentFocus()", true) + growthAction("\u91CD\u65B0\u8BA1\u65F6", "requestIndependentFocusReset()", true) + '</div><div id="independent-focus-reset" class="independent-focus-reset" hidden><p>\u91CD\u65B0\u8BA1\u65F6\u4F1A\u653E\u5F03\u8FD9\u6B21\u5C1A\u672A\u4FDD\u5B58\u7684\u65F6\u95F4\u3002</p>' + growthAction("\u786E\u8BA4\u91CD\u65B0\u8BA1\u65F6", "resetIndependentFocus()", true) + growthAction("\u4FDD\u7559\u5F53\u524D\u8BA1\u65F6", "cancelIndependentFocusReset()", true) + '</div><p class="growth-muted">\u5173\u95ED\u7A97\u53E3\u4E5F\u4F1A\u7EE7\u7EED\u8BA1\u65F6\uFF0C\u7ED3\u675F\u540E\u70B9\u201C\u7ED3\u675F\u5E76\u8BB0\u5F55\u201D\u3002</p><details><summary>\u4FDD\u5B58\u548C\u627E\u56DE\u8BB0\u5F55</summary><p>\u7EA6\u6BCF15\u79D2\u4FDD\u5B58\u4E00\u6B21\uFF1B\u9000\u51FA\u63D2\u4EF6\u540E\u6062\u590D\u81F3\u6700\u8FD1\u4FDD\u5B58\u70B9\u5E76\u6682\u505C\u3002\u8BB0\u5F55\u5728\u6210\u5C31\u9986\u7684\u201C\u4E13\u6CE8\u8BB0\u5F55\u201D\u91CC\u3002</p></details>'
+      '<p class="growth-muted">\u70B9\u4E00\u4E0B\u6807\u7B7E\u5C31\u80FD\u5F00\u59CB\uFF0C\u4E0D\u5199\u540D\u5B57\u4E5F\u80FD\u76F4\u63A5\u8BA1\u65F6\u3002</p><div class="independent-focus-presets" role="group" aria-label="\u5FEB\u6377\u9009\u62E9\u4E8B\u9879">' + independentFocusPresets.map((p) => '<button type="button" class="growth-button is-secondary independent-focus-chip" onclick="pickIndependentFocusPreset(' + escapeIslandText(JSON.stringify(p)) + ')">' + escapeIslandText(p) + "</button>").join("") + '</div><label class="growth-field" for="independent-focus-label">\u8FD9\u6B21\u60F3\u505A\u4EC0\u4E48\uFF08\u9009\u586B\uFF09<input id="independent-focus-label" maxlength="60" value="' + escapeIslandText(timer.label) + '" placeholder="\u70B9\u4E0A\u9762\u6309\u94AE\uFF0C\u6216\u8005\u5199\u51E0\u4E2A\u5B57" oninput="renameIndependentFocus(this.value)"></label><div class="independent-focus-clock" id="independent-focus-clock" role="timer" aria-label="\u5DF2\u4E13\u6CE8\u65F6\u95F4">00:00:00</div><p class="independent-focus-status" id="independent-focus-status" role="status"></p><div class="independent-focus-actions"><button type="button" class="growth-button" id="independent-focus-toggle" onclick="toggleIndependentFocus()">\u5F00\u59CB</button>' + growthAction("\u7ED3\u675F\u5E76\u8BB0\u5F55", "finishIndependentFocus()", true) + growthAction("\u91CD\u65B0\u8BA1\u65F6", "requestIndependentFocusReset()", true) + '</div><div id="independent-focus-reset" class="independent-focus-reset" hidden><p>\u91CD\u65B0\u8BA1\u65F6\u4F1A\u653E\u5F03\u8FD9\u6B21\u8FD8\u6CA1\u4FDD\u5B58\u7684\u65F6\u95F4\u3002</p>' + growthAction("\u786E\u8BA4\u91CD\u65B0\u8BA1\u65F6", "resetIndependentFocus()", false, true) + growthAction("\u7EE7\u7EED\u521A\u624D\u7684\u8BA1\u65F6", "cancelIndependentFocusReset()", true) + '</div><p class="growth-muted">\u5173\u6389\u7A97\u53E3\u4E5F\u4F1A\u7EE7\u7EED\u8BA1\u65F6\uFF0C\u5E95\u680F\u4F1A\u663E\u793A\u65F6\u95F4\uFF1B\u505A\u597D\u540E\u70B9\u201C\u7ED3\u675F\u5E76\u8BB0\u5F55\u201D\u3002</p><details><summary>\u4FDD\u5B58\u548C\u627E\u56DE\u8BB0\u5F55</summary><p>\u7EA6\u6BCF15\u79D2\u4FDD\u5B58\u4E00\u6B21\uFF1B\u9000\u51FA\u63D2\u4EF6\u540E\u6062\u590D\u81F3\u6700\u8FD1\u4FDD\u5B58\u70B9\u5E76\u6682\u505C\u3002\u8BB0\u5F55\u5728\u6210\u5C31\u9986\u7684\u201C\u4E13\u6CE8\u8BB0\u5F55\u201D\u91CC\u3002</p></details>'
     );
     paintIndependentFocus();
     scheduleIndependentFocusTick();
@@ -23842,11 +23987,12 @@ function bootPrototypeRuntime() {
   }
   function paintIndependentFocus() {
     const timer = independentFocusDraft(), clock = document.getElementById("independent-focus-clock");
+    paintIndependentFocusLauncher(timer);
     if (!clock)
       return;
     clock.textContent = independentFocusClock(independentFocusElapsed(timer));
     document.getElementById("independent-focus-toggle").textContent = timer.runningSince ? "\u6682\u505C" : timer.elapsedMs ? "\u7EE7\u7EED" : "\u5F00\u59CB";
-    document.getElementById("independent-focus-status").textContent = timer.recovered ? "\u5DF2\u6062\u590D\u4E0A\u6B21\u8BA1\u65F6\uFF0C\u70B9\u51FB\u7EE7\u7EED\u5373\u53EF\u3002" : timer.runningSince ? "\u6B63\u5728\u4E13\u6CE8" : timer.elapsedMs ? "\u5DF2\u6682\u505C" : "\u51C6\u5907\u597D\u5C31\u5F00\u59CB";
+    document.getElementById("independent-focus-status").textContent = timer.recovered ? "\u4E0A\u6B21\u7684\u8BA1\u65F6\u8FD8\u7559\u7740\uFF0C\u70B9\u201C\u7EE7\u7EED\u201D\u5C31\u884C\u3002" : timer.runningSince ? "\u6B63\u5728\u4E13\u5FC3\u505A\u4E8B\u2026" : timer.elapsedMs ? "\u5148\u4F11\u606F\u4E00\u4E0B\uFF08\u5DF2\u6682\u505C\uFF09" : "\u51C6\u5907\u597D\u5C31\u70B9\u201C\u5F00\u59CB\u201D";
   }
   function scheduleIndependentFocusTick() {
     if (independentFocusTick !== null)
@@ -23880,10 +24026,14 @@ function bootPrototypeRuntime() {
     scheduleIndependentFocusTick();
   }
   function requestIndependentFocusReset() {
-    document.getElementById("independent-focus-reset").hidden = false;
+    const el = document.getElementById("independent-focus-reset");
+    if (el)
+      el.hidden = false;
   }
   function cancelIndependentFocusReset() {
-    document.getElementById("independent-focus-reset").hidden = true;
+    const el = document.getElementById("independent-focus-reset");
+    if (el)
+      el.hidden = true;
   }
   function clearIndependentFocusDraft() {
     growthData().focusTimer = null;
@@ -23897,12 +24047,12 @@ function bootPrototypeRuntime() {
   }
   function resetIndependentFocus() {
     clearIndependentFocusDraft();
-    showIslandToast("\u5DF2\u91CD\u65B0\u8BA1\u65F6\uFF0C\u51C6\u5907\u597D\u540E\u70B9\u51FB\u5F00\u59CB\u3002");
+    showIslandToast("\u5DF2\u7ECF\u6E05\u96F6\u5566\uFF0C\u51C6\u5907\u597D\u5C31\u70B9\u201C\u5F00\u59CB\u201D\u3002");
   }
   function finishIndependentFocus() {
     const timer = independentFocusDraft(), seconds = Math.floor(independentFocusElapsed(timer) / 1e3);
     if (seconds < 1) {
-      showIslandToast("\u5148\u5F00\u59CB\u4E13\u6CE8\uFF0C\u81F3\u5C11\u8BA1\u65F61\u79D2\u540E\u518D\u8BB0\u5F55\u3002");
+      showIslandToast("\u5148\u70B9\u201C\u5F00\u59CB\u201D\uFF0C\u81F3\u5C11\u8BA1\u65F6 1 \u79D2\u540E\u518D\u4FDD\u5B58\u54E6\u3002");
       return false;
     }
     ensureBusinessDate();
@@ -23916,7 +24066,7 @@ function bootPrototypeRuntime() {
     clearIndependentFocusDraft();
     refreshDomainProjections();
     notifyIslandStateChanged();
-    showIslandToast("\u4E13\u6CE8\u8BB0\u5F55\u5DF2\u4FDD\u5B58\uFF0C\u53EF\u5728\u6210\u5C31\u9986\u67E5\u770B\u3002");
+    showIslandToast("\u592A\u68D2\u5566\uFF01\u8FD9\u6B21\u4E13\u6CE8\u5DF2\u7ECF\u5B58\u8FDB\u6210\u957F\u8BB0\u5F55\u5566\u3002");
     return true;
   }
   function standaloneFocusSeconds(state, date = null) {
@@ -25648,6 +25798,12 @@ function bootPrototypeRuntime() {
     window2.independentFocusElapsed = independentFocusElapsed;
   if (typeof independentFocusClock === "function")
     window2.independentFocusClock = independentFocusClock;
+  if (typeof checkpointIndependentFocus === "function")
+    window2.checkpointIndependentFocus = checkpointIndependentFocus;
+  if (typeof paintIndependentFocusLauncher === "function")
+    window2.paintIndependentFocusLauncher = paintIndependentFocusLauncher;
+  if (typeof pickIndependentFocusPreset === "function")
+    window2.pickIndependentFocusPreset = pickIndependentFocusPreset;
   if (typeof openIndependentFocusTimer === "function")
     window2.openIndependentFocusTimer = openIndependentFocusTimer;
   if (typeof renameIndependentFocus === "function")
@@ -25956,7 +26112,7 @@ var YouthIslandView = class extends import_obsidian2.ItemView {
     const win = window;
     if (!this.hooksInstalled)
       this.registerDomEvent(window, "youth-island:domain-event", (event) => {
-        const names2 = { "checkin.completed": "checkin:success", "project.created": "project:created", "inquiry.converted": "project:created", "pact.violation": "pact:violation", "achievement.created": "medal:unlocked", "achievement.accidental": "medal:unlocked", "bounty.redeemed": "bounty:updated", "treasury.recorded": "treasury:recorded", "journal.sealed": "journal:saved" };
+        const names2 = { "checkin.completed": "checkin:success", "project.created": "project:created", "inquiry.converted": "project:created", "pact.violation": "pact:violation", "family.repair-planned": "pact:violation", "achievement.created": "medal:unlocked", "achievement.accidental": "medal:unlocked", "bounty.redeemed": "bounty:updated", "treasury.recorded": "treasury:recorded", "journal.sealed": "journal:saved" };
         globalIslandEventBus.emit("domain:committed", event.detail);
         const name = names2[event.detail?.kind];
         if (name)
@@ -26018,7 +26174,7 @@ var YouthIslandView = class extends import_obsidian2.ItemView {
     hookFn("convertInquiryToPlan", "project:created");
     hookFn("submitPactViolationAdjudication", "pact:violation");
     hookFn("recordLiveTreasuryTransaction", "treasury:recorded");
-    hookFn("saveDailyNoteEntry", "journal:saved");
+    hookFn("saveNoteDailyEntry", "journal:saved");
     hookFn("depositGoalToAchievement", "medal:unlocked");
     hookFn("submitRegisterAccidentalAchievement", "medal:unlocked");
     hookFn("completeBountyDemo", "bounty:updated");
@@ -26036,6 +26192,7 @@ var YouthIslandView = class extends import_obsidian2.ItemView {
     }
     try {
       await window.flushMediaBeforeClose?.();
+      window.checkpointIndependentFocus?.();
       window.saveExecutionDraft?.();
       await this.plugin.vaultStorage.syncRuntimeToVault();
     } catch (error) {
@@ -26333,6 +26490,7 @@ var YouthGrowthIslandPlugin = class extends import_obsidian4.Plugin {
   async onunload() {
     try {
       await window.flushMediaBeforeClose?.();
+      window.checkpointIndependentFocus?.();
       await this.vaultStorage.syncRuntimeToVault();
     } catch (error) {
       console.error("[YouthIsland] \u5173\u95ED\u524D\u4FDD\u5B58\u672A\u5B8C\u6210", error);

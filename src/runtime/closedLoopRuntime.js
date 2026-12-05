@@ -40,7 +40,7 @@ function getDomainState(){return bootstrapDomainState();}
 function getDomainNode(id){for(const nodes of Object.values(getDomainState().nodesByProject)){const node=nodes.find(n=>n.id===id);if(node)return node;}return null;}
 function domainEvent(kind,sourceId,text,extra={}) {
   const today=ensureBusinessDate(),state=getDomainState();const event={id:domainId('event'),kind,sourceId,date:today,timestamp:new Date().toISOString(),text,...extra};state.events.push(event);
-  window.NOTE_STATE.todayAutoLogs.unshift({id:event.id,time:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),text,sourceId,kind,projectId:extra.projectId||null,nodeId:extra.nodeId||null,recordId:extra.recordId||null});
+  window.NOTE_STATE.todayAutoLogs.unshift({id:event.id,time:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),text,sourceId,kind,projectId:extra.projectId||null,nodeId:extra.nodeId||null,recordId:extra.recordId||null,observationId:extra.observationId||null,focusId:extra.focusId||null,principleId:extra.principleId||null});
   const entry=window.NOTE_STATE.historyEntries?.find(e=>e.date===event.date);if(entry)entry.autoLogs=[...window.NOTE_STATE.todayAutoLogs];
   state.revision++;window.dispatchEvent(new CustomEvent('youth-island:domain-event',{detail:event}));notifyIslandStateChanged();return event;
 }
@@ -50,9 +50,16 @@ ensureBusinessDate=function(){
   if(note.dateKey&&note.dateKey!==today){
     const editor=document.getElementById('note-journal-textarea');
     if(editor?.dataset.journalDate===note.dateKey)note.journalText=editor.value;
-    const index=note.historyEntries.findIndex(e=>e.date===note.dateKey),old=index>=0?note.historyEntries[index]:{};
-    const entry={...old,id:old.id||'entry-'+note.dateKey,date:note.dateKey,text:note.journalText??old.text??'',mood:note.currentMood,energy:note.currentEnergy,autoLogs:note.todayAutoLogs||[],media:note.mediaList||[],draft:true,updatedAt:new Date().toISOString()};
-    if(index>=0){entry.versions=[...(old.versions||[]),{...old,versions:undefined}];note.historyEntries.splice(index,1,entry);}else note.historyEntries.unshift(entry);
+    const index=note.historyEntries.findIndex(e=>e.date===note.dateKey),old=index>=0?note.historyEntries[index]:null;
+    const text=note.journalText??old?.text??'',mood=note.currentMood??null,energy=note.currentEnergy??null,media=note.mediaList||[],autoLogs=note.todayAutoLogs||[];
+    const hasContent=Boolean(String(text).trim()||media.length||mood!=null||energy!=null||autoLogs.length);
+    const sameSealed=old&&!old.draft&&JSON.stringify([old.text||'',old.mood??null,old.energy??null,old.media||[]])===JSON.stringify([text,mood,energy,media]);
+    if(sameSealed){
+      old.autoLogs=autoLogs.length?autoLogs:(old.autoLogs||[]);
+    }else if(old||hasContent){
+      const entry={...(old||{}),id:old?.id||'entry-'+note.dateKey,date:note.dateKey,text,mood,energy,autoLogs,media,draft:true,updatedAt:new Date().toISOString()};
+      if(index>=0){entry.versions=[...(old.versions||[]),{...old,versions:undefined}];note.historyEntries.splice(index,1,entry);}else note.historyEntries.unshift(entry);
+    }
     note.todayAutoLogs=[];note.todayFocusMinutes=0;note.journalText='';note.mediaList=[];
     note.currentMood=null;note.currentEnergy=null;
     if(editor&&(!editor.dataset.journalDate||editor.dataset.journalDate===note.dateKey)){
@@ -173,7 +180,7 @@ computeProjectProgressAndStatus=function(project){const state=getDomainState(),r
 const domainOldOpenProject=openAddProjectModal;
 openAddProjectModal=function(){domainOldOpenProject();document.getElementById('input-proj-end').value=domainShift(domainDate(),13);handleProjDateChange();};
 const domainOldConfirmProject=confirmAddNewProject;
-confirmAddNewProject=function(){const title=document.getElementById('input-proj-title')?.value.trim(),start=document.getElementById('input-proj-start')?.value,end=document.getElementById('input-proj-end')?.value;if(!title||title.length<2||title.length>30||!domainValidDate(start)||!domainValidDate(end)||end<start){showIslandToast('请填写2～30字标题与有效起止日期');return false;}const editId=document.getElementById('input-proj-edit-id')?.value;const idBefore=new Set(window.GANTT_PROJECTS.map(p=>p.id));domainOldConfirmProject();const state=getDomainState(),project=window.GANTT_PROJECTS.find(p=>p.id===editId)||window.GANTT_PROJECTS.find(p=>!idBefore.has(p.id));if(!project)return false;const custom=Object.entries(PAVILION_META).find(([key,meta])=>key.startsWith('custom-')&&meta.cat===selectedNewProjCategory);if(custom)project.pavilion=custom[0];if(!state.nodesByProject[project.id])state.nodesByProject[project.id]=migrateCanvasNodes(window.PROJECT_CANVAS_STORE[project.id]||{},project);for(const node of state.nodesByProject[project.id]){node.pavilionId=project.pavilion;if(node.plannedDate<start)node.plannedDate=start;}refreshDomainProjections();domainEvent(editId?'project.updated':'project.created',project.id,project.title,{projectId:project.id});return true;};
+confirmAddNewProject=function(){const title=document.getElementById('input-proj-title')?.value.trim(),start=document.getElementById('input-proj-start')?.value,end=document.getElementById('input-proj-end')?.value;if(!title||title.length<2||title.length>30||!domainValidDate(start)||!domainValidDate(end)||end<start){showIslandToast('请填写2～30字标题与有效起止日期');return false;}const editId=document.getElementById('input-proj-edit-id')?.value;const idBefore=new Set(window.GANTT_PROJECTS.map(p=>p.id)),logsBefore=window.NOTE_STATE.todayAutoLogs?.length||0;domainOldConfirmProject();const state=getDomainState(),project=window.GANTT_PROJECTS.find(p=>p.id===editId)||window.GANTT_PROJECTS.find(p=>!idBefore.has(p.id));if(!project)return false;if(!editId&&/^proj_\d+$/.test(project.id)){const oldId=project.id,newId=domainId('project');project.id=newId;if(window.PROJECT_CANVAS_STORE[oldId]){window.PROJECT_CANVAS_STORE[newId]=window.PROJECT_CANVAS_STORE[oldId];delete window.PROJECT_CANVAS_STORE[oldId];}}const custom=Object.entries(PAVILION_META).find(([key,meta])=>key.startsWith('custom-')&&meta.cat===selectedNewProjCategory);if(custom)project.pavilion=custom[0];if(!state.nodesByProject[project.id])state.nodesByProject[project.id]=migrateCanvasNodes(window.PROJECT_CANVAS_STORE[project.id]||{},project);for(const node of state.nodesByProject[project.id]){node.projectId=project.id;node.pavilionId=project.pavilion;if(node.plannedDate<start)node.plannedDate=start;}if((window.NOTE_STATE.todayAutoLogs?.length||0)>logsBefore)window.NOTE_STATE.todayAutoLogs.splice(0,(window.NOTE_STATE.todayAutoLogs.length-logsBefore));refreshDomainProjections();if(typeof renderGanttChart==='function')renderGanttChart();if(typeof updatePavilionBadges==='function')updatePavilionBadges();domainEvent(editId?'project.updated':'project.created',project.id,project.title,{projectId:project.id});return true;};
 toggleProjectArchive=function(id){const project=getDomainState().projects.find(p=>p.id===id);if(!project)return false;if(!project.isArchived&&!computeProjectProgressAndStatus(project).complete){showIslandToast('只有全部执行节点完成后才可归档；未完成任务请先调整规划');return false;}project.isArchived=!project.isArchived;project.archivedAt=project.isArchived?new Date().toISOString():null;refreshDomainProjections();renderGanttChart();domainEvent('project.archived',id,project.isArchived?'归档项目《'+project.title+'》':'恢复项目《'+project.title+'》');return true;};
 
 function domainTasks(){const state=getDomainState();state.instances=scheduleDomain(state);return state.instances;}

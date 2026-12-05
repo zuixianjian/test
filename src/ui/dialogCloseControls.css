@@ -1,5 +1,5 @@
 /* Icon-only dialog dismiss controls do not inherit full-width action geometry. */
-:is(.wb-close-btn,.modal-close-chip,.day-inspector-close-btn,.node-creator-close,.route-settings-close,.bounty-close,.a-my-island-background-settings-close,.dock-action-btn[onclick="closeOriginalSettingsPanel()"],button[onclick="closeNoteMediaPreviewModal()"]:not(.note-submit-btn),[role="dialog"] .ws-top-close-btn) {
+:is(.wb-close-btn,.modal-close-chip,.day-inspector-close-btn,.node-creator-close,.route-settings-close,.bounty-close,.a-my-island-background-settings-close,.dock-action-btn[onclick="closeOriginalSettingsPanel()"],button[onclick="closeNoteMediaPreviewModal()"]:not(.note-submit-btn),#task-detail-inspector-modal button[onclick="closeTaskDetailModal()"],[role="dialog"] .ws-top-close-btn) {
   display:inline-grid!important;
   place-items:center!important;
   flex:0 0 44px!important;

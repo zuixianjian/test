@@ -238,9 +238,6 @@ body.youth-island-tablet-fullscreen .titlebar {
   justify-content: center !important;
   box-sizing: border-box !important;
   flex-shrink: 0 !important;
-  height: 26px !important;
-  padding: 0 6px !important;
-  font-size: 11px !important;
   white-space: nowrap !important;
 }
 
@@ -270,8 +267,8 @@ body.youth-island-tablet-fullscreen .titlebar {
 .youth-island-obsidian-view-root input[type="checkbox"] {
   appearance: checkbox !important;
   -webkit-appearance: checkbox !important;
-  width: 16px !important;
-  height: 16px !important;
+  width: 20px;
+  height: 20px;
   margin: 0 !important;
   flex-shrink: 0 !important;
   cursor: pointer !important;
@@ -313,14 +310,14 @@ body.youth-island-tablet-fullscreen .titlebar {
 `;
 
 const businessCss = `
-.youth-island-plugin-root .island-real-execution-form { width: min(920px, calc(100% - 32px)); max-width: 100%; margin: 24px auto; color: #334155; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 20px; }
+.youth-island-plugin-root .island-real-execution-form { width: min(920px, calc(100% - 32px)); max-width: 100%; margin: 24px auto; color: var(--island-ink, #5a3824); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 20px; }
 .youth-island-plugin-root .island-real-execution-form > h3 { grid-column: 1 / -1; }
 .youth-island-plugin-root .island-real-execution-entry { min-width: 0; }
-.youth-island-plugin-root .island-real-execution-entry textarea { border: 1px solid #93c5fd; border-radius: 8px; padding: 10px; font: inherit; resize: vertical; }
+.youth-island-plugin-root .island-real-execution-entry textarea { border: 1px solid #b986498f; border-radius: 10px; padding: 10px; font: inherit; resize: vertical; background: #fffef9; color: var(--island-ink, #5a3824); }
 .youth-island-plugin-root #island-execution-standard .tertiary-card { min-height: 0 !important; }
 @media (max-width: 720px) { .youth-island-plugin-root .island-real-execution-form { grid-template-columns: minmax(0, 1fr); gap: 12px; } }
 `;
-fs.writeFileSync(path.join(ROOT, "styles.css"), obsidianHostCss + scopeCss(cssContent) + businessCss + "\n", "utf8");
+fs.writeFileSync(path.join(ROOT, "styles.css"), obsidianHostCss + businessCss + scopeCss(cssContent) + "\n", "utf8");
 
 // 2. Extract HTML Template -> src/ui/template.ts
 const htmlPart1 = lines.slice(bodyStart + 1, scriptStart).join("\n");

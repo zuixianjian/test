@@ -220,7 +220,7 @@ export class YouthIslandView extends ItemView {
   private installRuntimePersistenceHooks(rootEl?: HTMLElement): void {
     const win = window as any;
     if (!this.hooksInstalled) this.registerDomEvent(window, "youth-island:domain-event" as any, ((event: CustomEvent) => {
-      const names: Record<string, any> = { "checkin.completed": "checkin:success", "project.created": "project:created", "inquiry.converted": "project:created", "pact.violation": "pact:violation", "achievement.created": "medal:unlocked", "achievement.accidental": "medal:unlocked", "bounty.redeemed": "bounty:updated", "treasury.recorded": "treasury:recorded", "journal.sealed": "journal:saved" };
+      const names: Record<string, any> = { "checkin.completed": "checkin:success", "project.created": "project:created", "inquiry.converted": "project:created", "pact.violation": "pact:violation", "family.repair-planned": "pact:violation", "achievement.created": "medal:unlocked", "achievement.accidental": "medal:unlocked", "bounty.redeemed": "bounty:updated", "treasury.recorded": "treasury:recorded", "journal.sealed": "journal:saved" };
       globalIslandEventBus.emit("domain:committed", event.detail);
       const name = names[event.detail?.kind];
       if (name) globalIslandEventBus.emit(name, event.detail);
@@ -296,7 +296,7 @@ export class YouthIslandView extends ItemView {
 
     // 5. Treasury, Daily Journal, Achievements & Bounties
     hookFn("recordLiveTreasuryTransaction", "treasury:recorded");
-    hookFn("saveDailyNoteEntry", "journal:saved");
+    hookFn("saveNoteDailyEntry", "journal:saved");
     hookFn("depositGoalToAchievement", "medal:unlocked");
     hookFn("submitRegisterAccidentalAchievement", "medal:unlocked");
     hookFn("completeBountyDemo", "bounty:updated");
@@ -317,6 +317,7 @@ export class YouthIslandView extends ItemView {
     }
     try {
       await (window as any).flushMediaBeforeClose?.();
+      (window as any).checkpointIndependentFocus?.();
       (window as any).saveExecutionDraft?.();
       await this.plugin.vaultStorage.syncRuntimeToVault();
     }

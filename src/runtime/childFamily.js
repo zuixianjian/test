@@ -2,9 +2,21 @@
 const inquiryFeedbackNames={unresolved:'还没有变化',improved:'有一点帮助',resolved:'我觉得解决了',new_question:'有了新的问题',resting:'先放一放'};
 const growthOpenInquiry=openInquiryModal;
 openInquiryModal=function(){growthOpenInquiry();const modal=document.getElementById('inquiry-pool-modal');if(!modal)return;
-  const heading=modal.querySelector('h2,h3');if(heading)heading.textContent='我的问题 · 一起想想';
+  const heading=modal.querySelector('h2,h3,.inquiry-modal-title')||modal.querySelector('div > div > span:nth-of-type(2)')||modal.querySelector('span[style*="font-size:15px"]');
+  if(heading)heading.textContent='我的问题 · 一起想想';
+  const banner=modal.querySelector('div[style*="border-left:4px solid"]');
+  if(banner)banner.textContent='遇到不明白或拿不准的事，都可以先写在这里，和信任的大人一起慢慢想。';
+  const submit=modal.querySelector('button[onclick*="submitNewInquiry"]');
+  if(submit)submit.textContent='✨ 记下这个问题';
+  const listHeading=Array.from(modal.querySelectorAll('div')).find(el=>el.children.length===0&&el.textContent.includes('问道池待化解困惑'));
+  if(listHeading)listHeading.textContent='📝 我记下的问题';
+  const closeBtn=modal.querySelector('button[onclick="closeInquiryModal()"]');
+  if(closeBtn&&closeBtn.textContent.trim()==='✕'){closeBtn.classList.add('modal-close-chip');closeBtn.removeAttribute('style');}
+  const footerBtn=Array.from(modal.querySelectorAll('button[onclick="closeInquiryModal()"]')).find(b=>b.textContent.trim()!=='✕');
+  if(footerBtn){footerBtn.textContent='收起';footerBtn.className='modal-3d-btn parchment';footerBtn.removeAttribute('style');}
   const select=document.getElementById('inquiry-new-cat');if(select&&!select.querySelector('[value="观察世界"]'))for(const label of ['观察世界','辨别信息','选择与责任']){const option=document.createElement('option');option.value=label;option.textContent=label;select.appendChild(option);}
-  let hint=modal.querySelector('.growth-inquiry-hint');if(!hint){hint=document.createElement('p');hint.className='growth-inquiry-hint growth-muted';hint.textContent='这里是本地提问提示，不会自动理解问题或给出标准答案。经典是可讨论的参考；可以不同意，也可以暂时没有答案。';heading?.after(hint);}
+  let hint=modal.querySelector('.growth-inquiry-hint');
+  if(!hint){hint=document.createElement('p');hint.className='growth-inquiry-hint growth-muted';hint.textContent='这里是本地提问提示，不会自动替你找标准答案；可以有自己的想法，也可以暂时先放一放。';const body=modal.querySelector('#inquiry-new-text')?.closest('div[style*="padding"]')||modal.firstElementChild?.children[1];if(body)body.prepend(hint);}
 };
 submitNewInquiry=function(){
   const text=document.getElementById('inquiry-new-text')?.value.trim(),category=document.getElementById('inquiry-new-cat')?.value||'观察世界';if(!text){showIslandToast('写下你想问的一句话。');return false;}
@@ -20,18 +32,18 @@ renderInquiryPoolList=function(){
     if(inquiry.resolutionStatus==='resolved'&&!inquiry.followups?.some(f=>f.status==='resolved')){inquiry.legacyResolutionStatus='resolved';inquiry.resolutionStatus=project?'practicing':'pending';}
     const status={pending:'还在想',practicing:'正在试一试',improved:'有一点帮助',resolved:'自己确认已解决',resting:'先放一放',unresolved:'还没有变化',new_question:'有了新的问题'}[inquiry.resolutionStatus]||'还在想';
     return '<article class="growth-story-card"><h3>'+escapeIslandText(inquiry.question)+'</h3><p>'+escapeIslandText(inquiry.guide||'和可信任的人一起想一想，允许有不同看法。')+'</p>'+(inquiry.classicFull||inquiry.classic?'<details><summary>当时保存的经典参考（可讨论）</summary><p>'+escapeIslandText(inquiry.classicFull||inquiry.classic)+'</p></details>':'')+'<p><strong>'+status+'</strong>'+(progress?' · 行动'+(progress.complete?'已完成，问题是否改善由你决定':'进行中 '+progress.progress+'%'):'')+'</p>'+
-      (project?growthAction('看看关联行动','enterTertiaryWorkspace('+JSON.stringify(project.id)+')',true):growthInput('growth-inquiry-action-'+inquiry.id,'如果愿意，我想先试……（也可不建计划）','先观察一件相关的小事')+growthAction('把这个小行动放进计划','convertInquiryToPlan('+JSON.stringify(inquiry.id)+')',true))+
+      (project?growthAction('看看关联行动','closeInquiryModal();enterTertiaryWorkspace('+JSON.stringify(project.id)+')',true):growthInput('growth-inquiry-action-'+inquiry.id,'如果愿意，我想先试……（也可不建计划）','先观察一件相关的小事')+growthAction('把这个小行动放进计划','convertInquiryToPlan('+JSON.stringify(inquiry.id)+')',true))+
       '<details><summary>后来有变化吗？</summary><label class="growth-field">我的感受<select id="growth-inquiry-status-'+inquiry.id+'"><option value="">请选择，也可以以后再答</option>'+Object.entries(inquiryFeedbackNames).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label>'+growthInput('growth-inquiry-feedback-'+inquiry.id,'想补充的话（选填）')+growthAction('保存我的反馈','saveInquiryFeedback('+JSON.stringify(inquiry.id)+')')+'</details>'+
       (inquiry.followups||[]).map(f=>'<p class="growth-muted">'+escapeIslandText(f.date+' · '+inquiryFeedbackNames[f.status]+' '+(f.text||''))+'</p>').join('')+'</article>';
   }).join('')||'<p>好奇、困惑和暂时不知道，都可以记录在这里。</p>';
 };
 convertInquiryToPlan=function(id){
   const state=getDomainState(),inquiry=window.INQUIRY_POOL_STATE.find(i=>i.id===id||i.question===id);if(!inquiry)return false;
-  if(inquiry.linkedProjectId&&state.projects.some(p=>p.id===inquiry.linkedProjectId)){enterTertiaryWorkspace(inquiry.linkedProjectId);return inquiry.linkedProjectId;}
+  if(inquiry.linkedProjectId&&state.projects.some(p=>p.id===inquiry.linkedProjectId)){closeInquiryModal();enterTertiaryWorkspace(inquiry.linkedProjectId);return inquiry.linkedProjectId;}
   const action=document.getElementById('growth-inquiry-action-'+inquiry.id)?.value.trim()||'先观察一件相关的小事';
   const project={id:domainId('project'),title:('试一试 · '+inquiry.question).slice(0,30),desc:'来自自己的问题：'+inquiry.question,pavilion:'cultivation',category:'修身立宪',startDate:domainDate(),endDate:domainShift(domainDate(),6),sourceInquiryId:inquiry.id,completedDays:[],isArchived:false,createdAt:new Date().toISOString()};
   const node=domainNode({title:action.slice(0,30),nodeType:'custom',plannedDate:domainDate(),evidenceType:'none',description:action,customFieldsSchema:[{key:'observation',label:'我实际试了什么或观察到了什么',type:'text',required:true}]},project);
-  state.projects.push(project);state.nodesByProject[project.id]=[node];window.PROJECT_CANVAS_STORE[project.id]={nodes:[node],edges:[],cardsHtml:''};inquiry.converted=true;inquiry.linkedProjectId=project.id;if(!['resolved','resting'].includes(inquiry.resolutionStatus))inquiry.resolutionStatus='practicing';closeInquiryModal();refreshDomainProjections();enterTertiaryWorkspace(project.id);domainEvent('inquiry.converted',inquiry.id,'把自己的一个小行动放进计划',{projectId:project.id});return project.id;
+  state.projects.push(project);state.nodesByProject[project.id]=[node];window.PROJECT_CANVAS_STORE[project.id]={nodes:[node],edges:[],cardsHtml:''};inquiry.converted=true;inquiry.linkedProjectId=project.id;if(!['resolved','resting'].includes(inquiry.resolutionStatus))inquiry.resolutionStatus='practicing';closeInquiryModal();refreshDomainProjections();if(typeof updatePavilionBadges==='function')updatePavilionBadges();enterTertiaryWorkspace(project.id);domainEvent('inquiry.converted',inquiry.id,'把自己的一个小行动放进计划',{projectId:project.id});return project.id;
 };
 function saveInquiryFeedback(id){
   const inquiry=window.INQUIRY_POOL_STATE.find(i=>i.id===id),status=document.getElementById('growth-inquiry-status-'+id)?.value,text=document.getElementById('growth-inquiry-feedback-'+id)?.value.trim()||'';
@@ -53,7 +65,7 @@ openFamilyPactModal=function(){
   const modal=document.getElementById('family-pact-modal'),state=getDomainState(),f=state.family,violations=window.USER_PROFILE_STATE.violationRecords||[];if(!modal)return;
   const history=violations.map(v=>{
     const status=v.repairStatus||'planned',canClose=repairCanClose(v,state),closed=status==='confirmed';
-    return '<article class="growth-story-card"><p>'+escapeIslandText(v.date||v.time?.slice(0,10)||'历史日期')+' · '+escapeIslandText(v.reason)+'</p><p>责任主体：'+escapeIslandText(clauseActorNames[v.actor]||'孩子')+' · '+(closed?'双方已确认修复':canClose?'行动已完成，等待一起回看':'还在沟通或尝试改善')+'</p>'+(v.remedyProjectId?growthAction('看看约定的改善行动','enterTertiaryWorkspace('+JSON.stringify(v.remedyProjectId)+')',true):'')+(!closed?'<label><input type="checkbox" id="repair-child-'+v.id+'">孩子确认已一起回看</label><label><input type="checkbox" id="repair-guardian-'+v.id+'">家长确认已一起回看</label>'+growthInput('repair-note-'+v.id,'我们怎样修复了影响？')+growthAction('共同确认这次修复','confirmFamilyRepair('+JSON.stringify(v.id)+')',true):'<p>'+escapeIslandText(v.repairNote||'')+'</p>')+'</article>';
+    return '<article class="growth-story-card"><p>'+escapeIslandText(v.date||v.time?.slice(0,10)||'历史日期')+' · '+escapeIslandText(v.reason)+'</p><p>责任主体：'+escapeIslandText(clauseActorNames[v.actor]||'孩子')+' · '+(closed?'双方已确认修复':canClose?'行动已完成，等待一起回看':'还在沟通或尝试改善')+'</p>'+(v.remedyProjectId?growthAction('看看约定的改善行动','closeFamilyPactModal();enterTertiaryWorkspace('+JSON.stringify(v.remedyProjectId)+')',true):'')+(!closed?'<label><input type="checkbox" id="repair-child-'+v.id+'">孩子确认已一起回看</label><label><input type="checkbox" id="repair-guardian-'+v.id+'">家长确认已一起回看</label>'+growthInput('repair-note-'+v.id,'我们怎样修复了影响？')+growthAction('共同确认这次修复','confirmFamilyRepair('+JSON.stringify(v.id)+')',true):'<p>'+escapeIslandText(v.repairNote||'')+'</p>')+'</article>';
   }).join('');
   modal.innerHTML='<div class="growth-sheet"><header><h2>我们的家庭约定 · '+(f.signedAt?'第'+f.version+'版':'尚未确认')+'</h2>'+growthAction('关闭','closeFamilyPactModal()',true)+'</header><div class="growth-sheet-body"><p>'+escapeIslandText((f.childName||'孩子')+' 与 '+(f.guardianNames||'家长'))+'</p><ul>'+f.clauses.map(c=>'<li>'+escapeIslandText((clauseActorNames[c.actor]||'孩子')+'：'+c.text)+'</li>').join('')+'</ul>'+growthAction('一起修改约定','openFamilyProfile()',true)+growthAction('导出约定','printFamilyPact()',true)+
     '<details><summary>有件事没有按约定做到，想一起商量</summary><p>记录具体事实和需要修复的影响，不评价谁是“好孩子”。</p><label class="growth-field">这次涉及的约定<select id="pact-violation-clause">'+f.clauses.map(c=>'<option value="'+c.id+'">'+escapeIslandText((clauseActorNames[c.actor]||'孩子')+'：'+c.text)+'</option>').join('')+'</select></label>'+growthInput('pact-violation-reason','发生了什么？','', 'text')+growthInput('pact-remedy-action','我们商量愿意尝试的改善行动','', 'text')+growthInput('pact-remedy-days','尝试几天？（1～30天，可调整）',1,'number')+'<label><input id="pact-violation-confirm-chk" type="checkbox">双方已平静核实，并同意这个改善行动</label>'+growthAction('记录并试一试','submitPactViolationAdjudication()')+'</details><section id="pact-violation-history-list"><h3>以前的沟通与修复</h3>'+(history||'<p>还没有记录。</p>')+'</section><p class="growth-muted">这是本机共同记录，不提供家长身份认证，也不是法律签署。历史记录不会扣减今天的约定进度。</p></div></div>';
@@ -65,7 +77,7 @@ submitPactViolationAdjudication=function(){
   const id=domainId('repair'),project={id:domainId('project'),title:('一起改善 · '+action).slice(0,30),pavilion:'cultivation',category:'修身立宪',desc:reason,startDate:domainDate(),endDate:domainShift(domainDate(),days-1),completedDays:[],isArchived:false,sourceViolationId:id};
   const node=domainNode({title:action.slice(0,30),nodeType:'habit',frequency:days===1?'once':'daily',evidenceType:'none',description:'责任主体：'+(clauseActorNames[clause.actor]||'孩子')+'。'+reason,checklistItems:[action]},project);
   state.projects.push(project);state.nodesByProject[project.id]=[node];window.PROJECT_CANVAS_STORE[project.id]={nodes:[node],edges:[],cardsHtml:''};
-  const record={id,date:domainDate(),time:new Date().toISOString(),clauseId:clause.id,clause:clause.text,actor:clause.actor||'child',reason,familyVersion:f.version,remedyProjectId:project.id,repairStatus:'planned'};window.USER_PROFILE_STATE.violationRecords.unshift(record);window.USER_PROFILE_STATE.violationCount=window.USER_PROFILE_STATE.violationRecords.length;domainEvent('family.repair-planned',id,'共同约定了一个改善行动',{projectId:project.id});refreshDomainProjections();openFamilyPactModal();return record;
+  const record={id,date:domainDate(),time:new Date().toISOString(),clauseId:clause.id,clause:clause.text,actor:clause.actor||'child',reason,familyVersion:f.version,remedyProjectId:project.id,repairStatus:'planned'};window.USER_PROFILE_STATE.violationRecords.unshift(record);window.USER_PROFILE_STATE.violationCount=window.USER_PROFILE_STATE.violationRecords.length;domainEvent('family.repair-planned',id,'共同约定了一个改善行动',{projectId:project.id});refreshDomainProjections();if(typeof updatePavilionBadges==='function')updatePavilionBadges();openFamilyPactModal();return record;
 };
 function confirmFamilyRepair(id){
   const record=window.USER_PROFILE_STATE.violationRecords.find(v=>v.id===id);if(!record)return false;if(record.repairStatus==='confirmed')return record;

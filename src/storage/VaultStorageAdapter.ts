@@ -210,16 +210,18 @@ export class VaultStorageAdapter {
       // An old projection from an interrupted export cannot roll back a newer aggregate.
       const topology = await this.readJson("00_Island_Core/island_topology.json");
       if (topology && !primary?.stores) restore("PAVILION_META", topology);
-      const keys = new Set([...Object.keys(PAVILIONS), ...Object.keys(win.PAVILION_META || {}).filter(key => key.startsWith("custom-")), ...(primary?.projects || []).map((p: any) => p.pavilion)]);
-      const loadedProjects: any[] = []; let foundIndex = false;
+      const keys = new Set([...Object.keys(PAVILIONS), ...Object.keys(win.PAVILION_META || {}).filter(key => key.startsWith("custom-")), ...(primary?.projects || []).map((p: any) => p.pavilion || p.moduleKey || "study")]);
+      const loadedProjects: any[] = []; const seenProjectIds = new Set<string>(); let foundIndex = false;
       for (const key of keys as Set<string>) {
         let list = await this.readJson(`${this.pavilionDir(key)}/projects.json`);
-        if (list === undefined) { list = (primary?.projects || []).filter((p: any) => p.pavilion === key); }
+        if (list === undefined) { list = (primary?.projects || []).filter((p: any) => (p.pavilion || p.moduleKey || "study") === key); }
         else { foundIndex = true; if (!Array.isArray(list)) throw new Error("项目列表必须是数组"); }
         const indexRevision = await this.readJson(`${this.pavilionDir(key)}/projects.revision.json`);
-        if (primary && indexRevision && indexRevision.storageRevision < primary.storageRevision) list = primary.projects.filter((p: any) => p.pavilion === key);
-        if (primary && list.some((p: any) => (p.storageRevision || 0) < (primary.storageRevision || 0))) list = primary.projects.filter((p: any) => p.pavilion === key);
+        if (primary && indexRevision && indexRevision.storageRevision < primary.storageRevision) list = primary.projects.filter((p: any) => (p.pavilion || p.moduleKey || "study") === key);
+        if (primary && list.some((p: any) => (p.storageRevision || 0) < (primary.storageRevision || 0))) list = primary.projects.filter((p: any) => (p.pavilion || p.moduleKey || "study") === key);
         for (const project of list) {
+          if (project?.id && seenProjectIds.has(project.id)) continue;
+          if (project?.id) seenProjectIds.add(project.id);
           loadedProjects.push(project);
           const data = await this.readJson(`${this.pavilionDir(key)}/02_Projects/nodes_${safeFileStem(project.id)}.json`);
           if (data && (!primary || (data.storageRevision || 0) >= (primary.storageRevision || 0))) win.PROJECT_CANVAS_STORE[project.id] = data;
@@ -434,7 +436,7 @@ export class VaultStorageAdapter {
     await this.app.vault.adapter.writeBinary(path,Uint8Array.from(bytes).buffer as ArrayBuffer);
     new Notice('合集已保存：'+path);return path;
   }
-  public projectNotePath(project: any): string { return this.resolvePath(projectNoteRelativePath(project, this.pavilionDir(project.pavilion))); }
+  public projectNotePath(project: any): string { return this.resolvePath(projectNoteRelativePath(project, this.pavilionDir(project.pavilion || project.moduleKey || "study"))); }
   private async updateHistoricalNoteLink(path: string, current: string, id: string): Promise<void> {
     const normalized = normalizePath(path), prefix = this.resolvePath("");
     if (!normalized.endsWith(`--${safeFileStem(id)}.md`) || !normalized.includes("/02_Projects/") || normalized.split("/").includes("..") || (prefix && !normalized.startsWith(prefix.replace(/\/$/, "") + "/"))) return;

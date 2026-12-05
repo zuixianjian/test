@@ -29,4 +29,8 @@ assert.ok(css.includes('@keyframes spin {from{opacity:0}to{opacity:1}}'));
 const functionalCss=scopeCss(':is(.save,.cancel):not([data-label="a,b"]),[data-label="x,y"] {color:red} @media (min-width:1px){:where(.one,.two){color:blue}}');
 assert.ok(functionalCss.includes('.youth-island-plugin-root :is(.save,.cancel):not([data-label="a,b"]),\n.youth-island-plugin-root [data-label="x,y"]'));
 assert.ok(functionalCss.includes('.youth-island-plugin-root :where(.one,.two){color:blue}'));
+const rootModifierCss=scopeCss('.child-simple-mode #home-island-launcher{display:none} .youth-island-plugin-root{color:brown}');
+assert.ok(rootModifierCss.includes('.youth-island-plugin-root.child-simple-mode #home-island-launcher{display:none}'));
+assert.ok(!rootModifierCss.includes('.youth-island-plugin-root .child-simple-mode'));
+assert.ok(!rootModifierCss.includes('.youth-island-plugin-root .youth-island-plugin-root'));
 console.log('PASS: local dates, streak gaps/freeze/violations, weighted fulfillment, safe paths and CSS isolation');

@@ -32,15 +32,16 @@ function installCompactExecution(){
     button.type='button';
     button.classList.add('modal-3d-btn',button.id==='island-real-submit'?'vermilion':'parchment');
     if(button.id==='island-real-submit'){
-      const acceptance=evidenceSession?.task.acceptance||evidenceSession?.planningNode?.nodeType==='goal';
-      button.textContent=evidenceSession?.saved?(acceptance?'✓ 本次已验收':'✓ 本次已打卡'):(acceptance?'我做好了，检查一下':'我做好了');
-      button.setAttribute('aria-label',button.textContent);button.title=acceptance?'按规划标准校验实际结果':'校验本次填写内容，通过后记录这次打卡';
+      const acceptance=evidenceSession?.task.acceptance||evidenceSession?.planningNode?.nodeType==='goal',bountyPending=Boolean(evidenceSession?.pendingParentReview);
+      button.textContent=bountyPending?'✓ 已交作品，等大人看看':evidenceSession?.saved?(acceptance?'✓ 本次已验收':'✓ 本次已打卡'):(acceptance?'我做好了，检查一下':'我做好了');
+      button.setAttribute('aria-label',button.textContent);button.title=bountyPending?'作品已保存，请爸爸妈妈一起核对':acceptance?'按规划标准校验实际结果':'校验本次填写内容，通过后记录这次打卡';
     }else if((button.getAttribute('onclick')||'').includes('saveExecutionAttempt')){button.textContent='还没做完，先记下来';button.title='保存这次做到的部分，任务会保留为未完成';}
     else if((button.getAttribute('onclick')||'').includes('depositGoalToAchievement'))button.hidden=!evidenceSession?.saved;
     actions.appendChild(button);
   }
   if(!evidenceSession?.saved){const hint=document.createElement('p');hint.className='child-task-save-hint';hint.textContent='做好了就检查并打卡；还没做完也能先记录，下次接着做。';actions.prepend(hint);}
   const errors=entry.querySelector('#domain-exec-errors');
+  if(evidenceSession?.saved){const banner=document.createElement('div');banner.className='child-complete-banner';banner.setAttribute('role','status');banner.textContent='🎉 做好啦！这次的记录已经安全存进你的成长记录里。';body.appendChild(banner);}
   for(const element of [...entry.childNodes])if(element!==timer)body.appendChild(element);
   entry.replaceChildren(...(timer?[timer]:[]),body);
   // A separate non-shrinking footer cannot be clipped by the paginated form.

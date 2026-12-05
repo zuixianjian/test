@@ -2,6 +2,7 @@
 let journalEditingDate=null;
 let growthJournalSubview='today';
 const growthMoods=['开心','平静','难过','生气','担心','好奇','有点复杂','还说不清','暂时不想说'];
+const growthMoodIcons={'开心':'😊 ','平静':'😌 ','难过':'😢 ','生气':'😠 ','担心':'😟 ','好奇':'🤔 ','有点复杂':'😶 ','还说不清':'💭 ','暂时不想说':'🤫 '};
 function growthJournalWorking(date=journalEditingDate||domainDate()){
   const note=window.NOTE_STATE,draft=note.historyDrafts?.[date],entry=note.historyEntries.find(e=>e.date===date);
   if(draft)return draft;
@@ -13,7 +14,12 @@ function saveGrowthJournalDraft(){
   const date=editor.dataset.journalDate;if(!domainValidDate(date)||date>domainDate())return;
   const note=window.NOTE_STATE;
   if(date===note.dateKey)note.journalText=editor.value;
-  else {note.historyDrafts=note.historyDrafts||{};note.historyDrafts[date]={...growthJournalWorking(date),text:editor.value,draft:true};}
+  else {
+    const existing=note.historyEntries.find(e=>e.date===date),working=growthJournalWorking(date);
+    const unchanged=existing&&!note.historyDrafts?.[date]&&editor.value===(existing.text||'');
+    const emptyNew=!existing&&!note.historyDrafts?.[date]&&!editor.value.trim()&&!(working.media||[]).length&&working.mood==null&&working.energy==null;
+    if(!unchanged&&!emptyNew){note.historyDrafts=note.historyDrafts||{};note.historyDrafts[date]={...working,text:editor.value,draft:true};}
+  }
   const status=document.getElementById('note-text-counter');if(status)status.textContent=editor.value.length+' 字 · 一句话也能正式保存';notifyIslandStateChanged();
 }
 updateNoteTextCounter=saveGrowthJournalDraft;
@@ -24,7 +30,11 @@ function refreshGrowthJournalDate(){
 function openGrowthJournalDate(date){
   if(!domainValidDate(date)||date>domainDate())return false;
   saveGrowthJournalDraft();journalEditingDate=date;growthJournalSubview='today';
-  closeGrowthDialog('growth-week-dialog');enterSecondaryWorkspace('note','specialized');return true;
+  for(const modal of document.querySelectorAll('.growth-modal')){if(modal.id==='family-pact-modal'&&typeof closeFamilyPactModal==='function')closeFamilyPactModal();else if(modal.id)closeGrowthDialog(modal.id);}
+  if(typeof closeDayInspector==='function')closeDayInspector();
+  if(typeof closeInquiryModal==='function')closeInquiryModal();
+  if(typeof closeAchievementDetailModal==='function')closeAchievementDetailModal();
+  enterSecondaryWorkspace('note','specialized');return true;
 }
 switchNoteSubView=function(mode){saveGrowthJournalDraft();growthJournalSubview=mode==='history'?'history':'today';if(growthJournalSubview==='today')journalEditingDate=domainDate();refreshGrowthJournal();};
 switchNoteMood=function(mood){ensureBusinessDate();const date=journalEditingDate||domainDate(),note=window.NOTE_STATE;
@@ -52,7 +62,7 @@ sealDomainJournal=function(draft=false){
   if(date===note.dateKey)note.journalText=text;
   if(note.historyDrafts)delete note.historyDrafts[date];notifyIslandStateChanged();return entry;
 };
-saveNoteDailyEntry=function(){const entry=sealDomainJournal();if(!entry)return false;domainEvent('journal.sealed',entry.id,'保存 '+entry.date+' 的随记',{journalDate:entry.date});refreshGrowthJournal();showIslandToast('这一天的随记已记录。');return true;};
+saveNoteDailyEntry=function(){const before=window.NOTE_STATE.historyEntries.find(e=>e.date===(document.getElementById('note-journal-textarea')?.dataset.journalDate||journalEditingDate||window.NOTE_STATE.dateKey));const prevUpdated=before?.updatedAt;const entry=sealDomainJournal();if(!entry)return false;if(!before||entry.updatedAt!==prevUpdated)domainEvent('journal.sealed',entry.id,'保存 '+entry.date+' 的随记',{journalDate:entry.date});refreshGrowthJournal();showIslandToast('好啦！这一天的日记已经存好啦。');return true;};
 function renderGrowthJournalMedia(date=journalEditingDate||domainDate()){
   return (growthJournalWorking(date).media||[]).map(m=>'<div class="growth-media-row">'+growthAction(m.name,'openDomainMedia('+JSON.stringify(m.id)+')',true)+growthAction('移出这份随记','removeNoteMedia('+JSON.stringify(m.id)+')',true)+'</div>').join('');
 }
@@ -71,13 +81,14 @@ renderNoteHistoryEntriesHtml=function(){
 renderNoteSpecializedWorkspace=function(){
   ensureBusinessDate();const note=window.NOTE_STATE,date=journalEditingDate||note.dateKey; journalEditingDate=date;
   const entry=growthJournalWorking(date),data=growthData(),history=growthJournalSubview==='history';
-  const logs=(entry.autoLogs||[]).map(log=>'<li>'+escapeIslandText(typeof log==='string'?log:log.text)+(log.recordId?growthAction('原始记录','openDomainRecord('+JSON.stringify(log.recordId)+')',true):log.observationId?growthAction('查看发现','openGrowthObservationDetail('+JSON.stringify(log.observationId)+')',true):'')+'</li>').join('');
+  const logs=(entry.autoLogs||[]).map(log=>'<li>'+escapeIslandText(typeof log==='string'?log:log.text)+(log.recordId?growthAction('查看打卡','openDomainRecord('+JSON.stringify(log.recordId)+')',true):log.observationId?growthAction('查看发现','openGrowthObservationDetail('+JSON.stringify(log.observationId)+')',true):log.focusId?growthAction('查看专注','openIndependentFocusRecord('+JSON.stringify(log.focusId)+')',true):log.principleId?growthAction('查看想法','openPersonalPrinciple('+JSON.stringify(log.principleId)+')',true):'')+'</li>').join('');
   return '<section id="growth-journal-root" class="growth-journal"><header class="growth-page-header"><div><h2>我的每日随记</h2><p>记录自己的经历和感受。写多写少，都可以。</p></div><div>'+growthAction('今天的随记',"switchNoteSubView('today')",true)+growthAction('以前的随记',isChildSimpleMode()?"openChildRecords('journal')":"switchNoteSubView('history')",true)+'</div></header>'+
     (history?'<div id="note-history-list">'+renderNoteHistoryEntriesHtml()+'</div>':
     '<div class="growth-journal-card">'+(isChildSimpleMode()?'<details><summary>改日期和提问方式（选填）</summary>':'')+'<div class="growth-two-col"><label class="growth-field">正在记录哪一天？<input id="growth-journal-date" type="date" value="'+escapeIslandText(date)+'" max="'+domainDate()+'" onchange="openGrowthJournalDate(this.value)"></label><label class="growth-field">提问方式<select id="growth-mode" onchange="setGrowthMode(this.value)">'+Object.entries(growthModes).map(([key,label])=>'<option value="'+key+'"'+(data.mode===key?' selected':'')+'>'+label+'</option>').join('')+'</select></label></div>'+(isChildSimpleMode()?'</details>':'')+
     '<p class="growth-muted">正在记录：'+escapeIslandText(date)+'</p><p class="growth-prompt">'+escapeIslandText(data.mode==='simple'?'今天想记住哪件小事？':data.mode==='reflective'?'今天你观察到什么？哪些是事实，哪些还只是猜测？':'今天发生了什么？你当时有什么感受？')+'</p><label class="growth-field">我的随记<textarea id="note-journal-textarea" data-journal-date="'+escapeIslandText(date)+'" rows="5" oninput="updateNoteTextCounter()" placeholder="一句话也可以，或者加一段录音。">'+escapeIslandText(entry.text||'')+'</textarea></label><p id="note-text-counter" class="growth-muted">'+(entry.text||'').length+' 字 · 一句话也能正式保存</p>'+
-    (isChildSimpleMode()?'<details'+(entry.mood!=null||entry.energy!=null?' open':'')+'><summary>说说心情和精力（选填）</summary>':'')+'<fieldset class="growth-moods"><legend>我现在的感受（选填，没有好坏之分）</legend>'+growthMoods.map(m=>'<button type="button" aria-pressed="'+(entry.mood===m)+'" onclick="switchNoteMood('+escapeIslandText(JSON.stringify(m))+')">'+escapeIslandText(m)+'</button>').join('')+growthAction('暂不填写',"switchNoteMood('')",true)+'</fieldset><label class="growth-field">精力怎么样？（选填）<select id="growth-journal-energy" onchange="switchNoteEnergy(this.value)"><option value="">尚未填写</option>'+[1,2,3,4,5].map(n=>'<option value="'+n+'"'+(entry.energy===n?' selected':'')+'>'+({1:'有点累',2:'不太有精神',3:'还可以',4:'有精神',5:'很有精神'}[n])+'</option>').join('')+'</select></label>'+(isChildSimpleMode()?'</details>':'')+
-    '<details><summary>加照片、视频或录音（选填）</summary>'+mediaPickerControls('journal','image/*,video/*,audio/*')+'<div id="note-media-gallery">'+renderGrowthJournalMedia(date)+'</div></details><div class="growth-form-footer">'+growthAction('保存这一天的随记','saveNoteDailyEntry()')+(isChildSimpleMode()?'':growthAction('把一件事接着想一想',"openGrowthObservation('self')",true))+'</div></div><details class="growth-journal-card"><summary>系统帮我记下的活动 · '+(entry.autoLogs||[]).length+' 条</summary><ul class="growth-auto-logs">'+(logs||'<li>还没有自动归集的活动。</li>')+'</ul></details>')+'</section>';
+    (isChildSimpleMode()?'<section aria-label="拍照或录音">'+mediaPickerControls('journal','image/*,video/*,audio/*')+'<div id="note-media-gallery">'+renderGrowthJournalMedia(date)+'</div></section>':'')+
+    (isChildSimpleMode()?'<details'+(entry.mood!=null||entry.energy!=null?' open':'')+'><summary>😊 选个心情和精力（选填）</summary>':'')+'<fieldset class="growth-moods"><legend>我现在的感受（选填，没有好坏之分）</legend>'+growthMoods.map(m=>'<button type="button" aria-pressed="'+(entry.mood===m)+'" onclick="switchNoteMood('+escapeIslandText(JSON.stringify(m))+')">'+escapeIslandText((growthMoodIcons[m]||'')+m)+'</button>').join('')+growthAction('暂不填写',"switchNoteMood('')",true)+'</fieldset><label class="growth-field">精力怎么样？（选填）<select id="growth-journal-energy" onchange="switchNoteEnergy(this.value)"><option value="">尚未填写</option>'+[1,2,3,4,5].map(n=>'<option value="'+n+'"'+(entry.energy===n?' selected':'')+'>'+({1:'有点累',2:'不太有精神',3:'还可以',4:'有精神',5:'很有精神'}[n])+'</option>').join('')+'</select></label>'+(isChildSimpleMode()?'</details>':'')+
+    (isChildSimpleMode()?'':'<details><summary>加照片、视频或录音（选填）</summary>'+mediaPickerControls('journal','image/*,video/*,audio/*')+'<div id="note-media-gallery">'+renderGrowthJournalMedia(date)+'</div></details>')+'<div class="growth-form-footer">'+growthAction('保存这一天的随记','saveNoteDailyEntry()')+(isChildSimpleMode()?'':growthAction('把一件事接着想一想',"openGrowthObservation('self')",true))+'</div></div><details class="growth-journal-card"><summary>系统帮我记下的活动 · '+(entry.autoLogs||[]).length+' 条</summary><ul class="growth-auto-logs">'+(logs||'<li>还没有自动归集的活动。</li>')+'</ul></details>')+'</section>';
 };
 // Text-only highlights are first-class memories; media is an optional original attachment.
 submitRegisterAccidentalAchievement=function(){

@@ -14,7 +14,8 @@ function homeExecutionCardHtml(task,node,project){
   if(isChildSimpleMode()){
     const next=blocked?'先看看要做什么':completed?'看看记录':'开始做',evidence=task.nodeType==='bounty'?'照片或视频':domainEvidenceLabel(p.evidenceType||'none');
     const checklist=(p.checklist||[]).slice(0,3).map(item=>'<li>'+escapeIslandText(item.title)+'</li>').join('');
-    return '<header class="work-node-card-header"><span class="work-node-badge">'+meta[0]+' '+meta[1]+'</span><span class="work-node-title">'+escapeIslandText(task.title)+'</span></header><div class="home-task-origin">'+escapeIslandText(task.date)+' · '+(blocked?'先做前面的事':completed?'✓ 已做好':'今天要做')+'</div><div class="work-node-body home-execution-content">'+(description?'<p>'+escapeIslandText(description.slice(0,140))+(description.length>140?'…':'')+'</p>':'')+(checklist?'<ul>'+checklist+'</ul>'+((p.checklist||[]).length>3?'<p>还有 '+(p.checklist.length-3)+' 件小事，点“开始做”查看。</p>':''):'')+(Number(p.plannedMinutes)>0?'<p>预计 '+Number(p.plannedMinutes)+' 分钟</p>':'')+'<p>需要留下：'+escapeIslandText(evidence)+'</p></div><footer class="home-execution-footer">'+button(next,'home-execution-primary')+'</footer>';
+    const blockedHint=blocked?'<p class="home-task-blocked">要先完成：'+escapeIslandText((node?.dependencies||[]).map(id=>getDomainNode(id)?.title||'前面的事').join('、'))+'</p>':'';
+    return '<header class="work-node-card-header"><span class="work-node-badge">'+meta[0]+' '+meta[1]+'</span><span class="work-node-title">'+escapeIslandText(task.title)+'</span></header><div class="home-task-origin">'+escapeIslandText(task.date)+' · '+(blocked?'先做前面的事':completed?'✓ 已做好':'今天要做')+'</div><div class="work-node-body home-execution-content">'+(description?'<p>'+escapeIslandText(description.slice(0,140))+(description.length>140?'…':'')+'</p>':'')+(checklist?'<ul>'+checklist+'</ul>'+((p.checklist||[]).length>3?'<p>还有 '+(p.checklist.length-3)+' 件小事，点“开始做”查看。</p>':''):'')+(Number(p.plannedMinutes)>0?'<p>预计 '+Number(p.plannedMinutes)+' 分钟</p>':'')+'<p>需要留下：'+escapeIslandText(evidence)+'</p>'+blockedHint+'</div><footer class="home-execution-footer">'+button(next,'home-execution-primary')+'</footer>';
   }
   let body=description?'<p class="home-execution-description">'+escapeIslandText(description)+'</p>':'';
   if(task.nodeType==='goal'){
@@ -58,12 +59,13 @@ function renderHomeExecutionQueue(tasks,today){
     empty.innerHTML='<span aria-hidden="true">🏝️</span><h3></h3><p></p><button type="button" class="card-graphic-pill" onclick="openChildEmptyAction()">'+(isChildSimpleMode()?'✏️ 记一件事':'🧭 安排计划')+'</button>';deck.prepend(empty);
   }
   if(empty){
-    empty.querySelector('button').textContent=isChildSimpleMode()?'✏️ 记一件事':'🧭 安排计划';
+    const emptyButton=empty.querySelector('button');
+    if(emptyButton){emptyButton.textContent=isChildSimpleMode()?'✏️ 记一件事':'🧭 安排计划';emptyButton.setAttribute('onclick','openChildEmptyAction()');emptyButton.onclick=()=>openChildEmptyAction();}
     empty.style.display=queue.length?'none':'flex';
     const future=tasks.filter(t=>t.date>today).sort((a,b)=>a.date.localeCompare(b.date))[0];
     const title=empty.querySelector('h3'),text=empty.querySelector('p');
-    if(title)title.textContent=future?'任务尚未到计划日期':'今日暂无待今天要做的事';
-    if(text)text.textContent=future?'下一项计划：'+future.date+' · '+future.title+'。可在规划中调整计划日期。':(isChildSimpleMode()?'今天没有安排也没关系，可以先记下一件想记住的小事。安排计划请点下方“更多”。':'到规划中添加练习、习惯或回顾，并选择“放到今天要做的事”。');
+    if(title)title.textContent=future?'还没到计划的日子':(isChildSimpleMode()?'今天没有安排要做的事':'今日暂无待办事项');
+    if(text)text.textContent=future?'下一项计划：'+future.date+' · '+future.title+'。可以在计划里调整日期。':(isChildSimpleMode()?'今天没有安排也没关系，可以先记下一件想记住的小事。安排计划请点下方“更多”。':'到规划中添加练习、习惯或回顾，并选择“放到今天要做的事”。');
   }
   let summary=document.getElementById('home-execution-summary');
   if(!summary){summary=document.createElement('div');summary.id='home-execution-summary';summary.className='home-execution-summary';summary.setAttribute('aria-live','polite');document.getElementById('exec-subview-day')?.prepend(summary);}

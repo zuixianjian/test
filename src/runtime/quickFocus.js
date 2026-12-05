@@ -25,22 +25,40 @@ function independentFocusClock(milliseconds){
   const seconds=Math.floor(milliseconds/1000);
   return [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
 }
+const independentFocusPresets=['📖 读书','🎨 画画','🎹 练琴','🏃 运动','✏️ 写字'];
+function checkpointIndependentFocus(){
+  const timer=growthData().focusTimer;
+  if(timer?.runningSince){timer.checkpointAt=Date.now();}
+}
+function paintIndependentFocusLauncher(timer=growthData().focusTimer){
+  const button=document.getElementById('launcher-btn-pomo');if(!button)return;
+  const running=Boolean(timer?.runningSince),label=button.querySelector('.a-my-island-plugin-launcher-label');
+  button.classList.toggle('is-focus-running',running);
+  if(label)label.textContent=running?independentFocusClock(independentFocusElapsed(timer)).replace(/^00:/,''):'专注秒表';
+}
+function pickIndependentFocusPreset(text){
+  const clean=String(text||'').replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+/,'').trim();
+  renameIndependentFocus(clean);
+  const input=document.getElementById('independent-focus-label');if(input)input.value=clean;
+}
 function openIndependentFocusTimer(){
   const timer=independentFocusDraft();
   growthDialog('quick-focus-dialog','专注秒表',
-    '<p class="growth-muted">读书、画画、运动，想做什么都可以直接开始。</p><label class="growth-field" for="independent-focus-label">这次想做什么（选填）<input id="independent-focus-label" maxlength="60" value="'+escapeIslandText(timer.label)+'" placeholder="例如：读一会儿书" oninput="renameIndependentFocus(this.value)"></label>'+
+    '<p class="growth-muted">点一下标签就能开始，不写名字也能直接计时。</p><div class="independent-focus-presets" role="group" aria-label="快捷选择事项">'+independentFocusPresets.map(p=>'<button type="button" class="growth-button is-secondary independent-focus-chip" onclick="pickIndependentFocusPreset('+escapeIslandText(JSON.stringify(p))+')">'+escapeIslandText(p)+'</button>').join('')+'</div><label class="growth-field" for="independent-focus-label">这次想做什么（选填）<input id="independent-focus-label" maxlength="60" value="'+escapeIslandText(timer.label)+'" placeholder="点上面按钮，或者写几个字" oninput="renameIndependentFocus(this.value)"></label>'+
     '<div class="independent-focus-clock" id="independent-focus-clock" role="timer" aria-label="已专注时间">00:00:00</div><p class="independent-focus-status" id="independent-focus-status" role="status"></p>'+
     '<div class="independent-focus-actions"><button type="button" class="growth-button" id="independent-focus-toggle" onclick="toggleIndependentFocus()">开始</button>'+growthAction('结束并记录','finishIndependentFocus()',true)+growthAction('重新计时','requestIndependentFocusReset()',true)+'</div>'+
-    '<div id="independent-focus-reset" class="independent-focus-reset" hidden><p>重新计时会放弃这次尚未保存的时间。</p>'+growthAction('确认重新计时','resetIndependentFocus()',true)+growthAction('保留当前计时','cancelIndependentFocusReset()',true)+'</div>'+
-    '<p class="growth-muted">关闭窗口也会继续计时，结束后点“结束并记录”。</p><details><summary>保存和找回记录</summary><p>约每15秒保存一次；退出插件后恢复至最近保存点并暂停。记录在成就馆的“专注记录”里。</p></details>');
+    '<div id="independent-focus-reset" class="independent-focus-reset" hidden><p>重新计时会放弃这次还没保存的时间。</p>'+growthAction('确认重新计时','resetIndependentFocus()',false,true)+growthAction('继续刚才的计时','cancelIndependentFocusReset()',true)+'</div>'+
+    '<p class="growth-muted">关掉窗口也会继续计时，底栏会显示时间；做好后点“结束并记录”。</p><details><summary>保存和找回记录</summary><p>约每15秒保存一次；退出插件后恢复至最近保存点并暂停。记录在成就馆的“专注记录”里。</p></details>');
   paintIndependentFocus();scheduleIndependentFocusTick();
 }
 function renameIndependentFocus(label){independentFocusDraft().label=String(label).slice(0,60);notifyIslandStateChanged();}
 function paintIndependentFocus(){
-  const timer=independentFocusDraft(),clock=document.getElementById('independent-focus-clock');if(!clock)return;
+  const timer=independentFocusDraft(),clock=document.getElementById('independent-focus-clock');
+  paintIndependentFocusLauncher(timer);
+  if(!clock)return;
   clock.textContent=independentFocusClock(independentFocusElapsed(timer));
   document.getElementById('independent-focus-toggle').textContent=timer.runningSince?'暂停':timer.elapsedMs?'继续':'开始';
-  document.getElementById('independent-focus-status').textContent=timer.recovered?'已恢复上次计时，点击继续即可。':timer.runningSince?'正在专注':timer.elapsedMs?'已暂停':'准备好就开始';
+  document.getElementById('independent-focus-status').textContent=timer.recovered?'上次的计时还留着，点“继续”就行。':timer.runningSince?'正在专心做事…':timer.elapsedMs?'先休息一下（已暂停）':'准备好就点“开始”';
 }
 function scheduleIndependentFocusTick(){
   if(independentFocusTick!==null)return;
@@ -58,17 +76,17 @@ function toggleIndependentFocus(){
   else {timer.runningSince=now;timer.checkpointAt=now;if(!timer.startedAt)timer.startedAt=new Date(now).toISOString();}
   timer.recovered=false;notifyIslandStateChanged();paintIndependentFocus();scheduleIndependentFocusTick();
 }
-function requestIndependentFocusReset(){document.getElementById('independent-focus-reset').hidden=false;}
-function cancelIndependentFocusReset(){document.getElementById('independent-focus-reset').hidden=true;}
+function requestIndependentFocusReset(){const el=document.getElementById('independent-focus-reset');if(el)el.hidden=false;}
+function cancelIndependentFocusReset(){const el=document.getElementById('independent-focus-reset');if(el)el.hidden=true;}
 function clearIndependentFocusDraft(){
   growthData().focusTimer=null;independentFocusHydratedTimer=null;
   const timer=independentFocusDraft(),input=document.getElementById('independent-focus-label');if(input)input.value=timer.label;
   cancelIndependentFocusReset();notifyIslandStateChanged();paintIndependentFocus();
 }
-function resetIndependentFocus(){clearIndependentFocusDraft();showIslandToast('已重新计时，准备好后点击开始。');}
+function resetIndependentFocus(){clearIndependentFocusDraft();showIslandToast('已经清零啦，准备好就点“开始”。');}
 function finishIndependentFocus(){
   const timer=independentFocusDraft(),seconds=Math.floor(independentFocusElapsed(timer)/1000);
-  if(seconds<1){showIslandToast('先开始专注，至少计时1秒后再记录。');return false;}
+  if(seconds<1){showIslandToast('先点“开始”，至少计时 1 秒后再保存哦。');return false;}
   ensureBusinessDate();const data=growthData(),endedAt=new Date().toISOString();
   if(!data.focusSessions.some(record=>record.id===timer.id)){
     const record={id:timer.id,date:domainDate(),title:timer.label.trim()||'一次专注',focusSeconds:seconds,startedAt:timer.startedAt,endedAt,createdAt:endedAt};
@@ -76,7 +94,7 @@ function finishIndependentFocus(){
     data.focusTimer=null;
     domainEvent('focus.recorded',record.id,'记录了一次独立专注：'+record.title+' · '+independentFocusClock(seconds*1000),{focusId:record.id});
   }
-  clearIndependentFocusDraft();refreshDomainProjections();notifyIslandStateChanged();showIslandToast('专注记录已保存，可在成就馆查看。');return true;
+  clearIndependentFocusDraft();refreshDomainProjections();notifyIslandStateChanged();showIslandToast('太棒啦！这次专注已经存进成长记录啦。');return true;
 }
 function standaloneFocusSeconds(state,date=null){
   return (state.growth?.focusSessions||[]).filter(record=>!date||record.date===date).reduce((sum,record)=>sum+(Number.isFinite(record.focusSeconds)&&record.focusSeconds>0?record.focusSeconds:0),0);

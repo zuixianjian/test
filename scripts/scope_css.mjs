@@ -42,6 +42,8 @@ export function scopeCss(css, root = '.youth-island-plugin-root') {
       const selectors = selectorList(clean).map(raw => {
         const selector = raw.trim();
         if (/^(:root|body|html)$/.test(selector)) return root;
+        if (selector === root || selector.startsWith(root + '.') || selector.startsWith(root + ' ') || selector.startsWith(root + ':') || selector.startsWith(root + '[')) return selector;
+        if (/^\.child-simple-mode(?=$|[\s.:[#])/.test(selector)) return `${root}${selector}`;
         const host = selector.match(/^(body|html)((?:\.[\w-]+)+)(.*)$/);
         if (host) return `${host[1]}${host[2]} ${root}${host[3]}`;
         const fullscreen = selector.match(/^(\.is-fullscreen-mode)(.*)$/);

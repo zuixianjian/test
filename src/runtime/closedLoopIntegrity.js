@@ -4,7 +4,11 @@ confirmAddNewProject=function(){
   const id=document.getElementById('input-proj-edit-id')?.value,project=getDomainState().projects.find(p=>p.id===id);
   if(project){
     const start=document.getElementById('input-proj-start').value,end=document.getElementById('input-proj-end').value;
-    const outside=(getDomainState().nodesByProject[id]||[]).filter(node=>node.plannedDate<start||node.plannedDate>end);
+    const outside=(getDomainState().nodesByProject[id]||[]).filter(node=>{
+      if(node.nodeType==='text')return false;
+      const dates=[node.plannedDate,...(node.scheduleVersions||[]).map(v=>v.plannedDate)].filter(Boolean);
+      return dates.some(d=>d<start||d>end);
+    });
     if(outside.length){showIslandToast('新周期会排除已有节点，请先调整节点计划日：'+outside.map(n=>n.title).join('、'));return false;}
   }
   return integrityConfirmProject();

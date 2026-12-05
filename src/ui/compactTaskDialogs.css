@@ -13,7 +13,7 @@
 #exec-task-workspace .compact-execution-actions button { flex:0 1 160px; width:auto!important; min-width:0; margin:0!important; min-height:46px; padding:8px 16px; font-size:13px; background:var(--workbench-button-paper); border:1.5px solid var(--workbench-button-paper-border); color:var(--workbench-button-paper-ink); box-shadow:var(--workbench-button-paper-shadow)!important; }
 #exec-task-workspace .compact-execution-actions #island-real-submit { font-size:14px; font-weight:850; min-width:140px; background:var(--workbench-button-primary); border-color:var(--workbench-button-primary-border); color:var(--workbench-button-primary-ink); box-shadow:var(--workbench-button-primary-shadow)!important; }
 #exec-task-workspace .compact-execution-actions [hidden] { display:none!important; }
-.one-screen-paged { display:grid!important; grid-template-rows:minmax(0,1fr) 44px!important; gap:8px!important; min-height:0!important; min-width:0!important; overflow:hidden!important; }
+.one-screen-paged { display:grid!important; grid-template-rows:minmax(0,1fr) 52px!important; gap:8px!important; min-height:0!important; min-width:0!important; overflow:hidden!important; }
 .one-screen-viewport { position:relative; width:100%; min-width:0; height:100%; min-height:0; overflow:hidden; }
 .one-screen-flow { display:block!important; width:100%; height:100%; min-width:0; max-height:none!important; max-width:none!important; margin:0!important; padding:0!important; column-gap:20px; column-fill:auto; overflow:visible!important; transform-origin:top left; box-sizing:border-box; }
 .one-screen-flow :is(h3,h4) { margin:0 0 8px!important; font-size:14px!important; line-height:1.5; color:#805c30; break-after:avoid; }
@@ -30,8 +30,8 @@
 .one-screen-flow .island-media-source { min-height:40px; padding:7px 9px; font-size:11px; }
 .one-screen-flow #island-real-media-list button { display:inline-block; width:auto; max-width:100%; margin:0 5px 5px 0; overflow-wrap:anywhere; }
 .one-screen-pagination { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:8px; padding-top:6px; border-top:1px solid #e9dfcf; min-width:0; }
-.one-screen-pagination > span { text-align:center; color:#997a51; font-size:11px; white-space:nowrap; }
-.one-screen-pagination > button { min-height:36px; height:36px; padding:5px 10px; font-size:11px; margin:0; }
+.one-screen-pagination > span { text-align:center; color:#725335; font-size:13px; white-space:nowrap; }
+.one-screen-pagination > button { min-height:44px; height:44px; padding:6px 14px; font-size:13px; margin:0; }
 .compact-execution-tabs { display:none; }
 .compact-record-dialog .growth-sheet { width:min(860px,100%); height:min(620px,calc(100dvh - 40px)); max-height:calc(100dvh - 40px); }
 .compact-record-dialog .growth-sheet-body { flex:1; min-height:0; overflow:hidden; padding:16px 20px; }
