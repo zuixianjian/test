@@ -91,8 +91,9 @@ function renderPlanningNodeCard(node){
     body+=planningCardSection('🎯 对应目标卡片',projGoals.length?goalSelect:'<p class="node-card-empty">项目里还没有目标卡片，可先创建「🎯 目标分解」或直接在下方维护指标。</p>','','node-card-goal-link');
     const metrics=effectiveMetrics.map(m=>'<div class="node-metric-row"><span>'+escapeIslandText(m.name)+'</span><strong>'+escapeIslandText(m.targetValue||'待设标准')+'</strong></div>').join('')||'<p class="node-card-empty">请先在左侧目标卡片或下方维护量化指标。</p>';
     body+=planningCardSection('🏁 待评估指标'+(linkedGoal&&!p.metrics?.length?'（同步自目标）':''),metrics,planningCardListButton(node,'metrics','独立指标',locked),'node-card-metrics');
+    const alreadyArchived=Boolean(node.achievementId&&window.ACHIEVEMENT_STATE?.cultivationItems?.some(a=>a.id===node.achievementId));
     footer=locked
-      ? '<span>'+(evalUnmet?'🔒 评估结论：目标未达成':'🔒 评估结论：目标已达成')+'</span><button type="button" class="node-secondary-action" onclick="'+planningCardAction('openProjectCheckinRecords('+JSON.stringify(node.id)+')')+'">📋 查看记录</button>'
+      ? '<span>'+(evalUnmet?'🔒 评估结论：目标未达成':'🔒 评估结论：目标已达成')+'</span><div class="node-footer-actions">'+(!evalUnmet?'<button type="button" class="node-primary-action" onclick="'+planningCardAction('depositGoalToAchievement('+JSON.stringify(node.id)+',event)')+'">'+(alreadyArchived?'🏆 已沉淀 · 查看':'🏆 沉淀到成就馆')+'</button>':'')+'<button type="button" class="node-secondary-action" onclick="'+planningCardAction('openProjectCheckinRecords('+JSON.stringify(node.id)+')')+'">📋 查看记录</button></div>'
       : '<span>对照目标与实绩判定达成</span><button type="button" class="node-primary-action" onclick="'+planningCardAction('openGoalAcceptance('+JSON.stringify(node.id)+')')+'">🏁 开始目标评估</button>';
   }else if(type==='review'){
     const list=p.improvementList.map((item,i)=>'<li><span class="node-list-marker">'+(i+1)+'</span><span>'+escapeIslandText(item.actionItem)+'</span><small class="'+(item.derivedNodeId?'is-derived':'')+'">'+(item.derivedNodeId?'已派生':item.isChecked===false?'未选择':'待派生')+'</small></li>').join('');

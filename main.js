@@ -1230,7 +1230,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.9.1 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.9.2 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -17795,7 +17795,8 @@ function bootPrototypeRuntime() {
     const submitLabel = saved ? isEvaluate ? savedUnmet ? "\u{1F4CB} \u5DF2\u8BB0\u5F55\uFF1A\u76EE\u6807\u672A\u8FBE\u6210" : "\u2713 \u5DF2\u8BB0\u5F55\uFF1A\u76EE\u6807\u5DF2\u8FBE\u6210" : "\u2713 \u5DF2\u8BB0\u5F55" : isEvaluate ? "\u63D0\u4EA4\u8BC4\u4F30\u7ED3\u679C" : "\u63D0\u4EA4\u5E76\u6821\u9A8C";
     const showFocusTimer = Number(p.plannedMinutes || 0) > 0 || Number(saved?.focusSeconds || 0) > 0;
     const timerRowHtml = showFocusTimer ? '<div class="domain-planning-row"><strong id="island-real-elapsed">00:00</strong><button class="ui-btn" id="island-real-timer" onclick="toggleEvidenceTimer()">\u25B6 \u5F00\u59CB/\u7EE7\u7EED\u4E13\u6CE8</button></div>' : "";
-    container.innerHTML = '<div class="note-card-box island-real-execution-form"><h3>' + escapeIslandText(evidenceSession.title) + "</h3>" + executionPlanningHtml(node, bounty, projectSummaryHtml) + '<section class="island-real-execution-entry' + (showFocusTimer ? "" : " is-no-timer") + '" oninput="saveExecutionDraft()">' + timerRowHtml + fields + "<label>" + (node?.nodeType === "review" ? "\u8BF4\u8BF4\u8FD9\u6B21\u7684\u53D1\u73B0\uFF08\u81F3\u5C1115\u5B57\uFF09" : isEvaluate ? "\u5199\u4E00\u53E5\u8BC4\u4F30\u8BF4\u660E\u6216\u611F\u53D7\uFF08\u9009\u586B\uFF09" : "\u5199\u4E00\u53E5\u611F\u53D7\u6216\u7ECF\u8FC7\uFF08\u9009\u586B\uFF09") + '<textarea id="island-real-reflection">' + escapeIslandText(saved?.reflection || draft.reflection || "") + "</textarea></label>" + mediaPickerControls("execution", p.evidenceType === "audio" ? "audio/*" : "image/*,video/*", !!saved) + '<div id="island-real-media-list"></div><div id="domain-exec-errors" role="alert"></div><button class="ui-btn primary" id="island-real-submit" onclick="submitRealExecution()">' + submitLabel + "</button>" + (isGoalEval && !savedUnmet ? `<button class="ui-btn" onclick="depositGoalToAchievement('` + node.id + `',event)">\u{1F3C6} \u653E\u8FDB\u6210\u957F\u6210\u679C</button>` : "") + evalToReviewBtn + reviewBridgeBtn + "</section></div>";
+    const alreadyDeposited = Boolean(node?.achievementId && window2.ACHIEVEMENT_STATE?.cultivationItems?.some((a) => a.id === node.achievementId));
+    container.innerHTML = '<div class="note-card-box island-real-execution-form"><h3>' + escapeIslandText(evidenceSession.title) + "</h3>" + executionPlanningHtml(node, bounty, projectSummaryHtml) + '<section class="island-real-execution-entry' + (showFocusTimer ? "" : " is-no-timer") + '" oninput="saveExecutionDraft()">' + timerRowHtml + fields + "<label>" + (node?.nodeType === "review" ? "\u8BF4\u8BF4\u8FD9\u6B21\u7684\u53D1\u73B0\uFF08\u81F3\u5C1115\u5B57\uFF09" : isEvaluate ? "\u5199\u4E00\u53E5\u8BC4\u4F30\u8BF4\u660E\u6216\u611F\u53D7\uFF08\u9009\u586B\uFF09" : "\u5199\u4E00\u53E5\u611F\u53D7\u6216\u7ECF\u8FC7\uFF08\u9009\u586B\uFF09") + '<textarea id="island-real-reflection">' + escapeIslandText(saved?.reflection || draft.reflection || "") + "</textarea></label>" + mediaPickerControls("execution", p.evidenceType === "audio" ? "audio/*" : "image/*,video/*", !!saved) + '<div id="island-real-media-list"></div><div id="domain-exec-errors" role="alert"></div><button class="ui-btn primary" id="island-real-submit" onclick="submitRealExecution()">' + submitLabel + "</button>" + (isGoalEval && !savedUnmet ? `<button class="ui-btn" onclick="depositGoalToAchievement('` + node.id + `',event)">` + (alreadyDeposited ? "\u{1F3C6} \u5DF2\u6C89\u6DC0 \xB7 \u67E5\u770B\u6210\u5C31" : "\u{1F3C6} \u6C89\u6DC0\u5230\u6210\u5C31\u9986") + "</button>" : "") + evalToReviewBtn + reviewBridgeBtn + "</section></div>";
     container.querySelectorAll(".domain-metric-confirm").forEach((el) => el.checked = !!(saved?.metricConfirmations || draft.metricConfirmations || {})[el.dataset.key]);
     container.querySelectorAll(".domain-custom-value[type=checkbox]").forEach((el) => el.checked = !!(saved?.customFieldValues || draft.customFieldValues || {})[el.dataset.key]);
     if (saved)
@@ -17914,9 +17915,6 @@ function bootPrototypeRuntime() {
       if (!note.mediaList.some((m) => m.id === media.id))
         note.mediaList.push({ ...media, sourceRecordId: record.id });
     note.todayFocusMinutes = state.records.filter((r) => r.date === domainDate2() && r.validated === true).reduce((sum, r) => sum + r.focusSeconds, 0) / 60;
-    let precipitatedAward = null;
-    if (isEvaluate && evalAchieved)
-      precipitatedAward = precipitateGoalAchievement(source, record);
     saveCurrentProjectCanvasSnapshot();
     refreshDomainProjections();
     notifyIslandStateChanged();
@@ -17926,7 +17924,7 @@ function bootPrototypeRuntime() {
     if (linkedPrinciple && !linkedPrinciple.archived && typeof principleStage === "function" && principleStage(linkedPrinciple) === "probation") {
       showIslandToast("\u{1F389} \u8003\u5BDF\u5B9E\u8DF5\u5DF2\u5B8C\u6210\uFF01\u53EF\u8FDB\u5165\u884C\u4E3A\u89C4\u8303\u9875\u70B9\u51FB\u300C\u901A\u8FC7\u5B9E\u8DF5\u9A8C\u8BC1 \xB7 \u8F6C\u5165\u6B63\u5F0F\u76EE\u5F55\u300D\u3002");
     } else if (isEvaluate) {
-      showIslandToast(evalAchieved ? precipitatedAward ? "\u{1F3C6} \u606D\u559C\u76EE\u6807\u8FBE\u6210\uFF01\u8FD9\u9879\u6210\u679C\u5DF2\u81EA\u52A8\u6C89\u6DC0\u8FDB\u300C\u6210\u5C31\u9986\u300D\uFF0C\u4E5F\u53EF\u4EE5\u7EE7\u7EED\u524D\u5F80\u9879\u76EE\u590D\u76D8\u6C89\u6DC0\u7ECF\u9A8C\u3002" : "\u{1F389} \u76EE\u6807\u8BC4\u4F30\u5B8C\u6210\uFF1A\u6307\u6807\u5168\u90E8\u8FBE\u6210\uFF01" : "\u{1F4CB} \u76EE\u6807\u8BC4\u4F30\u5DF2\u8BB0\u5F55\u4E3A\u300C\u672A\u8FBE\u6210\u300D\uFF0C\u540E\u7EED\u7684\u300C\u9879\u76EE\u590D\u76D8\u300D\u5DF2\u81EA\u52A8\u89E3\u9501\uFF0C\u5FEB\u53BB\u603B\u7ED3\u539F\u56E0\u4E0E\u6539\u8FDB\u529E\u6CD5\u5427\uFF01");
+      showIslandToast(evalAchieved ? "\u{1F389} \u76EE\u6807\u8BC4\u4F30\u5DF2\u8FBE\u6210\uFF01\u53EF\u5728\u8BC4\u4F30\u5361\u7247\u6216\u4E0B\u65B9\u70B9\u51FB\u300C\u{1F3C6} \u6C89\u6DC0\u5230\u6210\u5C31\u9986\u300D\u8BB0\u5165\u8363\u8A89\uFF0C\u4E5F\u53EF\u4EE5\u524D\u5F80\u9879\u76EE\u590D\u76D8\u3002" : "\u{1F4CB} \u76EE\u6807\u8BC4\u4F30\u5DF2\u8BB0\u5F55\u4E3A\u300C\u672A\u8FBE\u6210\u300D\uFF0C\u540E\u7EED\u7684\u300C\u9879\u76EE\u590D\u76D8\u300D\u5DF2\u81EA\u52A8\u89E3\u9501\uFF0C\u5FEB\u53BB\u603B\u7ED3\u539F\u56E0\u4E0E\u6539\u8FDB\u529E\u6CD5\u5427\uFF01");
     } else {
       showIslandToast("\u592A\u68D2\u5566\uFF01\u8FD9\u6B21\u6253\u5361\u5DF2\u7ECF\u5B58\u8FDB\u6210\u957F\u8BB0\u5F55\u5566\u3002");
     }
@@ -17958,10 +17956,10 @@ function bootPrototypeRuntime() {
     const linkedGoal = node.nodeType === "evaluate" && typeof resolveEvaluateGoalSource === "function" ? resolveEvaluateGoalSource(node) : null;
     const awardTitle = (node.nodeType === "evaluate" ? record.sourceSnapshot?.cardPayload?.targetGoalTitle || linkedGoal?.title : null) || record.sourceSnapshot?.title || record.title || node.title;
     const media = (record.media || []).map((m) => ({ ...m }));
-    const award = { id: domainId2("achievement"), ...milestoneKey ? { milestoneKey } : {}, achievementKind: "goal_achieved", date: record.date, title: awardTitle, projectType: pavilion, projectTypeLabel: PAVILION_META[pavilion]?.name || pavilion, projectName: record.sourceProjectSnapshot?.title || project?.title || "\u9879\u76EE\u6210\u5C31", sourceProjectId: record.projectId, sourceNodeId: record.nodeId, sourceGoalId: linkedGoal?.id || node.cardPayload?.targetGoalId || (node.nodeType === "goal" ? node.id : null), sourceRecordId: record.id, icon: "\u{1F3C6}", metrics: (record.metrics || []).map((m) => ({ name: m.name, target: m.targetValue ?? m.target ?? "", actual: m.actual, passed: m.passed !== false })), media, proof: media.map((m) => m.path).filter(Boolean).join("\n") || record.reflection || "\u76EE\u6807\u8BC4\u4F30\u6307\u6807\u5168\u90E8\u8FBE\u6210", issuer: state.family?.guardianNames || "\u76EE\u6807\u8BC4\u4F30\u81EA\u52A8\u6C89\u6DC0", desc: record.reflection || "\u9879\u76EE\u300A" + (record.sourceProjectSnapshot?.title || project?.title || "") + "\u300B\u76EE\u6807\u8BC4\u4F30\u5DF2\u5168\u90E8\u8FBE\u6807\uFF01" };
+    const award = { id: domainId2("achievement"), ...milestoneKey ? { milestoneKey } : {}, achievementKind: "goal_achieved", date: record.date, title: awardTitle, projectType: pavilion, projectTypeLabel: PAVILION_META[pavilion]?.name || pavilion, projectName: record.sourceProjectSnapshot?.title || project?.title || "\u9879\u76EE\u6210\u5C31", sourceProjectId: record.projectId, sourceNodeId: record.nodeId, sourceGoalId: linkedGoal?.id || node.cardPayload?.targetGoalId || (node.nodeType === "goal" ? node.id : null), sourceRecordId: record.id, icon: "\u{1F3C6}", metrics: (record.metrics || []).map((m) => ({ name: m.name, target: m.targetValue ?? m.target ?? "", actual: m.actual, passed: m.passed !== false })), media, proof: media.map((m) => m.path).filter(Boolean).join("\n") || record.reflection || "\u76EE\u6807\u8BC4\u4F30\u6307\u6807\u5168\u90E8\u8FBE\u6210", issuer: state.family?.guardianNames || "\u76EE\u6807\u8BC4\u4F30\u6C89\u6DC0", desc: record.reflection || "\u9879\u76EE\u300A" + (record.sourceProjectSnapshot?.title || project?.title || "") + "\u300B\u76EE\u6807\u8BC4\u4F30\u5DF2\u5168\u90E8\u8FBE\u6807\uFF01" };
     items.unshift(award);
     node.achievementId = award.id;
-    domainEvent("achievement.created", award.id, "\u76EE\u6807\u8FBE\u6210\u81EA\u52A8\u6C89\u6DC0\u6210\u5C31\u300A" + award.title + "\u300B", { projectId: record.projectId, nodeId: record.nodeId, recordId: record.id });
+    domainEvent("achievement.created", award.id, "\u76EE\u6807\u8FBE\u6210\u6C89\u6DC0\u6210\u5C31\u300A" + award.title + "\u300B", { projectId: record.projectId, nodeId: record.nodeId, recordId: record.id });
     updateAchieveWorkspaceLiveDOM();
     return award;
   }
@@ -17977,16 +17975,6 @@ function bootPrototypeRuntime() {
       changed = true;
       domainEvent("achievement.created", award.id, "\u89E3\u9501\u771F\u5B9E\u91CC\u7A0B\u7891\u300A" + award.title + "\u300B", { projectId: award.sourceProjectId, recordId: latest.id });
     };
-    for (const project of state.projects) {
-      const evalNodes = (state.nodesByProject[project.id] || []).filter((n) => n.nodeType === "evaluate" && n.status !== "archived");
-      for (const ev of evalNodes) {
-        const metRec = [...state.records || []].reverse().find((r) => r.projectId === project.id && r.nodeId === ev.id && r.validated === true && r.goalAchieved !== false && r.outcome !== "unmet");
-        if (metRec && !items.some((a) => a.sourceRecordId === metRec.id || a.milestoneKey === "goal-achieved:" + ev.id)) {
-          if (precipitateGoalAchievement(ev, metRec))
-            changed = true;
-        }
-      }
-    }
     const days = window2.USER_PROFILE_STATE.continuousDays;
     if (days >= 19) {
       const violationDates = /* @__PURE__ */ new Set(), validRecords = state.records.filter((r) => r.validated === true && !violationDates.has(r.date)), validDates = new Set(validRecords.map((r) => r.date)), protectedDates = new Set(window2.USER_PROFILE_STATE.approvedFreezeDays || []), chain = /* @__PURE__ */ new Set();
@@ -18116,7 +18104,12 @@ function bootPrototypeRuntime() {
     const award = precipitateGoalAchievement(node, record);
     if (!award)
       return false;
+    if (node.projectId && window2.currentTertiaryProjId === node.projectId)
+      renderDomainCanvas(node.projectId);
+    if (evidenceSession?.nodeId === node.id && evidenceSession.saved)
+      renderDomainExecution(node, record, {});
     notifyIslandStateChanged();
+    showIslandToast("\u{1F3C6} \u5DF2\u5C06\u300A" + award.title + "\u300B\u6C89\u6DC0\u5230\u6210\u5C31\u9986\u300C" + (award.projectTypeLabel || "\u8363\u8A89") + "\u300D\u5206\u7C7B\uFF01");
     return true;
   };
   renderCultivationGroupsHtml = function(items) {
@@ -18952,7 +18945,8 @@ function bootPrototypeRuntime() {
       body += planningCardSection("\u{1F3AF} \u5BF9\u5E94\u76EE\u6807\u5361\u7247", projGoals.length ? goalSelect : '<p class="node-card-empty">\u9879\u76EE\u91CC\u8FD8\u6CA1\u6709\u76EE\u6807\u5361\u7247\uFF0C\u53EF\u5148\u521B\u5EFA\u300C\u{1F3AF} \u76EE\u6807\u5206\u89E3\u300D\u6216\u76F4\u63A5\u5728\u4E0B\u65B9\u7EF4\u62A4\u6307\u6807\u3002</p>', "", "node-card-goal-link");
       const metrics = effectiveMetrics.map((m) => '<div class="node-metric-row"><span>' + escapeIslandText(m.name) + "</span><strong>" + escapeIslandText(m.targetValue || "\u5F85\u8BBE\u6807\u51C6") + "</strong></div>").join("") || '<p class="node-card-empty">\u8BF7\u5148\u5728\u5DE6\u4FA7\u76EE\u6807\u5361\u7247\u6216\u4E0B\u65B9\u7EF4\u62A4\u91CF\u5316\u6307\u6807\u3002</p>';
       body += planningCardSection("\u{1F3C1} \u5F85\u8BC4\u4F30\u6307\u6807" + (linkedGoal && !p.metrics?.length ? "\uFF08\u540C\u6B65\u81EA\u76EE\u6807\uFF09" : ""), metrics, planningCardListButton(node, "metrics", "\u72EC\u7ACB\u6307\u6807", locked), "node-card-metrics");
-      footer = locked ? "<span>" + (evalUnmet ? "\u{1F512} \u8BC4\u4F30\u7ED3\u8BBA\uFF1A\u76EE\u6807\u672A\u8FBE\u6210" : "\u{1F512} \u8BC4\u4F30\u7ED3\u8BBA\uFF1A\u76EE\u6807\u5DF2\u8FBE\u6210") + '</span><button type="button" class="node-secondary-action" onclick="' + planningCardAction("openProjectCheckinRecords(" + JSON.stringify(node.id) + ")") + '">\u{1F4CB} \u67E5\u770B\u8BB0\u5F55</button>' : '<span>\u5BF9\u7167\u76EE\u6807\u4E0E\u5B9E\u7EE9\u5224\u5B9A\u8FBE\u6210</span><button type="button" class="node-primary-action" onclick="' + planningCardAction("openGoalAcceptance(" + JSON.stringify(node.id) + ")") + '">\u{1F3C1} \u5F00\u59CB\u76EE\u6807\u8BC4\u4F30</button>';
+      const alreadyArchived = Boolean(node.achievementId && window2.ACHIEVEMENT_STATE?.cultivationItems?.some((a) => a.id === node.achievementId));
+      footer = locked ? "<span>" + (evalUnmet ? "\u{1F512} \u8BC4\u4F30\u7ED3\u8BBA\uFF1A\u76EE\u6807\u672A\u8FBE\u6210" : "\u{1F512} \u8BC4\u4F30\u7ED3\u8BBA\uFF1A\u76EE\u6807\u5DF2\u8FBE\u6210") + '</span><div class="node-footer-actions">' + (!evalUnmet ? '<button type="button" class="node-primary-action" onclick="' + planningCardAction("depositGoalToAchievement(" + JSON.stringify(node.id) + ",event)") + '">' + (alreadyArchived ? "\u{1F3C6} \u5DF2\u6C89\u6DC0 \xB7 \u67E5\u770B" : "\u{1F3C6} \u6C89\u6DC0\u5230\u6210\u5C31\u9986") + "</button>" : "") + '<button type="button" class="node-secondary-action" onclick="' + planningCardAction("openProjectCheckinRecords(" + JSON.stringify(node.id) + ")") + '">\u{1F4CB} \u67E5\u770B\u8BB0\u5F55</button></div>' : '<span>\u5BF9\u7167\u76EE\u6807\u4E0E\u5B9E\u7EE9\u5224\u5B9A\u8FBE\u6210</span><button type="button" class="node-primary-action" onclick="' + planningCardAction("openGoalAcceptance(" + JSON.stringify(node.id) + ")") + '">\u{1F3C1} \u5F00\u59CB\u76EE\u6807\u8BC4\u4F30</button>';
     } else if (type === "review") {
       const list = p.improvementList.map((item, i) => '<li><span class="node-list-marker">' + (i + 1) + "</span><span>" + escapeIslandText(item.actionItem) + '</span><small class="' + (item.derivedNodeId ? "is-derived" : "") + '">' + (item.derivedNodeId ? "\u5DF2\u6D3E\u751F" : item.isChecked === false ? "\u672A\u9009\u62E9" : "\u5F85\u6D3E\u751F") + "</small></li>").join("");
       body += planningCardSection("\u{1F680} \u63D0\u5347\u884C\u52A8", '<ol class="node-improvements">' + list + "</ol>" + (!list ? '<p class="node-card-empty">\u628A\u590D\u76D8\u7ED3\u8BBA\u53D8\u6210\u4E0B\u4E00\u6B21\u7684\u5177\u4F53\u884C\u52A8\u3002</p>' : ""), planningCardListButton(node, "improvementList", "\u7F16\u8F91\u884C\u52A8", locked));
@@ -26283,8 +26277,11 @@ function bootPrototypeRuntime() {
         button.title = isEvaluate ? "\u4FDD\u5B58\u9636\u6BB5\u5B9E\u6D4B\u6570\u636E\uFF0C\u7A0D\u540E\u518D\u63D0\u4EA4\u6700\u7EC8\u8BC4\u4F30\u7ED3\u679C" : "\u4FDD\u5B58\u8FD9\u6B21\u505A\u5230\u7684\u90E8\u5206\uFF0C\u4EFB\u52A1\u4F1A\u4FDD\u7559\u4E3A\u672A\u5B8C\u6210";
       } else if ((button.getAttribute("onclick") || "").includes("depositGoalToAchievement")) {
         button.hidden = !evidenceSession?.saved || savedUnmet;
-        if (isEvaluate && evidenceSession?.saved && !savedUnmet)
-          button.textContent = "\u{1F3C6} \u67E5\u770B\u6210\u5C31\u9986\u8363\u8A89";
+        if (isEvaluate && evidenceSession?.saved && !savedUnmet) {
+          const node = getDomainNode(evidenceSession.nodeId);
+          const archived = Boolean(node?.achievementId && window2.ACHIEVEMENT_STATE?.cultivationItems?.some((a) => a.id === node.achievementId));
+          button.textContent = archived ? "\u{1F3C6} \u5DF2\u6C89\u6DC0 \xB7 \u67E5\u770B\u6210\u5C31" : "\u{1F3C6} \u6C89\u6DC0\u5230\u6210\u5C31\u9986";
+        }
       }
       actions.appendChild(button);
     }
@@ -26372,43 +26369,68 @@ function bootPrototypeRuntime() {
     }
     return result;
   };
-  const simpleHallKindNames = { goal_achieved: "\u{1F3AF} \u9879\u76EE\u76EE\u6807\u8FBE\u6210", bounty_milestone: "\u2694\uFE0F \u6311\u6218\u4E0E\u91CC\u7A0B\u7891", highlight: "\u{1F31F} \u751F\u6D3B\u9AD8\u5149" };
-  let simpleHall = { view: "achievements", query: "", kind: "all", pavilion: "all", page: 0, message: "" };
-  function classifyHallAchievement(kind, data) {
+  const simpleHallKindNames = { study: "\u{1F3EB} \u6821\u53F2\u9986", dojo: "\u{1F94B} \u6B66\u9053\u9986", cognition: "\u{1F9E0} \u601D\u8FA8\u9986", cultivation: "\u{1F3DB}\uFE0F \u4FEE\u8EAB\u9601", highlight: "\u{1F31F} \u751F\u6D3B\u9AD8\u5149" };
+  let simpleHall = { view: "achievements", query: "", category: "all", page: 0, message: "" };
+  let manualAchievementMedia = [];
+  function achievementHallCategories() {
+    const cats = [];
+    const defaults = [["study", "\u{1F3EB}", "\u6821\u53F2\u9986"], ["dojo", "\u{1F94B}", "\u6B66\u9053\u9986"], ["cognition", "\u{1F9E0}", "\u601D\u8FA8\u9986"], ["cultivation", "\u{1F3DB}\uFE0F", "\u4FEE\u8EAB\u9601"]];
+    for (const [id, fallbackIcon, fallbackName] of defaults) {
+      const meta = PAVILION_META?.[id];
+      if (meta?.isDeleted)
+        continue;
+      cats.push({ id, icon: meta?.icon || fallbackIcon, name: meta?.name || fallbackName, label: (meta?.icon || fallbackIcon) + " " + (meta?.name || fallbackName) });
+    }
+    for (const [id, meta] of Object.entries(PAVILION_META || {})) {
+      if (!id.startsWith("custom-") || meta?.isDeleted)
+        continue;
+      const icon = meta.icon || "\u2728", name = meta.name || id;
+      cats.push({ id, icon, name, label: icon + " " + name });
+    }
+    cats.push({ id: "highlight", icon: "\u{1F31F}", name: "\u751F\u6D3B\u9AD8\u5149", label: "\u{1F31F} \u751F\u6D3B\u9AD8\u5149" });
+    return cats;
+  }
+  function achievementOriginTag(kind, data) {
     if (kind === "highlight")
-      return "highlight";
+      return "\u{1F31F} \u751F\u6D3B\u9AD8\u5149";
+    if (data.achievementKind === "manual")
+      return "\u270D\uFE0F \u624B\u52A8\u65B0\u589E";
+    if (data.bountyId)
+      return "\u2694\uFE0F \u60AC\u8D4F\u5151\u73B0";
     if (data.achievementKind === "goal_achieved" || String(data.milestoneKey || "").startsWith("goal-achieved:") || data.sourceGoalId)
-      return "goal_achieved";
+      return "\u{1F3AF} \u76EE\u6807\u8BC4\u4F30\u6C89\u6DC0";
     if (data.sourceNodeId) {
       const node = typeof getDomainNode === "function" ? getDomainNode(data.sourceNodeId) : null;
       if (node && ["goal", "evaluate"].includes(node.nodeType))
-        return "goal_achieved";
+        return "\u{1F3AF} \u76EE\u6807\u8BC4\u4F30\u6C89\u6DC0";
     }
-    return "bounty_milestone";
+    return "\u{1F3C6} \u8363\u8A89\u91CC\u7A0B\u7891";
   }
   function allHallAchievements() {
     const state = getDomainState(), notes = portfolioData().notes, records = state.records || [];
+    const validCatIds = new Set(achievementHallCategories().map((c) => c.id));
     const list = [];
     for (const data of window2.ACHIEVEMENT_STATE.cultivationItems || []) {
       if (!data || !data.id)
         continue;
-      const category = classifyHallAchievement("achievement", data);
       const key = "achievement:" + data.id;
       const verified = Boolean(data.sourceRecordId && records.some((r) => r.id === data.sourceRecordId && r.validated === true && r.goalAchieved !== false && r.outcome !== "unmet"));
-      const pav = data.projectType || "study";
+      const rawPav = data.projectType || "study";
+      const category = validCatIds.has(rawPav) ? rawPav : "study";
       const note = notes[key];
       const metrics = Array.isArray(data.metrics) ? data.metrics : [];
       const media = Array.isArray(data.media) ? data.media : [];
-      const searchBits = [data.title, data.projectName, data.projectTypeLabel, data.desc, data.description, data.date, ...metrics.map((m) => (m.name || "") + " " + (m.actual || "") + " " + (m.target || m.targetValue || "")), ...media.map((m) => m.name || ""), note?.meaning, note?.interest];
+      const searchBits = [data.title, data.projectName, data.projectTypeLabel, data.issuer, data.desc, data.description, data.date, ...metrics.map((m) => (m.name || "") + " " + (m.actual || "") + " " + (m.target || m.targetValue || "")), ...media.map((m) => m.name || ""), note?.meaning, note?.interest];
       list.push({
         key,
         id: data.id,
         kind: "achievement",
         category,
+        originTag: achievementOriginTag("achievement", data),
         date: domainValidDate2(data.date) ? data.date : "",
-        title: String(data.title || "\u9636\u6BB5\u8363\u8A89\u6210\u5C31"),
-        projectName: String(data.projectName || ""),
-        pavilionId: pav,
+        title: String(data.title || "\u8363\u8A89\u6210\u5C31"),
+        projectName: String(data.projectName || data.issuer || ""),
+        pavilionId: category,
         body: String(data.desc || data.description || ""),
         metrics,
         media,
@@ -26432,9 +26454,10 @@ function bootPrototypeRuntime() {
         id: data.id,
         kind: "highlight",
         category: "highlight",
+        originTag: "\u{1F31F} \u751F\u6D3B\u9AD8\u5149",
         date: domainValidDate2(data.date) ? data.date : "",
         title: String(data.title || "\u751F\u6D3B\u9AD8\u5149\u6210\u5C31"),
-        projectName: String(data.issuer || "\u751F\u6D3B\u4E0E\u5174\u8DA3\u9AD8\u5149"),
+        projectName: String(data.issuer || "\u751F\u6D3B\u9AD8\u5149"),
         pavilionId: "highlight",
         body: String(data.desc || data.description || ""),
         metrics: [],
@@ -26451,41 +26474,122 @@ function bootPrototypeRuntime() {
   }
   function simpleHallEntries() {
     const all = allHallAchievements(), query = simpleHall.query.trim().toLocaleLowerCase();
-    return all.filter((e) => (simpleHall.kind === "all" || e.category === simpleHall.kind) && (simpleHall.pavilion === "all" || e.pavilionId === simpleHall.pavilion) && (!query || e.searchText.toLocaleLowerCase().includes(query)));
+    return all.filter((e) => (simpleHall.category === "all" || e.category === simpleHall.category) && (!query || e.searchText.toLocaleLowerCase().includes(query)));
   }
   function simpleHallHeader() {
-    const all = allHallAchievements();
-    const goalCount = all.filter((e) => e.category === "goal_achieved").length;
-    const bountyCount = all.filter((e) => e.category === "bounty_milestone").length;
-    const highlightCount = all.filter((e) => e.category === "highlight").length;
-    return '<header class="portfolio-hero achievement-honor-hero"><div class="achievement-hero-copy"><small>\u{1F3C6} \u6210\u5C31\u9986 \xB7 \u8363\u8000\u6210\u957F\u6863\u6848</small><h1>\u503C\u5F97\u94ED\u8BB0\u7684\u6BCF\u4E00\u4EFD\u6210\u5C31</h1><p>\u4EC5\u6536\u5F55\u771F\u6B63\u79F0\u5F97\u4E0A\u201C\u6210\u5C31\u201D\u7684\u6210\u679C\uFF1A\u9879\u76EE\u76EE\u6807\u8BC4\u4F30\u8FBE\u6210\u540E\u81EA\u52A8\u6C89\u6DC0\u3001\u5BB6\u957F\u6838\u9A8C\u60AC\u8D4F\u4E0E\u751F\u6D3B\u9AD8\u5149\u8363\u8A89\uFF1B\u65E5\u5E38\u6253\u5361\u7559\u5728\u9879\u76EE\u4E0E\u65E5\u5386\u4E2D\uFF0C\u4E0D\u6DF7\u5165\u6210\u5C31\u9986\u3002</p><div class="achievement-honor-kpis"><span><strong>' + all.length + "</strong> \u5168\u90E8\u6210\u5C31</span><span>\u{1F3AF} <strong>" + goalCount + "</strong> \u76EE\u6807\u8FBE\u6210</span><span>\u2694\uFE0F <strong>" + bountyCount + "</strong> \u6311\u6218\u4E0E\u91CC\u7A0B\u7891</span><span>\u{1F31F} <strong>" + highlightCount + '</strong> \u751F\u6D3B\u9AD8\u5149</span></div></div><div class="portfolio-hero-actions">' + growthAction("\uFF0B \u767B\u8BB0\u751F\u6D3B\u9AD8\u5149", "openRegisterAccidentalAchievementModal()") + '</div></header><nav class="simple-hall-tabs" aria-label="\u6210\u5C31\u9986\u5206\u533A">' + [["achievements", "\u{1F3C6} \u8363\u8A89\u6210\u5C31 (" + all.length + ")"], ["compare", "\u{1F39E}\uFE0F \u6210\u957F\u5BF9\u7167\u4E0E\u5E74\u9274"], ["collection", "\u{1F5C2}\uFE0F \u6211\u7684\u73CD\u85CF\u5939"]].map(([key, label]) => '<button type="button" class="modal-3d-btn parchment" aria-pressed="' + (simpleHall.view === key) + `" onclick="setSimpleHallView('` + key + `')">` + label + "</button>").join("") + "</nav>";
+    const all = allHallAchievements(), cats = achievementHallCategories();
+    const counts = new Map(cats.map((c) => [c.id, 0]));
+    for (const e of all)
+      counts.set(e.category, (counts.get(e.category) || 0) + 1);
+    return '<header class="portfolio-hero achievement-honor-hero"><div class="achievement-hero-copy"><small>\u{1F3C6} \u6210\u5C31\u9986 \xB7 \u8363\u8000\u6210\u957F\u6863\u6848</small><h1>\u503C\u5F97\u94ED\u8BB0\u7684\u6BCF\u4E00\u4EFD\u6210\u5C31</h1><p>\u6309\u5404\u573A\u9986\u4E0E\u300C\u751F\u6D3B\u9AD8\u5149\u300D\u5206\u7C7B\u73CD\u85CF\u771F\u6B63\u7684\u8363\u8A89\uFF1A\u65E2\u53EF\u624B\u52A8\u65B0\u589E\u8363\u8A89\u6210\u5C31\uFF0C\u4E5F\u53EF\u5728\u9879\u76EE\u76EE\u6807\u8BC4\u4F30\u8FBE\u6210\u540E\u70B9\u51FB\u300C\u{1F3C6} \u6C89\u6DC0\u5230\u6210\u5C31\u9986\u300D\u4E00\u952E\u6C89\u6DC0\uFF1B\u65E5\u5E38\u6253\u5361\u4E0D\u6DF7\u5165\u6210\u5C31\u9986\u3002</p><div class="achievement-honor-kpis"><span>\u{1F3C6} <strong>' + all.length + "</strong> \u5168\u90E8\u6210\u5C31</span>" + cats.map((c) => "<span>" + escapeIslandText(c.icon) + " <strong>" + (counts.get(c.id) || 0) + "</strong> " + escapeIslandText(c.name) + "</span>").join("") + '</div></div><div class="portfolio-hero-actions">' + growthAction("\uFF0B \u65B0\u589E\u8363\u8A89\u6210\u5C31", "openManualAchievementModal()") + '</div></header><nav class="simple-hall-tabs" aria-label="\u6210\u5C31\u9986\u5206\u533A">' + [["achievements", "\u{1F3C6} \u8363\u8A89\u6210\u5C31 (" + all.length + ")"], ["collection", "\u{1F5C2}\uFE0F \u6211\u7684\u73CD\u85CF\u5939"]].map(([key, label]) => '<button type="button" class="modal-3d-btn parchment" aria-pressed="' + (simpleHall.view === key) + `" onclick="setSimpleHallView('` + key + `')">` + label + "</button>").join("") + "</nav>";
   }
-  function renderGrowthComparisonView() {
-    const state = getDomainState(), comparisons = buildGrowthComparisons(state), year = domainDate2().slice(0, 4);
-    const years = [...new Set([year, ...(state.records || []).map((r) => String(r.date || "").slice(0, 4)), ...(growthData().principles || []).map((p) => String(p.date || "").slice(0, 4))].filter((y) => /^\d{4}$/.test(y)))].sort().reverse();
-    const cards = comparisons.map((c) => {
-      const pav = PAVILION_META[c.pavilionId] || { icon: "\u{1F9ED}", name: "\u6210\u957F\u9879\u76EE" };
-      const side = (label, r) => '<div class="growth-compare-side"><small>' + escapeIslandText(label + " \xB7 " + r.date) + (Number(r.focusSeconds) > 0 ? " \xB7 \u23F1 " + Math.max(1, Math.floor(r.focusSeconds / 60)) + "\u5206\u949F" : "") + "</small><p>" + escapeIslandText(r.reflection || "\u5B8C\u6210\u4E86\u8FD9\u4E00\u6B21\u6253\u5361\u8BB0\u5F55") + "</p>" + ((r.metrics || []).length ? '<p class="growth-muted">' + escapeIslandText(r.metrics.map((m) => m.name + "\uFF1A" + m.actual).join("\uFF1B")) + "</p>" : "") + ((r.media || []).length ? '<p class="growth-muted">\u{1F4CE} ' + r.media.length + " \u4EFD\u539F\u4EF6</p>" : "") + growthAction("\u67E5\u770B\u5F53\u65F6\u8BB0\u5F55", "openDomainRecord(" + JSON.stringify(r.id) + ")", true) + "</div>";
-      return '<article class="growth-compare-card"><header><div><span class="growth-compare-badge">' + escapeIslandText(pav.icon + " " + pav.name) + "</span><h3>" + escapeIslandText(c.title) + "</h3></div><small>\u7D2F\u8BA1 " + c.count + " \u6B21\u771F\u5B9E\u8BB0\u5F55 \xB7 \u8DE8\u8D8A " + c.spanDays + " \u5929 \xB7 \u4E13\u6CE8 " + c.totalMinutes + ' \u5206\u949F</small></header><div class="growth-compare-grid">' + side("\u{1F331} \u7B2C\u4E00\u6B21", c.first) + side("\u{1F31F} \u6700\u8FD1\u4E00\u6B21", c.latest) + "</div></article>";
-    }).join("") || '<div class="portfolio-empty"><h2>\u7B49\u540C\u4E00\u4E2A\u9879\u76EE\u7559\u4E0B 2 \u6B21\u4EE5\u4E0A\u8BB0\u5F55\uFF0C\u5C31\u4F1A\u51FA\u73B0\u524D\u540E\u5BF9\u7167</h2><p>\u4E0D\u7528\u6025\u7740\u548C\u522B\u4EBA\u6BD4\uFF0C\u53EA\u8981\u548C\u201C\u4EE5\u524D\u7684\u81EA\u5DF1\u201D\u6BD4\u4E00\u6BD4\uFF0C\u5C31\u80FD\u770B\u89C1\u771F\u5B9E\u7684\u6210\u957F\u3002</p></div>';
-    return '<section class="portfolio-hall simple-achievement-hall" id="portfolio-hall">' + simpleHallHeader() + '<section class="growth-yearbook-banner"><div><h3>\u{1F4D6} \u5C0F\u5C9B\u5E74\u5EA6\u6210\u957F\u753B\u518C\uFF0810 \u5E74\u53EF\u8BFB Markdown\uFF09</h3><p>\u628A\u4E00\u6574\u5E74\u7684\u771F\u5B9E\u6210\u5C31\u3001\u524D\u540E\u5BF9\u7167\u3001\u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303\u3001\u751F\u6D3B\u9AD8\u5149\u7167\u7247\u548C\u4EB2\u5B50\u6765\u4FE1\u6C47\u6210\u4E00\u672C\u6807\u51C6 Markdown \u7EAA\u5FF5\u518C\uFF0C\u6C38\u4E45\u4FDD\u5B58\u5728\u4F60\u7684 Obsidian \u4ED3\u5E93\u4E2D\u3002</p></div><div class="growth-yearbook-controls"><select id="yearbook-year-select">' + years.map((y) => '<option value="' + y + '">' + y + " \u5E74</option>").join("") + "</select>" + growthAction("\u{1F4E5} \u5BFC\u51FA\u5E74\u5EA6\u753B\u518C\u5230 Vault", "exportGrowthYearbook()") + growthAction("\u{1F4EE} \u5BC4\u4FE1\u5206\u4EAB\u7ED9\u7238\u7238\u5988\u5988", "shareGrowthYearbookByMail()", true) + '</div></section><section class="growth-compare-section"><h2>\u{1F39E}\uFE0F \u770B\u89C1\u81EA\u5DF1\u7684\u53D8\u5316\uFF08\u7B2C\u4E00\u6B21 vs \u6700\u8FD1\u4E00\u6B21\uFF09</h2>' + cards + "</section></section>";
+  function openManualAchievementModal(presetCategory = "") {
+    const cats = achievementHallCategories();
+    const selectedCat = presetCategory || (simpleHall.category !== "all" && cats.some((c) => c.id === simpleHall.category) ? simpleHall.category : cats[0]?.id || "study");
+    manualAchievementMedia = [];
+    const catOptions = cats.map((c) => '<option value="' + escapeIslandText(c.id) + '"' + (c.id === selectedCat ? " selected" : "") + ">" + escapeIslandText(c.label) + "</option>").join("");
+    growthDialog(
+      "manual-achievement-dialog",
+      "\u{1F3C6} \u65B0\u589E\u8363\u8A89\u6210\u5C31",
+      '<p class="growth-muted">\u8BB0\u5F55\u4E00\u4EFD\u771F\u6B63\u503C\u5F97\u7EAA\u5FF5\u7684\u8363\u8A89\u6210\u5C31\uFF0C\u53EF\u5F52\u7C7B\u5230\u5BF9\u5E94\u573A\u9986\u6216\u300C\u751F\u6D3B\u9AD8\u5149\u300D\u3002</p>' + growthInput("manual-ach-title", "\u6210\u5C31\u540D\u79F0\uFF082\uFF5E30\u5B57\uFF09", "", "text") + '<div class="growth-two-col"><label class="growth-field" for="manual-ach-category">\u6240\u5C5E\u5206\u7C7B<select id="manual-ach-category">' + catOptions + "</select></label>" + growthInput("manual-ach-date", "\u8FBE\u6210\u65E5\u671F", domainDate2(), "date") + "</div>" + growthInput("manual-ach-issuer", "\u6765\u6E90 / \u9881\u53D1\u65B9 / \u89C1\u8BC1\u4EBA\uFF08\u9009\u586B\uFF0C\u5982\uFF1A\u5B66\u6821\u7ADE\u8D5B\u3001\u7238\u7238\u5988\u5988\u89C1\u8BC1\uFF09", "", "text") + growthInput("manual-ach-desc", "\u6210\u5C31\u63CF\u8FF0\u4E0E\u6536\u83B7\uFF08\u9009\u586B\uFF09", "", "textarea") + '<div class="manual-ach-media-box"><label class="growth-field">\u7167\u7247\u3001\u89C6\u9891\u6216\u5F55\u97F3\u7269\u8BC1\uFF08\u9009\u586B\uFF09</label><input type="file" id="manual-ach-media-input" accept="image/*,video/*,audio/*" style="display:none;" onchange="uploadManualAchievementMedia(this)">' + growthAction("\u{1F4CE} \u4E0A\u4F20\u7167\u7247 / \u89C6\u9891 / \u5F55\u97F3", "document.getElementById('manual-ach-media-input').click()", true) + '<div id="manual-ach-media-list" class="manual-ach-media-list"></div></div><p id="manual-ach-error" class="batch-error" role="alert"></p>' + growthAction("\u{1F3C6} \u4FDD\u5B58\u5230\u6210\u5C31\u9986", "submitManualAchievement()")
+    );
+    const titleEl = document.getElementById("manual-ach-title");
+    if (titleEl) {
+      titleEl.maxLength = 30;
+      titleEl.placeholder = "\u4F8B\u5982\uFF1A\u72EC\u7ACB\u80CC\u5B8C\u4E8C\u5341\u9996\u53E4\u8BD7\u3001\u5C11\u513F\u7ED8\u753B\u83B7\u5956";
+      titleEl.focus();
+    }
+    const dateEl = document.getElementById("manual-ach-date");
+    if (dateEl)
+      dateEl.max = domainDate2();
+    return true;
   }
-  async function exportGrowthYearbook(explicitYear = "") {
-    const year = explicitYear || document.getElementById("yearbook-year-select")?.value || domainDate2().slice(0, 4);
-    const md = generateGrowthYearbookMarkdown(getDomainState(), window2.NOTE_STATE, window2.ACHIEVEMENT_STATE, year);
-    return exportDomainDocument("11_Growth_\u6210\u957F\u53D1\u73B0/yearbook-" + year + ".md", year + " \u5E74\u5EA6\u5C0F\u5C9B\u6210\u957F\u753B\u518C", md);
+  async function uploadManualAchievementMedia(input) {
+    const file = input?.files?.[0];
+    if (!file)
+      return false;
+    try {
+      const saved = await persistDomainMedia(file);
+      manualAchievementMedia.push(saved);
+      renderManualAchievementMediaList();
+      showIslandToast("\u{1F4CE} \u5DF2\u6DFB\u52A0\u7269\u8BC1\uFF1A" + saved.name);
+    } catch (error) {
+      showIslandToast(error?.message || "\u9644\u4EF6\u4E0A\u4F20\u5931\u8D25");
+    } finally {
+      if (input)
+        input.value = "";
+    }
+    return true;
   }
-  function shareGrowthYearbookByMail(explicitYear = "") {
-    const year = explicitYear || document.getElementById("yearbook-year-select")?.value || domainDate2().slice(0, 4);
-    const md = generateGrowthYearbookMarkdown(getDomainState(), window2.NOTE_STATE, window2.ACHIEVEMENT_STATE, year);
-    return openShareItemByMail({ category: "share", dialogTitle: "\u{1F4EE} \u628A " + year + " \u5E74\u5C0F\u5C9B\u6210\u957F\u753B\u518C\u5BC4\u7ED9\u7238\u7238\u5988\u5988", subject: year + " \u5E74\u5EA6\u5C0F\u5C9B\u6210\u957F\u753B\u518C \xB7 \u4E0E\u7238\u7238\u5988\u5988\u5206\u4EAB", body: md.replace(/^---[\s\S]*?---\s*/, "").slice(0, 3e3) });
+  function removeManualAchievementMedia(index) {
+    manualAchievementMedia.splice(index, 1);
+    renderManualAchievementMediaList();
+  }
+  function renderManualAchievementMediaList() {
+    const list = document.getElementById("manual-ach-media-list");
+    if (!list)
+      return;
+    list.innerHTML = manualAchievementMedia.map((m, i) => '<span class="manual-ach-media-chip"><span>\u{1F4CE} ' + escapeIslandText(m.name) + '</span><button type="button" onclick="removeManualAchievementMedia(' + i + ')" aria-label="\u79FB\u9664\u9644\u4EF6">\u2715</button></span>').join("");
+  }
+  function submitManualAchievement() {
+    const title = String(document.getElementById("manual-ach-title")?.value || "").trim();
+    const category = String(document.getElementById("manual-ach-category")?.value || "study");
+    const date = String(document.getElementById("manual-ach-date")?.value || "");
+    const issuer = String(document.getElementById("manual-ach-issuer")?.value || "").trim();
+    const desc = String(document.getElementById("manual-ach-desc")?.value || "").trim();
+    const errEl = document.getElementById("manual-ach-error");
+    const fail = (msg) => {
+      if (errEl)
+        errEl.textContent = msg;
+      showIslandToast(msg);
+      return false;
+    };
+    if (title.length < 2 || title.length > 30)
+      return fail("\u6210\u5C31\u540D\u79F0\u8BF7\u586B\u5199 2\uFF5E30 \u5B57\u3002");
+    if (!domainValidDate2(date) || date > domainDate2())
+      return fail("\u8BF7\u9009\u62E9\u4ECA\u5929\u6216\u4E4B\u524D\u7684\u771F\u5B9E\u8FBE\u6210\u65E5\u671F\u3002");
+    const cats = achievementHallCategories(), catMeta = cats.find((c) => c.id === category);
+    if (!catMeta)
+      return fail("\u8BF7\u9009\u62E9\u6709\u6548\u7684\u6210\u5C31\u5206\u7C7B\u3002");
+    const media = manualAchievementMedia.map((m) => ({ ...m }));
+    const now = (/* @__PURE__ */ new Date()).toISOString();
+    let created, recordKey;
+    if (category === "highlight") {
+      created = { id: domainId2("achievement"), date, title, desc: desc || "\u8BB0\u5F55\u4E00\u4EFD\u503C\u5F97\u73CD\u85CF\u7684\u751F\u6D3B\u9AD8\u5149\u6210\u5C31\uFF01", category: "other", issuer: issuer || "\u751F\u6D3B\u9AD8\u5149", image: media[0]?.path || "", media, createdAt: now };
+      window2.ACHIEVEMENT_STATE.accidentalItems.unshift(created);
+      recordKey = "highlight:" + created.id;
+      domainEvent("achievement.accidental", created.id, "\u624B\u52A8\u65B0\u589E\u751F\u6D3B\u9AD8\u5149\u6210\u5C31\u300A" + title + "\u300B");
+    } else {
+      created = { id: domainId2("achievement"), achievementKind: "manual", date, title, projectType: category, projectTypeLabel: catMeta.name, projectName: issuer || catMeta.name + "\u8363\u8A89", sourceProjectId: null, sourceNodeId: null, sourceRecordId: null, icon: catMeta.icon || "\u{1F3C6}", metrics: [], media, proof: media.map((m) => m.path).filter(Boolean).join("\n") || desc || "\u624B\u52A8\u767B\u8BB0\u8363\u8A89\u6210\u5C31", issuer: issuer || "\u81EA\u4E3B\u767B\u8BB0", desc: desc || "\u73CD\u85CF\u5728\u300C" + catMeta.name + "\u300D\u7684\u4E00\u4EFD\u8363\u8A89\u6210\u5C31\uFF01", createdAt: now };
+      window2.ACHIEVEMENT_STATE.cultivationItems.unshift(created);
+      recordKey = "achievement:" + created.id;
+      domainEvent("achievement.created", created.id, "\u624B\u52A8\u65B0\u589E\u8363\u8A89\u6210\u5C31\u300A" + title + "\u300B");
+    }
+    manualAchievementMedia = [];
+    closeGrowthDialog("manual-achievement-dialog");
+    notifyIslandStateChanged();
+    simpleHall.view = "achievements";
+    if (simpleHall.category !== "all" && simpleHall.category !== category)
+      simpleHall.category = category;
+    simpleHall.page = 0;
+    simpleHall.message = "\u{1F3C6} \u5DF2\u65B0\u589E\u6210\u5C31\uFF1A\u300A" + title + "\u300B\uFF08" + catMeta.name + "\uFF09";
+    if (currentWsPavilion !== "achieve") {
+      saveGrowthJournalDraft();
+      enterSecondaryWorkspace("achieve", "specialized");
+    } else
+      updateAchieveWorkspaceLiveDOM();
+    requestAnimationFrame(() => {
+      const row = [...document.querySelectorAll(".achievement-trophy-card")].find((e) => e.dataset.recordKey === recordKey);
+      row?.classList.add("is-new");
+      row?.scrollIntoView({ block: "nearest" });
+    });
+    showIslandToast("\u{1F3C6} \u5DF2\u5C06\u300A" + title + "\u300B\u5B58\u5165\u6210\u5C31\u9986\u300C" + catMeta.name + "\u300D\u5206\u7C7B\uFF01");
+    return created;
   }
   const simpleHallLegacyRender = renderAchieveSpecializedWorkspace, simpleHallLegacyResults = renderPortfolioResults;
   renderAchieveSpecializedWorkspace = function() {
     if (!portfolioSession)
       simpleHallLegacyRender();
-    if (simpleHall.view === "compare")
-      return renderGrowthComparisonView();
     if (simpleHall.view === "collection") {
       const legacy = simpleHallLegacyRender();
       const template = document.createElement("template");
@@ -26505,15 +26609,17 @@ function bootPrototypeRuntime() {
       hall.querySelector("#portfolio-results").before(more);
       return template.innerHTML;
     }
-    const pavOptions = [["all", "\u5168\u90E8\u6765\u6E90\u573A\u9986"], ["study", "\u{1F3EB} \u6821\u53F2\u9986"], ["dojo", "\u{1F94B} \u5174\u8DA3\u5C4B/\u6B66\u9053\u9986"], ["cognition", "\u{1F9E0} \u601D\u8FA8\u9986"], ["cultivation", "\u{1F33F} \u4FEE\u8EAB\u9601"], ["highlight", "\u{1F31F} \u751F\u6D3B\u9AD8\u5149"], ...Object.entries(PAVILION_META || {}).filter(([k, m]) => k.startsWith("custom-") && !m.isDeleted).map(([k, m]) => [k, (m.icon || "\u2728") + " " + m.name])];
-    return '<section class="portfolio-hall simple-achievement-hall" id="portfolio-hall">' + simpleHallHeader() + '<div class="achievement-filter-chips" role="group" aria-label="\u6309\u6210\u5C31\u7C7B\u578B\u7B5B\u9009">' + [["all", "\u{1F3C6} \u5168\u90E8\u6210\u5C31"], ...Object.entries(simpleHallKindNames)].map(([key, label]) => '<button type="button" class="achievement-filter-chip" aria-pressed="' + (simpleHall.kind === key) + `" onclick="setSimpleHallKind('` + key + `')">` + escapeIslandText(label) + "</button>").join("") + '</div><div class="simple-hall-search"><label>\u641C\u7D22\u6210\u5C31<input id="simple-hall-query" type="search" value="' + escapeIslandText(simpleHall.query) + '" placeholder="\u6210\u5C31\u6807\u9898\u3001\u9879\u76EE\u540D\u3001\u5B9E\u6D4B\u6307\u6807\u6216\u65E5\u671F" oninput="filterSimpleHall()"></label><label>\u6765\u6E90\u6A21\u5757<select id="simple-hall-pavilion" onchange="filterSimpleHall()">' + pavOptions.map(([key, label]) => '<option value="' + escapeIslandText(key) + '"' + (simpleHall.pavilion === key ? " selected" : "") + ">" + escapeIslandText(label) + "</option>").join("") + '</select></label></div><p id="simple-hall-message" role="status"></p><div class="simple-hall-summary"><span id="simple-hall-count"></span><button type="button" class="modal-3d-btn parchment" id="simple-hall-reset" onclick="resetSimpleHallFilters()">\u6E05\u7A7A\u7B5B\u9009</button></div><div id="simple-hall-results" class="achievement-trophy-grid"></div><div id="simple-hall-pagination" class="batch-pagination"></div><details class="simple-hall-optional"><summary>\u9700\u8981\u7FFB\u770B\u5168\u90E8\u65E5\u5E38\u6253\u5361\u4E0E\u5386\u53F2\u8BB0\u5F55\uFF1F</summary><p class="growth-muted">\u65E5\u5E38\u7EC3\u4E60\u6253\u5361\u3001\u968F\u8BB0\u548C\u5C1D\u8BD5\u8BB0\u5F55\u4FDD\u5B58\u5728\u5386\u53F2\u8BB0\u5F55\u4E0E\u5404\u9879\u76EE\u8111\u56FE\u4E2D\uFF0C\u9700\u8981\u53D1\u7ED9\u5BB6\u957F\u65F6\u53EF\u4EE5\u4ECE\u8FD9\u91CC\u6311\u9009\u3002</p>' + growthAction("\u{1F4EE} \u6253\u5F00\u5168\u90E8\u5386\u53F2\u8BB0\u5F55\u5E76\u5BC4\u4FE1\u7ED9\u5BB6\u957F", "openGrowthHistory()", true) + "</details></section>";
+    const all = allHallAchievements(), cats = achievementHallCategories();
+    const counts = new Map(cats.map((c) => [c.id, 0]));
+    for (const e of all)
+      counts.set(e.category, (counts.get(e.category) || 0) + 1);
+    return '<section class="portfolio-hall simple-achievement-hall" id="portfolio-hall">' + simpleHallHeader() + '<div class="achievement-filter-chips" role="group" aria-label="\u6309\u573A\u9986\u4E0E\u751F\u6D3B\u9AD8\u5149\u5206\u7C7B"><button type="button" class="achievement-filter-chip" aria-pressed="' + (simpleHall.category === "all") + `" onclick="setSimpleHallCategory('all')">\u{1F3C6} \u5168\u90E8\u6210\u5C31 (` + all.length + ")</button>" + cats.map((c) => '<button type="button" class="achievement-filter-chip" aria-pressed="' + (simpleHall.category === c.id) + '" onclick="setSimpleHallCategory(' + escapeIslandText(JSON.stringify(c.id)) + ')">' + escapeIslandText(c.label) + " (" + (counts.get(c.id) || 0) + ")</button>").join("") + '</div><div class="simple-hall-search is-single"><label>\u641C\u7D22\u8363\u8A89\u6210\u5C31<input id="simple-hall-query" type="search" value="' + escapeIslandText(simpleHall.query) + '" placeholder="\u8F93\u5165\u6210\u5C31\u540D\u79F0\u3001\u6765\u6E90\u9879\u76EE\u3001\u5B9E\u6D4B\u6307\u6807\u6216\u65E5\u671F" oninput="filterSimpleHall()"></label></div><p id="simple-hall-message" role="status"></p><div class="simple-hall-summary"><span id="simple-hall-count"></span><button type="button" class="modal-3d-btn parchment" id="simple-hall-reset" onclick="resetSimpleHallFilters()">\u6E05\u7A7A\u7B5B\u9009</button></div><div id="simple-hall-results" class="achievement-trophy-grid"></div><div id="simple-hall-pagination" class="batch-pagination"></div><details class="simple-hall-optional"><summary>\u9700\u8981\u7FFB\u770B\u5168\u90E8\u65E5\u5E38\u6253\u5361\u4E0E\u5386\u53F2\u8BB0\u5F55\uFF1F</summary><p class="growth-muted">\u65E5\u5E38\u7EC3\u4E60\u6253\u5361\u3001\u968F\u8BB0\u548C\u5C1D\u8BD5\u8BB0\u5F55\u4FDD\u5B58\u5728\u5386\u53F2\u8BB0\u5F55\u4E0E\u5404\u9879\u76EE\u8111\u56FE\u4E2D\uFF0C\u9700\u8981\u53D1\u7ED9\u5BB6\u957F\u65F6\u53EF\u4EE5\u4ECE\u8FD9\u91CC\u6311\u9009\u3002</p>' + growthAction("\u{1F4EE} \u6253\u5F00\u5168\u90E8\u5386\u53F2\u8BB0\u5F55\u5E76\u5BC4\u4FE1\u7ED9\u5BB6\u957F", "openGrowthHistory()", true) + "</details></section>";
   };
   function renderAchievementTrophyCard(e) {
-    const pavMeta = e.pavilionId === "highlight" ? { icon: "\u{1F31F}", name: "\u751F\u6D3B\u9AD8\u5149" } : PAVILION_META[e.pavilionId] || { icon: "\u{1F3C6}", name: e.data.projectTypeLabel || "\u6210\u957F\u9879\u76EE" };
+    const cats = achievementHallCategories(), catMeta = cats.find((c) => c.id === e.category) || { icon: "\u{1F3C6}", name: e.data.projectTypeLabel || "\u8363\u8A89\u6210\u5C31", label: "\u{1F3C6} \u8363\u8A89\u6210\u5C31" };
     const cover = e.media.find((m) => m.type === "image" && m.path), url = cover && window2.__islandAttachmentUrl?.(cover.path);
-    const crest = e.category === "goal_achieved" ? "\u{1F3AF}" : e.category === "highlight" ? "\u{1F31F}" : "\u2694\uFE0F";
     const metricsHtml = e.metrics.length ? '<div class="achievement-metrics-strip">' + e.metrics.map((m) => '<span class="achievement-metric-pill">\u2705 ' + escapeIslandText((m.name || "\u6307\u6807") + "\uFF1A" + (m.actual ?? "\u5DF2\u8FBE\u6807") + (m.target || m.targetValue ? " / \u76EE\u6807 " + (m.target || m.targetValue) : "")) + "</span>").join("") + "</div>" : "";
-    return '<article class="achievement-trophy-card is-' + escapeIslandText(e.category) + '" data-record-key="' + escapeIslandText(e.key) + '"><div class="achievement-card-top"><span class="achievement-cat-badge">' + escapeIslandText(simpleHallKindNames[e.category] || "\u{1F3C6} \u8363\u8A89\u6210\u5C31") + "</span>" + (e.pavilionId !== "highlight" ? '<span class="achievement-pav-badge">' + escapeIslandText(pavMeta.icon + " " + pavMeta.name) + "</span>" : "") + '<small class="achievement-date">' + escapeIslandText(e.date || "\u65E5\u671F\u5F85\u786E\u8BA4") + "</small></div>" + (url ? '<div class="achievement-card-media"><img src="' + escapeIslandText(url) + '" alt="' + escapeIslandText(cover.name || e.title) + '" loading="lazy"></div>' : '<div class="achievement-card-crest" aria-hidden="true"><span>' + crest + "</span></div>") + '<div class="achievement-card-body"><h2>' + escapeIslandText(e.title) + "</h2>" + (e.projectName ? '<p class="achievement-origin-line">\u6765\u81EA\uFF1A' + escapeIslandText(e.projectName) + "</p>" : "") + metricsHtml + '<p class="achievement-desc">' + escapeIslandText(e.body.slice(0, 160) || "\u76EE\u6807\u8BC4\u4F30\u5DF2\u8FBE\u6210\uFF0C\u6B63\u5F0F\u8BB0\u5165\u6210\u5C31\u9986\uFF01") + "</p>" + (e.media.length ? '<span class="simple-hall-media">\u{1F4CE} ' + e.media.length + " \u4EFD\u539F\u4EF6\u7269\u8BC1</span>" : "") + '</div><div class="achievement-card-actions">' + growthAction("\u{1F50D} \u67E5\u770B\u8363\u8A89\u8BE6\u60C5", "openSimpleHallRecord(" + JSON.stringify(e.key) + ")", true) + (e.sourceProjectId ? growthAction("\u{1F9ED} \u5B9A\u4F4D\u6E90\u9879\u76EE", "jumpFromAchieveToProjectWorkspace(" + JSON.stringify(e.pavilionId) + "," + JSON.stringify(e.id) + ")", true) : "") + growthAction("\u{1F4EE} \u5BC4\u4FE1\u5206\u4EAB", "sharePortfolioKeysByMail(" + JSON.stringify([e.key]) + ")", true) + "</div></article>";
+    return '<article class="achievement-trophy-card is-' + (e.category === "highlight" ? "highlight" : "goal_achieved") + '" data-record-key="' + escapeIslandText(e.key) + '" data-achievement-category="' + escapeIslandText(e.category) + '"><div class="achievement-card-top"><span class="achievement-cat-badge">' + escapeIslandText(catMeta.label) + "</span>" + (e.originTag !== catMeta.label ? '<span class="achievement-pav-badge">' + escapeIslandText(e.originTag) + "</span>" : "") + '<small class="achievement-date">' + escapeIslandText(e.date || "\u65E5\u671F\u5F85\u786E\u8BA4") + "</small></div>" + (url ? '<div class="achievement-card-media"><img src="' + escapeIslandText(url) + '" alt="' + escapeIslandText(cover.name || e.title) + '" loading="lazy"></div>' : '<div class="achievement-card-crest" aria-hidden="true"><span>' + escapeIslandText(catMeta.icon) + "</span></div>") + '<div class="achievement-card-body"><h2>' + escapeIslandText(e.title) + "</h2>" + (e.projectName ? '<p class="achievement-origin-line">\u6765\u6E90\uFF1A' + escapeIslandText(e.projectName) + "</p>" : "") + metricsHtml + '<p class="achievement-desc">' + escapeIslandText(e.body.slice(0, 160) || "\u4E00\u4EFD\u503C\u5F97\u73CD\u85CF\u7684\u8363\u8A89\u6210\u5C31\uFF01") + "</p>" + (e.media.length ? '<span class="simple-hall-media">\u{1F4CE} ' + e.media.length + " \u4EFD\u539F\u4EF6\u7269\u8BC1</span>" : "") + '</div><div class="achievement-card-actions">' + growthAction("\u{1F50D} \u67E5\u770B\u8363\u8A89\u8BE6\u60C5", "openSimpleHallRecord(" + JSON.stringify(e.key) + ")", true) + (e.sourceProjectId ? growthAction("\u{1F9ED} \u5B9A\u4F4D\u6E90\u9879\u76EE", "jumpFromAchieveToProjectWorkspace(" + JSON.stringify(e.pavilionId) + "," + JSON.stringify(e.id) + ")", true) : "") + growthAction("\u{1F4EE} \u5BC4\u4FE1\u5206\u4EAB", "sharePortfolioKeysByMail(" + JSON.stringify([e.key]) + ")", true) + "</div></article>";
   }
   function renderSimpleHallRecords() {
     const results = document.getElementById("simple-hall-results");
@@ -26521,8 +26627,8 @@ function bootPrototypeRuntime() {
       return;
     const matches = simpleHallEntries(), pages = Math.max(1, Math.ceil(matches.length / 12));
     simpleHall.page = Math.max(0, Math.min(simpleHall.page, pages - 1));
-    const hasFilter = Boolean(simpleHall.query || simpleHall.kind !== "all" || simpleHall.pavilion !== "all");
-    results.innerHTML = matches.slice(simpleHall.page * 12, (simpleHall.page + 1) * 12).map(renderAchievementTrophyCard).join("") || '<div class="portfolio-empty achievement-empty-state"><span>\u{1F3C6}</span><h2>' + (hasFilter ? "\u6CA1\u6709\u627E\u5230\u7B26\u5408\u7B5B\u9009\u6761\u4EF6\u7684\u6210\u5C31" : "\u6210\u5C31\u9986\u865A\u4F4D\u4EE5\u5F85") + "</h2><p>" + (hasFilter ? "\u8BD5\u8BD5\u6E05\u7A7A\u7B5B\u9009\u6761\u4EF6\uFF0C\u770B\u770B\u4F60\u5DF2\u7ECF\u6536\u83B7\u7684\u5168\u90E8\u8363\u8A89\u3002" : "\u65E5\u5E38\u6253\u5361\u4E0D\u4F1A\u76F4\u63A5\u5806\u8FDB\u6210\u5C31\u9986\u3002\u5F53\u4F60\u5728\u9879\u76EE\u8111\u56FE\u4E2D\u5B8C\u6210\u300C\u{1F3C1} \u76EE\u6807\u8BC4\u4F30\u300D\u4E14\u6240\u6709\u76EE\u6807\u6307\u6807\u8FBE\u6210\u540E\uFF0C\u6210\u5C31\u5C31\u4F1A\u81EA\u52A8\u6C89\u6DC0\u5230\u8FD9\u91CC\uFF1B\u4E5F\u53EF\u4EE5\u767B\u8BB0\u751F\u6D3B\u4E2D\u7684\u771F\u5B9E\u9AD8\u5149\u65F6\u523B\u4E0E\u8363\u8A89\u8BC1\u4E66\u3002") + '</p><div class="achievement-empty-actions">' + growthAction("\uFF0B \u767B\u8BB0\u751F\u6D3B\u9AD8\u5149", "openRegisterAccidentalAchievementModal()") + (hasFilter ? growthAction("\u6E05\u7A7A\u7B5B\u9009", "resetSimpleHallFilters()", true) : "") + "</div></div>";
+    const hasFilter = Boolean(simpleHall.query || simpleHall.category !== "all");
+    results.innerHTML = matches.slice(simpleHall.page * 12, (simpleHall.page + 1) * 12).map(renderAchievementTrophyCard).join("") || '<div class="portfolio-empty achievement-empty-state"><span>\u{1F3C6}</span><h2>' + (hasFilter ? "\u8FD9\u4E2A\u5206\u7C7B\u4E0B\u8FD8\u6CA1\u6709\u6210\u5C31" : "\u6210\u5C31\u9986\u865A\u4F4D\u4EE5\u5F85") + "</h2><p>" + (hasFilter ? "\u53EF\u4EE5\u5207\u6362\u5176\u4ED6\u573A\u9986\u5206\u7C7B\uFF0C\u6216\u8005\u76F4\u63A5\u624B\u52A8\u65B0\u589E\u4E00\u6761\u8363\u8A89\u6210\u5C31\u3002" : "\u65E5\u5E38\u6253\u5361\u4E0D\u4F1A\u6DF7\u5165\u6210\u5C31\u9986\u3002\u4F60\u53EF\u4EE5\u5728\u8FD9\u91CC\u624B\u52A8\u65B0\u589E\u8363\u8A89\u6210\u5C31\uFF1B\u5F53\u67D0\u4E2A\u9879\u76EE\u7684\u300C\u{1F3C1} \u76EE\u6807\u8BC4\u4F30\u300D\u8FBE\u6210\u540E\uFF0C\u4E5F\u53EF\u4EE5\u70B9\u51FB\u8BC4\u4F30\u5361\u7247\u4E0A\u7684\u300C\u{1F3C6} \u6C89\u6DC0\u5230\u6210\u5C31\u9986\u300D\u6309\u94AE\u628A\u5B83\u6536\u5165\u5BF9\u5E94\u573A\u9986\u5206\u7C7B\uFF01") + '</p><div class="achievement-empty-actions">' + growthAction("\uFF0B \u65B0\u589E\u8363\u8A89\u6210\u5C31", "openManualAchievementModal()") + (hasFilter ? growthAction("\u67E5\u770B\u5168\u90E8\u6210\u5C31", "resetSimpleHallFilters()", true) : "") + "</div></div>";
     document.getElementById("simple-hall-count").textContent = "\u5171 " + matches.length + " \u9879\u8363\u8A89\u6210\u5C31 \xB7 \u6309\u8FBE\u6210\u65E5\u671F\u4ECE\u65B0\u5230\u65E7";
     document.getElementById("simple-hall-message").textContent = simpleHall.message;
     document.getElementById("simple-hall-reset").hidden = !hasFilter;
@@ -26538,23 +26644,24 @@ function bootPrototypeRuntime() {
       return renderSimpleHallRecords();
     return simpleHallLegacyResults();
   };
-  function setSimpleHallKind(kind) {
-    simpleHall.kind = kind === "all" || simpleHallKindNames[kind] ? kind : "all";
+  function setSimpleHallCategory(cat) {
+    simpleHall.category = cat === "all" || achievementHallCategories().some((c) => c.id === cat) ? cat : "all";
     simpleHall.page = 0;
     simpleHall.message = "";
     updateAchieveWorkspaceLiveDOM();
   }
+  function setSimpleHallKind(kind) {
+    return setSimpleHallCategory(kind);
+  }
   function filterSimpleHall() {
     simpleHall.query = document.getElementById("simple-hall-query")?.value || "";
-    simpleHall.pavilion = document.getElementById("simple-hall-pavilion")?.value || "all";
     simpleHall.page = 0;
     simpleHall.message = "";
     renderSimpleHallRecords();
   }
   function resetSimpleHallFilters() {
     simpleHall.query = "";
-    simpleHall.kind = "all";
-    simpleHall.pavilion = "all";
+    simpleHall.category = "all";
     simpleHall.page = 0;
     updateAchieveWorkspaceLiveDOM();
   }
@@ -26564,7 +26671,7 @@ function bootPrototypeRuntime() {
     document.getElementById("simple-hall-results")?.scrollIntoView({ block: "start" });
   }
   function setSimpleHallView(view) {
-    simpleHall.view = ["collection", "compare"].includes(view) ? view : "achievements";
+    simpleHall.view = view === "collection" ? "collection" : "achievements";
     simpleHall.page = 0;
     updateAchieveWorkspaceLiveDOM();
   }
@@ -26581,7 +26688,7 @@ function bootPrototypeRuntime() {
     return openManagedHistoryItem(key);
   }
   function resetSimpleHall() {
-    simpleHall = { view: "achievements", query: "", kind: "all", pavilion: "all", page: 0, message: "" };
+    simpleHall = { view: "achievements", query: "", category: "all", page: 0, message: "" };
     if (portfolioSession) {
       portfolioSession.view = "all";
       portfolioSession.filter = { query: "", theme: "all", moment: "all", favorite: false, from: "", to: "" };
@@ -26603,12 +26710,18 @@ function bootPrototypeRuntime() {
     simpleHallChrome();
     if (currentWsPavilion !== "achieve")
       return;
-    const label = document.querySelector("#ws-top-action-btn .a-my-island-graph-tool-label");
-    if (label)
-      label.textContent = "\u767B\u8BB0\u9AD8\u5149";
+    const action = document.getElementById("ws-top-action-btn");
+    if (action) {
+      action.title = "\u624B\u52A8\u65B0\u589E\u4E00\u6761\u8363\u8A89\u6210\u5C31";
+      action.removeAttribute("onclick");
+      action.onclick = () => openManualAchievementModal();
+      const label = action.querySelector(".a-my-island-graph-tool-label");
+      if (label)
+        label.textContent = "\u65B0\u589E\u6210\u5C31";
+    }
     const crumb = document.getElementById("ws-crumb-view-leaf");
     if (crumb)
-      crumb.textContent = simpleHall.view === "achievements" ? "\u8363\u8A89\u6210\u5C31\u9986" : simpleHall.view === "compare" ? "\u6210\u957F\u5BF9\u7167\u4E0E\u5E74\u9274" : "\u6211\u7684\u73CD\u85CF\u5939";
+      crumb.textContent = simpleHall.view === "achievements" ? "\u8363\u8A89\u6210\u5C31\u9986" : "\u6211\u7684\u73CD\u85CF\u5939";
   };
   const simpleHallSubmit = submitRegisterAccidentalAchievement;
   submitRegisterAccidentalAchievement = function(...args) {
@@ -26617,7 +26730,7 @@ function bootPrototypeRuntime() {
       item.createdAt = item.createdAt || (/* @__PURE__ */ new Date()).toISOString();
       notifyIslandStateChanged();
       resetSimpleHall();
-      simpleHall.message = "\u{1F31F} \u5DF2\u6536\u5165\u6210\u5C31\u9986\uFF1A" + item.title;
+      simpleHall.message = "\u{1F31F} \u5DF2\u6536\u5165\u751F\u6D3B\u9AD8\u5149\uFF1A" + item.title;
       const entries = simpleHallEntries(), index = entries.findIndex((e) => e.key === "highlight:" + item.id);
       if (index >= 0)
         simpleHall.page = Math.floor(index / 12);
@@ -26640,17 +26753,10 @@ function bootPrototypeRuntime() {
     const meta = PAVILION_META.achieve;
     if (meta) {
       meta.specializedTitle = "\u8363\u8A89\u6210\u5C31\u9986";
-      meta.desc = "\u4EC5\u6536\u5F55\u9879\u76EE\u76EE\u6807\u8BC4\u4F30\u8FBE\u6210\u6210\u679C\u3001\u5BB6\u957F\u6838\u9A8C\u60AC\u8D4F\u4E0E\u751F\u6D3B\u9AD8\u5149\u8363\u8A89";
+      meta.desc = "\u6309\u5404\u573A\u9986\u4E0E\u751F\u6D3B\u9AD8\u5149\u5206\u7C7B\uFF0C\u6536\u5F55\u624B\u52A8\u65B0\u589E\u4E0E\u76EE\u6807\u8BC4\u4F30\u8FBE\u6210\u6C89\u6DC0\u7684\u8363\u8A89\u6210\u5C31";
     }
   };
   configurePortfolioMetadata();
-  const simpleHallOpenHighlight = openRegisterAccidentalAchievementModal;
-  openRegisterAccidentalAchievementModal = function(...args) {
-    const result = simpleHallOpenHighlight(...args);
-    if (simpleHall.view === "achievements" && document.getElementById("achieve-acc-category"))
-      document.getElementById("achieve-acc-category").value = "other";
-    return result;
-  };
   let independentFocusHydratedTimer = null;
   let independentFocusTick = null;
   function independentFocusDraft() {
@@ -28851,24 +28957,32 @@ function bootPrototypeRuntime() {
     window2.reveal = reveal;
   if (typeof installCompactExecution === "function")
     window2.installCompactExecution = installCompactExecution;
-  if (typeof classifyHallAchievement === "function")
-    window2.classifyHallAchievement = classifyHallAchievement;
+  if (typeof achievementHallCategories === "function")
+    window2.achievementHallCategories = achievementHallCategories;
+  if (typeof achievementOriginTag === "function")
+    window2.achievementOriginTag = achievementOriginTag;
   if (typeof allHallAchievements === "function")
     window2.allHallAchievements = allHallAchievements;
   if (typeof simpleHallEntries === "function")
     window2.simpleHallEntries = simpleHallEntries;
   if (typeof simpleHallHeader === "function")
     window2.simpleHallHeader = simpleHallHeader;
-  if (typeof renderGrowthComparisonView === "function")
-    window2.renderGrowthComparisonView = renderGrowthComparisonView;
-  if (typeof exportGrowthYearbook === "function")
-    window2.exportGrowthYearbook = exportGrowthYearbook;
-  if (typeof shareGrowthYearbookByMail === "function")
-    window2.shareGrowthYearbookByMail = shareGrowthYearbookByMail;
+  if (typeof openManualAchievementModal === "function")
+    window2.openManualAchievementModal = openManualAchievementModal;
+  if (typeof uploadManualAchievementMedia === "function")
+    window2.uploadManualAchievementMedia = uploadManualAchievementMedia;
+  if (typeof removeManualAchievementMedia === "function")
+    window2.removeManualAchievementMedia = removeManualAchievementMedia;
+  if (typeof renderManualAchievementMediaList === "function")
+    window2.renderManualAchievementMediaList = renderManualAchievementMediaList;
+  if (typeof submitManualAchievement === "function")
+    window2.submitManualAchievement = submitManualAchievement;
   if (typeof renderAchievementTrophyCard === "function")
     window2.renderAchievementTrophyCard = renderAchievementTrophyCard;
   if (typeof renderSimpleHallRecords === "function")
     window2.renderSimpleHallRecords = renderSimpleHallRecords;
+  if (typeof setSimpleHallCategory === "function")
+    window2.setSimpleHallCategory = setSimpleHallCategory;
   if (typeof setSimpleHallKind === "function")
     window2.setSimpleHallKind = setSimpleHallKind;
   if (typeof filterSimpleHall === "function")

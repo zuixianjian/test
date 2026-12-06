@@ -271,15 +271,13 @@ export default async function({evaluate}){
     window.closeInquiryModal();
     out.inquiryAcceptsVoiceWithoutText=!!voiceInquiry&&voiceInquiry.media?.length===1;
 
-    // 24. Achievement Hall Growth Comparisons & Annual Yearbook Markdown export
+    // 24. Achievement Hall removed Growth Comparison & Yearbook tab; categories use Pavilion names + Life Highlights
     liveState.records.push({id:'rec-cmp-2',projectId:mindProj.id,nodeId:onceNode.id,pavilionId:'study',title:'第二次口算复测',date:window.domainShift(today,0),validated:true,focusSeconds:300,reflection:'第二次只用了五分钟全对！'});
     window.enterSecondaryWorkspace('achieve','specialized');
-    window.setSimpleHallView('compare');
     const hallText=document.getElementById('portfolio-hall')?.textContent||'';
-    window.__exportedDocs=[];
-    window.__exportIslandDocument=async(p,c)=>{window.__exportedDocs.push({p,c});return p;};
-    await window.exportGrowthYearbook(today.slice(0,4));
-    out.growthCompareAndYearbookWork=hallText.includes('看见自己的变化')&&hallText.includes('脑图打卡锁定测试')&&window.__exportedDocs.some(d=>d.p.includes('yearbook-')&&d.c.includes('年度小岛成长画册'));
+    const compareTabRemoved=!hallText.includes('成长对照与年鉴')&&!document.querySelector('.simple-hall-tabs button[onclick*="compare"]');
+    const pavCategoriesShown=hallText.includes('校史馆')&&hallText.includes('思辨馆')&&hallText.includes('修身阁')&&hallText.includes('生活高光');
+    out.growthCompareAndYearbookWork=compareTabRemoved&&pavCategoriesShown;
 
     // 25. Weekend 15-minute parent-child co-planning wizard creates focused next-week item
     window.openWeekendPlanningWizard();
@@ -464,7 +462,7 @@ export default async function({evaluate}){
     window.closeExecCardPopupView();
     out.focusTimerOnlyShownWhenPlanned=evalHasNoTimer&&untimedHasNoTimer&&timedHasTimer;
 
-    // 35. Achievement Hall redesign: daily check-ins & unmet evaluations never pollute Achievement Hall; achieved goal evaluation auto-precipitates into Achievement Hall
+    // 35. Achievement Hall redesign: manual add, pavilion+highlight categories, explicit deposit button on achieved evaluate card, zero daily check-ins
     const achProj={id:'proj-ach-gate',title:'百米跑达标挑战',pavilion:'dojo',category:'体魄道场',startDate:today,endDate:today,completedDays:[]};
     const achGoal=window.domainNode({id:'ach-g1',nodeType:'goal',title:'百米跑进16秒',plannedDate:today,frequency:'once',isCheckinNode:false,cardPayload:{metrics:[{id:'am1',name:'百米用时',targetValue:'<=16秒'}]}},achProj);
     const achDaily=window.domainNode({id:'ach-d1',nodeType:'drill',title:'每日起跑加速练习',plannedDate:today,frequency:'once',isCheckinNode:true,duration:0,evidenceType:'none'},achProj);
@@ -474,28 +472,38 @@ export default async function({evaluate}){
     window.DOMAIN_STATE.nodesByProject[achProj.id]=[achGoal,achDaily,achEvalUnmet,achEvalMet];
     window.PROJECT_CANVAS_STORE[achProj.id]={nodes:[achGoal,achDaily,achEvalUnmet,achEvalMet],edges:[]};
     const achCountBefore=window.ACHIEVEMENT_STATE.cultivationItems.length;
-    // Daily drill check-in must NOT precipitate into Achievement Hall
     window.triggerGlobalCheckinClosedLoop({taskInstanceId:achDaily.id+'@'+today,reflection:'完成今日起跑练习',media:[],focusSeconds:0});
     const afterDailyCount=window.ACHIEVEMENT_STATE.cultivationItems.length;
-    // Unmet evaluation (17.5s > 16s) must NOT precipitate into Achievement Hall
     window.openGoalAcceptance(achEvalUnmet.id);
     document.querySelector('#exec-popup-task-view .domain-metric-value').value='17.5';
     document.getElementById('island-real-reflection').value='第一次测速17.5秒，还没进16秒。';
     window.submitRealExecution();
     window.closeExecCardPopupView();
     const afterUnmetCount=window.ACHIEVEMENT_STATE.cultivationItems.length;
-    // Met evaluation (15.4s <= 16s) MUST auto-precipitate into Achievement Hall
     window.openGoalAcceptance(achEvalMet.id);
     document.querySelector('#exec-popup-task-view .domain-metric-value').value='15.4';
     document.getElementById('island-real-reflection').value='最终实测15.4秒，成功达标！';
     window.submitRealExecution();
     window.closeExecCardPopupView();
+    const notAutoDumpedBeforeClick=window.ACHIEVEMENT_STATE.cultivationItems.length===achCountBefore;
+    window.enterTertiaryWorkspace(achProj.id);
+    const unmetCardHasNoDeposit=!document.querySelector('#'+achEvalUnmet.id+' [onclick*="depositGoalToAchievement"]');
+    const metCardDepositBtn=document.querySelector('#'+achEvalMet.id+' [onclick*="depositGoalToAchievement"]');
+    const metCardHasDepositLabel=!!metCardDepositBtn&&metCardDepositBtn.textContent.includes('沉淀到成就馆');
+    const depositedOk=window.depositGoalToAchievement(achEvalMet.id)===true;
     const metAward=window.ACHIEVEMENT_STATE.cultivationItems.find(a=>a.milestoneKey==='goal-achieved:'+achEvalMet.id);
+    // Test manual creation of an Honor Achievement into a pavilion category
     window.enterSecondaryWorkspace('achieve','specialized');
+    window.openManualAchievementModal('study');
+    document.getElementById('manual-ach-title').value='年级数学趣味赛一等奖';
+    document.getElementById('manual-ach-category').value='study';
+    document.getElementById('manual-ach-date').value=today;
+    document.getElementById('manual-ach-desc').value='独立解出全部压轴题，获得老师表扬！';
+    const manualCreated=window.submitManualAchievement();
     const hallEntries=window.simpleHallEntries();
     const achHallText=document.getElementById('portfolio-hall')?.textContent||'';
     const noDailyRecordsInHall=hallEntries.every(e=>e.kind==='achievement'||e.kind==='highlight')&&!achHallText.includes('每日起跑加速练习')&&!achHallText.includes('第一次阶段测试评估');
-    out.achievementHallOnlyShowsTrueAchievementsAndAutoPrecipitatesMetGoal=afterDailyCount===achCountBefore&&afterUnmetCount===achCountBefore&&!!metAward&&metAward.achievementKind==='goal_achieved'&&metAward.metrics?.[0]?.actual==='15.4'&&noDailyRecordsInHall&&achHallText.includes('百米跑进16秒')&&achHallText.includes('15.4')&&achHallText.includes('百米跑达标挑战');
+    out.achievementHallOnlyShowsTrueAchievementsAndAutoPrecipitatesMetGoal=afterDailyCount===achCountBefore&&afterUnmetCount===achCountBefore&&notAutoDumpedBeforeClick&&unmetCardHasNoDeposit&&metCardHasDepositLabel&&depositedOk&&!!metAward&&metAward.projectType==='dojo'&&metAward.metrics?.[0]?.actual==='15.4'&&!!manualCreated&&manualCreated.projectType==='study'&&noDailyRecordsInHall&&achHallText.includes('百米跑进16秒')&&achHallText.includes('年级数学趣味赛一等奖')&&!achHallText.includes('成长对照与年鉴');
 
     return out;
   })()`);
