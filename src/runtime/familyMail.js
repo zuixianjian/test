@@ -219,7 +219,13 @@ async function syncFamilyMailboxInbox(options = {}) {
     refreshOpenMailViews();
     return { ok: false, added: 0 };
   }
-  const res = await bridge.fetchInbox(box.lastFetchedAt || '');
+  // Manual sync uses empty `since` (full recent window, idempotently deduplicated by remoteMessageId) so clock skew or delivery lag never skips emails.
+  let sinceParam = '';
+  if (options.silent && box.lastFetchedAt) {
+    const parsedTs = Date.parse(box.lastFetchedAt);
+    if (!Number.isNaN(parsedTs)) sinceParam = new Date(Math.min(Date.now(), parsedTs) - 86400000).toISOString();
+  }
+  const res = await bridge.fetchInbox(sinceParam);
   if (!res || !res.ok) {
     box.lastSyncError = String(res?.error || '无法连接自建邮件中继服务器');
     if (!options.silent) showIslandToast('收取邮件失败：' + box.lastSyncError);

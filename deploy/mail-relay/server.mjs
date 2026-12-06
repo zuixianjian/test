@@ -172,10 +172,12 @@ app.get('/api/mail/inbox', async (req, res) => {
 
       const fromFilter = String(req.query.from || '').trim().toLowerCase();
       const sinceRaw = String(req.query.since || '').trim();
-      const sinceDate = sinceRaw && !Number.isNaN(Date.parse(sinceRaw))
-        ? new Date(sinceRaw)
-        : new Date(Date.now() - INBOX_DEFAULT_DAYS * 86400000);
-      // IMAP SINCE granularity is date-only; subtract 1 day for search then filter precisely by timestamp
+      const parsedSince = sinceRaw && !Number.isNaN(Date.parse(sinceRaw)) ? Date.parse(sinceRaw) : NaN;
+      // Guard against client clocks ahead of server time & allow generous 24h overlap (client deduplicates by remoteMessageId)
+      const nowMs = Date.now();
+      const sinceDate = Number.isFinite(parsedSince) && parsedSince <= nowMs + 300000
+        ? new Date(parsedSince)
+        : new Date(nowMs - INBOX_DEFAULT_DAYS * 86400000);
       const imapSinceDate = new Date(sinceDate.getTime() - 86400000);
 
       await client.connect();
@@ -195,8 +197,8 @@ app.get('/api/mail/inbox', async (req, res) => {
             if (fromFilter && fromLower !== fromFilter) continue;
             if (ALLOWED_PARENT_EMAILS.length && !ALLOWED_PARENT_EMAILS.includes(fromLower)) continue;
 
-            const msgDate = parsed.date || msg.internalDate || new Date();
-            if (sinceRaw && msgDate.getTime() < sinceDate.getTime() - 60000) continue;
+            const arrivalDate = msg.internalDate || parsed.date || new Date();
+            if (Number.isFinite(parsedSince) && parsedSince <= nowMs + 300000 && arrivalDate.getTime() < sinceDate.getTime() - 86400000) continue;
 
             const bodyText = (parsed.text || '').trim() || stripHtml(parsed.html || '');
             collected.push({
@@ -207,7 +209,7 @@ app.get('/api/mail/inbox', async (req, res) => {
               senderName: String(fromEntry.name || '家长').trim() || '家长',
               subject: String(parsed.subject || '').trim(),
               text: bodyText,
-              receivedAt: msgDate.toISOString()
+              receivedAt: (parsed.date || arrivalDate).toISOString()
             });
           }
           collected.sort((a, b) => a.receivedAt.localeCompare(b.receivedAt));

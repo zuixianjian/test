@@ -83,6 +83,25 @@ assert.equal(parsedHeritage.step, 'jiafeng');
 assert.equal(parsedHeritage.title, '诚实守信、答应了就做到');
 assert.ok(parsedHeritage.statement.includes('提前说'));
 
+// 2b-2. Subject with copied "主题：家风：..." prefix & self-healing of previously misclassified inbound mail
+const copiedPrefixAdded = ingestRemoteInboxMessages(state, [
+  { remoteMessageId: '<parent-jiafeng-copied@mail>', from: 'parent@example.com', to: 'kid@example.com', senderName: '爸爸', subject: '主题：家风：诚实守信，答应的事认真做到', text: '内容：答应爸爸妈妈和同学的事认真做到，遇到困难提前沟通。\n原因：诚实守信是我们家最珍贵的家风，希望你在日常生活中长期践行。', receivedAt: '2026-12-05T13:10:00.000Z' }
+], '2026-12-05T13:11:00.000Z');
+assert.equal(copiedPrefixAdded.length, 1);
+assert.equal(copiedPrefixAdded[0].isPrincipleProposal, true);
+assert.equal(copiedPrefixAdded[0].category, 'principle');
+const parsedCopied = parsePrincipleProposalFromMail(copiedPrefixAdded[0]);
+assert.equal(parsedCopied.step, 'jiafeng');
+assert.equal(parsedCopied.title, '诚实守信，答应的事认真做到');
+assert.ok(parsedCopied.statement.includes('遇到困难提前沟通'));
+const healedBox = normalizeMailbox({
+  threads: [{ id: 't-heal', subject: '主题：家风：诚实守信，答应的事认真做到', category: 'share' }],
+  messages: [{ id: 'm-heal', threadId: 't-heal', direction: 'inbound', category: 'share', isPrincipleProposal: false, subject: '主题：家风：诚实守信，答应的事认真做到', body: '内容：答应的事认真做到' }]
+});
+assert.equal(healedBox.messages[0].isPrincipleProposal, true);
+assert.equal(healedBox.messages[0].category, 'principle');
+assert.equal(healedBox.threads[0].category, 'principle');
+
 // 3. Voice/photo-backed personal principle without long typing
 const voiceNorm = savePersonalPrinciple(state, {
   title: '语音录下的小规则',

@@ -219,7 +219,7 @@ function renderJiafengInboxModalBody(){
         ? principleButton('查看规范详情','closeGrowthDialog(\'jiafeng-inbox-dialog\');openPersonalPrinciple('+JSON.stringify(linked.id)+')',true)
         : principleButton('📥 收进考察期','adoptPrincipleProposalFromMail('+JSON.stringify(m.id)+')',false))
       +'</div></article>';
-  }).join('')||'<p class="growth-muted">暂无家风传承邮件。家长发送主题以「家风：」或「家庭约定：」开头的邮件后，点击上方「🔄 拉取家风邮件」即可接收。</p>';
+  }).join('')||'<p class="growth-muted">暂无家风传承邮件。请家长用绑定邮箱（'+escapeIslandText(cfg.parentEmail||'未配置')+'）给孩子邮箱（'+escapeIslandText(cfg.childEmail||'未配置')+'）发送主题以「家风：」或「家庭约定：」开头的邮件，然后点上方「🔄 拉取家风邮件」即可接收。</p>';
   host.innerHTML=statusHtml
     +(box.lastSyncError?'<p class="batch-error">'+escapeIslandText(box.lastSyncError)+'</p>':'')
     +'<div class="principles-toolbar">'

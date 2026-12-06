@@ -24,7 +24,24 @@ export function normalizeMailbox(value = {}) {
   const threads = Array.isArray(raw.threads) ? raw.threads : [];
   const messages = Array.isArray(raw.messages) ? raw.messages : [];
   for (const t of threads) { if (t && typeof t === 'object') t.category = normalizeMailCategory(t.category); }
-  for (const m of messages) { if (m && typeof m === 'object') m.category = normalizeMailCategory(m.category); }
+  for (const m of messages) {
+    if (!m || typeof m !== 'object') continue;
+    m.category = normalizeMailCategory(m.category);
+    if (m.direction === 'inbound' && !m.adoptedForPrincipleId && !m.adoptedForBountyId) {
+      const tags = extractMailTags(m.subject || m.displaySubject || '', m.metadata || {}, m.body || '');
+      if (tags.isNewBountyProposal && !tags.bountyId && !m.bountyId) {
+        m.isNewBountyProposal = true;
+        m.category = 'bounty';
+        const th = threads.find(t => t && t.id === m.threadId);
+        if (th) th.category = 'bounty';
+      } else if (tags.isPrincipleProposal && !tags.principleId) {
+        m.isPrincipleProposal = true;
+        m.category = 'principle';
+        const th = threads.find(t => t && t.id === m.threadId);
+        if (th) th.category = 'principle';
+      }
+    }
+  }
   return {
     schemaVersion: 1,
     threads,
@@ -34,8 +51,18 @@ export function normalizeMailbox(value = {}) {
   };
 }
 
-export function extractMailTags(subject = '', metadata = {}) {
-  const text = String(subject || '');
+export function extractMailTags(subject = '', metadata = {}, body = '') {
+  const text = String(subject || '').trim();
+  // Strip optional leading prefixes like "主题：", "标题：", "Subject:", "Re:", "回复：", emoji/brackets
+  const normalizedSubject = text
+    .replace(/^(?:\s*(?:Re|Fwd|Fw|Subject|主题|标题|回复|答复|转发)\s*[:：]\s*)+/i, '')
+    .replace(/^[\s🏮⚔️📜📌✨🌟]+/u, '')
+    .trim();
+  const firstBodyLine = String(body || '').split(/\r?\n/).map(s => s.trim()).find(Boolean) || '';
+  const normalizedBodyHead = firstBodyLine
+    .replace(/^(?:\s*(?:Subject|主题|标题)\s*[:：]\s*)+/i, '')
+    .replace(/^[\s🏮⚔️📜📌✨🌟]+/u, '')
+    .trim();
   const bountyMatch = text.match(/\[YI-BOUNTY:([A-Za-z0-9_-]+)\]/i);
   const principleMatch = text.match(/\[YI-PRINCIPLE:([A-Za-z0-9_-]+)\]/i);
   const threadMatch = text.match(/\[YI-THREAD:([A-Za-z0-9_-]+)\]/i);
@@ -44,11 +71,14 @@ export function extractMailTags(subject = '', metadata = {}) {
   const principleId = String(metadata?.principleId || (principleMatch ? principleMatch[1] : '')).trim();
   const threadId = String(metadata?.threadId || (threadMatch ? threadMatch[1] : '')).trim();
   const action = String(metadata?.action || (actionMatch ? actionMatch[1] : '')).trim().toLowerCase();
-  const isNewBountyProposal = bountyId.toUpperCase() === 'NEW' || action === 'publish' || /^\s*(?:悬赏|亲子挑战)[:：]/.test(text);
+  const bountyPrefixRe = /^(?:[【\[]\s*(?:悬赏|亲子挑战)\s*[】\]]|(?:悬赏|亲子挑战)\s*[:：])/;
+  const principlePrefixRe = /^(?:[【\[]\s*(?:家风传承|家风传递|家风|家庭约定|约定|行为规范|规范)\s*[】\]]|(?:家风传承|家风传递|家风|家庭约定|约定|行为规范|规范)\s*[:：])/;
+  const isNewBountyProposal = bountyId.toUpperCase() === 'NEW' || action === 'publish' || bountyPrefixRe.test(normalizedSubject) || (!bountyId && bountyPrefixRe.test(normalizedBodyHead));
   const isPrincipleProposal = !isNewBountyProposal && !bountyId && (
     principleId.toUpperCase() === 'NEW' ||
     action === 'principle_propose' ||
-    /^\s*(?:家风传承|家风传递|家风|家庭约定|约定|行为规范|规范)[:：]/.test(text)
+    principlePrefixRe.test(normalizedSubject) ||
+    principlePrefixRe.test(normalizedBodyHead)
   );
   return {
     bountyId: bountyId.toUpperCase() === 'NEW' ? '' : bountyId,
@@ -168,7 +198,8 @@ export function ingestRemoteInboxMessages(state, remoteMessages = [], at = new D
     if (!remoteId) continue;
     if (box.messages.some(m => m.remoteMessageId === remoteId || m.id === remoteId)) continue;
     const rawSubject = String(raw.subject || '来自家长的来信').trim();
-    const tags = extractMailTags(rawSubject, raw.metadata || {});
+    const rawBody = String(raw.text || raw.body || '').trim();
+    const tags = extractMailTags(rawSubject, raw.metadata || {}, rawBody);
     let thread = null;
     if (tags.threadId) thread = box.threads.find(t => t.id === tags.threadId);
     if (!thread && tags.bountyId) thread = box.threads.find(t => t.bountyId === tags.bountyId);
@@ -259,7 +290,10 @@ export function markThreadRead(state, threadId) {
 
 export function parseBountyProposalFromMail(message) {
   const text = String(message?.body || '');
-  const titleLine = String(message?.displaySubject || '').replace(/^\s*(?:Re:|回复[:：]|悬赏[:：]|亲子挑战[:：])+/gi, '').trim();
+  const titleLine = String(message?.displaySubject || '')
+    .replace(/^(?:\s*(?:Re|Fwd|Subject|主题|标题|回复)\s*[:：]\s*)+/gi, '')
+    .replace(/^(?:\s*(?:[【\[]\s*(?:悬赏|亲子挑战)\s*[】\]]|(?:悬赏|亲子挑战)\s*[:：])\s*)+/gi, '')
+    .trim();
   const grab = (labels) => {
     for (const label of labels) {
       const m = text.match(new RegExp(`(?:^|\\n)\\s*${label}\\s*[:：]\\s*(.+)`));
@@ -303,7 +337,11 @@ export function parseBountyDecisionFromMail(message, fallbackReward = '') {
 export function parsePrincipleProposalFromMail(message) {
   const text = String(message?.body || '').trim();
   const rawSubj = String(message?.displaySubject || message?.subject || '').trim();
-  const titleLine = rawSubj.replace(/^\s*(?:Re:|回复[:：]|家风传承[:：]|家风传递[:：]|家风[:：]|家庭约定[:：]|约定[:：]|行为规范[:：]|规范[:：])+/gi, '').trim();
+  const titleLine = rawSubj
+    .replace(/^(?:\s*(?:Re|Fwd|Fw|Subject|主题|标题|回复|答复|转发)\s*[:：]\s*)+/gi, '')
+    .replace(/^[\s🏮📜📌✨🌟]+/u, '')
+    .replace(/^(?:\s*(?:[【\[]\s*(?:家风传承|家风传递|家风|家庭约定|约定|行为规范|规范)\s*[】\]]|(?:家风传承|家风传递|家风|家庭约定|约定|行为规范|规范)\s*[:：])\s*)+/gi, '')
+    .trim();
   const grab = (labels) => {
     for (const label of labels) {
       const m = text.match(new RegExp(`(?:^|\\n)\\s*${label}\\s*[:：]\\s*(.+)`));
@@ -311,7 +349,8 @@ export function parsePrincipleProposalFromMail(message) {
     }
     return '';
   };
-  const stepText = grab(['分类', '条目', '归类', '维度']) + ' ' + rawSubj;
+  const firstBodyLine = text.split(/\r?\n/).map(s => s.trim()).find(Boolean) || '';
+  const stepText = grab(['分类', '条目', '归类', '维度']) + ' ' + rawSubj + ' ' + firstBodyLine;
   const stepMap = [
     ['家风', 'jiafeng'], ['家庭约定', 'jiafeng'], ['约定', 'jiafeng'], ['格物', 'gewu'], ['致知', 'zhizhi'], ['诚意', 'chengyi'],
     ['正心', 'zhengxin'], ['修身', 'xiushen'], ['齐家', 'qijia'], ['治国', 'zhiguo'], ['平天下', 'pingtianxia']
@@ -320,7 +359,11 @@ export function parsePrincipleProposalFromMail(message) {
   for (const [kw, key] of stepMap) {
     if (stepText.includes(kw)) { step = key; break; }
   }
-  const title = (grab(['名称', '标题', '规范', '家风']) || titleLine || '家长邮件约定的行为规范').slice(0, 40);
+  const bodyTitleFallback = firstBodyLine
+    .replace(/^(?:\s*(?:Subject|主题|标题)\s*[:：]\s*)+/gi, '')
+    .replace(/^(?:\s*(?:[【\[]\s*(?:家风传承|家风传递|家风|家庭约定|约定|行为规范|规范)\s*[】\]]|(?:家风传承|家风传递|家风|家庭约定|约定|行为规范|规范)\s*[:：])\s*)+/gi, '')
+    .trim();
+  const title = (grab(['名称', '标题', '规范', '家风']) || titleLine || bodyTitleFallback || '家长邮件约定的行为规范').slice(0, 40);
   const statement = (grab(['内容', '约定', '要求', '做法']) || text || title).slice(0, 800);
   const reason = grab(['原因', '寄语', '说明', '意义']).slice(0, 500);
   return {

@@ -1230,7 +1230,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.0.2 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.0.3 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -15111,8 +15111,25 @@ function bootPrototypeRuntime() {
         t.category = normalizeMailCategory(t.category);
     }
     for (const m of messages) {
-      if (m && typeof m === "object")
-        m.category = normalizeMailCategory(m.category);
+      if (!m || typeof m !== "object")
+        continue;
+      m.category = normalizeMailCategory(m.category);
+      if (m.direction === "inbound" && !m.adoptedForPrincipleId && !m.adoptedForBountyId) {
+        const tags = extractMailTags(m.subject || m.displaySubject || "", m.metadata || {}, m.body || "");
+        if (tags.isNewBountyProposal && !tags.bountyId && !m.bountyId) {
+          m.isNewBountyProposal = true;
+          m.category = "bounty";
+          const th = threads.find((t) => t && t.id === m.threadId);
+          if (th)
+            th.category = "bounty";
+        } else if (tags.isPrincipleProposal && !tags.principleId) {
+          m.isPrincipleProposal = true;
+          m.category = "principle";
+          const th = threads.find((t) => t && t.id === m.threadId);
+          if (th)
+            th.category = "principle";
+        }
+      }
     }
     return {
       schemaVersion: 1,
@@ -15122,8 +15139,11 @@ function bootPrototypeRuntime() {
       lastSyncError: String(raw.lastSyncError || "")
     };
   }
-  function extractMailTags(subject = "", metadata = {}) {
-    const text = String(subject || "");
+  function extractMailTags(subject = "", metadata = {}, body = "") {
+    const text = String(subject || "").trim();
+    const normalizedSubject = text.replace(/^(?:\s*(?:Re|Fwd|Fw|Subject|主题|标题|回复|答复|转发)\s*[:：]\s*)+/i, "").replace(/^[\s🏮⚔️📜📌✨🌟]+/u, "").trim();
+    const firstBodyLine = String(body || "").split(/\r?\n/).map((s) => s.trim()).find(Boolean) || "";
+    const normalizedBodyHead = firstBodyLine.replace(/^(?:\s*(?:Subject|主题|标题)\s*[:：]\s*)+/i, "").replace(/^[\s🏮⚔️📜📌✨🌟]+/u, "").trim();
     const bountyMatch = text.match(/\[YI-BOUNTY:([A-Za-z0-9_-]+)\]/i);
     const principleMatch = text.match(/\[YI-PRINCIPLE:([A-Za-z0-9_-]+)\]/i);
     const threadMatch = text.match(/\[YI-THREAD:([A-Za-z0-9_-]+)\]/i);
@@ -15132,8 +15152,10 @@ function bootPrototypeRuntime() {
     const principleId = String(metadata?.principleId || (principleMatch ? principleMatch[1] : "")).trim();
     const threadId = String(metadata?.threadId || (threadMatch ? threadMatch[1] : "")).trim();
     const action = String(metadata?.action || (actionMatch ? actionMatch[1] : "")).trim().toLowerCase();
-    const isNewBountyProposal = bountyId.toUpperCase() === "NEW" || action === "publish" || /^\s*(?:悬赏|亲子挑战)[:：]/.test(text);
-    const isPrincipleProposal = !isNewBountyProposal && !bountyId && (principleId.toUpperCase() === "NEW" || action === "principle_propose" || /^\s*(?:家风传承|家风传递|家风|家庭约定|约定|行为规范|规范)[:：]/.test(text));
+    const bountyPrefixRe = /^(?:[【\[]\s*(?:悬赏|亲子挑战)\s*[】\]]|(?:悬赏|亲子挑战)\s*[:：])/;
+    const principlePrefixRe = /^(?:[【\[]\s*(?:家风传承|家风传递|家风|家庭约定|约定|行为规范|规范)\s*[】\]]|(?:家风传承|家风传递|家风|家庭约定|约定|行为规范|规范)\s*[:：])/;
+    const isNewBountyProposal = bountyId.toUpperCase() === "NEW" || action === "publish" || bountyPrefixRe.test(normalizedSubject) || !bountyId && bountyPrefixRe.test(normalizedBodyHead);
+    const isPrincipleProposal = !isNewBountyProposal && !bountyId && (principleId.toUpperCase() === "NEW" || action === "principle_propose" || principlePrefixRe.test(normalizedSubject) || principlePrefixRe.test(normalizedBodyHead));
     return {
       bountyId: bountyId.toUpperCase() === "NEW" ? "" : bountyId,
       principleId: principleId.toUpperCase() === "NEW" ? "" : principleId,
@@ -15257,7 +15279,8 @@ function bootPrototypeRuntime() {
       if (box.messages.some((m) => m.remoteMessageId === remoteId || m.id === remoteId))
         continue;
       const rawSubject = String(raw.subject || "\u6765\u81EA\u5BB6\u957F\u7684\u6765\u4FE1").trim();
-      const tags = extractMailTags(rawSubject, raw.metadata || {});
+      const rawBody = String(raw.text || raw.body || "").trim();
+      const tags = extractMailTags(rawSubject, raw.metadata || {}, rawBody);
       let thread = null;
       if (tags.threadId)
         thread = box.threads.find((t) => t.id === tags.threadId);
@@ -15348,7 +15371,7 @@ function bootPrototypeRuntime() {
   }
   function parseBountyProposalFromMail(message) {
     const text = String(message?.body || "");
-    const titleLine = String(message?.displaySubject || "").replace(/^\s*(?:Re:|回复[:：]|悬赏[:：]|亲子挑战[:：])+/gi, "").trim();
+    const titleLine = String(message?.displaySubject || "").replace(/^(?:\s*(?:Re|Fwd|Subject|主题|标题|回复)\s*[:：]\s*)+/gi, "").replace(/^(?:\s*(?:[【\[]\s*(?:悬赏|亲子挑战)\s*[】\]]|(?:悬赏|亲子挑战)\s*[:：])\s*)+/gi, "").trim();
     const grab = (labels) => {
       for (const label of labels) {
         const m = text.match(new RegExp(`(?:^|\\n)\\s*${label}\\s*[:\uFF1A]\\s*(.+)`));
@@ -15388,7 +15411,7 @@ function bootPrototypeRuntime() {
   function parsePrincipleProposalFromMail(message) {
     const text = String(message?.body || "").trim();
     const rawSubj = String(message?.displaySubject || message?.subject || "").trim();
-    const titleLine = rawSubj.replace(/^\s*(?:Re:|回复[:：]|家风传承[:：]|家风传递[:：]|家风[:：]|家庭约定[:：]|约定[:：]|行为规范[:：]|规范[:：])+/gi, "").trim();
+    const titleLine = rawSubj.replace(/^(?:\s*(?:Re|Fwd|Fw|Subject|主题|标题|回复|答复|转发)\s*[:：]\s*)+/gi, "").replace(/^[\s🏮📜📌✨🌟]+/u, "").replace(/^(?:\s*(?:[【\[]\s*(?:家风传承|家风传递|家风|家庭约定|约定|行为规范|规范)\s*[】\]]|(?:家风传承|家风传递|家风|家庭约定|约定|行为规范|规范)\s*[:：])\s*)+/gi, "").trim();
     const grab = (labels) => {
       for (const label of labels) {
         const m = text.match(new RegExp(`(?:^|\\n)\\s*${label}\\s*[:\uFF1A]\\s*(.+)`));
@@ -15397,7 +15420,8 @@ function bootPrototypeRuntime() {
       }
       return "";
     };
-    const stepText = grab(["\u5206\u7C7B", "\u6761\u76EE", "\u5F52\u7C7B", "\u7EF4\u5EA6"]) + " " + rawSubj;
+    const firstBodyLine = text.split(/\r?\n/).map((s) => s.trim()).find(Boolean) || "";
+    const stepText = grab(["\u5206\u7C7B", "\u6761\u76EE", "\u5F52\u7C7B", "\u7EF4\u5EA6"]) + " " + rawSubj + " " + firstBodyLine;
     const stepMap = [
       ["\u5BB6\u98CE", "jiafeng"],
       ["\u5BB6\u5EAD\u7EA6\u5B9A", "jiafeng"],
@@ -15418,7 +15442,8 @@ function bootPrototypeRuntime() {
         break;
       }
     }
-    const title = (grab(["\u540D\u79F0", "\u6807\u9898", "\u89C4\u8303", "\u5BB6\u98CE"]) || titleLine || "\u5BB6\u957F\u90AE\u4EF6\u7EA6\u5B9A\u7684\u884C\u4E3A\u89C4\u8303").slice(0, 40);
+    const bodyTitleFallback = firstBodyLine.replace(/^(?:\s*(?:Subject|主题|标题)\s*[:：]\s*)+/gi, "").replace(/^(?:\s*(?:[【\[]\s*(?:家风传承|家风传递|家风|家庭约定|约定|行为规范|规范)\s*[】\]]|(?:家风传承|家风传递|家风|家庭约定|约定|行为规范|规范)\s*[:：])\s*)+/gi, "").trim();
+    const title = (grab(["\u540D\u79F0", "\u6807\u9898", "\u89C4\u8303", "\u5BB6\u98CE"]) || titleLine || bodyTitleFallback || "\u5BB6\u957F\u90AE\u4EF6\u7EA6\u5B9A\u7684\u884C\u4E3A\u89C4\u8303").slice(0, 40);
     const statement = (grab(["\u5185\u5BB9", "\u7EA6\u5B9A", "\u8981\u6C42", "\u505A\u6CD5"]) || text || title).slice(0, 800);
     const reason = grab(["\u539F\u56E0", "\u5BC4\u8BED", "\u8BF4\u660E", "\u610F\u4E49"]).slice(0, 500);
     return {
@@ -23209,7 +23234,13 @@ function bootPrototypeRuntime() {
       refreshOpenMailViews();
       return { ok: false, added: 0 };
     }
-    const res = await bridge.fetchInbox(box.lastFetchedAt || "");
+    let sinceParam = "";
+    if (options.silent && box.lastFetchedAt) {
+      const parsedTs = Date.parse(box.lastFetchedAt);
+      if (!Number.isNaN(parsedTs))
+        sinceParam = new Date(Math.min(Date.now(), parsedTs) - 864e5).toISOString();
+    }
+    const res = await bridge.fetchInbox(sinceParam);
     if (!res || !res.ok) {
       box.lastSyncError = String(res?.error || "\u65E0\u6CD5\u8FDE\u63A5\u81EA\u5EFA\u90AE\u4EF6\u4E2D\u7EE7\u670D\u52A1\u5668");
       if (!options.silent)
@@ -25918,7 +25949,7 @@ function bootPrototypeRuntime() {
       const linked = m.adoptedForPrincipleId ? principleItem(m.adoptedForPrincipleId) : null;
       const adoptedBadge = linked ? principleStage(linked) === "formal" ? '<span class="principle-stamp is-formal">\u{1F4DC} \u5DF2\u8F6C\u5165\u6B63\u5F0F\u89C4\u8303</span>' : '<span class="principle-stamp is-probation">\u{1F50D} \u5DF2\u5728\u8003\u5BDF\u671F</span>' : '<span class="principle-origin-pill is-parent_email">\u{1F4E9} \u5F85\u6536\u5165\u8003\u5BDF\u671F</span>';
       return '<article class="principle-incoming-card"><div class="principle-norm-top"><strong>\u{1F3EE} ' + escapeIslandText(parsed.title) + "</strong>" + adoptedBadge + '</div><small class="growth-muted">\u6765\u81EA ' + escapeIslandText(parsed.senderName) + (m.date ? " \xB7 " + escapeIslandText(m.date) : "") + '</small><p class="principle-norm-text">' + escapeIslandText(parsed.statement) + "</p>" + (parsed.reason ? '<p class="growth-muted">\u5BB6\u957F\u5BC4\u8BED\uFF1A' + escapeIslandText(parsed.reason) + "</p>" : "") + ((m.media || []).length ? '<div class="mailbox-msg-media">' + m.media.map((f) => principleButton("\u{1F4CE} " + f.name, "openDomainMedia(" + JSON.stringify(f.id) + ")", true)).join("") + "</div>" : "") + '<div class="principles-toolbar">' + (linked ? principleButton("\u67E5\u770B\u89C4\u8303\u8BE6\u60C5", "closeGrowthDialog('jiafeng-inbox-dialog');openPersonalPrinciple(" + JSON.stringify(linked.id) + ")", true) : principleButton("\u{1F4E5} \u6536\u8FDB\u8003\u5BDF\u671F", "adoptPrincipleProposalFromMail(" + JSON.stringify(m.id) + ")", false)) + "</div></article>";
-    }).join("") || '<p class="growth-muted">\u6682\u65E0\u5BB6\u98CE\u4F20\u627F\u90AE\u4EF6\u3002\u5BB6\u957F\u53D1\u9001\u4E3B\u9898\u4EE5\u300C\u5BB6\u98CE\uFF1A\u300D\u6216\u300C\u5BB6\u5EAD\u7EA6\u5B9A\uFF1A\u300D\u5F00\u5934\u7684\u90AE\u4EF6\u540E\uFF0C\u70B9\u51FB\u4E0A\u65B9\u300C\u{1F504} \u62C9\u53D6\u5BB6\u98CE\u90AE\u4EF6\u300D\u5373\u53EF\u63A5\u6536\u3002</p>';
+    }).join("") || '<p class="growth-muted">\u6682\u65E0\u5BB6\u98CE\u4F20\u627F\u90AE\u4EF6\u3002\u8BF7\u5BB6\u957F\u7528\u7ED1\u5B9A\u90AE\u7BB1\uFF08' + escapeIslandText(cfg.parentEmail || "\u672A\u914D\u7F6E") + "\uFF09\u7ED9\u5B69\u5B50\u90AE\u7BB1\uFF08" + escapeIslandText(cfg.childEmail || "\u672A\u914D\u7F6E") + "\uFF09\u53D1\u9001\u4E3B\u9898\u4EE5\u300C\u5BB6\u98CE\uFF1A\u300D\u6216\u300C\u5BB6\u5EAD\u7EA6\u5B9A\uFF1A\u300D\u5F00\u5934\u7684\u90AE\u4EF6\uFF0C\u7136\u540E\u70B9\u4E0A\u65B9\u300C\u{1F504} \u62C9\u53D6\u5BB6\u98CE\u90AE\u4EF6\u300D\u5373\u53EF\u63A5\u6536\u3002</p>";
     host.innerHTML = statusHtml + (box.lastSyncError ? '<p class="batch-error">' + escapeIslandText(box.lastSyncError) + "</p>" : "") + '<div class="principles-toolbar">' + principleButton("\u{1F504} \u62C9\u53D6\u5BB6\u98CE\u90AE\u4EF6", "syncFamilyMailboxInbox({refreshPrinciples:true})", false) + (!cfg.configured ? principleButton("\u2699\uFE0F \u914D\u7F6E\u90AE\u7BB1", "openFamilyMailSettings()", true) : "") + '</div><div class="jiafeng-inbox-list">' + cardsHtml + "</div>";
   }
   function principleJiafengUnifiedBarHtml() {
