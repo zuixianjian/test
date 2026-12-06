@@ -39,7 +39,7 @@ function installCompactExecution(){
       button.textContent=bountyPending?'✓ 已交作品，等大人看看':evidenceSession?.saved?(isEvaluate?(savedUnmet?'📋 已记录：目标未达成':'✓ 已记录：目标已达成'):acceptance?'✓ 本次已验收':'✓ 本次已打卡'):(isEvaluate?'提交评估结果':acceptance?'我做好了，检查一下':'我做好了');
       button.setAttribute('aria-label',button.textContent);button.title=bountyPending?'作品已保存，请爸爸妈妈一起核对':isEvaluate?'根据实测数据记录目标评估结论（达成或未达成均可提交并解锁复盘）':acceptance?'按规划标准校验实际结果':'校验本次填写内容，通过后记录这次打卡';
     }else if((button.getAttribute('onclick')||'').includes('saveExecutionAttempt')){button.textContent=isEvaluate?'暂存阶段实测':'还没做完，先记下来';button.title=isEvaluate?'保存阶段实测数据，稍后再提交最终评估结果':'保存这次做到的部分，任务会保留为未完成';}
-    else if((button.getAttribute('onclick')||'').includes('depositGoalToAchievement'))button.hidden=!evidenceSession?.saved||savedUnmet;
+    else if((button.getAttribute('onclick')||'').includes('depositGoalToAchievement')){button.hidden=!evidenceSession?.saved||savedUnmet;if(isEvaluate&&evidenceSession?.saved&&!savedUnmet)button.textContent='🏆 查看成就馆荣誉';}
     actions.appendChild(button);
   }
   if(!evidenceSession?.saved){const hint=document.createElement('p');hint.className='child-task-save-hint';hint.textContent=isEvaluate?'填好实测结果后提交评估；无论目标达成还是未达成，都会如实记录并解锁后续复盘。':'做好了就检查并打卡；还没做完也能先记录，下次接着做。';actions.prepend(hint);}

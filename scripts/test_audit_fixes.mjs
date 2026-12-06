@@ -464,6 +464,39 @@ export default async function({evaluate}){
     window.closeExecCardPopupView();
     out.focusTimerOnlyShownWhenPlanned=evalHasNoTimer&&untimedHasNoTimer&&timedHasTimer;
 
+    // 35. Achievement Hall redesign: daily check-ins & unmet evaluations never pollute Achievement Hall; achieved goal evaluation auto-precipitates into Achievement Hall
+    const achProj={id:'proj-ach-gate',title:'百米跑达标挑战',pavilion:'dojo',category:'体魄道场',startDate:today,endDate:today,completedDays:[]};
+    const achGoal=window.domainNode({id:'ach-g1',nodeType:'goal',title:'百米跑进16秒',plannedDate:today,frequency:'once',isCheckinNode:false,cardPayload:{metrics:[{id:'am1',name:'百米用时',targetValue:'<=16秒'}]}},achProj);
+    const achDaily=window.domainNode({id:'ach-d1',nodeType:'drill',title:'每日起跑加速练习',plannedDate:today,frequency:'once',isCheckinNode:true,duration:0,evidenceType:'none'},achProj);
+    const achEvalUnmet=window.domainNode({id:'ach-e-unmet',nodeType:'evaluate',title:'第一次阶段测试评估',plannedDate:today,frequency:'once',isCheckinNode:true,cardPayload:{targetGoalId:achGoal.id}},achProj);
+    const achEvalMet=window.domainNode({id:'ach-e-met',nodeType:'evaluate',title:'最终目标达标评估',plannedDate:today,frequency:'once',isCheckinNode:true,cardPayload:{targetGoalId:achGoal.id}},achProj);
+    window.DOMAIN_STATE.projects.push(achProj);
+    window.DOMAIN_STATE.nodesByProject[achProj.id]=[achGoal,achDaily,achEvalUnmet,achEvalMet];
+    window.PROJECT_CANVAS_STORE[achProj.id]={nodes:[achGoal,achDaily,achEvalUnmet,achEvalMet],edges:[]};
+    const achCountBefore=window.ACHIEVEMENT_STATE.cultivationItems.length;
+    // Daily drill check-in must NOT precipitate into Achievement Hall
+    window.triggerGlobalCheckinClosedLoop({taskInstanceId:achDaily.id+'@'+today,reflection:'完成今日起跑练习',media:[],focusSeconds:0});
+    const afterDailyCount=window.ACHIEVEMENT_STATE.cultivationItems.length;
+    // Unmet evaluation (17.5s > 16s) must NOT precipitate into Achievement Hall
+    window.openGoalAcceptance(achEvalUnmet.id);
+    document.querySelector('#exec-popup-task-view .domain-metric-value').value='17.5';
+    document.getElementById('island-real-reflection').value='第一次测速17.5秒，还没进16秒。';
+    window.submitRealExecution();
+    window.closeExecCardPopupView();
+    const afterUnmetCount=window.ACHIEVEMENT_STATE.cultivationItems.length;
+    // Met evaluation (15.4s <= 16s) MUST auto-precipitate into Achievement Hall
+    window.openGoalAcceptance(achEvalMet.id);
+    document.querySelector('#exec-popup-task-view .domain-metric-value').value='15.4';
+    document.getElementById('island-real-reflection').value='最终实测15.4秒，成功达标！';
+    window.submitRealExecution();
+    window.closeExecCardPopupView();
+    const metAward=window.ACHIEVEMENT_STATE.cultivationItems.find(a=>a.milestoneKey==='goal-achieved:'+achEvalMet.id);
+    window.enterSecondaryWorkspace('achieve','specialized');
+    const hallEntries=window.simpleHallEntries();
+    const achHallText=document.getElementById('portfolio-hall')?.textContent||'';
+    const noDailyRecordsInHall=hallEntries.every(e=>e.kind==='achievement'||e.kind==='highlight')&&!achHallText.includes('每日起跑加速练习')&&!achHallText.includes('第一次阶段测试评估');
+    out.achievementHallOnlyShowsTrueAchievementsAndAutoPrecipitatesMetGoal=afterDailyCount===achCountBefore&&afterUnmetCount===achCountBefore&&!!metAward&&metAward.achievementKind==='goal_achieved'&&metAward.metrics?.[0]?.actual==='15.4'&&noDailyRecordsInHall&&achHallText.includes('百米跑进16秒')&&achHallText.includes('15.4')&&achHallText.includes('百米跑达标挑战');
+
     return out;
   })()`);
 
