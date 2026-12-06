@@ -1231,7 +1231,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.2.0 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.2.1 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -20385,41 +20385,52 @@ function bootPrototypeRuntime() {
     if (badge) {
       badge.textContent = !bounty ? "\u7B49\u5F85\u5BB6\u957F\u53D1\u699C" : bounty.status === "published" ? "\u{1F4E9} \u5F85\u63A5\u53D7\u6311\u6218" : bounty.status === "achieved" ? "\u2705 \u5DF2\u8FBE\u6807 \xB7 \u5F85\u786E\u8BA4\u6536\u5230\u5956\u52B1" : bounty.status === "unmet" ? "\u274C \u672A\u8FBE\u6807 \xB7 \u5DF2\u7ED3\u6848" : bounty.status === "redeemed" ? "\u{1F3C6} \u5DF2\u5B8C\u7ED3 \xB7 \u5956\u52B1\u5DF2\u6536\u5230" : bounty.submittedAt ? "\u{1F4E8} \u5DF2\u6C47\u603B\u53D1\u90AE\u4EF6 \xB7 \u5F85\u5BB6\u957F\u6838\u9A8C" : "\u2694\uFE0F \u6311\u6218\u8FDB\u884C\u4E2D";
     }
+    const billboard = document.getElementById("home-bounty-billboard");
+    const homeTitle = document.getElementById("home-bounty-title");
+    const homeReward = document.getElementById("home-bounty-reward");
     const homeTimer = document.getElementById("home-bounty-timer");
     const homeCta = document.getElementById("home-bounty-cta");
-    if (homeTimer && bounty) {
-      const activeCount = (getDomainState().bounties || []).filter((x) => ["published", "accepted", "achieved"].includes(x.status)).length;
-      const multiNote = activeCount > 1 ? " \xB7 \u5171 " + activeCount + " \u9879\u60AC\u8D4F\u5F85\u5904\u7406" : "";
-      if (bounty.status === "achieved")
-        homeTimer.textContent = "\u2705 \u5BB6\u957F\u6838\u9A8C\u5DF2\u8FBE\u6807 \xB7 \u6536\u5230\u5956\u52B1\u540E\u8BF7\u56DE\u4FE1\u5B8C\u7ED3" + multiNote;
-      else if (bounty.status === "unmet")
-        homeTimer.textContent = "\u274C \u5BB6\u957F\u6838\u9A8C\u672A\u8FBE\u6807 \xB7 \u5DF2\u7ED3\u6848" + multiNote;
-      else if (bounty.status === "redeemed")
-        homeTimer.textContent = "\u{1F3C6} \u5DF2\u5B8C\u7ED3 \xB7 \u5DF2\u786E\u8BA4\u6536\u5230\u5956\u52B1" + multiNote;
-      else if (multiNote && !homeTimer.textContent.includes("\u9879\u60AC\u8D4F"))
-        homeTimer.textContent += multiNote;
-    }
-    if (homeCta && bounty) {
-      if (bounty.status === "published") {
-        homeCta.textContent = "\u{1F4E9} \u67E5\u770B\u60AC\u8D4F\u5E76\u63A5\u53D7";
-        homeCta.style.background = "#eef4ff";
-        homeCta.style.color = "#1d4ed8";
-      } else if (bounty.status === "accepted") {
-        homeCta.textContent = bounty.submittedAt ? "\u{1F4E8} \u7B49\u5F85\u5BB6\u957F\u6838\u9A8C" : "\u2694\uFE0F \u67E5\u770B\u60AC\u8D4F\u8FDB\u5EA6";
-        homeCta.style.background = "#fff3db";
-        homeCta.style.color = "#9a4a0c";
-      } else if (bounty.status === "achieved") {
-        homeCta.textContent = "\u{1F381} \u5DF2\u8FBE\u6807 \xB7 \u786E\u8BA4\u6536\u5956";
-        homeCta.style.background = "#e3f6ed";
-        homeCta.style.color = "#1f6f4a";
-      } else if (bounty.status === "unmet") {
-        homeCta.textContent = "\u274C \u672A\u8FBE\u6807 \xB7 \u67E5\u770B\u7ED3\u6848";
-        homeCta.style.background = "#fdeeee";
-        homeCta.style.color = "#9b2c2c";
+    const activeRank = { achieved: 0, accepted: 1, published: 2 };
+    const activeBounties = (getDomainState().bounties || []).filter((x) => Object.prototype.hasOwnProperty.call(activeRank, x?.status)).sort((a, b2) => activeRank[a.status] - activeRank[b2.status] || String(b2.acceptedDate || b2.createdDate || "").localeCompare(String(a.acceptedDate || a.createdDate || "")));
+    const homeBounty = bounty && Object.prototype.hasOwnProperty.call(activeRank, bounty.status) ? bounty : activeBounties[0] || null;
+    if (billboard) {
+      if (!homeBounty) {
+        billboard.hidden = true;
+        billboard.style.display = "none";
+        billboard.dataset.activeBountyId = "";
       } else {
-        homeCta.textContent = "\u{1F3C6} \u5DF2\u5B8C\u7ED3 \xB7 \u5956\u52B1\u5DF2\u6536\u5230";
-        homeCta.style.background = "#dcfce7";
-        homeCta.style.color = "#15803d";
+        billboard.hidden = false;
+        billboard.style.display = "flex";
+        billboard.dataset.activeBountyId = homeBounty.id;
+        billboard.setAttribute("onclick", "selectDomainBounty(" + JSON.stringify(homeBounty.id) + ");openBountyModal()");
+        if (homeTitle)
+          homeTitle.textContent = homeBounty.title;
+        if (homeReward)
+          homeReward.textContent = homeBounty.reward;
+        const multiNote = activeBounties.length > 1 ? " \xB7 \u5171 " + activeBounties.length + " \u9879\u60AC\u8D4F\u5F85\u5904\u7406" : "";
+        if (homeTimer) {
+          if (homeBounty.status === "achieved")
+            homeTimer.textContent = "\u2705 \u5BB6\u957F\u6838\u9A8C\u5DF2\u8FBE\u6807 \xB7 \u6536\u5230\u5956\u52B1\u540E\u8BF7\u56DE\u4FE1\u5B8C\u7ED3" + multiNote;
+          else {
+            const days = Math.max(0, diffGanttDays(domainDate2(), homeBounty.endDate || domainDate2()));
+            homeTimer.textContent = "\u5230\u671F " + homeBounty.endDate + " \xB7 \u5269\u4F59" + days + "\u5929" + multiNote;
+          }
+        }
+        if (homeCta) {
+          if (homeBounty.status === "published") {
+            homeCta.textContent = "\u{1F4E9} \u67E5\u770B\u60AC\u8D4F\u5E76\u63A5\u53D7";
+            homeCta.style.background = "#eef4ff";
+            homeCta.style.color = "#1d4ed8";
+          } else if (homeBounty.status === "accepted") {
+            homeCta.textContent = homeBounty.submittedAt ? "\u{1F4E8} \u7B49\u5F85\u5BB6\u957F\u6838\u9A8C" : "\u2694\uFE0F \u67E5\u770B\u60AC\u8D4F\u8FDB\u5EA6";
+            homeCta.style.background = "#fff3db";
+            homeCta.style.color = "#9a4a0c";
+          } else {
+            homeCta.textContent = "\u{1F381} \u5DF2\u8FBE\u6807 \xB7 \u786E\u8BA4\u6536\u5956";
+            homeCta.style.background = "#e3f6ed";
+            homeCta.style.color = "#1f6f4a";
+          }
+        }
       }
     }
     syncBountyStepBar(bounty);

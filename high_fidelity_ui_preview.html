@@ -13668,7 +13668,7 @@ select.island-select-native { display:none!important; }
 </style>
 </head>
 <body>
-<div class="global-header product-contract-banner" data-product-contract="3">2.2.0 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
+<div class="global-header product-contract-banner" data-product-contract="3">2.2.1 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
   <!-- 顶部主控导航栏 (设备控制与主模态切换) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -31296,22 +31296,42 @@ function syncBountyDialogPresentation(){
       :bounty.submittedAt?'📨 已汇总发邮件 · 待家长核验'
       :'⚔️ 挑战进行中';
   }
+  const billboard=document.getElementById('home-bounty-billboard');
+  const homeTitle=document.getElementById('home-bounty-title');
+  const homeReward=document.getElementById('home-bounty-reward');
   const homeTimer=document.getElementById('home-bounty-timer');
   const homeCta=document.getElementById('home-bounty-cta');
-  if(homeTimer&&bounty){
-    const activeCount=(getDomainState().bounties||[]).filter(x=>['published','accepted','achieved'].includes(x.status)).length;
-    const multiNote=activeCount>1?(' · 共 '+activeCount+' 项悬赏待处理'):'';
-    if(bounty.status==='achieved')homeTimer.textContent='✅ 家长核验已达标 · 收到奖励后请回信完结'+multiNote;
-    else if(bounty.status==='unmet')homeTimer.textContent='❌ 家长核验未达标 · 已结案'+multiNote;
-    else if(bounty.status==='redeemed')homeTimer.textContent='🏆 已完结 · 已确认收到奖励'+multiNote;
-    else if(multiNote&&!homeTimer.textContent.includes('项悬赏'))homeTimer.textContent+=multiNote;
-  }
-  if(homeCta&&bounty){
-    if(bounty.status==='published'){homeCta.textContent='📩 查看悬赏并接受';homeCta.style.background='#eef4ff';homeCta.style.color='#1d4ed8';}
-    else if(bounty.status==='accepted'){homeCta.textContent=bounty.submittedAt?'📨 等待家长核验':'⚔️ 查看悬赏进度';homeCta.style.background='#fff3db';homeCta.style.color='#9a4a0c';}
-    else if(bounty.status==='achieved'){homeCta.textContent='🎁 已达标 · 确认收奖';homeCta.style.background='#e3f6ed';homeCta.style.color='#1f6f4a';}
-    else if(bounty.status==='unmet'){homeCta.textContent='❌ 未达标 · 查看结案';homeCta.style.background='#fdeeee';homeCta.style.color='#9b2c2c';}
-    else {homeCta.textContent='🏆 已完结 · 奖励已收到';homeCta.style.background='#dcfce7';homeCta.style.color='#15803d';}
+  const activeRank={achieved:0,accepted:1,published:2};
+  const activeBounties=(getDomainState().bounties||[])
+    .filter(x=>Object.prototype.hasOwnProperty.call(activeRank,x?.status))
+    .sort((a,b2)=>activeRank[a.status]-activeRank[b2.status]||String(b2.acceptedDate||b2.createdDate||'').localeCompare(String(a.acceptedDate||a.createdDate||'')));
+  const homeBounty=(bounty&&Object.prototype.hasOwnProperty.call(activeRank,bounty.status))?bounty:(activeBounties[0]||null);
+  if(billboard){
+    if(!homeBounty){
+      billboard.hidden=true;
+      billboard.style.display='none';
+      billboard.dataset.activeBountyId='';
+    }else{
+      billboard.hidden=false;
+      billboard.style.display='flex';
+      billboard.dataset.activeBountyId=homeBounty.id;
+      billboard.setAttribute('onclick','selectDomainBounty('+JSON.stringify(homeBounty.id)+');openBountyModal()');
+      if(homeTitle)homeTitle.textContent=homeBounty.title;
+      if(homeReward)homeReward.textContent=homeBounty.reward;
+      const multiNote=activeBounties.length>1?(' · 共 '+activeBounties.length+' 项悬赏待处理'):'';
+      if(homeTimer){
+        if(homeBounty.status==='achieved')homeTimer.textContent='✅ 家长核验已达标 · 收到奖励后请回信完结'+multiNote;
+        else{
+          const days=Math.max(0,diffGanttDays(domainDate(),homeBounty.endDate||domainDate()));
+          homeTimer.textContent='到期 '+homeBounty.endDate+' · 剩余'+days+'天'+multiNote;
+        }
+      }
+      if(homeCta){
+        if(homeBounty.status==='published'){homeCta.textContent='📩 查看悬赏并接受';homeCta.style.background='#eef4ff';homeCta.style.color='#1d4ed8';}
+        else if(homeBounty.status==='accepted'){homeCta.textContent=homeBounty.submittedAt?'📨 等待家长核验':'⚔️ 查看悬赏进度';homeCta.style.background='#fff3db';homeCta.style.color='#9a4a0c';}
+        else{homeCta.textContent='🎁 已达标 · 确认收奖';homeCta.style.background='#e3f6ed';homeCta.style.color='#1f6f4a';}
+      }
+    }
   }
   syncBountyStepBar(bounty);
 }

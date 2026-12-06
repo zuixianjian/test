@@ -667,12 +667,19 @@ export default async function({evaluate}){
     const blockedBeforeSubmit=window.markBountyAchievedFromMail(quotedApproveMail.id)===false&&v21Bounty.status==='accepted';
     v21Bounty.submittedAt=new Date().toISOString();
     const approvedAfterSubmit=window.markBountyAchievedFromMail(quotedApproveMail.id)===true&&v21Bounty.status==='achieved';
-    // Unmet bounty home CTA must NOT say "已核验兑现"
+    // Home top-right billboard only displays in-progress bounties (never unmet/redeemed), and hides when all bounties are finished
     const v21UnmetBounty={id:'v21-b2',title:'未达标CTA测试',criteria:'测试',reward:'奖励',days:2,createdDate:today,acceptedDate:today,endDate:today,pavilionId:'study',pavilionLabel:'校史馆',status:'unmet',evidence:[]};
     v21State.bounties.unshift(v21UnmetBounty);
     window.selectDomainBounty(v21UnmetBounty.id);
-    const unmetCtaText=document.getElementById('home-bounty-cta')?.textContent||'';
-    const unmetHomeCtaHonest=unmetCtaText.includes('未达标')&&!unmetCtaText.includes('已核验兑现');
+    const billboardEl=document.getElementById('home-bounty-billboard');
+    const billboardShowsActiveNotUnmet=!!billboardEl&&billboardEl.hidden===false&&billboardEl.dataset.activeBountyId===v21Bounty.id&&!(document.getElementById('home-bounty-title')?.textContent||'').includes('未达标CTA测试');
+    const savedBountiesBackup=[...v21State.bounties];
+    v21State.bounties=[{...v21UnmetBounty},{...v21Bounty,status:'redeemed'}];
+    window.selectDomainBounty(v21UnmetBounty.id);
+    const billboardHiddenWhenAllDone=!!billboardEl&&billboardEl.hidden===true&&billboardEl.style.display==='none';
+    v21State.bounties=savedBountiesBackup;
+    window.selectDomainBounty(v21Bounty.id);
+    const unmetHomeCtaHonest=billboardShowsActiveNotUnmet&&billboardHiddenWhenAllDone;
     // Unmet evaluate node is NOT permanently locked and can be re-evaluated to passed
     const reProj={id:'v21-re-proj',title:'重新评估闭环项目',pavilion:'dojo',category:'体能',startDate:today,endDate:window.domainShift(today,6),status:'active',completedDays:[]};
     const reGoal=window.domainNode({id:'v21-re-goal',nodeType:'goal',title:'跳绳100次目标',plannedDate:today,frequency:'once',isCheckinNode:false,cardPayload:{metrics:[{id:'v21-m1',name:'跳绳次数',targetValue:'>=100次'}]}},reProj);
