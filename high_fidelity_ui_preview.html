@@ -13582,7 +13582,7 @@ select.island-select-native { display:none!important; }
 </style>
 </head>
 <body>
-<div class="global-header product-contract-banner" data-product-contract="3">1.9.6 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
+<div class="global-header product-contract-banner" data-product-contract="3">1.9.7 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
   <!-- 顶部主控导航栏 (设备控制与主模态切换) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -28605,6 +28605,71 @@ function parsePrincipleProposalFromMail(message) {
   };
 }
 
+function buildParentMailFormatGuide(cfg = {}) {
+  const childName = String(cfg?.childName || '小岛民').trim() || '小岛民';
+  const parentName = String(cfg?.parentName || '爸爸妈妈').trim() || '爸爸妈妈';
+  const childEmail = String(cfg?.childEmail || '（孩子邮箱）').trim() || '（孩子邮箱）';
+  const parentEmail = String(cfg?.parentEmail || '（家长邮箱）').trim() || '（家长邮箱）';
+  const subject = '📘 终身岛民 · 家长邮件交互格式手册（建议星标收藏）';
+  const body = [
+    `${parentName}您好！`,
+    '',
+    `这是一份《终身岛民》亲子邮件交互格式手册，建议您在邮箱中星标置顶。平时只需用您的绑定邮箱（${parentEmail}）给${childName}的邮箱（${childEmail}）发信或直接回复，系统就会自动识别并进入对应成长流程。`,
+    '',
+    '========================================',
+    '一、🏮 发送「家风传承 / 家庭约定」',
+    '========================================',
+    '【用途】发给孩子后进入「个人行为规范 → 第9目 家风传承」考察期，由孩子在修身阁安排长期规范验证（目标 → 长期践行 → 达标评估 → 复盘），达标后沉淀为正式行为规范。',
+    '【主题前缀】以「家风：」「家风传承：」「家庭约定：」或「约定：」开头',
+    '（若希望归入《大学》八目其他维度，主题可用「规范：」，并在正文写一行「维度：格物 / 致知 / 诚意 / 正心 / 修身 / 齐家 / 治国 / 平天下」）',
+    '',
+    '【直接复制模板】',
+    '主题：家风：诚实守信，答应的事认真做到',
+    '',
+    '内容：答应爸爸妈妈和同学的事认真做到，遇到困难提前沟通。',
+    '原因：诚实守信是我们家最珍贵的家风，希望你在日常生活中长期践行。',
+    '',
+    '========================================',
+    '二、⚔️ 发布「亲子悬赏挑战」与验收发奖',
+    '========================================',
+    '【1. 家长发榜】主题以「悬赏：」或「亲子挑战：」开头',
+    '',
+    '【直接复制模板】',
+    '主题：悬赏：连续7天独立整理书桌和书包',
+    '',
+    '验收标准：每天睡前自己整理书桌和书包，并拍照留痕',
+    '心愿奖励：周末全家去自然博物馆研学',
+    '期限：7天',
+    '场馆：修身阁',
+    '',
+    '（说明：场馆可填 校史馆 / 武道馆 / 思辨馆 / 修身阁，不填默认 修身阁；期限不填默认 7天）',
+    '',
+    '【2. 孩子交卷后，家长直接「回复」验收发奖】',
+    '孩子完成挑战并把成果汇总发给您后，请在原邮件上直接点「回复」（请保留原主题中的 [YI-BOUNTY:...] 标识，不要删除）：',
+    '',
+    '- 确认达标并发奖：直接写鼓励寄语即可；若需指定或调整最终奖励，单起一行写「奖励：xxx」：',
+    '  宝贝做得太棒啦！每天坚持整理的照片非常整洁！',
+    '  奖励：周末全家去自然博物馆研学',
+    '',
+    '- 暂未达标需补做：正文中包含「未完成」「未通过」或「暂未达标」并写明建议：',
+    '  暂未达标，再把最后两天的书桌全景照补拍发给我们哦，加油！',
+    '',
+    '========================================',
+    '三、💌 日常亲子家书与回复孩子的分享',
+    '========================================',
+    '- 写日常家书：直接给孩子邮箱发信，不加上述特殊前缀即可，孩子在「📮 亲子信箱」查收阅读。',
+    '- 回复孩子分享：孩子把成长记录、行为规范进展或项目结业喜讯发给您时，直接点「回复」即可自动归入同一对话（请保留原主题中的 [YI-THREAD:...] 标识）。',
+    '',
+    '========================================',
+    '📌 使用小贴士',
+    '========================================',
+    `1. 请务必使用绑定家长邮箱（${parentEmail}）发信至（${childEmail}），中继服务才能准确识别收取。`,
+    '2. 回复悬赏或分享邮件时，请不要删掉主题末尾的 [YI-BOUNTY:...] / [YI-THREAD:...] 标签。',
+    '3. 邮件中附带的照片、语音或鼓励文字，孩子均可在平板端直接查看。'
+  ].join('\n');
+  return { subject, body, category: 'share' };
+}
+
 
 
 
@@ -32181,6 +32246,7 @@ function openFamilyMailSettings() {
     + '<div class="mailbox-toolbar">'
     + growthAction('💾 保存邮箱配置', 'saveFamilyMailSettingsForm()')
     + growthAction('🔌 保存并测试中继连接', 'testFamilyMailSettingsForm()', true)
+    + growthAction('📘 发送交互格式给家长', 'sendParentMailFormatGuide(true)', true)
     + (familyMailRelayBridge()?.openSettings ? growthAction('打开 Obsidian 插件设置页', 'familyMailRelayBridge().openSettings()', true) : '')
     + '</div>'
     + '<details class="child-optional"><summary>📖 查看自建中继 3 个标准接口</summary>'
@@ -32439,6 +32505,53 @@ async function submitComposeFamilyMail(saveOnly = false) {
   await dispatchLocalMailMessage(created.message.id);
   return created.message;
 }
+function openParentMailFormatGuide() {
+  const cfg = familyMailConfig();
+  const guide = buildParentMailFormatGuide(cfg);
+  return openComposeFamilyMail({
+    dialogTitle: '📘 发送家长邮件交互格式手册',
+    category: guide.category,
+    action: 'format_guide',
+    subject: guide.subject,
+    body: guide.body
+  });
+}
+async function sendParentMailFormatGuide(direct = false) {
+  if (document.getElementById('family-mail-settings-dialog')) {
+    const saved = await saveFamilyMailSettingsForm(true);
+    if (!saved) return false;
+  }
+  const cfg = familyMailConfig();
+  if (!direct) return openParentMailFormatGuide();
+  const statusEl = document.getElementById('mail-cfg-status');
+  if (!cfg.configured) {
+    const msg = '请先填写并保存中继服务地址、孩子邮箱与家长邮箱，再发送交互格式手册。';
+    if (statusEl) { statusEl.className = 'batch-error'; statusEl.textContent = msg; }
+    showIslandToast(msg);
+    return false;
+  }
+  const guide = buildParentMailFormatGuide(cfg);
+  if (statusEl) { statusEl.className = 'growth-muted'; statusEl.textContent = '正在将邮件交互格式手册发送至家长邮箱…'; }
+  const created = composeMailMessage(getDomainState(), {
+    category: guide.category,
+    action: 'format_guide',
+    from: cfg.childEmail,
+    to: cfg.parentEmail,
+    senderName: cfg.childName,
+    recipientName: cfg.parentName,
+    subject: guide.subject,
+    body: guide.body
+  });
+  notifyIslandStateChanged();
+  const ok = await dispatchLocalMailMessage(created.message.id);
+  if (statusEl) {
+    statusEl.className = ok ? 'mail-relay-pill is-ready' : 'batch-error';
+    statusEl.textContent = ok
+      ? '✅ 已将《家长邮件交互格式手册》发送至 ' + cfg.parentEmail + '！'
+      : '❌ 发送失败：' + (created.message.errorMessage || '请检查中继配置与网络');
+  }
+  return ok ? created.message : false;
+}
 function openFamilyMailbox(filter = 'all', activeThreadId = '') {
   familyMailUiState.filter = filter || 'all';
   if (activeThreadId) familyMailUiState.activeThreadId = activeThreadId;
@@ -32511,6 +32624,7 @@ function renderFamilyMailboxBody() {
     + '<div class="mailbox-toolbar">'
     + growthAction('✍️ 写一封信', 'openComposeFamilyMail()')
     + growthAction('🔄 收取家长邮件', 'syncFamilyMailboxInbox()', true)
+    + growthAction('📘 发交互格式给家长', 'openParentMailFormatGuide()', true)
     + growthAction('⚙️ 配置中继邮箱', 'openFamilyMailSettings()', true)
     + '</div>'
     + '<div class="mailbox-filter-tabs">' + tabs.map(([k, l]) => '<button type="button" class="modal-3d-btn parchment" aria-pressed="' + (familyMailUiState.filter === k) + '" onclick="setFamilyMailFilter(' + escapeIslandText(JSON.stringify(k)) + ')">' + escapeIslandText(l) + '</button>').join('') + '</div>'

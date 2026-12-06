@@ -1,0 +1,38 @@
+services:
+  mail-relay:
+    build: .
+    image: youth-island-mail-relay:1.1.0
+    container_name: youth-island-mail-relay
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      # 仅局域网或直接暴露端口时使用；若启用下方 Caddy HTTPS，可改为 "127.0.0.1:8787:8787"
+      - "${PORT:-8787}:8787"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # 可选：自动申请 Let's Encrypt HTTPS 证书（需要已有域名解析到本服务器）
+  # 启动方式：cp Caddyfile.example Caddyfile && 编辑域名后执行：
+  # docker compose --profile https up -d
+  caddy:
+    image: caddy:2-alpine
+    container_name: youth-island-mail-caddy
+    profiles: ["https"]
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - mail-relay
+
+volumes:
+  caddy_data:
+  caddy_config:

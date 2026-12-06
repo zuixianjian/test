@@ -1,0 +1,21 @@
+{
+  "name": "youth-island-mail-relay",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Self-hosted HTTP-to-SMTP/IMAP mail relay for Youth Holistic Growth Island (Obsidian plugin)",
+  "scripts": {
+    "start": "node server.mjs",
+    "check": "node --check server.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "imapflow": "^1.0.171",
+    "mailparser": "^3.7.2",
+    "nodemailer": "^6.9.16"
+  }
+}

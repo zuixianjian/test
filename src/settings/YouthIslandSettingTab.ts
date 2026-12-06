@@ -1,6 +1,7 @@
 import { App, Notice, PluginSettingTab, Setting } from "obsidian";
 import type YouthGrowthIslandPlugin from "../main";
 import { validateVaultRoot } from "../core/GrowthMetrics";
+import { buildParentMailFormatGuide } from "../core/mail.mjs";
 
 export class YouthIslandSettingTab extends PluginSettingTab {
   private plugin: YouthGrowthIslandPlugin;
@@ -211,6 +212,37 @@ export class YouthIslandSettingTab extends PluginSettingTab {
           try {
             const res = await this.plugin.mailRelay.testConnection();
             new Notice(res.ok ? `✅ 邮件中继可用：${res.detail}` : `❌ 连接失败：${res.detail}`);
+          } finally {
+            btn.setDisabled(false);
+          }
+        })
+      );
+
+    new Setting(containerEl)
+      .setName("发送家长邮件交互格式手册")
+      .setDesc("一键将家风传承、亲子悬赏发榜/验收发奖、日常家书等全部邮件模板发到家长邮箱，方便家长星标收藏随时使用。")
+      .addButton((btn) =>
+        btn.setButtonText("📘 发送交互格式给家长").onClick(async () => {
+          const cfg = this.plugin.mailRelay.getPublicConfig();
+          if (!cfg.configured) {
+            new Notice("请先填写中继服务地址、孩子邮箱与家长邮箱后再发送。");
+            return;
+          }
+          btn.setDisabled(true);
+          try {
+            const guide = buildParentMailFormatGuide(cfg);
+            const res = await this.plugin.mailRelay.send({
+              messageId: `format-guide-${Date.now()}`,
+              threadId: `format-guide-thread-${Date.now()}`,
+              from: cfg.childEmail,
+              to: cfg.parentEmail,
+              subject: guide.subject,
+              text: guide.body,
+              category: guide.category,
+              metadata: { action: "format_guide" },
+              attachments: [],
+            });
+            new Notice(res.ok ? `✅ 已将《家长邮件交互格式手册》发往 ${cfg.parentEmail}！` : `❌ 发送失败：${res.error || "请检查中继配置"}`);
           } finally {
             btn.setDisabled(false);
           }

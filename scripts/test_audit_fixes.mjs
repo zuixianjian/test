@@ -581,6 +581,20 @@ export default async function({evaluate}){
     window.closeGrowthDialog('principle-detail');
     out.familyPactMergedIntoJiafengWorks=jfInboxFocusedOnly&&jfInboxClosedAfterAdopt&&!!jfNorm&&jfNorm.step==='jiafeng'&&jfNorm.stage==='formal'&&detailChecklistText.includes('长期践行打卡')&&detailChecklistText.includes('考察达标评估')&&detailChecklistText.includes('验证复盘沉淀')&&canvasCards.length===4&&jfNodes.map(n=>n.nodeType).join(',')==='goal,habit,evaluate,review'&&jfEdges.length===3&&blockedBeforeEvalAndReview&&!!jfPromoted;
 
+    // 38. Send Parent Email Interaction Format Guide from both relay settings (1-click direct send) & Family Mailbox (preview compose)
+    window.openFamilyMailSettings();
+    const settingsHasGuideBtn=!!document.querySelector('#family-mail-settings-dialog [onclick*="sendParentMailFormatGuide"]');
+    const guideSentMsg=await window.sendParentMailFormatGuide(true);
+    const guidePayload=sentPayloads.at(-1);
+    window.closeGrowthDialog('family-mail-settings-dialog');
+    window.openFamilyMailbox();
+    const mailboxHasGuideBtn=!!document.querySelector('#family-mailbox-dialog [onclick*="openParentMailFormatGuide"]');
+    window.openParentMailFormatGuide();
+    const composeGuideBody=document.getElementById('family-mail-body')?.value||'';
+    window.closeGrowthDialog('family-mail-compose');
+    window.closeGrowthDialog('family-mailbox-dialog');
+    out.parentMailFormatGuideSendsAllTemplates=settingsHasGuideBtn&&!!guideSentMsg&&guideSentMsg.status==='sent'&&guidePayload?.to==='parent@test.local'&&guidePayload?.subject.includes('家长邮件交互格式手册')&&guidePayload?.text.includes('家风：')&&guidePayload?.text.includes('悬赏：')&&guidePayload?.text.includes('验收标准：')&&guidePayload?.text.includes('奖励：')&&mailboxHasGuideBtn&&composeGuideBody.includes('家庭约定：')&&composeGuideBody.includes('未完成');
+
     return out;
   })()`);
 

@@ -1230,7 +1230,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.9.6 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.9.7 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -15415,6 +15415,70 @@ function bootPrototypeRuntime() {
       from: String(message?.from || "").trim()
     };
   }
+  function buildParentMailFormatGuide2(cfg = {}) {
+    const childName = String(cfg?.childName || "\u5C0F\u5C9B\u6C11").trim() || "\u5C0F\u5C9B\u6C11";
+    const parentName = String(cfg?.parentName || "\u7238\u7238\u5988\u5988").trim() || "\u7238\u7238\u5988\u5988";
+    const childEmail = String(cfg?.childEmail || "\uFF08\u5B69\u5B50\u90AE\u7BB1\uFF09").trim() || "\uFF08\u5B69\u5B50\u90AE\u7BB1\uFF09";
+    const parentEmail = String(cfg?.parentEmail || "\uFF08\u5BB6\u957F\u90AE\u7BB1\uFF09").trim() || "\uFF08\u5BB6\u957F\u90AE\u7BB1\uFF09";
+    const subject = "\u{1F4D8} \u7EC8\u8EAB\u5C9B\u6C11 \xB7 \u5BB6\u957F\u90AE\u4EF6\u4EA4\u4E92\u683C\u5F0F\u624B\u518C\uFF08\u5EFA\u8BAE\u661F\u6807\u6536\u85CF\uFF09";
+    const body = [
+      `${parentName}\u60A8\u597D\uFF01`,
+      "",
+      `\u8FD9\u662F\u4E00\u4EFD\u300A\u7EC8\u8EAB\u5C9B\u6C11\u300B\u4EB2\u5B50\u90AE\u4EF6\u4EA4\u4E92\u683C\u5F0F\u624B\u518C\uFF0C\u5EFA\u8BAE\u60A8\u5728\u90AE\u7BB1\u4E2D\u661F\u6807\u7F6E\u9876\u3002\u5E73\u65F6\u53EA\u9700\u7528\u60A8\u7684\u7ED1\u5B9A\u90AE\u7BB1\uFF08${parentEmail}\uFF09\u7ED9${childName}\u7684\u90AE\u7BB1\uFF08${childEmail}\uFF09\u53D1\u4FE1\u6216\u76F4\u63A5\u56DE\u590D\uFF0C\u7CFB\u7EDF\u5C31\u4F1A\u81EA\u52A8\u8BC6\u522B\u5E76\u8FDB\u5165\u5BF9\u5E94\u6210\u957F\u6D41\u7A0B\u3002`,
+      "",
+      "========================================",
+      "\u4E00\u3001\u{1F3EE} \u53D1\u9001\u300C\u5BB6\u98CE\u4F20\u627F / \u5BB6\u5EAD\u7EA6\u5B9A\u300D",
+      "========================================",
+      "\u3010\u7528\u9014\u3011\u53D1\u7ED9\u5B69\u5B50\u540E\u8FDB\u5165\u300C\u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303 \u2192 \u7B2C9\u76EE \u5BB6\u98CE\u4F20\u627F\u300D\u8003\u5BDF\u671F\uFF0C\u7531\u5B69\u5B50\u5728\u4FEE\u8EAB\u9601\u5B89\u6392\u957F\u671F\u89C4\u8303\u9A8C\u8BC1\uFF08\u76EE\u6807 \u2192 \u957F\u671F\u8DF5\u884C \u2192 \u8FBE\u6807\u8BC4\u4F30 \u2192 \u590D\u76D8\uFF09\uFF0C\u8FBE\u6807\u540E\u6C89\u6DC0\u4E3A\u6B63\u5F0F\u884C\u4E3A\u89C4\u8303\u3002",
+      "\u3010\u4E3B\u9898\u524D\u7F00\u3011\u4EE5\u300C\u5BB6\u98CE\uFF1A\u300D\u300C\u5BB6\u98CE\u4F20\u627F\uFF1A\u300D\u300C\u5BB6\u5EAD\u7EA6\u5B9A\uFF1A\u300D\u6216\u300C\u7EA6\u5B9A\uFF1A\u300D\u5F00\u5934",
+      "\uFF08\u82E5\u5E0C\u671B\u5F52\u5165\u300A\u5927\u5B66\u300B\u516B\u76EE\u5176\u4ED6\u7EF4\u5EA6\uFF0C\u4E3B\u9898\u53EF\u7528\u300C\u89C4\u8303\uFF1A\u300D\uFF0C\u5E76\u5728\u6B63\u6587\u5199\u4E00\u884C\u300C\u7EF4\u5EA6\uFF1A\u683C\u7269 / \u81F4\u77E5 / \u8BDA\u610F / \u6B63\u5FC3 / \u4FEE\u8EAB / \u9F50\u5BB6 / \u6CBB\u56FD / \u5E73\u5929\u4E0B\u300D\uFF09",
+      "",
+      "\u3010\u76F4\u63A5\u590D\u5236\u6A21\u677F\u3011",
+      "\u4E3B\u9898\uFF1A\u5BB6\u98CE\uFF1A\u8BDA\u5B9E\u5B88\u4FE1\uFF0C\u7B54\u5E94\u7684\u4E8B\u8BA4\u771F\u505A\u5230",
+      "",
+      "\u5185\u5BB9\uFF1A\u7B54\u5E94\u7238\u7238\u5988\u5988\u548C\u540C\u5B66\u7684\u4E8B\u8BA4\u771F\u505A\u5230\uFF0C\u9047\u5230\u56F0\u96BE\u63D0\u524D\u6C9F\u901A\u3002",
+      "\u539F\u56E0\uFF1A\u8BDA\u5B9E\u5B88\u4FE1\u662F\u6211\u4EEC\u5BB6\u6700\u73CD\u8D35\u7684\u5BB6\u98CE\uFF0C\u5E0C\u671B\u4F60\u5728\u65E5\u5E38\u751F\u6D3B\u4E2D\u957F\u671F\u8DF5\u884C\u3002",
+      "",
+      "========================================",
+      "\u4E8C\u3001\u2694\uFE0F \u53D1\u5E03\u300C\u4EB2\u5B50\u60AC\u8D4F\u6311\u6218\u300D\u4E0E\u9A8C\u6536\u53D1\u5956",
+      "========================================",
+      "\u30101. \u5BB6\u957F\u53D1\u699C\u3011\u4E3B\u9898\u4EE5\u300C\u60AC\u8D4F\uFF1A\u300D\u6216\u300C\u4EB2\u5B50\u6311\u6218\uFF1A\u300D\u5F00\u5934",
+      "",
+      "\u3010\u76F4\u63A5\u590D\u5236\u6A21\u677F\u3011",
+      "\u4E3B\u9898\uFF1A\u60AC\u8D4F\uFF1A\u8FDE\u7EED7\u5929\u72EC\u7ACB\u6574\u7406\u4E66\u684C\u548C\u4E66\u5305",
+      "",
+      "\u9A8C\u6536\u6807\u51C6\uFF1A\u6BCF\u5929\u7761\u524D\u81EA\u5DF1\u6574\u7406\u4E66\u684C\u548C\u4E66\u5305\uFF0C\u5E76\u62CD\u7167\u7559\u75D5",
+      "\u5FC3\u613F\u5956\u52B1\uFF1A\u5468\u672B\u5168\u5BB6\u53BB\u81EA\u7136\u535A\u7269\u9986\u7814\u5B66",
+      "\u671F\u9650\uFF1A7\u5929",
+      "\u573A\u9986\uFF1A\u4FEE\u8EAB\u9601",
+      "",
+      "\uFF08\u8BF4\u660E\uFF1A\u573A\u9986\u53EF\u586B \u6821\u53F2\u9986 / \u6B66\u9053\u9986 / \u601D\u8FA8\u9986 / \u4FEE\u8EAB\u9601\uFF0C\u4E0D\u586B\u9ED8\u8BA4 \u4FEE\u8EAB\u9601\uFF1B\u671F\u9650\u4E0D\u586B\u9ED8\u8BA4 7\u5929\uFF09",
+      "",
+      "\u30102. \u5B69\u5B50\u4EA4\u5377\u540E\uFF0C\u5BB6\u957F\u76F4\u63A5\u300C\u56DE\u590D\u300D\u9A8C\u6536\u53D1\u5956\u3011",
+      "\u5B69\u5B50\u5B8C\u6210\u6311\u6218\u5E76\u628A\u6210\u679C\u6C47\u603B\u53D1\u7ED9\u60A8\u540E\uFF0C\u8BF7\u5728\u539F\u90AE\u4EF6\u4E0A\u76F4\u63A5\u70B9\u300C\u56DE\u590D\u300D\uFF08\u8BF7\u4FDD\u7559\u539F\u4E3B\u9898\u4E2D\u7684 [YI-BOUNTY:...] \u6807\u8BC6\uFF0C\u4E0D\u8981\u5220\u9664\uFF09\uFF1A",
+      "",
+      "- \u786E\u8BA4\u8FBE\u6807\u5E76\u53D1\u5956\uFF1A\u76F4\u63A5\u5199\u9F13\u52B1\u5BC4\u8BED\u5373\u53EF\uFF1B\u82E5\u9700\u6307\u5B9A\u6216\u8C03\u6574\u6700\u7EC8\u5956\u52B1\uFF0C\u5355\u8D77\u4E00\u884C\u5199\u300C\u5956\u52B1\uFF1Axxx\u300D\uFF1A",
+      "  \u5B9D\u8D1D\u505A\u5F97\u592A\u68D2\u5566\uFF01\u6BCF\u5929\u575A\u6301\u6574\u7406\u7684\u7167\u7247\u975E\u5E38\u6574\u6D01\uFF01",
+      "  \u5956\u52B1\uFF1A\u5468\u672B\u5168\u5BB6\u53BB\u81EA\u7136\u535A\u7269\u9986\u7814\u5B66",
+      "",
+      "- \u6682\u672A\u8FBE\u6807\u9700\u8865\u505A\uFF1A\u6B63\u6587\u4E2D\u5305\u542B\u300C\u672A\u5B8C\u6210\u300D\u300C\u672A\u901A\u8FC7\u300D\u6216\u300C\u6682\u672A\u8FBE\u6807\u300D\u5E76\u5199\u660E\u5EFA\u8BAE\uFF1A",
+      "  \u6682\u672A\u8FBE\u6807\uFF0C\u518D\u628A\u6700\u540E\u4E24\u5929\u7684\u4E66\u684C\u5168\u666F\u7167\u8865\u62CD\u53D1\u7ED9\u6211\u4EEC\u54E6\uFF0C\u52A0\u6CB9\uFF01",
+      "",
+      "========================================",
+      "\u4E09\u3001\u{1F48C} \u65E5\u5E38\u4EB2\u5B50\u5BB6\u4E66\u4E0E\u56DE\u590D\u5B69\u5B50\u7684\u5206\u4EAB",
+      "========================================",
+      "- \u5199\u65E5\u5E38\u5BB6\u4E66\uFF1A\u76F4\u63A5\u7ED9\u5B69\u5B50\u90AE\u7BB1\u53D1\u4FE1\uFF0C\u4E0D\u52A0\u4E0A\u8FF0\u7279\u6B8A\u524D\u7F00\u5373\u53EF\uFF0C\u5B69\u5B50\u5728\u300C\u{1F4EE} \u4EB2\u5B50\u4FE1\u7BB1\u300D\u67E5\u6536\u9605\u8BFB\u3002",
+      "- \u56DE\u590D\u5B69\u5B50\u5206\u4EAB\uFF1A\u5B69\u5B50\u628A\u6210\u957F\u8BB0\u5F55\u3001\u884C\u4E3A\u89C4\u8303\u8FDB\u5C55\u6216\u9879\u76EE\u7ED3\u4E1A\u559C\u8BAF\u53D1\u7ED9\u60A8\u65F6\uFF0C\u76F4\u63A5\u70B9\u300C\u56DE\u590D\u300D\u5373\u53EF\u81EA\u52A8\u5F52\u5165\u540C\u4E00\u5BF9\u8BDD\uFF08\u8BF7\u4FDD\u7559\u539F\u4E3B\u9898\u4E2D\u7684 [YI-THREAD:...] \u6807\u8BC6\uFF09\u3002",
+      "",
+      "========================================",
+      "\u{1F4CC} \u4F7F\u7528\u5C0F\u8D34\u58EB",
+      "========================================",
+      `1. \u8BF7\u52A1\u5FC5\u4F7F\u7528\u7ED1\u5B9A\u5BB6\u957F\u90AE\u7BB1\uFF08${parentEmail}\uFF09\u53D1\u4FE1\u81F3\uFF08${childEmail}\uFF09\uFF0C\u4E2D\u7EE7\u670D\u52A1\u624D\u80FD\u51C6\u786E\u8BC6\u522B\u6536\u53D6\u3002`,
+      "2. \u56DE\u590D\u60AC\u8D4F\u6216\u5206\u4EAB\u90AE\u4EF6\u65F6\uFF0C\u8BF7\u4E0D\u8981\u5220\u6389\u4E3B\u9898\u672B\u5C3E\u7684 [YI-BOUNTY:...] / [YI-THREAD:...] \u6807\u7B7E\u3002",
+      "3. \u90AE\u4EF6\u4E2D\u9644\u5E26\u7684\u7167\u7247\u3001\u8BED\u97F3\u6216\u9F13\u52B1\u6587\u5B57\uFF0C\u5B69\u5B50\u5747\u53EF\u5728\u5E73\u677F\u7AEF\u76F4\u63A5\u67E5\u770B\u3002"
+    ].join("\n");
+    return { subject, body, category: "share" };
+  }
   function normalizeGrowthState(value = {}) {
     value = value || {};
     return {
@@ -22942,7 +23006,7 @@ function bootPrototypeRuntime() {
     growthDialog(
       "family-mail-settings-dialog",
       "\u2699\uFE0F \u81EA\u5EFA\u90AE\u4EF6\u4E2D\u7EE7\u4E0E\u4EB2\u5B50\u90AE\u7BB1\u914D\u7F6E",
-      '<p class="growth-muted">\u5728\u8FD9\u91CC\u76F4\u63A5\u914D\u7F6E\u4F60\u7684\u81EA\u5EFA\u90AE\u4EF6\u4E2D\u7EE7\u670D\u52A1\u5668\u4E0E\u4EB2\u5B50\u53CC\u65B9\u90AE\u7BB1\uFF0C\u4FDD\u5B58\u540E\u7ACB\u5373\u540C\u6B65\u5230\u63D2\u4EF6\u914D\u7F6E\uFF0C\u684C\u9762\u7AEF\u4E0E\u5B89\u5353\u7AEF\u5747\u53EF\u76F4\u63A5\u4F7F\u7528\u3002</p><label class="growth-field">\u81EA\u5EFA\u90AE\u4EF6\u4E2D\u7EE7\u670D\u52A1\u5730\u5740\uFF08Relay Base URL\uFF09<input id="mail-cfg-url" type="url" value="' + escapeIslandText(cfg.relayBaseUrl) + '" placeholder="https://mail-relay.example.com"></label><label class="growth-field">\u4E2D\u7EE7\u8BBF\u95EE\u4EE4\u724C\uFF08Bearer Token\uFF09<input id="mail-cfg-token" type="password" value="" placeholder="' + (cfg.hasToken ? "\u5DF2\u4FDD\u5B58\u8BBF\u95EE\u4EE4\u724C\uFF08\u7559\u7A7A\u4FDD\u6301\u4E0D\u53D8\uFF0C\u8F93\u5165\u65B0\u503C\u5219\u8986\u76D6\uFF09" : "\u8F93\u5165\u81EA\u5EFA\u4E2D\u7EE7 Bearer Token\uFF08\u9009\u586B\uFF09") + '"></label><div class="growth-two-col"><label class="growth-field">\u5B69\u5B50\u7535\u5B50\u90AE\u7BB1<input id="mail-cfg-child-email" type="email" value="' + escapeIslandText(cfg.childEmail) + '" placeholder="kid@example.com"></label><label class="growth-field">\u5BB6\u957F\u7535\u5B50\u90AE\u7BB1<input id="mail-cfg-parent-email" type="email" value="' + escapeIslandText(cfg.parentEmail) + '" placeholder="parent@example.com"></label></div><div class="growth-two-col"><label class="growth-field">\u5B69\u5B50\u79F0\u547C<input id="mail-cfg-child-name" type="text" maxlength="20" value="' + escapeIslandText(cfg.childName) + '" placeholder="\u5C0F\u5C9B\u6C11"></label><label class="growth-field">\u5BB6\u957F\u79F0\u547C<input id="mail-cfg-parent-name" type="text" maxlength="20" value="' + escapeIslandText(cfg.parentName) + '" placeholder="\u7238\u7238\u5988\u5988"></label></div><label class="growth-field">\u81EA\u52A8\u6536\u53D6\u5BB6\u957F\u65B0\u90AE\u4EF6\u9891\u7387<select id="mail-cfg-interval">' + [["0", "\u4EC5\u624B\u52A8\u6536\u53D6"], ["5", "\u6BCF 5 \u5206\u949F"], ["15", "\u6BCF 15 \u5206\u949F"], ["30", "\u6BCF 30 \u5206\u949F"]].map(([v, l]) => '<option value="' + v + '"' + (String(cfg.autoSyncIntervalMinutes || 0) === v ? " selected" : "") + ">" + l + "</option>").join("") + '</select></label><p id="mail-cfg-status" role="status" class="growth-muted"></p><div class="mailbox-toolbar">' + growthAction("\u{1F4BE} \u4FDD\u5B58\u90AE\u7BB1\u914D\u7F6E", "saveFamilyMailSettingsForm()") + growthAction("\u{1F50C} \u4FDD\u5B58\u5E76\u6D4B\u8BD5\u4E2D\u7EE7\u8FDE\u63A5", "testFamilyMailSettingsForm()", true) + (familyMailRelayBridge()?.openSettings ? growthAction("\u6253\u5F00 Obsidian \u63D2\u4EF6\u8BBE\u7F6E\u9875", "familyMailRelayBridge().openSettings()", true) : "") + '</div><details class="child-optional"><summary>\u{1F4D6} \u67E5\u770B\u81EA\u5EFA\u4E2D\u7EE7 3 \u4E2A\u6807\u51C6\u63A5\u53E3</summary><p class="growth-muted">\u6240\u6709\u8BF7\u6C42\u5E26 <code>Authorization: Bearer &lt;token&gt;</code>\uFF1A<br>1. <code>GET /api/health</code> \u2192 <code>{"ok":true}</code><br>2. <code>POST /api/mail/send</code> \u2192 \u63A5\u6536 <code>{from,to,subject,text,inReplyTo,attachments}</code>\uFF0C\u8FD4\u56DE <code>{"ok":true,"remoteMessageId":"..."}</code><br>3. <code>GET /api/mail/inbox?since=&amp;to=&amp;from=</code> \u2192 \u8FD4\u56DE <code>{"ok":true,"messages":[...]}</code></p></details>'
+      '<p class="growth-muted">\u5728\u8FD9\u91CC\u76F4\u63A5\u914D\u7F6E\u4F60\u7684\u81EA\u5EFA\u90AE\u4EF6\u4E2D\u7EE7\u670D\u52A1\u5668\u4E0E\u4EB2\u5B50\u53CC\u65B9\u90AE\u7BB1\uFF0C\u4FDD\u5B58\u540E\u7ACB\u5373\u540C\u6B65\u5230\u63D2\u4EF6\u914D\u7F6E\uFF0C\u684C\u9762\u7AEF\u4E0E\u5B89\u5353\u7AEF\u5747\u53EF\u76F4\u63A5\u4F7F\u7528\u3002</p><label class="growth-field">\u81EA\u5EFA\u90AE\u4EF6\u4E2D\u7EE7\u670D\u52A1\u5730\u5740\uFF08Relay Base URL\uFF09<input id="mail-cfg-url" type="url" value="' + escapeIslandText(cfg.relayBaseUrl) + '" placeholder="https://mail-relay.example.com"></label><label class="growth-field">\u4E2D\u7EE7\u8BBF\u95EE\u4EE4\u724C\uFF08Bearer Token\uFF09<input id="mail-cfg-token" type="password" value="" placeholder="' + (cfg.hasToken ? "\u5DF2\u4FDD\u5B58\u8BBF\u95EE\u4EE4\u724C\uFF08\u7559\u7A7A\u4FDD\u6301\u4E0D\u53D8\uFF0C\u8F93\u5165\u65B0\u503C\u5219\u8986\u76D6\uFF09" : "\u8F93\u5165\u81EA\u5EFA\u4E2D\u7EE7 Bearer Token\uFF08\u9009\u586B\uFF09") + '"></label><div class="growth-two-col"><label class="growth-field">\u5B69\u5B50\u7535\u5B50\u90AE\u7BB1<input id="mail-cfg-child-email" type="email" value="' + escapeIslandText(cfg.childEmail) + '" placeholder="kid@example.com"></label><label class="growth-field">\u5BB6\u957F\u7535\u5B50\u90AE\u7BB1<input id="mail-cfg-parent-email" type="email" value="' + escapeIslandText(cfg.parentEmail) + '" placeholder="parent@example.com"></label></div><div class="growth-two-col"><label class="growth-field">\u5B69\u5B50\u79F0\u547C<input id="mail-cfg-child-name" type="text" maxlength="20" value="' + escapeIslandText(cfg.childName) + '" placeholder="\u5C0F\u5C9B\u6C11"></label><label class="growth-field">\u5BB6\u957F\u79F0\u547C<input id="mail-cfg-parent-name" type="text" maxlength="20" value="' + escapeIslandText(cfg.parentName) + '" placeholder="\u7238\u7238\u5988\u5988"></label></div><label class="growth-field">\u81EA\u52A8\u6536\u53D6\u5BB6\u957F\u65B0\u90AE\u4EF6\u9891\u7387<select id="mail-cfg-interval">' + [["0", "\u4EC5\u624B\u52A8\u6536\u53D6"], ["5", "\u6BCF 5 \u5206\u949F"], ["15", "\u6BCF 15 \u5206\u949F"], ["30", "\u6BCF 30 \u5206\u949F"]].map(([v, l]) => '<option value="' + v + '"' + (String(cfg.autoSyncIntervalMinutes || 0) === v ? " selected" : "") + ">" + l + "</option>").join("") + '</select></label><p id="mail-cfg-status" role="status" class="growth-muted"></p><div class="mailbox-toolbar">' + growthAction("\u{1F4BE} \u4FDD\u5B58\u90AE\u7BB1\u914D\u7F6E", "saveFamilyMailSettingsForm()") + growthAction("\u{1F50C} \u4FDD\u5B58\u5E76\u6D4B\u8BD5\u4E2D\u7EE7\u8FDE\u63A5", "testFamilyMailSettingsForm()", true) + growthAction("\u{1F4D8} \u53D1\u9001\u4EA4\u4E92\u683C\u5F0F\u7ED9\u5BB6\u957F", "sendParentMailFormatGuide(true)", true) + (familyMailRelayBridge()?.openSettings ? growthAction("\u6253\u5F00 Obsidian \u63D2\u4EF6\u8BBE\u7F6E\u9875", "familyMailRelayBridge().openSettings()", true) : "") + '</div><details class="child-optional"><summary>\u{1F4D6} \u67E5\u770B\u81EA\u5EFA\u4E2D\u7EE7 3 \u4E2A\u6807\u51C6\u63A5\u53E3</summary><p class="growth-muted">\u6240\u6709\u8BF7\u6C42\u5E26 <code>Authorization: Bearer &lt;token&gt;</code>\uFF1A<br>1. <code>GET /api/health</code> \u2192 <code>{"ok":true}</code><br>2. <code>POST /api/mail/send</code> \u2192 \u63A5\u6536 <code>{from,to,subject,text,inReplyTo,attachments}</code>\uFF0C\u8FD4\u56DE <code>{"ok":true,"remoteMessageId":"..."}</code><br>3. <code>GET /api/mail/inbox?since=&amp;to=&amp;from=</code> \u2192 \u8FD4\u56DE <code>{"ok":true,"messages":[...]}</code></p></details>'
     );
     return true;
   }
@@ -23227,6 +23291,59 @@ function bootPrototypeRuntime() {
     await dispatchLocalMailMessage(created.message.id);
     return created.message;
   }
+  function openParentMailFormatGuide() {
+    const cfg = familyMailConfig();
+    const guide = buildParentMailFormatGuide2(cfg);
+    return openComposeFamilyMail({
+      dialogTitle: "\u{1F4D8} \u53D1\u9001\u5BB6\u957F\u90AE\u4EF6\u4EA4\u4E92\u683C\u5F0F\u624B\u518C",
+      category: guide.category,
+      action: "format_guide",
+      subject: guide.subject,
+      body: guide.body
+    });
+  }
+  async function sendParentMailFormatGuide(direct = false) {
+    if (document.getElementById("family-mail-settings-dialog")) {
+      const saved = await saveFamilyMailSettingsForm(true);
+      if (!saved)
+        return false;
+    }
+    const cfg = familyMailConfig();
+    if (!direct)
+      return openParentMailFormatGuide();
+    const statusEl = document.getElementById("mail-cfg-status");
+    if (!cfg.configured) {
+      const msg = "\u8BF7\u5148\u586B\u5199\u5E76\u4FDD\u5B58\u4E2D\u7EE7\u670D\u52A1\u5730\u5740\u3001\u5B69\u5B50\u90AE\u7BB1\u4E0E\u5BB6\u957F\u90AE\u7BB1\uFF0C\u518D\u53D1\u9001\u4EA4\u4E92\u683C\u5F0F\u624B\u518C\u3002";
+      if (statusEl) {
+        statusEl.className = "batch-error";
+        statusEl.textContent = msg;
+      }
+      showIslandToast(msg);
+      return false;
+    }
+    const guide = buildParentMailFormatGuide2(cfg);
+    if (statusEl) {
+      statusEl.className = "growth-muted";
+      statusEl.textContent = "\u6B63\u5728\u5C06\u90AE\u4EF6\u4EA4\u4E92\u683C\u5F0F\u624B\u518C\u53D1\u9001\u81F3\u5BB6\u957F\u90AE\u7BB1\u2026";
+    }
+    const created = composeMailMessage(getDomainState(), {
+      category: guide.category,
+      action: "format_guide",
+      from: cfg.childEmail,
+      to: cfg.parentEmail,
+      senderName: cfg.childName,
+      recipientName: cfg.parentName,
+      subject: guide.subject,
+      body: guide.body
+    });
+    notifyIslandStateChanged();
+    const ok = await dispatchLocalMailMessage(created.message.id);
+    if (statusEl) {
+      statusEl.className = ok ? "mail-relay-pill is-ready" : "batch-error";
+      statusEl.textContent = ok ? "\u2705 \u5DF2\u5C06\u300A\u5BB6\u957F\u90AE\u4EF6\u4EA4\u4E92\u683C\u5F0F\u624B\u518C\u300B\u53D1\u9001\u81F3 " + cfg.parentEmail + "\uFF01" : "\u274C \u53D1\u9001\u5931\u8D25\uFF1A" + (created.message.errorMessage || "\u8BF7\u68C0\u67E5\u4E2D\u7EE7\u914D\u7F6E\u4E0E\u7F51\u7EDC");
+    }
+    return ok ? created.message : false;
+  }
   function openFamilyMailbox(filter = "all", activeThreadId = "") {
     familyMailUiState.filter = filter || "all";
     if (activeThreadId)
@@ -23273,7 +23390,7 @@ function bootPrototypeRuntime() {
         return '<article class="mailbox-msg-card is-' + escapeIslandText(m.direction) + '"><div class="mailbox-msg-head"><strong>' + (m.direction === "inbound" ? "\u{1F4E9} " + escapeIslandText(m.senderName || "\u5BB6\u957F") : "\u{1F4E4} " + escapeIslandText(m.senderName || "\u6211") + " \u2192 " + escapeIslandText(m.recipientName || "\u5BB6\u957F")) + '</strong><span class="mailbox-status-pill is-' + escapeIslandText(m.status) + '">' + st.icon + " " + escapeIslandText(st.label) + '</span></div><small class="growth-muted">' + escapeIslandText((m.date || "") + (m.remoteMessageId ? " \xB7 \u90AE\u4EF6ID " + m.remoteMessageId.slice(0, 24) : "")) + '</small><p class="mailbox-msg-body">' + escapeIslandText(m.body || "\uFF08\u8BED\u97F3/\u56FE\u7247\u6765\u4FE1\uFF09") + "</p>" + (m.errorMessage ? '<p class="batch-error">' + escapeIslandText(m.errorMessage) + "</p>" : "") + ((m.media || []).length ? '<div class="mailbox-msg-media">' + m.media.map((f) => growthAction("\u{1F4CE} " + f.name, "openDomainMedia(" + JSON.stringify(f.id) + ")", true)).join("") + "</div>" : "") + '<div class="mailbox-msg-actions">' + (["queued", "failed"].includes(m.status) ? growthAction("\u{1F504} \u7ECF\u4E2D\u7EE7\u53D1\u9001 / \u91CD\u8BD5", "dispatchLocalMailMessage(" + JSON.stringify(m.id) + ")") : "") + (canAdoptBounty ? growthAction("\u{1F4DC} \u91C7\u7EB3\u8FD9\u5C01\u5BB6\u957F\u6765\u4FE1\u5BC4\u8BED\u5E76\u6838\u51C6\u60AC\u8D4F", "adoptParentReplyForBounty(" + JSON.stringify(m.id) + ")") : "") + (canCreateBounty ? growthAction("\u2694\uFE0F \u6536\u5230\u60AC\u8D4F\u6765\u4FE1 \xB7 \u751F\u6210\u5951\u7EA6\u5E76\u63ED\u699C", "adoptBountyProposalFromMail(" + JSON.stringify(m.id) + ")") : "") + (canAdoptPrinciple ? growthAction("\u{1F91D} \u540C\u610F\u89C4\u8303\u7EA6\u5B9A \xB7 \u6536\u8FDB\u8003\u5BDF\u671F", "adoptPrincipleProposalFromMail(" + JSON.stringify(m.id) + ")") : "") + "</div></article>";
       }).join("") + "</div>";
     }
-    host.innerHTML = statusBanner + (box.lastSyncError ? '<p class="batch-error">\u6700\u8FD1\u6536\u4FE1\u63D0\u793A\uFF1A' + escapeIslandText(box.lastSyncError) + "</p>" : "") + '<div class="mailbox-toolbar">' + growthAction("\u270D\uFE0F \u5199\u4E00\u5C01\u4FE1", "openComposeFamilyMail()") + growthAction("\u{1F504} \u6536\u53D6\u5BB6\u957F\u90AE\u4EF6", "syncFamilyMailboxInbox()", true) + growthAction("\u2699\uFE0F \u914D\u7F6E\u4E2D\u7EE7\u90AE\u7BB1", "openFamilyMailSettings()", true) + '</div><div class="mailbox-filter-tabs">' + tabs.map(([k, l]) => '<button type="button" class="modal-3d-btn parchment" aria-pressed="' + (familyMailUiState.filter === k) + '" onclick="setFamilyMailFilter(' + escapeIslandText(JSON.stringify(k)) + ')">' + escapeIslandText(l) + "</button>").join("") + '</div><div class="mailbox-split"><aside class="mailbox-thread-list">' + threadListHtml + '</aside><section class="mailbox-detail-pane">' + detailHtml + "</section></div>";
+    host.innerHTML = statusBanner + (box.lastSyncError ? '<p class="batch-error">\u6700\u8FD1\u6536\u4FE1\u63D0\u793A\uFF1A' + escapeIslandText(box.lastSyncError) + "</p>" : "") + '<div class="mailbox-toolbar">' + growthAction("\u270D\uFE0F \u5199\u4E00\u5C01\u4FE1", "openComposeFamilyMail()") + growthAction("\u{1F504} \u6536\u53D6\u5BB6\u957F\u90AE\u4EF6", "syncFamilyMailboxInbox()", true) + growthAction("\u{1F4D8} \u53D1\u4EA4\u4E92\u683C\u5F0F\u7ED9\u5BB6\u957F", "openParentMailFormatGuide()", true) + growthAction("\u2699\uFE0F \u914D\u7F6E\u4E2D\u7EE7\u90AE\u7BB1", "openFamilyMailSettings()", true) + '</div><div class="mailbox-filter-tabs">' + tabs.map(([k, l]) => '<button type="button" class="modal-3d-btn parchment" aria-pressed="' + (familyMailUiState.filter === k) + '" onclick="setFamilyMailFilter(' + escapeIslandText(JSON.stringify(k)) + ')">' + escapeIslandText(l) + "</button>").join("") + '</div><div class="mailbox-split"><aside class="mailbox-thread-list">' + threadListHtml + '</aside><section class="mailbox-detail-pane">' + detailHtml + "</section></div>";
   }
   function saveBountyChildSummary(value) {
     const b = window2.BOUNTY_STATE;
@@ -28264,6 +28381,8 @@ function bootPrototypeRuntime() {
     window2.parseBountyDecisionFromMail = parseBountyDecisionFromMail;
   if (typeof parsePrincipleProposalFromMail === "function")
     window2.parsePrincipleProposalFromMail = parsePrincipleProposalFromMail;
+  if (typeof buildParentMailFormatGuide2 === "function")
+    window2.buildParentMailFormatGuide = buildParentMailFormatGuide2;
   if (typeof normalizeGrowthState === "function")
     window2.normalizeGrowthState = normalizeGrowthState;
   if (typeof validateGrowthObservation === "function")
@@ -28826,6 +28945,10 @@ function bootPrototypeRuntime() {
     window2.openComposeFamilyMail = openComposeFamilyMail;
   if (typeof submitComposeFamilyMail === "function")
     window2.submitComposeFamilyMail = submitComposeFamilyMail;
+  if (typeof openParentMailFormatGuide === "function")
+    window2.openParentMailFormatGuide = openParentMailFormatGuide;
+  if (typeof sendParentMailFormatGuide === "function")
+    window2.sendParentMailFormatGuide = sendParentMailFormatGuide;
   if (typeof openFamilyMailbox === "function")
     window2.openFamilyMailbox = openFamilyMailbox;
   if (typeof setFamilyMailFilter === "function")
@@ -29707,6 +29830,74 @@ var YouthIslandView = class extends import_obsidian3.ItemView {
 
 // src/settings/YouthIslandSettingTab.ts
 var import_obsidian4 = require("obsidian");
+
+// src/core/mail.mjs
+function buildParentMailFormatGuide(cfg = {}) {
+  const childName = String(cfg?.childName || "\u5C0F\u5C9B\u6C11").trim() || "\u5C0F\u5C9B\u6C11";
+  const parentName = String(cfg?.parentName || "\u7238\u7238\u5988\u5988").trim() || "\u7238\u7238\u5988\u5988";
+  const childEmail = String(cfg?.childEmail || "\uFF08\u5B69\u5B50\u90AE\u7BB1\uFF09").trim() || "\uFF08\u5B69\u5B50\u90AE\u7BB1\uFF09";
+  const parentEmail = String(cfg?.parentEmail || "\uFF08\u5BB6\u957F\u90AE\u7BB1\uFF09").trim() || "\uFF08\u5BB6\u957F\u90AE\u7BB1\uFF09";
+  const subject = "\u{1F4D8} \u7EC8\u8EAB\u5C9B\u6C11 \xB7 \u5BB6\u957F\u90AE\u4EF6\u4EA4\u4E92\u683C\u5F0F\u624B\u518C\uFF08\u5EFA\u8BAE\u661F\u6807\u6536\u85CF\uFF09";
+  const body = [
+    `${parentName}\u60A8\u597D\uFF01`,
+    "",
+    `\u8FD9\u662F\u4E00\u4EFD\u300A\u7EC8\u8EAB\u5C9B\u6C11\u300B\u4EB2\u5B50\u90AE\u4EF6\u4EA4\u4E92\u683C\u5F0F\u624B\u518C\uFF0C\u5EFA\u8BAE\u60A8\u5728\u90AE\u7BB1\u4E2D\u661F\u6807\u7F6E\u9876\u3002\u5E73\u65F6\u53EA\u9700\u7528\u60A8\u7684\u7ED1\u5B9A\u90AE\u7BB1\uFF08${parentEmail}\uFF09\u7ED9${childName}\u7684\u90AE\u7BB1\uFF08${childEmail}\uFF09\u53D1\u4FE1\u6216\u76F4\u63A5\u56DE\u590D\uFF0C\u7CFB\u7EDF\u5C31\u4F1A\u81EA\u52A8\u8BC6\u522B\u5E76\u8FDB\u5165\u5BF9\u5E94\u6210\u957F\u6D41\u7A0B\u3002`,
+    "",
+    "========================================",
+    "\u4E00\u3001\u{1F3EE} \u53D1\u9001\u300C\u5BB6\u98CE\u4F20\u627F / \u5BB6\u5EAD\u7EA6\u5B9A\u300D",
+    "========================================",
+    "\u3010\u7528\u9014\u3011\u53D1\u7ED9\u5B69\u5B50\u540E\u8FDB\u5165\u300C\u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303 \u2192 \u7B2C9\u76EE \u5BB6\u98CE\u4F20\u627F\u300D\u8003\u5BDF\u671F\uFF0C\u7531\u5B69\u5B50\u5728\u4FEE\u8EAB\u9601\u5B89\u6392\u957F\u671F\u89C4\u8303\u9A8C\u8BC1\uFF08\u76EE\u6807 \u2192 \u957F\u671F\u8DF5\u884C \u2192 \u8FBE\u6807\u8BC4\u4F30 \u2192 \u590D\u76D8\uFF09\uFF0C\u8FBE\u6807\u540E\u6C89\u6DC0\u4E3A\u6B63\u5F0F\u884C\u4E3A\u89C4\u8303\u3002",
+    "\u3010\u4E3B\u9898\u524D\u7F00\u3011\u4EE5\u300C\u5BB6\u98CE\uFF1A\u300D\u300C\u5BB6\u98CE\u4F20\u627F\uFF1A\u300D\u300C\u5BB6\u5EAD\u7EA6\u5B9A\uFF1A\u300D\u6216\u300C\u7EA6\u5B9A\uFF1A\u300D\u5F00\u5934",
+    "\uFF08\u82E5\u5E0C\u671B\u5F52\u5165\u300A\u5927\u5B66\u300B\u516B\u76EE\u5176\u4ED6\u7EF4\u5EA6\uFF0C\u4E3B\u9898\u53EF\u7528\u300C\u89C4\u8303\uFF1A\u300D\uFF0C\u5E76\u5728\u6B63\u6587\u5199\u4E00\u884C\u300C\u7EF4\u5EA6\uFF1A\u683C\u7269 / \u81F4\u77E5 / \u8BDA\u610F / \u6B63\u5FC3 / \u4FEE\u8EAB / \u9F50\u5BB6 / \u6CBB\u56FD / \u5E73\u5929\u4E0B\u300D\uFF09",
+    "",
+    "\u3010\u76F4\u63A5\u590D\u5236\u6A21\u677F\u3011",
+    "\u4E3B\u9898\uFF1A\u5BB6\u98CE\uFF1A\u8BDA\u5B9E\u5B88\u4FE1\uFF0C\u7B54\u5E94\u7684\u4E8B\u8BA4\u771F\u505A\u5230",
+    "",
+    "\u5185\u5BB9\uFF1A\u7B54\u5E94\u7238\u7238\u5988\u5988\u548C\u540C\u5B66\u7684\u4E8B\u8BA4\u771F\u505A\u5230\uFF0C\u9047\u5230\u56F0\u96BE\u63D0\u524D\u6C9F\u901A\u3002",
+    "\u539F\u56E0\uFF1A\u8BDA\u5B9E\u5B88\u4FE1\u662F\u6211\u4EEC\u5BB6\u6700\u73CD\u8D35\u7684\u5BB6\u98CE\uFF0C\u5E0C\u671B\u4F60\u5728\u65E5\u5E38\u751F\u6D3B\u4E2D\u957F\u671F\u8DF5\u884C\u3002",
+    "",
+    "========================================",
+    "\u4E8C\u3001\u2694\uFE0F \u53D1\u5E03\u300C\u4EB2\u5B50\u60AC\u8D4F\u6311\u6218\u300D\u4E0E\u9A8C\u6536\u53D1\u5956",
+    "========================================",
+    "\u30101. \u5BB6\u957F\u53D1\u699C\u3011\u4E3B\u9898\u4EE5\u300C\u60AC\u8D4F\uFF1A\u300D\u6216\u300C\u4EB2\u5B50\u6311\u6218\uFF1A\u300D\u5F00\u5934",
+    "",
+    "\u3010\u76F4\u63A5\u590D\u5236\u6A21\u677F\u3011",
+    "\u4E3B\u9898\uFF1A\u60AC\u8D4F\uFF1A\u8FDE\u7EED7\u5929\u72EC\u7ACB\u6574\u7406\u4E66\u684C\u548C\u4E66\u5305",
+    "",
+    "\u9A8C\u6536\u6807\u51C6\uFF1A\u6BCF\u5929\u7761\u524D\u81EA\u5DF1\u6574\u7406\u4E66\u684C\u548C\u4E66\u5305\uFF0C\u5E76\u62CD\u7167\u7559\u75D5",
+    "\u5FC3\u613F\u5956\u52B1\uFF1A\u5468\u672B\u5168\u5BB6\u53BB\u81EA\u7136\u535A\u7269\u9986\u7814\u5B66",
+    "\u671F\u9650\uFF1A7\u5929",
+    "\u573A\u9986\uFF1A\u4FEE\u8EAB\u9601",
+    "",
+    "\uFF08\u8BF4\u660E\uFF1A\u573A\u9986\u53EF\u586B \u6821\u53F2\u9986 / \u6B66\u9053\u9986 / \u601D\u8FA8\u9986 / \u4FEE\u8EAB\u9601\uFF0C\u4E0D\u586B\u9ED8\u8BA4 \u4FEE\u8EAB\u9601\uFF1B\u671F\u9650\u4E0D\u586B\u9ED8\u8BA4 7\u5929\uFF09",
+    "",
+    "\u30102. \u5B69\u5B50\u4EA4\u5377\u540E\uFF0C\u5BB6\u957F\u76F4\u63A5\u300C\u56DE\u590D\u300D\u9A8C\u6536\u53D1\u5956\u3011",
+    "\u5B69\u5B50\u5B8C\u6210\u6311\u6218\u5E76\u628A\u6210\u679C\u6C47\u603B\u53D1\u7ED9\u60A8\u540E\uFF0C\u8BF7\u5728\u539F\u90AE\u4EF6\u4E0A\u76F4\u63A5\u70B9\u300C\u56DE\u590D\u300D\uFF08\u8BF7\u4FDD\u7559\u539F\u4E3B\u9898\u4E2D\u7684 [YI-BOUNTY:...] \u6807\u8BC6\uFF0C\u4E0D\u8981\u5220\u9664\uFF09\uFF1A",
+    "",
+    "- \u786E\u8BA4\u8FBE\u6807\u5E76\u53D1\u5956\uFF1A\u76F4\u63A5\u5199\u9F13\u52B1\u5BC4\u8BED\u5373\u53EF\uFF1B\u82E5\u9700\u6307\u5B9A\u6216\u8C03\u6574\u6700\u7EC8\u5956\u52B1\uFF0C\u5355\u8D77\u4E00\u884C\u5199\u300C\u5956\u52B1\uFF1Axxx\u300D\uFF1A",
+    "  \u5B9D\u8D1D\u505A\u5F97\u592A\u68D2\u5566\uFF01\u6BCF\u5929\u575A\u6301\u6574\u7406\u7684\u7167\u7247\u975E\u5E38\u6574\u6D01\uFF01",
+    "  \u5956\u52B1\uFF1A\u5468\u672B\u5168\u5BB6\u53BB\u81EA\u7136\u535A\u7269\u9986\u7814\u5B66",
+    "",
+    "- \u6682\u672A\u8FBE\u6807\u9700\u8865\u505A\uFF1A\u6B63\u6587\u4E2D\u5305\u542B\u300C\u672A\u5B8C\u6210\u300D\u300C\u672A\u901A\u8FC7\u300D\u6216\u300C\u6682\u672A\u8FBE\u6807\u300D\u5E76\u5199\u660E\u5EFA\u8BAE\uFF1A",
+    "  \u6682\u672A\u8FBE\u6807\uFF0C\u518D\u628A\u6700\u540E\u4E24\u5929\u7684\u4E66\u684C\u5168\u666F\u7167\u8865\u62CD\u53D1\u7ED9\u6211\u4EEC\u54E6\uFF0C\u52A0\u6CB9\uFF01",
+    "",
+    "========================================",
+    "\u4E09\u3001\u{1F48C} \u65E5\u5E38\u4EB2\u5B50\u5BB6\u4E66\u4E0E\u56DE\u590D\u5B69\u5B50\u7684\u5206\u4EAB",
+    "========================================",
+    "- \u5199\u65E5\u5E38\u5BB6\u4E66\uFF1A\u76F4\u63A5\u7ED9\u5B69\u5B50\u90AE\u7BB1\u53D1\u4FE1\uFF0C\u4E0D\u52A0\u4E0A\u8FF0\u7279\u6B8A\u524D\u7F00\u5373\u53EF\uFF0C\u5B69\u5B50\u5728\u300C\u{1F4EE} \u4EB2\u5B50\u4FE1\u7BB1\u300D\u67E5\u6536\u9605\u8BFB\u3002",
+    "- \u56DE\u590D\u5B69\u5B50\u5206\u4EAB\uFF1A\u5B69\u5B50\u628A\u6210\u957F\u8BB0\u5F55\u3001\u884C\u4E3A\u89C4\u8303\u8FDB\u5C55\u6216\u9879\u76EE\u7ED3\u4E1A\u559C\u8BAF\u53D1\u7ED9\u60A8\u65F6\uFF0C\u76F4\u63A5\u70B9\u300C\u56DE\u590D\u300D\u5373\u53EF\u81EA\u52A8\u5F52\u5165\u540C\u4E00\u5BF9\u8BDD\uFF08\u8BF7\u4FDD\u7559\u539F\u4E3B\u9898\u4E2D\u7684 [YI-THREAD:...] \u6807\u8BC6\uFF09\u3002",
+    "",
+    "========================================",
+    "\u{1F4CC} \u4F7F\u7528\u5C0F\u8D34\u58EB",
+    "========================================",
+    `1. \u8BF7\u52A1\u5FC5\u4F7F\u7528\u7ED1\u5B9A\u5BB6\u957F\u90AE\u7BB1\uFF08${parentEmail}\uFF09\u53D1\u4FE1\u81F3\uFF08${childEmail}\uFF09\uFF0C\u4E2D\u7EE7\u670D\u52A1\u624D\u80FD\u51C6\u786E\u8BC6\u522B\u6536\u53D6\u3002`,
+    "2. \u56DE\u590D\u60AC\u8D4F\u6216\u5206\u4EAB\u90AE\u4EF6\u65F6\uFF0C\u8BF7\u4E0D\u8981\u5220\u6389\u4E3B\u9898\u672B\u5C3E\u7684 [YI-BOUNTY:...] / [YI-THREAD:...] \u6807\u7B7E\u3002",
+    "3. \u90AE\u4EF6\u4E2D\u9644\u5E26\u7684\u7167\u7247\u3001\u8BED\u97F3\u6216\u9F13\u52B1\u6587\u5B57\uFF0C\u5B69\u5B50\u5747\u53EF\u5728\u5E73\u677F\u7AEF\u76F4\u63A5\u67E5\u770B\u3002"
+  ].join("\n");
+  return { subject, body, category: "share" };
+}
+
+// src/settings/YouthIslandSettingTab.ts
 var YouthIslandSettingTab = class extends import_obsidian4.PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
@@ -29833,6 +30024,33 @@ var YouthIslandSettingTab = class extends import_obsidian4.PluginSettingTab {
         try {
           const res = await this.plugin.mailRelay.testConnection();
           new import_obsidian4.Notice(res.ok ? `\u2705 \u90AE\u4EF6\u4E2D\u7EE7\u53EF\u7528\uFF1A${res.detail}` : `\u274C \u8FDE\u63A5\u5931\u8D25\uFF1A${res.detail}`);
+        } finally {
+          btn.setDisabled(false);
+        }
+      })
+    );
+    new import_obsidian4.Setting(containerEl).setName("\u53D1\u9001\u5BB6\u957F\u90AE\u4EF6\u4EA4\u4E92\u683C\u5F0F\u624B\u518C").setDesc("\u4E00\u952E\u5C06\u5BB6\u98CE\u4F20\u627F\u3001\u4EB2\u5B50\u60AC\u8D4F\u53D1\u699C/\u9A8C\u6536\u53D1\u5956\u3001\u65E5\u5E38\u5BB6\u4E66\u7B49\u5168\u90E8\u90AE\u4EF6\u6A21\u677F\u53D1\u5230\u5BB6\u957F\u90AE\u7BB1\uFF0C\u65B9\u4FBF\u5BB6\u957F\u661F\u6807\u6536\u85CF\u968F\u65F6\u4F7F\u7528\u3002").addButton(
+      (btn) => btn.setButtonText("\u{1F4D8} \u53D1\u9001\u4EA4\u4E92\u683C\u5F0F\u7ED9\u5BB6\u957F").onClick(async () => {
+        const cfg = this.plugin.mailRelay.getPublicConfig();
+        if (!cfg.configured) {
+          new import_obsidian4.Notice("\u8BF7\u5148\u586B\u5199\u4E2D\u7EE7\u670D\u52A1\u5730\u5740\u3001\u5B69\u5B50\u90AE\u7BB1\u4E0E\u5BB6\u957F\u90AE\u7BB1\u540E\u518D\u53D1\u9001\u3002");
+          return;
+        }
+        btn.setDisabled(true);
+        try {
+          const guide = buildParentMailFormatGuide(cfg);
+          const res = await this.plugin.mailRelay.send({
+            messageId: `format-guide-${Date.now()}`,
+            threadId: `format-guide-thread-${Date.now()}`,
+            from: cfg.childEmail,
+            to: cfg.parentEmail,
+            subject: guide.subject,
+            text: guide.body,
+            category: guide.category,
+            metadata: { action: "format_guide" },
+            attachments: []
+          });
+          new import_obsidian4.Notice(res.ok ? `\u2705 \u5DF2\u5C06\u300A\u5BB6\u957F\u90AE\u4EF6\u4EA4\u4E92\u683C\u5F0F\u624B\u518C\u300B\u53D1\u5F80 ${cfg.parentEmail}\uFF01` : `\u274C \u53D1\u9001\u5931\u8D25\uFF1A${res.error || "\u8BF7\u68C0\u67E5\u4E2D\u7EE7\u914D\u7F6E"}`);
         } finally {
           btn.setDisabled(false);
         }

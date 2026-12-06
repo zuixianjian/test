@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { composeMailMessage, markMailSendResult, ingestRemoteInboxMessages, parseBountyProposalFromMail, parseBountyDecisionFromMail, parsePrincipleProposalFromMail } from '../src/core/mail.mjs';
+import { composeMailMessage, markMailSendResult, ingestRemoteInboxMessages, parseBountyProposalFromMail, parseBountyDecisionFromMail, parsePrincipleProposalFromMail, buildParentMailFormatGuide } from '../src/core/mail.mjs';
 import { buildGrowthComparisons, generateGrowthYearbookMarkdown, normalizeGrowthState } from '../src/core/growth.mjs';
 import { savePersonalPrinciple } from '../src/core/principles.mjs';
 
@@ -90,4 +90,12 @@ assert.ok(yearbook.includes('口算十日突破'));
 assert.ok(yearbook.includes('语音录下的小规则'));
 assert.ok(yearbook.includes('非常棒，周末露营安排'));
 
-console.log('PASS: mail relay state machine, bounty email parsing, voice-backed principles, growth comparisons and annual yearbook');
+// 2c. Parent email interaction format guide contains all required templates
+const guide = buildParentMailFormatGuide({ childName: '齐天', parentName: '爸爸妈妈', childEmail: 'kid@qq.com', parentEmail: 'parent@qq.com' });
+assert.ok(guide.subject.includes('家长邮件交互格式手册'));
+assert.ok(guide.body.includes('家风：') && guide.body.includes('家庭约定：'));
+assert.ok(guide.body.includes('悬赏：') && guide.body.includes('验收标准：') && guide.body.includes('心愿奖励：'));
+assert.ok(guide.body.includes('奖励：') && guide.body.includes('未完成'));
+assert.ok(guide.body.includes('kid@qq.com') && guide.body.includes('parent@qq.com'));
+
+console.log('PASS: mail relay state machine, bounty email parsing, parent format guide, voice-backed principles, growth comparisons and annual yearbook');

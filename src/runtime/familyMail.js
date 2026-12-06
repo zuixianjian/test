@@ -70,6 +70,7 @@ function openFamilyMailSettings() {
     + '<div class="mailbox-toolbar">'
     + growthAction('💾 保存邮箱配置', 'saveFamilyMailSettingsForm()')
     + growthAction('🔌 保存并测试中继连接', 'testFamilyMailSettingsForm()', true)
+    + growthAction('📘 发送交互格式给家长', 'sendParentMailFormatGuide(true)', true)
     + (familyMailRelayBridge()?.openSettings ? growthAction('打开 Obsidian 插件设置页', 'familyMailRelayBridge().openSettings()', true) : '')
     + '</div>'
     + '<details class="child-optional"><summary>📖 查看自建中继 3 个标准接口</summary>'
@@ -328,6 +329,53 @@ async function submitComposeFamilyMail(saveOnly = false) {
   await dispatchLocalMailMessage(created.message.id);
   return created.message;
 }
+function openParentMailFormatGuide() {
+  const cfg = familyMailConfig();
+  const guide = buildParentMailFormatGuide(cfg);
+  return openComposeFamilyMail({
+    dialogTitle: '📘 发送家长邮件交互格式手册',
+    category: guide.category,
+    action: 'format_guide',
+    subject: guide.subject,
+    body: guide.body
+  });
+}
+async function sendParentMailFormatGuide(direct = false) {
+  if (document.getElementById('family-mail-settings-dialog')) {
+    const saved = await saveFamilyMailSettingsForm(true);
+    if (!saved) return false;
+  }
+  const cfg = familyMailConfig();
+  if (!direct) return openParentMailFormatGuide();
+  const statusEl = document.getElementById('mail-cfg-status');
+  if (!cfg.configured) {
+    const msg = '请先填写并保存中继服务地址、孩子邮箱与家长邮箱，再发送交互格式手册。';
+    if (statusEl) { statusEl.className = 'batch-error'; statusEl.textContent = msg; }
+    showIslandToast(msg);
+    return false;
+  }
+  const guide = buildParentMailFormatGuide(cfg);
+  if (statusEl) { statusEl.className = 'growth-muted'; statusEl.textContent = '正在将邮件交互格式手册发送至家长邮箱…'; }
+  const created = composeMailMessage(getDomainState(), {
+    category: guide.category,
+    action: 'format_guide',
+    from: cfg.childEmail,
+    to: cfg.parentEmail,
+    senderName: cfg.childName,
+    recipientName: cfg.parentName,
+    subject: guide.subject,
+    body: guide.body
+  });
+  notifyIslandStateChanged();
+  const ok = await dispatchLocalMailMessage(created.message.id);
+  if (statusEl) {
+    statusEl.className = ok ? 'mail-relay-pill is-ready' : 'batch-error';
+    statusEl.textContent = ok
+      ? '✅ 已将《家长邮件交互格式手册》发送至 ' + cfg.parentEmail + '！'
+      : '❌ 发送失败：' + (created.message.errorMessage || '请检查中继配置与网络');
+  }
+  return ok ? created.message : false;
+}
 function openFamilyMailbox(filter = 'all', activeThreadId = '') {
   familyMailUiState.filter = filter || 'all';
   if (activeThreadId) familyMailUiState.activeThreadId = activeThreadId;
@@ -400,6 +448,7 @@ function renderFamilyMailboxBody() {
     + '<div class="mailbox-toolbar">'
     + growthAction('✍️ 写一封信', 'openComposeFamilyMail()')
     + growthAction('🔄 收取家长邮件', 'syncFamilyMailboxInbox()', true)
+    + growthAction('📘 发交互格式给家长', 'openParentMailFormatGuide()', true)
     + growthAction('⚙️ 配置中继邮箱', 'openFamilyMailSettings()', true)
     + '</div>'
     + '<div class="mailbox-filter-tabs">' + tabs.map(([k, l]) => '<button type="button" class="modal-3d-btn parchment" aria-pressed="' + (familyMailUiState.filter === k) + '" onclick="setFamilyMailFilter(' + escapeIslandText(JSON.stringify(k)) + ')">' + escapeIslandText(l) + '</button>').join('') + '</div>'
