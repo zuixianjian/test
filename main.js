@@ -1230,7 +1230,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.9.5 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.9.6 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -23137,6 +23137,8 @@ function bootPrototypeRuntime() {
     updateMailboxLauncherBadge();
     if (document.getElementById("family-mailbox-dialog"))
       renderFamilyMailboxBody();
+    if (document.getElementById("jiafeng-inbox-dialog") && typeof renderJiafengInboxModalBody === "function")
+      renderJiafengInboxModalBody();
     if (document.getElementById("bounty-modal-backdrop")?.style.display !== "none")
       renderBountyMailPanel();
     if (document.getElementById("principles-workspace") && typeof refreshPrincipleList === "function")
@@ -25294,8 +25296,12 @@ function bootPrototypeRuntime() {
       return '<span class="principle-stamp is-archived">\u5DF2\u6536\u8D77</span>';
     if (principleStage(item) === "formal")
       return '<span class="principle-stamp is-formal">\u{1F4DC} \u6B63\u5F0F\u89C4\u8303 \u2713</span>';
-    const count = principlePracticeRecords(getDomainState(), item).length;
-    return '<span class="principle-stamp is-probation">\u{1F50D} \u8003\u5BDF\u671F' + (count ? " \xB7 \u5DF2\u5B9E\u8DF5 " + count + " \u6B21\uFF0C\u53EF\u8F6C\u6B63" : " \xB7 \u5F85\u5B9E\u8DF5\u9A8C\u8BC1") + "</span>";
+    const prog = principleVerificationProgress(getDomainState(), item);
+    if (prog.ready)
+      return '<span class="principle-stamp is-probation">\u{1F50D} \u8003\u5BDF\u671F \xB7 \u9A8C\u8BC1\u8FBE\u6807\uFF0C\u53EF\u8F6C\u6B63</span>';
+    if (prog.mode === "structured")
+      return '<span class="principle-stamp is-probation">\u{1F50D} \u8003\u5BDF\u671F \xB7 \u8DF5\u884C ' + prog.practiceCount + "/" + prog.requiredCount + "</span>";
+    return '<span class="principle-stamp is-probation">\u{1F50D} \u8003\u5BDF\u671F \xB7 \u5F85\u5B9E\u8DF5\u9A8C\u8BC1</span>';
   }
   function principleReferenceHtml(ref) {
     const exists = principleAllSources().some((e) => e.kind === ref.kind && e.id === ref.id);
@@ -25334,7 +25340,7 @@ function bootPrototypeRuntime() {
     return (box.messages || []).filter((m) => m && m.direction === "inbound" && m.isPrincipleProposal && !m.adoptedForPrincipleId);
   }
   renderTreeSpecializedWorkspace = function() {
-    return '<section id="principles-workspace" class="principles-workspace"><header class="principles-book-hero">  <div class="principles-book-hero-copy">    <div class="principles-book-eyebrow"><span>\u{1F4DC} \u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303</span><span class="principles-vermilion-seal">\u516B\u76EE\u5F52\u5B97 \xB7 \u5BB6\u98CE\u4F20\u627F</span></div>    <h2>\u6211\u7684\u884C\u4E3A\u89C4\u8303\u6CD5\u5178</h2>    <p>\u672C\u6A21\u5757\u4E0D\u76F4\u63A5\u51ED\u7A7A\u65B0\u5EFA\uFF0C\u53EA\u6536\u5F55\u4E24\u7C7B\u771F\u5B9E\u6765\u6E90\uFF1A<strong>\u2460 \u89C4\u5212\u6A21\u5757\u590D\u76D8/\u7ECF\u5386\u6C89\u6DC0</strong>\u3001<strong>\u2461 \u5BB6\u957F\u90AE\u4EF6\u5171\u540C\u7EA6\u5B9A</strong>\u3002\u6BCF\u6761\u89C4\u8303\u521D\u6B21\u8FDB\u5165\u5747\u4E3A<strong>\u8003\u5BDF\u671F</strong>\uFF0C\u901A\u8FC7\u5B9E\u8DF5\u9A8C\u8BC1\u540E\u65B9\u53EF\u8F6C\u5165<strong>\u6B63\u5F0F\u884C\u4E3A\u89C4\u8303\u76EE\u5F55</strong>\u3002</p>  </div>  <div class="principles-book-hero-actions">' + principleButton("\u{1F504} \u6536\u53D6\u5BB6\u957F\u89C4\u8303\u90AE\u4EF6", "syncFamilyMailboxInbox({refreshPrinciples:true})", true) + '  </div></header><div id="principles-incoming-mail"></div><div id="principles-stage-bar" class="principles-stage-bar" role="tablist" aria-label="\u884C\u4E3A\u89C4\u8303\u76EE\u5F55\u72B6\u6001"></div><div id="principles-origin-strip" class="principles-origin-strip" role="group" aria-label="\u6309\u5F62\u6210\u6765\u6E90\u7B5B\u9009"></div><nav id="daxue-eight-tabs" class="principles-eight-tabs" aria-label="\u5206\u7C7B\u7EF4\u5EA6\u5BFC\u822A"></nav><div id="principle-list"></div><div id="principle-pages" class="batch-pagination"></div><details class="principle-classic-fold" style="margin-top:16px;"><summary>\u{1F4D6} \u5982\u4F55\u83B7\u5F97\u65B0\u7684\u884C\u4E3A\u89C4\u8303\u4E0E\u5BB6\u98CE\uFF1F\uFF08\u4EC5\u4E24\u7C7B\u6765\u6E90 \xB7 \u5148\u8003\u5BDF\u540E\u8F6C\u6B63\uFF09</summary>  <p class="growth-muted">1. <strong>\u89C4\u5212\u89C6\u56FE\u6A21\u5757\u6C89\u6DC0</strong>\uFF1A\u8FDB\u5165\u4EFB\u610F\u573A\u9986\u9879\u76EE\u7684\u8111\u56FE\uFF0C\u5728 <strong>\u{1F4DD} \u8BC4\u4F30\u590D\u76D8</strong> \u5361\u7247\u4E0A\u70B9\u300C\u{1F4DC} \u6C89\u6DC0\u5230\u884C\u4E3A\u89C4\u8303\u300D\uFF08\u6216\u9879\u76EE\u7ED3\u4E1A/\u6267\u884C\u8BB0\u5F55\u8BE6\u60C5\u4E2D\u5F52\u7EB3\uFF09\u3002<br>  2. <strong>\u5BB6\u957F\u90AE\u4EF6\u7EA6\u5B9A</strong>\uFF1A\u5BB6\u957F\u901A\u8FC7\u90AE\u7BB1\u7ED9\u5B69\u5B50\u53D1\u4FE1\uFF0C\u4E3B\u9898\u4EE5 <code>\u5BB6\u98CE\uFF1A</code> \u6216 <code>\u89C4\u8303\uFF1A</code> \u5F00\u5934\uFF08\u4F8B\u5982 <code>\u5BB6\u98CE\uFF1A\u8BDA\u5B9E\u5B88\u4FE1\u3001\u7B54\u5E94\u4E86\u5C31\u505A\u5230</code>\uFF09\uFF0C\u5B69\u5B50\u6536\u53D6\u90AE\u4EF6\u8FBE\u6210\u7EA6\u5B9A\u540E\u81EA\u52A8\u8FDB\u5165\u8003\u5BDF\u671F\u3002<br>  3. <strong>\u8003\u5BDF\u671F \u2192 \u6B63\u5F0F\u76EE\u5F55</strong>\uFF1A\u5728\u8003\u5BDF\u671F\u89C4\u8303\u8BE6\u60C5\u9875\u70B9\u51FB\u300C\u{1F9EA} \u5B89\u6392\u8003\u5BDF\u5B9E\u8DF5\u300D\u5E76\u5B8C\u6210\u81F3\u5C11 1 \u6B21\u771F\u5B9E\u5B9E\u8DF5\u6253\u5361\u540E\uFF0C\u70B9\u300C\u2705 \u901A\u8FC7\u5B9E\u8DF5\u9A8C\u8BC1 \xB7 \u8F6C\u5165\u6B63\u5F0F\u76EE\u5F55\u300D\u5373\u53EF\u6536\u5165\u6B63\u5F0F\u884C\u4E3A\u89C4\u8303\u76EE\u5F55\u3002</p></details><footer class="principles-footer-bar">' + principleButton("\u{1F50D} \u300A\u5927\u5B66\u300B\u4E09\u7EB2\u516B\u76EE\u4E0E\u5BB6\u98CE\u5BFC\u8BFB", "openPrincipleClassicsGuide()", true) + "</footer></section>";
+    return '<section id="principles-workspace" class="principles-workspace"><header class="principles-book-hero">  <div class="principles-book-hero-copy">    <div class="principles-book-eyebrow"><span>\u{1F4DC} \u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303</span><span class="principles-vermilion-seal">\u516B\u76EE\u5F52\u5B97 \xB7 \u5BB6\u98CE\u4F20\u627F</span></div>    <h2>\u6211\u7684\u884C\u4E3A\u89C4\u8303\u6CD5\u5178</h2>    <p>\u672C\u6A21\u5757\u4E0D\u76F4\u63A5\u51ED\u7A7A\u65B0\u5EFA\uFF0C\u53EA\u6536\u5F55\u4E24\u7C7B\u771F\u5B9E\u6765\u6E90\uFF1A<strong>\u2460 \u89C4\u5212\u6A21\u5757\u590D\u76D8/\u7ECF\u5386\u6C89\u6DC0</strong>\u3001<strong>\u2461 \u5BB6\u957F\u90AE\u4EF6\u5171\u540C\u7EA6\u5B9A</strong>\u3002\u6BCF\u6761\u89C4\u8303\u521D\u6B21\u8FDB\u5165\u5747\u4E3A<strong>\u8003\u5BDF\u671F</strong>\uFF0C\u901A\u8FC7\u5B9E\u8DF5\u9A8C\u8BC1\u540E\u65B9\u53EF\u8F6C\u5165<strong>\u6B63\u5F0F\u884C\u4E3A\u89C4\u8303\u76EE\u5F55</strong>\u3002</p>  </div>  <div class="principles-book-hero-actions">' + principleButton("\u{1F504} \u6536\u53D6\u5BB6\u957F\u89C4\u8303\u90AE\u4EF6", "syncFamilyMailboxInbox({refreshPrinciples:true})", true) + '  </div></header><div id="principles-incoming-mail"></div><div id="principles-stage-bar" class="principles-stage-bar" role="tablist" aria-label="\u884C\u4E3A\u89C4\u8303\u76EE\u5F55\u72B6\u6001"></div><div id="principles-origin-strip" class="principles-origin-strip" role="group" aria-label="\u6309\u5F62\u6210\u6765\u6E90\u7B5B\u9009"></div><nav id="daxue-eight-tabs" class="principles-eight-tabs" aria-label="\u5206\u7C7B\u7EF4\u5EA6\u5BFC\u822A"></nav><div id="principle-list"></div><div id="principle-pages" class="batch-pagination"></div><details class="principle-classic-fold" style="margin-top:16px;"><summary>\u{1F4D6} \u5982\u4F55\u83B7\u5F97\u65B0\u7684\u884C\u4E3A\u89C4\u8303\u4E0E\u5BB6\u98CE\uFF1F\uFF08\u4EC5\u4E24\u7C7B\u6765\u6E90 \xB7 \u5148\u8003\u5BDF\u540E\u8F6C\u6B63\uFF09</summary>  <p class="growth-muted">1. <strong>\u89C4\u5212\u89C6\u56FE\u6A21\u5757\u6C89\u6DC0</strong>\uFF1A\u8FDB\u5165\u4EFB\u610F\u573A\u9986\u9879\u76EE\u7684\u8111\u56FE\uFF0C\u5728 <strong>\u{1F4DD} \u8BC4\u4F30\u590D\u76D8</strong> \u5361\u7247\u4E0A\u70B9\u300C\u{1F4DC} \u6C89\u6DC0\u5230\u884C\u4E3A\u89C4\u8303\u300D\uFF08\u6216\u9879\u76EE\u7ED3\u4E1A/\u6267\u884C\u8BB0\u5F55\u8BE6\u60C5\u4E2D\u5F52\u7EB3\uFF09\u3002<br>  2. <strong>\u5BB6\u957F\u90AE\u4EF6\u7EA6\u5B9A</strong>\uFF1A\u5BB6\u957F\u901A\u8FC7\u90AE\u7BB1\u7ED9\u5B69\u5B50\u53D1\u4FE1\uFF0C\u4E3B\u9898\u4EE5 <code>\u5BB6\u98CE\uFF1A</code> \u6216 <code>\u89C4\u8303\uFF1A</code> \u5F00\u5934\uFF08\u4F8B\u5982 <code>\u5BB6\u98CE\uFF1A\u8BDA\u5B9E\u5B88\u4FE1\u3001\u7B54\u5E94\u4E86\u5C31\u505A\u5230</code>\uFF09\uFF0C\u5B69\u5B50\u6536\u53D6\u90AE\u4EF6\u8FBE\u6210\u7EA6\u5B9A\u540E\u81EA\u52A8\u8FDB\u5165\u8003\u5BDF\u671F\u3002<br>  3. <strong>\u8003\u5BDF\u671F \u2192 \u6B63\u5F0F\u76EE\u5F55</strong>\uFF1A\u5728\u8003\u5BDF\u671F\u89C4\u8303\u8BE6\u60C5\u9875\u5B89\u6392\u4FEE\u8EAB\u9601\u56DB\u6B65\u9A8C\u8BC1\u8111\u56FE\uFF08\u76EE\u6807 \u2192 \u957F\u671F\u8DF5\u884C \u2192 \u8BC4\u4F30\u8FBE\u6807 \u2192 \u590D\u76D8\uFF09\uFF0C\u5168\u90E8\u8FBE\u6807\u540E\u5373\u53EF\u8F6C\u5165\u6B63\u5F0F\u884C\u4E3A\u89C4\u8303\u76EE\u5F55\u3002</p></details><footer class="principles-footer-bar">' + principleButton("\u{1F50D} \u300A\u5927\u5B66\u300B\u4E09\u7EB2\u516B\u76EE\u4E0E\u5BB6\u98CE\u5BFC\u8BFB", "openPrincipleClassicsGuide()", true) + "</footer></section>";
   };
   function setPrincipleView(view) {
     principleListView = ["formal", "probation", "archived"].includes(view) ? view : "formal";
@@ -25425,18 +25431,46 @@ function bootPrototypeRuntime() {
     }).join('<span class="principle-classic-sep" aria-hidden="true">\u3000</span>');
     return '<div class="principle-classical-scroll' + (large ? " is-folio" : "") + '"><div class="principle-classical-passage" role="list">' + entries + "</div></div>";
   }
-  function openJiafengMailNegotiation() {
-    const jiafengItems = (growthData().principles || []).filter((p) => !p.archived && p.step === "jiafeng");
-    const lines2 = jiafengItems.map((p, i) => i + 1 + ". " + p.title + (p.statement && p.statement !== p.title ? " \u2014 " + p.statement : ""));
-    return openShareItemByMail({
-      category: "principle",
-      dialogTitle: "\u{1F4EE} \u7ED9\u7238\u7238\u5988\u5988\u5199\u4FE1\u5546\u91CF\u5BB6\u98CE\u4F20\u627F",
-      subject: "\u60F3\u548C\u7238\u7238\u5988\u5988\u5546\u91CF\u6211\u4EEC\u7684\u5BB6\u98CE\u4F20\u627F",
-      body: "\u7238\u7238\u5988\u5988\u597D\uFF01\u6211\u60F3\u4E00\u8D77\u5546\u91CF\u6211\u4EEC\u7684\u5BB6\u98CE\u4F20\u627F\uFF1A\n" + (lines2.join("\n") || "\uFF08\u76EE\u524D\u8FD8\u6CA1\u6709\u5BB6\u98CE\u6761\u76EE\uFF09") + "\n\n\u6211\u7684\u60F3\u6CD5\u662F\uFF1A"
-    });
+  function jiafengInboundEmails() {
+    if (typeof familyMailboxState !== "function")
+      return [];
+    const box = familyMailboxState(), principles = growthData().principles || [];
+    return (box.messages || []).filter((m) => {
+      if (!m || m.direction !== "inbound")
+        return false;
+      if (m.adoptedForPrincipleId) {
+        const linked = principles.find((p) => p.id === m.adoptedForPrincipleId);
+        return linked ? linked.step === "jiafeng" : false;
+      }
+      if (!m.isPrincipleProposal)
+        return false;
+      return parsePrincipleProposalFromMail(m).step === "jiafeng";
+    }).sort((a, b) => String(b.createdAt || b.receivedAt || "").localeCompare(String(a.createdAt || a.receivedAt || "")));
+  }
+  function openJiafengInboxModal() {
+    principleDialog("jiafeng-inbox-dialog", "\u{1F3EE} \u67E5\u6536\u5BB6\u98CE\u4F20\u627F\u90AE\u4EF6", '<div id="jiafeng-inbox-body"></div>');
+    renderJiafengInboxModalBody();
+    return true;
+  }
+  function renderJiafengInboxModalBody() {
+    const host = document.getElementById("jiafeng-inbox-body");
+    if (!host)
+      return;
+    const cfg = typeof familyMailConfig === "function" ? familyMailConfig() : { configured: false };
+    const box = typeof familyMailboxState === "function" ? familyMailboxState() : { lastFetchedAt: "", lastSyncError: "" };
+    const mails = jiafengInboundEmails();
+    const statusHtml = cfg.configured ? '<div class="mail-relay-pill is-ready">\u{1F7E2} \u5DF2\u8FDE\u63A5\u5BB6\u957F\u90AE\u7BB1\uFF08' + escapeIslandText(cfg.parentEmail) + "\uFF09" + (box.lastFetchedAt ? " \xB7 \u4E0A\u6B21\u62C9\u53D6 " + escapeIslandText(box.lastFetchedAt.slice(0, 16).replace("T", " ")) : "") + "</div>" : '<div class="mail-relay-pill is-warn">\u{1F7E1} \u5C1A\u672A\u914D\u7F6E\u4EB2\u5B50\u90AE\u7BB1\u4E2D\u7EE7\uFF0C\u8BF7\u5148\u5B8C\u6210\u90AE\u7BB1\u914D\u7F6E\u540E\u518D\u62C9\u53D6\u5BB6\u957F\u5BB6\u98CE\u90AE\u4EF6\u3002</div>';
+    const cardsHtml = mails.map((m) => {
+      const parsed = parsePrincipleProposalFromMail(m);
+      const linked = m.adoptedForPrincipleId ? principleItem(m.adoptedForPrincipleId) : null;
+      const adoptedBadge = linked ? principleStage(linked) === "formal" ? '<span class="principle-stamp is-formal">\u{1F4DC} \u5DF2\u8F6C\u5165\u6B63\u5F0F\u89C4\u8303</span>' : '<span class="principle-stamp is-probation">\u{1F50D} \u5DF2\u5728\u8003\u5BDF\u671F</span>' : '<span class="principle-origin-pill is-parent_email">\u{1F4E9} \u5F85\u6536\u5165\u8003\u5BDF\u671F</span>';
+      return '<article class="principle-incoming-card"><div class="principle-norm-top"><strong>\u{1F3EE} ' + escapeIslandText(parsed.title) + "</strong>" + adoptedBadge + '</div><small class="growth-muted">\u6765\u81EA ' + escapeIslandText(parsed.senderName) + (m.date ? " \xB7 " + escapeIslandText(m.date) : "") + '</small><p class="principle-norm-text">' + escapeIslandText(parsed.statement) + "</p>" + (parsed.reason ? '<p class="growth-muted">\u5BB6\u957F\u5BC4\u8BED\uFF1A' + escapeIslandText(parsed.reason) + "</p>" : "") + ((m.media || []).length ? '<div class="mailbox-msg-media">' + m.media.map((f) => principleButton("\u{1F4CE} " + f.name, "openDomainMedia(" + JSON.stringify(f.id) + ")", true)).join("") + "</div>" : "") + '<div class="principles-toolbar">' + (linked ? principleButton("\u67E5\u770B\u89C4\u8303\u8BE6\u60C5", "closeGrowthDialog('jiafeng-inbox-dialog');openPersonalPrinciple(" + JSON.stringify(linked.id) + ")", true) : principleButton("\u{1F4E5} \u6536\u8FDB\u8003\u5BDF\u671F", "adoptPrincipleProposalFromMail(" + JSON.stringify(m.id) + ")", false)) + "</div></article>";
+    }).join("") || '<p class="growth-muted">\u6682\u65E0\u5BB6\u98CE\u4F20\u627F\u90AE\u4EF6\u3002\u5BB6\u957F\u53D1\u9001\u4E3B\u9898\u4EE5\u300C\u5BB6\u98CE\uFF1A\u300D\u6216\u300C\u5BB6\u5EAD\u7EA6\u5B9A\uFF1A\u300D\u5F00\u5934\u7684\u90AE\u4EF6\u540E\uFF0C\u70B9\u51FB\u4E0A\u65B9\u300C\u{1F504} \u62C9\u53D6\u5BB6\u98CE\u90AE\u4EF6\u300D\u5373\u53EF\u63A5\u6536\u3002</p>';
+    host.innerHTML = statusHtml + (box.lastSyncError ? '<p class="batch-error">' + escapeIslandText(box.lastSyncError) + "</p>" : "") + '<div class="principles-toolbar">' + principleButton("\u{1F504} \u62C9\u53D6\u5BB6\u98CE\u90AE\u4EF6", "syncFamilyMailboxInbox({refreshPrinciples:true})", false) + (!cfg.configured ? principleButton("\u2699\uFE0F \u914D\u7F6E\u90AE\u7BB1", "openFamilyMailSettings()", true) : "") + '</div><div class="jiafeng-inbox-list">' + cardsHtml + "</div>";
   }
   function principleJiafengUnifiedBarHtml() {
-    return '<section class="principle-family-unified-bar"><div class="principle-family-unified-info"><strong>\u{1F3EE} \u5BB6\u98CE\u4F20\u627F \xB7 \u5BB6\u957F\u90AE\u4EF6\u76F4\u8FBE\u8003\u5BDF\u671F</strong><span>\u5BB6\u957F\u53D1\u9001\u4E3B\u9898\u4EE5\u300C\u5BB6\u98CE\uFF1A\u300D\u6216\u300C\u5BB6\u5EAD\u7EA6\u5B9A\uFF1A\u300D\u5F00\u5934\u7684\u90AE\u4EF6\uFF0C\u5B69\u5B50\u91C7\u7EB3\u540E\u8FDB\u5165\u8003\u5BDF\u671F\uFF0C\u5728\u4FEE\u8EAB\u9601\u5B8C\u6210\u957F\u671F\u89C4\u8303\u9A8C\u8BC1\u5373\u53EF\u8F6C\u5165\u6B63\u5F0F\u884C\u4E3A\u89C4\u8303\u3002</span></div><div class="principles-toolbar">' + principleButton("\u{1F4EC} \u67E5\u6536\u5BB6\u957F\u90AE\u4EF6", "openFamilyMailbox()", false) + principleButton("\u{1F4EE} \u5199\u4FE1\u548C\u5BB6\u957F\u5546\u91CF", "openJiafengMailNegotiation()", true) + "</div></section>";
+    const pendingCount = jiafengInboundEmails().filter((m) => !m.adoptedForPrincipleId).length;
+    return '<section class="principle-family-unified-bar"><div class="principle-family-unified-info"><strong>\u{1F3EE} \u5BB6\u98CE\u4F20\u627F \xB7 \u5BB6\u957F\u90AE\u4EF6\u76F4\u8FBE\u8003\u5BDF\u671F</strong><span>\u5BB6\u957F\u53D1\u9001\u4E3B\u9898\u4EE5\u300C\u5BB6\u98CE\uFF1A\u300D\u6216\u300C\u5BB6\u5EAD\u7EA6\u5B9A\uFF1A\u300D\u5F00\u5934\u7684\u90AE\u4EF6\uFF0C\u5B69\u5B50\u6536\u8FDB\u8003\u5BDF\u671F\u5E76\u5728\u4FEE\u8EAB\u9601\u5B8C\u6210\u957F\u671F\u9A8C\u8BC1\u540E\u6C89\u6DC0\u4E3A\u6B63\u5F0F\u89C4\u8303\u3002</span></div><div class="principles-toolbar">' + principleButton("\u{1F4EC} \u67E5\u6536\u5BB6\u98CE\u90AE\u4EF6" + (pendingCount ? " (" + pendingCount + " \u5C01\u5F85\u6536)" : ""), "openJiafengInboxModal()", false) + "</div></section>";
   }
   function refreshPrincipleList() {
     const list = document.getElementById("principle-list");
@@ -25568,6 +25602,7 @@ function bootPrototypeRuntime() {
     if (typeof updateMailboxLauncherBadge === "function")
       updateMailboxLauncherBadge();
     closeGrowthDialog("family-mailbox-dialog");
+    closeGrowthDialog("jiafeng-inbox-dialog");
     principleListView = "probation";
     refreshPrincipleList();
     openPersonalPrinciple(item.id);
@@ -29083,8 +29118,12 @@ function bootPrototypeRuntime() {
     window2.principleChineseOrdinal = principleChineseOrdinal;
   if (typeof principleClassicalPassageHtml === "function")
     window2.principleClassicalPassageHtml = principleClassicalPassageHtml;
-  if (typeof openJiafengMailNegotiation === "function")
-    window2.openJiafengMailNegotiation = openJiafengMailNegotiation;
+  if (typeof jiafengInboundEmails === "function")
+    window2.jiafengInboundEmails = jiafengInboundEmails;
+  if (typeof openJiafengInboxModal === "function")
+    window2.openJiafengInboxModal = openJiafengInboxModal;
+  if (typeof renderJiafengInboxModalBody === "function")
+    window2.renderJiafengInboxModalBody = renderJiafengInboxModalBody;
   if (typeof principleJiafengUnifiedBarHtml === "function")
     window2.principleJiafengUnifiedBarHtml = principleJiafengUnifiedBarHtml;
   if (typeof refreshPrincipleList === "function")

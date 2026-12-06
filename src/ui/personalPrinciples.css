@@ -61,6 +61,7 @@
 .principle-family-unified-info{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .principle-family-unified-info strong{font-size:15px;color:#6b3b12}
 .principle-family-unified-info span{font-size:12.5px;color:#85663e}
+.jiafeng-inbox-list{display:flex;flex-direction:column;gap:10px;margin-top:8px}
 .principle-verify-checklist{list-style:none;margin:10px 0 12px;padding:0;display:flex;flex-direction:column;gap:8px}
 .principle-verify-checklist li{display:flex;align-items:flex-start;gap:10px;padding:9px 12px;border-radius:12px;background:#fffef8;border:1px solid #d5ae6866}
 .principle-verify-checklist li.is-done{background:#f1faec;border-color:#8ec47a}

@@ -238,6 +238,7 @@ async function syncFamilyMailboxInbox(options = {}) {
 function refreshOpenMailViews() {
   updateMailboxLauncherBadge();
   if (document.getElementById('family-mailbox-dialog')) renderFamilyMailboxBody();
+  if (document.getElementById('jiafeng-inbox-dialog') && typeof renderJiafengInboxModalBody === 'function') renderJiafengInboxModalBody();
   if (document.getElementById('bounty-modal-backdrop')?.style.display !== 'none') renderBountyMailPanel();
   if (document.getElementById('principles-workspace') && typeof refreshPrincipleList === 'function') refreshPrincipleList();
 }

@@ -30,8 +30,10 @@ function principleStageBadgeHtml(item,old=false){
   if(old)return '<span class="principle-stamp">历史版本</span>';
   if(item.archived)return '<span class="principle-stamp is-archived">已收起</span>';
   if(principleStage(item)==='formal')return '<span class="principle-stamp is-formal">📜 正式规范 ✓</span>';
-  const count=principlePracticeRecords(getDomainState(),item).length;
-  return '<span class="principle-stamp is-probation">🔍 考察期'+(count?' · 已实践 '+count+' 次，可转正':' · 待实践验证')+'</span>';
+  const prog=principleVerificationProgress(getDomainState(),item);
+  if(prog.ready)return '<span class="principle-stamp is-probation">🔍 考察期 · 验证达标，可转正</span>';
+  if(prog.mode==='structured')return '<span class="principle-stamp is-probation">🔍 考察期 · 践行 '+prog.practiceCount+'/'+prog.requiredCount+'</span>';
+  return '<span class="principle-stamp is-probation">🔍 考察期 · 待实践验证</span>';
 }
 
 function principleReferenceHtml(ref){
@@ -86,7 +88,7 @@ renderTreeSpecializedWorkspace=function(){
     +'<details class="principle-classic-fold" style="margin-top:16px;"><summary>📖 如何获得新的行为规范与家风？（仅两类来源 · 先考察后转正）</summary>'
     +'  <p class="growth-muted">1. <strong>规划视图模块沉淀</strong>：进入任意场馆项目的脑图，在 <strong>📝 评估复盘</strong> 卡片上点「📜 沉淀到行为规范」（或项目结业/执行记录详情中归纳）。<br>'
     +'  2. <strong>家长邮件约定</strong>：家长通过邮箱给孩子发信，主题以 <code>家风：</code> 或 <code>规范：</code> 开头（例如 <code>家风：诚实守信、答应了就做到</code>），孩子收取邮件达成约定后自动进入考察期。<br>'
-    +'  3. <strong>考察期 → 正式目录</strong>：在考察期规范详情页点击「🧪 安排考察实践」并完成至少 1 次真实实践打卡后，点「✅ 通过实践验证 · 转入正式目录」即可收入正式行为规范目录。</p>'
+    +'  3. <strong>考察期 → 正式目录</strong>：在考察期规范详情页安排修身阁四步验证脑图（目标 → 长期践行 → 评估达标 → 复盘），全部达标后即可转入正式行为规范目录。</p>'
     +'</details>'
     +'<footer class="principles-footer-bar">'
     +   principleButton('🔍 《大学》三纲八目与家风导读','openPrincipleClassicsGuide()',true)
@@ -172,23 +174,67 @@ function principleClassicalPassageHtml(stepItems,emptyText,large=false){
   return '<div class="principle-classical-scroll'+(large?' is-folio':'')+'"><div class="principle-classical-passage" role="list">'+entries+'</div></div>';
 }
 
-function openJiafengMailNegotiation(){
-  const jiafengItems=(growthData().principles||[]).filter(p=>!p.archived&&p.step==='jiafeng');
-  const lines=jiafengItems.map((p,i)=>(i+1)+'. '+p.title+(p.statement&&p.statement!==p.title?' — '+p.statement:''));
-  return openShareItemByMail({
-    category:'principle',
-    dialogTitle:'📮 给爸爸妈妈写信商量家风传承',
-    subject:'想和爸爸妈妈商量我们的家风传承',
-    body:'爸爸妈妈好！我想一起商量我们的家风传承：\n'+(lines.join('\n')||'（目前还没有家风条目）')+'\n\n我的想法是：'
-  });
+function jiafengInboundEmails(){
+  if(typeof familyMailboxState!=='function')return [];
+  const box=familyMailboxState(),principles=growthData().principles||[];
+  return (box.messages||[]).filter(m=>{
+    if(!m||m.direction!=='inbound')return false;
+    if(m.adoptedForPrincipleId){
+      const linked=principles.find(p=>p.id===m.adoptedForPrincipleId);
+      return linked?linked.step==='jiafeng':false;
+    }
+    if(!m.isPrincipleProposal)return false;
+    return parsePrincipleProposalFromMail(m).step==='jiafeng';
+  }).sort((a,b)=>String(b.createdAt||b.receivedAt||'').localeCompare(String(a.createdAt||a.receivedAt||'')));
+}
+
+function openJiafengInboxModal(){
+  principleDialog('jiafeng-inbox-dialog','🏮 查收家风传承邮件','<div id="jiafeng-inbox-body"></div>');
+  renderJiafengInboxModalBody();
+  return true;
+}
+
+function renderJiafengInboxModalBody(){
+  const host=document.getElementById('jiafeng-inbox-body');if(!host)return;
+  const cfg=typeof familyMailConfig==='function'?familyMailConfig():{configured:false};
+  const box=typeof familyMailboxState==='function'?familyMailboxState():{lastFetchedAt:'',lastSyncError:''};
+  const mails=jiafengInboundEmails();
+  const statusHtml=cfg.configured
+    ? '<div class="mail-relay-pill is-ready">🟢 已连接家长邮箱（'+escapeIslandText(cfg.parentEmail)+'）'+(box.lastFetchedAt?' · 上次拉取 '+escapeIslandText(box.lastFetchedAt.slice(0,16).replace('T',' ')):'')+'</div>'
+    : '<div class="mail-relay-pill is-warn">🟡 尚未配置亲子邮箱中继，请先完成邮箱配置后再拉取家长家风邮件。</div>';
+  const cardsHtml=mails.map(m=>{
+    const parsed=parsePrincipleProposalFromMail(m);
+    const linked=m.adoptedForPrincipleId?principleItem(m.adoptedForPrincipleId):null;
+    const adoptedBadge=linked
+      ? (principleStage(linked)==='formal'?'<span class="principle-stamp is-formal">📜 已转入正式规范</span>':'<span class="principle-stamp is-probation">🔍 已在考察期</span>')
+      : '<span class="principle-origin-pill is-parent_email">📩 待收入考察期</span>';
+    return '<article class="principle-incoming-card">'
+      +'<div class="principle-norm-top"><strong>🏮 '+escapeIslandText(parsed.title)+'</strong>'+adoptedBadge+'</div>'
+      +'<small class="growth-muted">来自 '+escapeIslandText(parsed.senderName)+(m.date?' · '+escapeIslandText(m.date):'')+'</small>'
+      +'<p class="principle-norm-text">'+escapeIslandText(parsed.statement)+'</p>'
+      +(parsed.reason?'<p class="growth-muted">家长寄语：'+escapeIslandText(parsed.reason)+'</p>':'')
+      +((m.media||[]).length?'<div class="mailbox-msg-media">'+m.media.map(f=>principleButton('📎 '+f.name,'openDomainMedia('+JSON.stringify(f.id)+')',true)).join('')+'</div>':'')
+      +'<div class="principles-toolbar">'
+      +(linked
+        ? principleButton('查看规范详情','closeGrowthDialog(\'jiafeng-inbox-dialog\');openPersonalPrinciple('+JSON.stringify(linked.id)+')',true)
+        : principleButton('📥 收进考察期','adoptPrincipleProposalFromMail('+JSON.stringify(m.id)+')',false))
+      +'</div></article>';
+  }).join('')||'<p class="growth-muted">暂无家风传承邮件。家长发送主题以「家风：」或「家庭约定：」开头的邮件后，点击上方「🔄 拉取家风邮件」即可接收。</p>';
+  host.innerHTML=statusHtml
+    +(box.lastSyncError?'<p class="batch-error">'+escapeIslandText(box.lastSyncError)+'</p>':'')
+    +'<div class="principles-toolbar">'
+    +principleButton('🔄 拉取家风邮件','syncFamilyMailboxInbox({refreshPrinciples:true})',false)
+    +(!cfg.configured?principleButton('⚙️ 配置邮箱','openFamilyMailSettings()',true):'')
+    +'</div>'
+    +'<div class="jiafeng-inbox-list">'+cardsHtml+'</div>';
 }
 
 function principleJiafengUnifiedBarHtml(){
+  const pendingCount=jiafengInboundEmails().filter(m=>!m.adoptedForPrincipleId).length;
   return '<section class="principle-family-unified-bar">'
-    +'<div class="principle-family-unified-info"><strong>🏮 家风传承 · 家长邮件直达考察期</strong><span>家长发送主题以「家风：」或「家庭约定：」开头的邮件，孩子采纳后进入考察期，在修身阁完成长期规范验证即可转入正式行为规范。</span></div>'
+    +'<div class="principle-family-unified-info"><strong>🏮 家风传承 · 家长邮件直达考察期</strong><span>家长发送主题以「家风：」或「家庭约定：」开头的邮件，孩子收进考察期并在修身阁完成长期验证后沉淀为正式规范。</span></div>'
     +'<div class="principles-toolbar">'
-    +principleButton('📬 查收家长邮件','openFamilyMailbox()',false)
-    +principleButton('📮 写信和家长商量','openJiafengMailNegotiation()',true)
+    +principleButton('📬 查收家风邮件'+(pendingCount?' ('+pendingCount+' 封待收)':''),'openJiafengInboxModal()',false)
     +'</div></section>';
 }
 
@@ -338,6 +384,7 @@ function adoptPrincipleProposalFromMail(messageId){
   domainEvent('principle.adopted-from-mail',item.id,'与家长通过邮件达成行为规范约定《'+item.title+'》（进入考察期）',{principleId:item.id,mailId:msg.id});
   if(typeof updateMailboxLauncherBadge==='function')updateMailboxLauncherBadge();
   closeGrowthDialog('family-mailbox-dialog');
+  closeGrowthDialog('jiafeng-inbox-dialog');
   principleListView='probation';
   refreshPrincipleList();
   openPersonalPrinciple(item.id);

@@ -115,11 +115,11 @@ export default async function({evaluate}){
     const noDuplicateFamilyFooter=!document.querySelector('#principles-workspace .principles-footer-bar [onclick*="openFamilyPactModal"]')&&!jiafengCard?.querySelector('[onclick*="openFamilyProfile"]');
     out.behaviorCodeNineCategoriesAndNoAddBtn=chapterCards.length===9&&!!jiafengCard&&(jiafengCard.textContent||'').includes('家风传承')&&classicFolds.length>=9&&noDuplicateFamilyFooter&&footerText.includes('家风导读')&&noInModuleAddButtons;
 
-    // 13. Single-chapter view switches cleanly with Prev/Next navigation (simplified Jiafeng email bar)
+    // 13. Single-chapter view switches cleanly with Prev/Next navigation (focused Jiafeng inbox button only, no negotiate-mail clutter)
     window.setPrincipleStepFilter('jiafeng');
     const singleBanner=document.querySelector('.principle-single-banner')?.textContent||'';
     const singleUnifiedBar=document.querySelector('.principle-family-unified-bar')?.textContent||'';
-    out.behaviorCodeSingleChapter=singleBanner.includes('家风传承')&&singleBanner.includes('全景')&&singleUnifiedBar.includes('查收家长邮件')&&singleUnifiedBar.includes('写信和家长商量')&&!singleUnifiedBar.includes('共同商定');
+    out.behaviorCodeSingleChapter=singleBanner.includes('家风传承')&&singleBanner.includes('全景')&&singleUnifiedBar.includes('查收家风邮件')&&!singleUnifiedBar.includes('写信和家长商量')&&!singleUnifiedBar.includes('共同商定');
     window.setPrincipleStepFilter('all');
 
     // 14. Source 1: Planning view review card -> "📜 沉淀到行为规范" -> enters Probation (考察期) -> 4-card long-term verification mindmap -> blocked until practice + achieved evaluate + review
@@ -541,11 +541,18 @@ export default async function({evaluate}){
     window.closeGrowthDialog('principle-detail');
     out.behaviorCodeClassicalTextScrollAndDetailPopup=classicalEntries.length===2&&!!chapterScroll&&noBulkySubCardsInChapter&&classicalEntries[0].textContent.includes('一、')&&classicalEntries[1].textContent.includes('二、')&&detailModalOpen;
 
-    // 37. Simplified Jiafeng mail -> probation -> 4-card long-term mindmap verification in 修身阁 -> strict promotion gate -> formal
+    // 37. Focused Jiafeng inbox modal (ONLY Jiafeng emails, zero unrelated mail categories/compose) -> probation -> 4-card mindmap -> strict promotion gate -> formal
     const curState=window.getDomainState();
-    window.ingestRemoteInboxMessages(curState,[{remoteMessageId:'<parent-jiafeng-v195@mail>',from:'mom@test.local',to:'kid@test.local',senderName:'妈妈',subject:'家庭约定：先完成作业再看动画',text:'内容：每天放学先按计划完成作业并整理书桌，再看动画片。\\n原因：先履行责任再享受放松，是我们家的好家风。',receivedAt:new Date().toISOString()}]);
+    window.ingestRemoteInboxMessages(curState,[
+      {remoteMessageId:'<unrelated-bounty-v196@mail>',from:'mom@test.local',to:'kid@test.local',senderName:'妈妈',subject:'悬赏：周末打扫阳台',text:'验收标准：扫干净阳台',receivedAt:new Date().toISOString()},
+      {remoteMessageId:'<parent-jiafeng-v195@mail>',from:'mom@test.local',to:'kid@test.local',senderName:'妈妈',subject:'家庭约定：先完成作业再看动画',text:'内容：每天放学先按计划完成作业并整理书桌，再看动画片。\\n原因：先履行责任再享受放松，是我们家的好家风。',receivedAt:new Date().toISOString()}
+    ]);
+    window.openJiafengInboxModal();
+    const jfInboxText=document.getElementById('jiafeng-inbox-dialog')?.textContent||'';
+    const jfInboxFocusedOnly=jfInboxText.includes('先完成作业再看动画')&&!jfInboxText.includes('悬赏往来')&&!jfInboxText.includes('成长家书')&&!jfInboxText.includes('家庭协商')&&!jfInboxText.includes('问题讨论')&&!jfInboxText.includes('写一封信')&&!jfInboxText.includes('周末打扫阳台');
     const jfMsg=curState.growth.mailbox.messages.find(m=>m.remoteMessageId==='<parent-jiafeng-v195@mail>');
     const jfNorm=window.adoptPrincipleProposalFromMail(jfMsg.id);
+    const jfInboxClosedAfterAdopt=!document.getElementById('jiafeng-inbox-dialog');
     window.openPrincipleAction(jfNorm.id);
     document.getElementById('principle-action-title').value='放学先完成作业再看动画';
     document.getElementById('principle-action-date').value=today;
@@ -572,7 +579,7 @@ export default async function({evaluate}){
     );
     const jfPromoted=window.promotePersonalPrincipleToFormal(jfNorm.id);
     window.closeGrowthDialog('principle-detail');
-    out.familyPactMergedIntoJiafengWorks=!!jfNorm&&jfNorm.step==='jiafeng'&&jfNorm.stage==='formal'&&detailChecklistText.includes('长期践行打卡')&&detailChecklistText.includes('考察达标评估')&&detailChecklistText.includes('验证复盘沉淀')&&canvasCards.length===4&&jfNodes.map(n=>n.nodeType).join(',')==='goal,habit,evaluate,review'&&jfEdges.length===3&&blockedBeforeEvalAndReview&&!!jfPromoted;
+    out.familyPactMergedIntoJiafengWorks=jfInboxFocusedOnly&&jfInboxClosedAfterAdopt&&!!jfNorm&&jfNorm.step==='jiafeng'&&jfNorm.stage==='formal'&&detailChecklistText.includes('长期践行打卡')&&detailChecklistText.includes('考察达标评估')&&detailChecklistText.includes('验证复盘沉淀')&&canvasCards.length===4&&jfNodes.map(n=>n.nodeType).join(',')==='goal,habit,evaluate,review'&&jfEdges.length===3&&blockedBeforeEvalAndReview&&!!jfPromoted;
 
     return out;
   })()`);
