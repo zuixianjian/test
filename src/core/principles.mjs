@@ -168,7 +168,7 @@ export function createPrinciplePractice(state,id,revisionId,request,today=domain
     }
   },project);
   const practiceNode=domainNode({
-    title,nodeType:'habit',plannedDate:date,frequency,isCheckinNode:true,dependencies:[],
+    title,nodeType:'habit',plannedDate:date,endDate,frequency,isCheckinNode:true,dependencies:[],
     canvasPosition:{x:470,y:90},
     cardPayload:{
       description:'按周期持续践行《'+item.title+'》，真实记录每次做到与遇到的困难，为考察达标评估积累事实依据。',

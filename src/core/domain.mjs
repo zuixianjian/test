@@ -4,6 +4,7 @@ export function domainDate(date=new Date()) { return date.getFullYear()+'-'+Stri
 export function domainShift(key,days) { const [y,m,d]=key.split('-').map(Number);return domainDate(new Date(y,m-1,d+days,12)); }
 export function domainValidDate(key) { return /^\d{4}-\d{2}-\d{2}$/.test(key||'') && domainDate(new Date(key+'T12:00:00'))===key; }
 export function domainDefaultNodeDate(project,today=domainDate()) {
+  if(!project||!domainValidDate(project.startDate)||!domainValidDate(project.endDate)||project.endDate<project.startDate)return today;
   return today<project.startDate?project.startDate:today>project.endDate?project.endDate:today;
 }
 export function domainExecutionQueue(tasks,today=domainDate()) {
@@ -18,10 +19,14 @@ export function domainNode(config, project) {
   const evidence=config.evidenceType||payload.evidenceType||config.checkinType||config.evidence||config.deliverableType|| (type==='drill'?'photo':type==='goal'?'text':'none');
   const map={image:'photo',timer:'none',composite:'photo'};
   const now=new Date().toISOString();
+  const plannedDate=domainValidDate(config.plannedDate)?config.plannedDate:(domainValidDate(project?.startDate)?project.startDate:domainDate());
+  const frequency=['once','daily','weekdays','weekly','workday'].includes(config.frequency||payload.frequency)?(config.frequency||payload.frequency):'once';
+  const rawEndDate=config.endDate||payload.endDate||'';
+  const endDate=frequency==='once'?'':(domainValidDate(rawEndDate)&&rawEndDate>=plannedDate?rawEndDate:'');
   return { id:config.id||config.nodeId||domainId('node'), projectId:project.id,pavilionId:project.pavilion,title:String(config.title||'新节点').trim(),nodeType:type,
     isCheckinNode:type!=='text'&&(config.isCheckinNode ?? config.needsCheckin ?? config.isActionable ?? (type!=='goal')),
-    status:config.status||'pending',weight:Number.isFinite(Number(config.weight))&&Number(config.weight)>0?Number(config.weight):1,plannedDate:config.plannedDate||project.startDate,
-    frequency:['once','daily','weekdays','weekly','workday'].includes(config.frequency||payload.frequency)?(config.frequency||payload.frequency):'once',dependencies:[...new Set(config.dependencies||[])],
+    status:config.status||'pending',weight:Number.isFinite(Number(config.weight))&&Number(config.weight)>0?Number(config.weight):1,plannedDate,endDate,
+    frequency,dependencies:[...new Set(config.dependencies||[])],
     canvasPosition:config.canvasPosition||{x:80,y:90},groupId:config.groupId||null,groupRoot:config.groupRoot||null,
     createdAt:config.createdAt||now,updatedAt:config.updatedAt||now,
     cardPayload:{...payload,description:payload.description||config.description||config.formula||config.quote||config.cause||config.content||'',
@@ -35,15 +40,32 @@ export function domainNode(config, project) {
     scheduleVersions:Array.isArray(config.scheduleVersions)?JSON.parse(JSON.stringify(config.scheduleVersions)):[],
     executionRecords:(config.executionRecords||[]).map(r=>typeof r==='string'?r:r?.id).filter(Boolean),readCount:config.readCount||0,lastReadTime:config.lastReadTime||null,achievementId:config.achievementId||null };
 }
+export function domainNodeEndDate(node,project) {
+  const start=node?.plannedDate||project?.startDate||'';
+  if(!domainValidDate(start))return '';
+  const freq=node?.frequency||'once';
+  if(freq==='once')return start;
+  if(domainValidDate(node?.endDate)&&node.endDate>=start)return node.endDate;
+  if(domainValidDate(project?.endDate)&&project.endDate>=start)return project.endDate;
+  return domainShift(start,6);
+}
 function domainBaseOccurrenceDates(node,project,from,to) {
-  const start=node.plannedDate||project.startDate;
-  if(!domainValidDate(start)||!domainValidDate(project.endDate))return [];
-  if(node.frequency==='once')return start>=from&&start<=to&&start<=project.endDate?[start]:[];
-  const result=[];let cursor=start>from?start:from;
-  for(let limit=0;cursor<=to&&cursor<=project.endDate&&limit<36600;limit++,cursor=domainShift(cursor,1)){
+  const start=node.plannedDate||project?.startDate;
+  if(!domainValidDate(start))return [];
+  const freq=node.frequency||'once';
+  if(freq==='once'){
+    if(domainValidDate(from)&&start<from)return [];
+    if(domainValidDate(to)&&start>to)return [];
+    return [start];
+  }
+  const nodeEnd=domainNodeEndDate(node,project);
+  if(!domainValidDate(nodeEnd)||nodeEnd<start)return [];
+  const upper=domainValidDate(to)&&to<nodeEnd?to:nodeEnd;
+  const result=[];let cursor=domainValidDate(from)&&from>start?from:start;
+  for(let limit=0;cursor<=upper&&limit<36600;limit++,cursor=domainShift(cursor,1)){
     const weekday=new Date(cursor+'T12:00:00').getDay();
-    if((node.frequency==='weekdays'||node.frequency==='workday')&&(weekday===0||weekday===6))continue;
-    if(node.frequency==='weekly'&&weekday!==new Date(start+'T12:00:00').getDay())continue;
+    if((freq==='weekdays'||freq==='workday')&&(weekday===0||weekday===6))continue;
+    if(freq==='weekly'&&weekday!==new Date(start+'T12:00:00').getDay())continue;
     result.push(cursor);
   }return result;
 }
@@ -51,13 +73,16 @@ export function domainScheduleAt(node,date){
   const versions=(node.scheduleVersions||[]).filter(v=>domainValidDate(v.effectiveFrom)&&domainValidDate(v.plannedDate)).sort((a,b)=>a.effectiveFrom.localeCompare(b.effectiveFrom));
   return [...versions].reverse().find(v=>v.effectiveFrom<=date)||node;
 }
-export function occurrenceDates(node,project,from=project.startDate,to=project.endDate) {
+export function occurrenceDates(node,project,from=null,to=null) {
   const versions=(node.scheduleVersions||[]).filter(v=>domainValidDate(v.effectiveFrom)&&domainValidDate(v.plannedDate)).sort((a,b)=>a.effectiveFrom.localeCompare(b.effectiveFrom));
   if(!versions.length)return domainBaseOccurrenceDates(node,project,from,to);
   const dates=[];
   for(let i=0;i<versions.length;i++){
-    const v=versions[i],start=v.effectiveFrom>from?v.effectiveFrom:from,end=versions[i+1]?domainShift(versions[i+1].effectiveFrom,-1):to,limit=end<to?end:to;
-    if(start<=limit)dates.push(...domainBaseOccurrenceDates({...node,...v},project,start,limit));
+    const v=versions[i];
+    const start=domainValidDate(from)&&from>v.effectiveFrom?from:v.effectiveFrom;
+    const nextEnd=versions[i+1]?domainShift(versions[i+1].effectiveFrom,-1):null;
+    const limit=domainValidDate(to)&&nextEnd?(nextEnd<to?nextEnd:to):(nextEnd||to);
+    if(!domainValidDate(limit)||start<=limit)dates.push(...domainBaseOccurrenceDates({...node,...v},project,start,limit));
   }
   return [...new Set(dates)].sort();
 }

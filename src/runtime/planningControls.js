@@ -62,6 +62,7 @@ function deletePlanningNode(id,scope='node'){
   if(navProj&&Array.isArray(navProj.collapsedNodeIds))navProj.collapsedNodeIds=navProj.collapsedNodeIds.filter(cid=>!ids.has(cid));
   const store=window.PROJECT_CANVAS_STORE[impact.projectId]||(window.PROJECT_CANVAS_STORE[impact.projectId]={nodes:state.nodesByProject[impact.projectId],edges:[],cardsHtml:''});
   store.edges=(store.edges||[]).filter(e=>!ids.has(e.sourceId)&&!ids.has(e.targetId));
+  const proj=state.projects.find(p=>p.id===impact.projectId);if(proj)syncProjectDerivedDates(proj,state.nodesByProject[impact.projectId]);
   cancelCanvasConnection();
   if(!store.edges.some(edge=>edge.id===currentActiveEdgeId)){closeRouteSettings();currentActiveEdgeId=null;}
   renderDomainCanvas(impact.projectId);saveCurrentProjectCanvasSnapshot();refreshDomainProjections();notifyIslandStateChanged();return true;

@@ -709,6 +709,35 @@ export default async function({evaluate}){
     window.ACHIEVEMENT_STATE.cultivationItems=window.ACHIEVEMENT_STATE.cultivationItems.filter(a=>a.id!=='ach-del-mod');
     out.v210AuditLogicAndDataFixesWork=blockedBeforeSubmit&&approvedAfterSubmit&&unmetHomeCtaHonest&&evalBlockedBeforePractice&&openedFirstEval&&firstEvalUnmet&&reEvalUnlocked&&progressAfterUnmet&&reEvalSubmitted&&reEvalLockedAfterPass&&deletedFilteredFromPrinciples&&deletedAchNotInStudy;
 
+    // 41. v2.2.0 card-derived project start/end dates: modal hides manual pickers, recurring card endDate & once card plannedDate freely drive project span
+    window.enterSecondaryWorkspace('study','gantt');
+    window.openAddProjectModal();
+    const modalHidesManualDates=document.getElementById('input-proj-start')?.type==='hidden'&&document.getElementById('input-proj-end')?.type==='hidden'&&!!document.getElementById('proj-auto-cycle-box');
+    document.getElementById('input-proj-title').value='卡片自动周期项目';
+    const createdAutoProjOk=window.confirmAddNewProject()===true;
+    const autoP=window.getDomainState().projects.find(p=>p.title==='卡片自动周期项目');
+    const autoInitialDerived=!!autoP&&autoP.startDate===today&&autoP.endDate===today;
+    window.enterTertiaryWorkspace(autoP.id);
+    window.openNodeCreator();
+    window.selectNodeCreatorType('habit');
+    document.querySelector('#node-creator-card [data-creator-field="title"]').value='十日循环小习惯';
+    document.querySelector('#node-creator-card [data-creator-field="plannedDate"]').value=window.domainShift(today,1);
+    const endFieldEl=document.querySelector('#node-creator-card [data-creator-field="endDate"]');
+    const creatorShowsEndDate=!!endFieldEl;
+    if(endFieldEl)endFieldEl.value=window.domainShift(today,10);
+    const createdHabitOk=window.submitNodeCreator(false)===true;
+    const expandedByHabit=autoP.startDate===today&&autoP.endDate===window.domainShift(today,10);
+    // Extending a once card's plannedDate beyond old endDate freely updates project.endDate without rejection
+    const autoDrill=(window.getDomainState().nodesByProject[autoP.id]||[]).find(n=>n.nodeType==='drill');
+    window.updateDomainNode(autoDrill.id,'plannedDate',window.domainShift(today,15));
+    const expandedByOnceCard=autoP.endDate===window.domainShift(today,15);
+    // Edit modal displays card-derived cycle in read-only box
+    window.enterSecondaryWorkspace('study','gantt');
+    window.openEditProjectModal(autoP.id);
+    const editShowsDerivedRange=(document.getElementById('proj-auto-cycle-text')?.textContent||'').includes(window.domainShift(today,15));
+    window.closeAddProjectModal();
+    out.v220CardDerivedProjectDatesWork=modalHidesManualDates&&createdAutoProjOk&&autoInitialDerived&&creatorShowsEndDate&&createdHabitOk&&expandedByHabit&&expandedByOnceCard&&editShowsDerivedRange;
+
     return out;
   })()`);
 

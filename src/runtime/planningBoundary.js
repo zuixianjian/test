@@ -72,6 +72,7 @@ deriveNodesFromReflectionCard=function(id,event){
     store.edges=Array.isArray(store.edges)?store.edges:[];
     store.edges.push({id:domainId('edge'),sourceId:id,targetId:child.id,type:'派生',label:'复盘后续规划'});count++;
   }
+  syncProjectDerivedDates(project,nodes);
   renderDomainCanvas(project.id);saveCurrentProjectCanvasSnapshot();refreshDomainProjections();
   if(count)domainEvent('review.derived',id,'基于已保存复盘创建 '+count+' 项后续规划',{projectId:project.id,recordId:record.id});else showIslandToast('该复盘行动已创建后续规划');return count;
 };

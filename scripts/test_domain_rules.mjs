@@ -107,4 +107,10 @@ assert.equal(projectProgress(project,[partialEval],[unmetEvalRec]).complete,fals
 // Accepted bounty linked to an active project does not emit a duplicate standalone bounty task
 const linkedBounty={id:'bounty-linked',title:'关联项目挑战',status:'accepted',acceptedDate:'2026-11-13',endDate:'2026-11-19',linkedProjectId:project.id};
 assert.equal(scheduleDomain({...state,bounties:[linkedBounty]},'2026-11-14').some(t=>t.bountyId===linkedBounty.id),false);
+// Recurring node uses its own card-level endDate even if project.endDate is blank or earlier
+const freeProj={id:'free-proj',pavilion:'study',startDate:'',endDate:''};
+const cardDaily=domainNode({id:'card-daily',nodeType:'habit',plannedDate:'2026-11-13',endDate:'2026-11-16',frequency:'daily'},freeProj);
+assert.deepEqual(occurrenceDates(cardDaily,freeProj),['2026-11-13','2026-11-14','2026-11-15','2026-11-16']);
+const cardOnceFar=domainNode({id:'card-once-far',nodeType:'drill',plannedDate:'2026-12-25',frequency:'once'},project);
+assert.deepEqual(occurrenceDates(cardOnceFar,project),['2026-12-25']);
 console.log('PASS: recurrence, weighted nodes, late completion, per-day dependencies, evidence validation, evaluate node (met & unmet), actual metrics and independent bounty dates');

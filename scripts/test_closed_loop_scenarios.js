@@ -12,10 +12,11 @@
   const today=window.ensureBusinessDate(),state=window.getDomainState();
   check(state.schemaVersion===3,'domain schema bootstraps after a fresh Vault hydration');
   window.enterSecondaryWorkspace('study','gantt');window.openAddProjectModal();
-  check(document.getElementById('input-proj-end').value>=today,'D01 default project dates are valid');
-  document.getElementById('input-proj-title').value='闭环验证项目';document.getElementById('input-proj-end').value=today;
+  check(document.getElementById('input-proj-start').type==='hidden'&&document.getElementById('input-proj-end').type==='hidden'&&!!document.getElementById('proj-auto-cycle-box'),'D01 project modal auto-derives cycle from cards');
+  document.getElementById('input-proj-title').value='闭环验证项目';
   check(window.confirmAddNewProject()===true,'project creation validates and commits');
   const project=state.projects[0],nodes=state.nodesByProject[project.id],drill=nodes.find(n=>n.nodeType==='drill'),review=nodes.find(n=>n.nodeType==='review');
+  check(project.startDate===today&&project.endDate===today,'D01b starter cards automatically derive project start and end dates');
   check(window.domainTasks().some(t=>t.nodeId===drill.id&&t.status==='ready'),'D02 default actionable node is dispatched');
   check(window.domainTasks().find(t=>t.nodeId===review.id).status==='blocked','dependency blocks review before drill completion');
   window.enterTertiaryWorkspace(project.id);

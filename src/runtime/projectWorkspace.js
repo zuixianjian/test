@@ -4,7 +4,7 @@ function scopedWorkspaceProjects(){return getDomainState().projects.filter(p=>!p
 function projectRowAction(label,action,extra='',disabled=false){return '<button type="button" class="gantt-op-btn modal-3d-btn parchment project-row-action '+extra+'" onclick="'+escapeIslandText(action)+'"'+(disabled?' disabled title="全部执行节点验收通过后可归档"':'')+'>'+escapeIslandText(label)+'</button>';}
 function projectWorkspaceActions(p,s){
   const archived=s.key==='archived',stopped=['paused','ended'].includes(s.key);
-  let actions=projectRowAction(s.key==='adjustment'?'调整计划':'编辑','openEditProjectModal('+JSON.stringify(p.id)+')')+projectRowAction('脑图','enterTertiaryWorkspace('+JSON.stringify(p.id)+')')+(!stopped||s.complete?projectRowAction(archived?'解除归档':'归档','toggleProjectArchive('+JSON.stringify(p.id)+')',archived?'is-wide':'',!archived&&!s.complete):'');
+  let actions=projectRowAction('编辑','openEditProjectModal('+JSON.stringify(p.id)+')')+projectRowAction(s.key==='adjustment'?'调整脑图排期':'脑图','enterTertiaryWorkspace('+JSON.stringify(p.id)+')',s.key==='adjustment'?'is-wide':'')+(!stopped||s.complete?projectRowAction(archived?'解除归档':'归档','toggleProjectArchive('+JSON.stringify(p.id)+')',archived?'is-wide':'',!archived&&!s.complete):'');
   if(s.complete||archived)actions+=projectRowAction('📜 总结为规范','openPrincipleModuleFlow('+JSON.stringify(p.pavilion)+',\'\','+JSON.stringify(p.id)+')','is-wide');
   if(!archived&&!s.complete)actions+=projectRowAction(stopped?'继续探索':'暂停','setGrowthProjectStatus('+JSON.stringify(p.id)+','+JSON.stringify(stopped?'active':'paused')+')',stopped?'is-wide':'')+(s.key!=='ended'?projectRowAction('结束这次探索','openGrowthProjectEnd('+JSON.stringify(p.id)+')','is-wide is-end'):'');
   return actions;
@@ -31,7 +31,7 @@ function renderProjectWorkspace(){
     const actions=isChildSimpleMode()?projectRowAction('打开计划','enterTertiaryWorkspace('+JSON.stringify(p.id)+')','project-row-primary')+projectRowAction('更多操作','openChildProjectActions('+JSON.stringify(p.id)+')'):projectWorkspaceActions(p,s);
     const cycleHtml=s.planFromMindmap
       ? '<time>'+escapeIslandText(s.planStartDate)+'</time><span>至 '+escapeIslandText(s.planEndDate)+'（共 '+s.planDays+' 天 · 脑图排期）</span>'
-      : '<time>待脑图排期</time><span>'+(p.startDate&&p.endDate?'项目范围 '+escapeIslandText(p.startDate+' ～ '+p.endDate):'请进入脑图添加规划节点')+'</span>';
+      : '<time>待脑图排期</time><span>进入脑图添加规划卡片后自动确定周期</span>';
     return '<article class="gantt-project-row" data-project-id="'+escapeIslandText(p.id)+'" data-project-state="'+s.key+'"><div class="project-row-title"><strong>'+escapeIslandText(p.title)+'</strong><p title="'+escapeIslandText(p.desc||p.description||'')+'">'+escapeIslandText(p.desc||p.description||'尚未填写说明')+'</p></div><div class="project-row-dates">'+cycleHtml+'<strong>验收 '+s.progress+'%</strong><small>'+s.completedNodesCount+'/'+s.totalNodesCount+' 脑图执行节点<br>'+s.completedInstances+'/'+s.totalInstances+' 计划实例</small></div><div class="project-row-status"><span class="project-state-pill state-'+s.key+'">'+s.status+'</span><small>'+escapeIslandText(s.reason)+'</small></div><div class="project-row-actions">'+actions+'</div></article>';
   }).join('')||'<p class="project-list-empty">'+(all.length?'当前状态没有项目，可选择“全部”查看。':'这个模块还没有项目，可以从上方新增一个探索计划。')+'</p>';
   const range=projectWorkspaceRange=projectTimelineRange(projects,state.records,domainDate(),state.nodesByProject),width=range.buckets.length*38;
@@ -90,7 +90,7 @@ toggleProjectArchive=function(id){
       '<p>一路坚持完成这个项目真棒！要不要顺手把这次项目里的收获沉淀成一条《个人行为规范》，或者写封信分享给爸爸妈妈？（随时可跳过）</p>'
       +'<div class="mailbox-toolbar">'
       +growthAction('📜 总结本项目为行为规范','closeGrowthDialog(\'project-archive-bridge\');openPrincipleModuleFlow('+JSON.stringify(p.pavilion)+',\'\','+JSON.stringify(p.id)+')')
-      +growthAction('📮 寄信告诉爸爸妈妈我完成了','closeGrowthDialog(\'project-archive-bridge\');openShareItemByMail('+JSON.stringify({category:'share',dialogTitle:'📮 把结业好消息寄给爸爸妈妈',subject:'好消息！我完成了项目《'+p.title+'》',body:'爸爸妈妈好！\n我刚把成长项目《'+p.title+'》（'+p.startDate+' ～ '+p.endDate+'）全部完成并归档啦！\n我想和你们分享这次最开心的收获：'})+')',true)
+      +growthAction('📮 寄信告诉爸爸妈妈我完成了','closeGrowthDialog(\'project-archive-bridge\');openShareItemByMail('+JSON.stringify({category:'share',dialogTitle:'📮 把结业好消息寄给爸爸妈妈',subject:'好消息！我完成了项目《'+p.title+'》',body:'爸爸妈妈好！\n我刚把成长项目《'+p.title+'》'+(p.startDate&&p.endDate?'（'+p.startDate+' ～ '+p.endDate+'）':'')+'全部完成并归档啦！\n我想和你们分享这次最开心的收获：'})+')',true)
       +growthAction('先跳过，稍后再说','closeGrowthDialog(\'project-archive-bridge\')',true)
       +'</div>');
   }

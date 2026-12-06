@@ -37,15 +37,23 @@ function planningCardCheckinLedger(node,records){
 function planningCardSettings(node,locked=false,recordsCount=0){
   const p=node.cardPayload,frequencyNames={once:'一次性',daily:'每日',weekdays:'工作日',weekly:'每周'},evidenceNames={none:'无需附件',text:'文字说明',photo:'照片',video:'视频',audio:'音频'};
   const dis=locked?' disabled':'';
+  const proj=getDomainState().projects.find(pr=>pr.id===node.projectId);
+  const effEnd=node.frequency==='once'?'':domainNodeEndDate(node,proj);
   let fields=(locked?'<p class="node-lock-notice">🔒 该一次性节点已完成打卡，所有规划参数与打卡记录均已锁定，不可更改。</p>':(recordsCount?'<p class="node-lock-notice">🔒 历史 '+recordsCount+' 条已打卡记录已永久锁定，下方修改仅影响未来未执行日期。</p>':''))
     +'<label>节点名称'+planningCardInput(node,'title',node.title,'text','maxlength="30"',locked)+'</label>';
   if(node.nodeType!=='text'){
-    fields+='<div class="node-setting-grid"><label>计划日期'+planningCardInput(node,'plannedDate',node.plannedDate,'date','',locked)+'</label><label>执行频次<select data-node-field="frequency"'+dis+' onchange="'+planningCardAction('updateDomainNode('+JSON.stringify(node.id)+',"frequency",this.value)')+'">'+Object.entries(frequencyNames).map(([key,name])=>'<option value="'+key+'"'+(key===node.frequency?' selected':'')+'>'+name+'</option>').join('')+'</select></label></div>';
+    fields+='<div class="node-setting-grid"><label>'+(node.frequency==='once'?'计划日期':'开始日期')+planningCardInput(node,'plannedDate',node.plannedDate,'date','',locked)+'</label><label>执行频次<select data-node-field="frequency"'+dis+' onchange="'+planningCardAction('updateDomainNode('+JSON.stringify(node.id)+',"frequency",this.value)')+'">'+Object.entries(frequencyNames).map(([key,name])=>'<option value="'+key+'"'+(key===node.frequency?' selected':'')+'>'+name+'</option>').join('')+'</select></label></div>';
+    if(node.frequency!=='once'){
+      fields+='<div class="node-setting-grid"><label>循环结束日期'+planningCardInput(node,'endDate',effEnd,'date','',locked)+'</label><small style="align-self:end;color:#78644d;">项目起止时间会自动同步卡片日期</small></div>';
+    }
     fields+='<div class="node-setting-grid"><label class="node-execution-switch"><input data-node-field="isCheckinNode" type="checkbox"'+(node.isCheckinNode?' checked':'')+dis+' onchange="'+planningCardAction('updateDomainNode('+JSON.stringify(node.id)+',"isCheckinNode",this.checked)')+'"><span>加入执行任务</span></label><label>物证要求<select data-node-field="evidenceType"'+dis+' onchange="'+planningCardAction('updateDomainNode('+JSON.stringify(node.id)+',"evidenceType",this.value)')+'">'+Object.entries(evidenceNames).map(([key,name])=>'<option value="'+key+'"'+(key===p.evidenceType?' selected':'')+'>'+name+'</option>').join('')+'</select></label></div>';
     const options=(getDomainState().nodesByProject[node.projectId]||[]).filter(n=>n.id!==node.id&&n.isCheckinNode);
     fields+='<label>前置节点<select data-node-field="dependencies" multiple size="'+Math.min(3,Math.max(2,options.length))+'"'+dis+' onchange="'+planningCardAction('updateDomainDependencies('+JSON.stringify(node.id)+',this)')+'">'+options.map(n=>'<option value="'+escapeIslandText(n.id)+'"'+(node.dependencies.includes(n.id)?' selected':'')+'>'+escapeIslandText(n.title)+'</option>').join('')+'</select><small>'+(options.length?'可多选；前置完成后才解锁执行。':'当前没有其他可执行节点。')+'</small></label>';
   }
-  const summary=node.nodeType==='text'?'便签设置':locked?'🔒 规划参数（已锁定）':'计划与交付要求',meta=node.nodeType==='text'?'编辑名称':((node.plannedDate?node.plannedDate.slice(5).replace('-','/'):'未排期')+' · '+(frequencyNames[node.frequency]||'一次性'));
+  const startShort=node.plannedDate?node.plannedDate.slice(5).replace('-','/'):'未排期';
+  const endShort=effEnd?effEnd.slice(5).replace('-','/'):'';
+  const dateSummary=node.frequency!=='once'&&endShort?(startShort+'～'+endShort):startShort;
+  const summary=node.nodeType==='text'?'便签设置':locked?'🔒 规划参数（已锁定）':'计划与交付要求',meta=node.nodeType==='text'?'编辑名称':(dateSummary+' · '+(frequencyNames[node.frequency]||'一次性'));
   return '<details class="node-plan-settings"><summary><span>'+summary+'</span><span class="node-setting-summary">'+escapeIslandText(meta)+'</span></summary><div class="node-settings-content">'+fields+'</div></details>';
 }
 function editPlanningCardTitle(id,event){event?.stopPropagation();const node=getDomainNode(id);if(isNodeCheckinLocked(node)){showIslandToast('该节点已完成打卡，已打卡数据不可更改。');return;}const card=document.getElementById(id),settings=card?.querySelector('.node-plan-settings');if(!settings)return;settings.open=true;const input=settings.querySelector('[data-node-field="title"]');input?.focus({preventScroll:true});input?.scrollIntoView({block:'nearest'});input?.select();}

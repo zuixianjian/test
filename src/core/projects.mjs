@@ -1,4 +1,4 @@
-import {domainDate,domainValidDate,domainShift,occurrenceDates,projectProgress,taskInstanceId} from './domain.mjs';
+import {domainDate,domainValidDate,domainShift,domainNodeEndDate,occurrenceDates,projectProgress,taskInstanceId} from './domain.mjs';
 
 export const projectStateLabels={planned:'待规划',pending:'待执行',exec:'进行中',adjustment:'待调整',paused:'已暂停',ended:'已结束探索',done:'已完成',archived:'已归档'};
 export function projectRecordPlanDate(record){const date=String(record.taskInstanceId||'').split('@').pop();return domainValidDate(date)?date:record.scheduledDate||record.date;}
@@ -16,7 +16,11 @@ export function projectMindmapPlanSpan(project,nodes=[]){
       const occ=occurrenceDates(node,project);
       if(occ.length){dates.push(occ[0],occ[occ.length-1]);continue;}
     }
-    if(domainValidDate(node.plannedDate))dates.push(node.plannedDate);
+    if(domainValidDate(node.plannedDate)){
+      dates.push(node.plannedDate);
+      const end=domainNodeEndDate(node,project);
+      if(domainValidDate(end)&&end>=node.plannedDate)dates.push(end);
+    }
   }
   const validDates=dates.filter(domainValidDate).sort();
   if(validDates.length){
@@ -29,19 +33,31 @@ export function projectMindmapPlanSpan(project,nodes=[]){
   const days=startDate&&endDate&&endDate>=startDate?Math.round((Date.parse(endDate+'T12:00:00Z')-Date.parse(startDate+'T12:00:00Z'))/86400000)+1:0;
   return {startDate,endDate,days,fromMindmap:false};
 }
+export function syncProjectDerivedDates(project,nodes=[]){
+  if(!project)return project;
+  const span=projectMindmapPlanSpan(project,nodes);
+  if(span.fromMindmap){
+    project.startDate=span.startDate;
+    project.endDate=span.endDate;
+  }else{
+    project.startDate='';
+    project.endDate='';
+  }
+  return project;
+}
 export function projectState(project,nodes=[],records=[],today=domainDate()){
   const result=projectProgress(project,nodes,records),span=projectMindmapPlanSpan(project,nodes),required=nodes.filter(n=>n.isCheckinNode&&n.status!=='archived');
   const facts=records.filter(r=>r.projectId===project.id&&(r.validated===true||r.outcome==='attempted'));
+  const effStart=span.startDate||project.startDate,effEnd=span.endDate||project.endDate;
   let key,reason;
   if(project.isArchived||project.status==='archived'){key='archived';reason='规划已收起，原始记录仍可回看。';}
   else if(['ended','cancelled'].includes(project.status)){key='ended';reason='已停止派发后续任务；可以继续探索。';}
   else if(project.status==='paused'){key='paused';reason='暂时停止派发，已有经历保持。';}
   else if(result.complete){key='done';reason='全部执行节点的计划实例均已通过验收，可归档。';}
-  else if(!domainValidDate(project.startDate)||!domainValidDate(project.endDate)||project.endDate<project.startDate){key='planned';reason='请完善有效的项目起止日期。';}
-  else if(!required.length){key='planned';reason='还没有执行节点；目标说明与资料便签不自动生成任务。';}
-  else if(required.some(node=>!occurrenceDates(node,project).length)){key='planned';reason='有执行节点未能排入项目周期，请完善日期和频次。';}
-  else if(today>project.endDate){key='adjustment';reason='计划周期已结束且尚未完成，请调整计划，或结束这次探索。';}
-  else if(today<project.startDate||!facts.length){key='pending';reason=today<project.startDate?'已安排计划，等待开始。':'已有执行计划，还没有保存真实执行或尝试。';}
+  else if(!required.length){key='planned';reason='还没有执行节点；进入脑图添加卡片后自动确定项目周期。';}
+  else if(required.some(node=>!occurrenceDates(node,project).length)){key='planned';reason='有执行节点未能排入有效日期，请完善卡片的开始/结束日期与频次。';}
+  else if(domainValidDate(effEnd)&&today>effEnd){key='adjustment';reason='卡片计划周期已结束且尚未完成，请进入脑图调整卡片日期，或结束这次探索。';}
+  else if((domainValidDate(effStart)&&today<effStart)||!facts.length){key='pending';reason=domainValidDate(effStart)&&today<effStart?'已安排脑图计划，等待开始。':'已有执行计划，还没有保存真实执行或尝试。';}
   else {key='exec';reason='已有真实执行或尝试，还有计划实例尚未完成。';}
   return {...result,planStartDate:span.startDate,planEndDate:span.endDate,planDays:span.days,planFromMindmap:span.fromMindmap,key,status:projectStateLabels[key],reason,hasStarted:!!facts.length};
 }
