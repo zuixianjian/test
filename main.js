@@ -1230,7 +1230,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.8.0 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.8.1 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -3684,6 +3684,7 @@ var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-pr
       <button type="button" role="tab" id="node-creator-tab-goal" data-creator-type="goal" aria-controls="node-creator-card" aria-selected="false" tabindex="-1" onclick="selectNodeCreatorType('goal')">\u{1F3AF} <span>\u6211\u7684\u76EE\u6807</span></button>
       <button type="button" role="tab" id="node-creator-tab-drill" data-creator-type="drill" aria-controls="node-creator-card" aria-selected="true" onclick="selectNodeCreatorType('drill')">\u26A1 <span>\u7EC3\u4E00\u7EC3</span></button>
       <button type="button" role="tab" id="node-creator-tab-habit" data-creator-type="habit" aria-controls="node-creator-card" aria-selected="false" tabindex="-1" onclick="selectNodeCreatorType('habit')">\u{1F33F} <span>\u5C0F\u4E60\u60EF</span></button>
+      <button type="button" role="tab" id="node-creator-tab-evaluate" data-creator-type="evaluate" aria-controls="node-creator-card" aria-selected="false" tabindex="-1" onclick="selectNodeCreatorType('evaluate')">\u{1F3C1} <span>\u76EE\u6807\u8BC4\u4F30</span></button>
       <button type="button" role="tab" id="node-creator-tab-review" data-creator-type="review" aria-controls="node-creator-card" aria-selected="false" tabindex="-1" onclick="selectNodeCreatorType('review')">\u{1F4DD} <span>\u56DE\u5934\u60F3\u60F3</span></button>
       <button type="button" role="tab" id="node-creator-tab-custom" data-creator-type="custom" aria-controls="node-creator-card" aria-selected="false" tabindex="-1" onclick="selectNodeCreatorType('custom')">\u2699\uFE0F <span>\u81EA\u5DF1\u5B89\u6392</span></button>
       <button type="button" role="tab" id="node-creator-tab-text" data-creator-type="text" aria-controls="node-creator-card" aria-selected="false" tabindex="-1" onclick="selectNodeCreatorType('text')">\u{1F4C4} <span>\u6587\u672C\u4FBF\u7B7E</span></button>
@@ -19194,7 +19195,7 @@ function bootPrototypeRuntime() {
     if (!nodeCreatorSession)
       return;
     captureNodeCreatorDraft();
-    const key = { goal: "metrics", habit: "checklist", review: "improvementList", custom: "customFieldsSchema" }[nodeCreatorSession.type];
+    const key = { goal: "metrics", evaluate: "metrics", habit: "checklist", review: "improvementList", custom: "customFieldsSchema" }[nodeCreatorSession.type];
     if (!key)
       return;
     nodeCreatorSession.drafts[nodeCreatorSession.type][key].splice(index, 1);
@@ -20952,7 +20953,7 @@ function bootPrototypeRuntime() {
     const selector = kind === "planning" ? "#island-pavilion-grid .pavilion-node" : "#tertiary-canvas-world .tertiary-card";
     return Array.from(document.querySelectorAll(selector)).filter((node) => !node.hidden && getComputedStyle(node).display !== "none").map((node) => {
       const entity = kind === "project" ? getDomainNode(node.id) : null, pavilion = node.id.replace(/^node-/, "");
-      const type = entity ? { goal: "root", drill: "task", habit: "stage", review: "project", custom: "domain", text: "text" }[entity.nodeType] || "stage" : { study: "stage", dojo: "project", cultivation: "task", cognition: "root" }[pavilion] || "domain";
+      const type = entity ? { goal: "root", drill: "task", habit: "stage", evaluate: "root", review: "project", custom: "domain", text: "text" }[entity.nodeType] || "stage" : { study: "stage", dojo: "project", cultivation: "task", cognition: "root" }[pavilion] || "domain";
       return { ...canvasNodeRect(node), type, title: entity?.title || PAVILION_META[pavilion]?.name || node.dataset.label || node.id };
     });
   }

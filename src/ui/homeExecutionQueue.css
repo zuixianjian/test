@@ -5,6 +5,7 @@
 .home-execution-card { --home-ink:#b45309; --home-soft:#fffbeb; --home-line:#fde68a; padding:15px 19px!important; gap:8px!important; overflow:hidden!important; }
 .home-execution-card[data-node-type="goal"] { --home-ink:#2563eb; --home-soft:#eff6ff; --home-line:#bfdbfe; }
 .home-execution-card[data-node-type="habit"] { --home-ink:#047857; --home-soft:#ecfdf5; --home-line:#a7f3d0; }
+.home-execution-card[data-node-type="evaluate"] { --home-ink:#0e7490; --home-soft:#ecfeff; --home-line:#a5f3fc; }
 .home-execution-card[data-node-type="review"] { --home-ink:#7c3aed; --home-soft:#f5f3ff; --home-line:#ddd6fe; }
 .home-execution-card[data-node-type="custom"] { --home-ink:#15803d; --home-soft:#f0fdf4; --home-line:#86efac; }
 .home-execution-card .work-node-card-header { display:flex; flex-wrap:wrap; align-items:center; gap:7px; padding:0 0 8px!important; margin:0!important; border-bottom:1px solid #e8d8bd; flex:none; }
@@ -46,6 +47,7 @@
 .home-execution-card button.home-execution-delivery-button { display:block; width:100%!important; margin-top:7px!important; border:1.5px dashed #38bdf8!important; background:#ffffffc9!important; color:#0284c7!important; }
 .home-execution-footer { display:flex; flex:none; align-items:center; justify-content:space-between; gap:8px; padding:8px 0 0; border-top:1px solid #eadcc4; font-size:10px; color:#8a7454; }
 .home-execution-card[data-node-type="goal"] button.home-execution-primary, .home-execution-card[data-node-type="drill"] button.home-execution-primary, .home-execution-card[data-node-type="bounty"] button.home-execution-primary { background:linear-gradient(135deg,#f59e0b,#d97706)!important; border-color:#ca8a32!important; color:#fff!important; }
+.home-execution-card[data-node-type="evaluate"] button.home-execution-primary { background:linear-gradient(135deg,#0891b2,#0e7490)!important; border-color:#0e7490!important; color:#fff!important; }
 .home-execution-muted { color:#8d939c; font-size:11px; }
 #exec-carousel-dots { max-width:94%; overflow-x:auto; scrollbar-width:thin; touch-action:pan-x; }
 #exec-carousel-dots .pagination-dot-pill { flex-shrink:0; width:auto!important; height:auto!important; min-width:38px; min-height:28px; margin:0!important; padding:5px 8px!important; border:1px solid #dbc8a6!important; background:#fffaf0!important; color:#7b5b34!important; font-size:10px!important; box-shadow:none!important; }

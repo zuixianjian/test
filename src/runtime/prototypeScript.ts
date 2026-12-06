@@ -14375,7 +14375,7 @@ function addNodeCreatorRow(){
   const last=document.querySelector('[data-creator-list]')?.lastElementChild;last?.querySelector('input')?.focus();
 }
 function removeNodeCreatorRow(index){
-  if(!nodeCreatorSession)return;captureNodeCreatorDraft();const key={goal:'metrics',habit:'checklist',review:'improvementList',custom:'customFieldsSchema'}[nodeCreatorSession.type];if(!key)return;
+  if(!nodeCreatorSession)return;captureNodeCreatorDraft();const key={goal:'metrics',evaluate:'metrics',habit:'checklist',review:'improvementList',custom:'customFieldsSchema'}[nodeCreatorSession.type];if(!key)return;
   nodeCreatorSession.drafts[nodeCreatorSession.type][key].splice(index,1);renderNodeCreatorCard();document.querySelector('.node-creator-add-row')?.focus();
 }
 function submitNodeCreator(continueAdding=false){
@@ -15057,7 +15057,7 @@ function canvasNavigationNodes(kind){
   const selector=kind==='planning'?'#island-pavilion-grid .pavilion-node':'#tertiary-canvas-world .tertiary-card';
   return Array.from(document.querySelectorAll(selector)).filter(node=>!node.hidden&&getComputedStyle(node).display!=='none').map(node=>{
     const entity=kind==='project'?getDomainNode(node.id):null,pavilion=node.id.replace(/^node-/,'');
-    const type=entity?({goal:'root',drill:'task',habit:'stage',review:'project',custom:'domain',text:'text'}[entity.nodeType]||'stage'):({study:'stage',dojo:'project',cultivation:'task',cognition:'root'}[pavilion]||'domain');
+    const type=entity?({goal:'root',drill:'task',habit:'stage',evaluate:'root',review:'project',custom:'domain',text:'text'}[entity.nodeType]||'stage'):({study:'stage',dojo:'project',cultivation:'task',cognition:'root'}[pavilion]||'domain');
     return {...canvasNodeRect(node),type,title:entity?.title||PAVILION_META[pavilion]?.name||node.dataset.label||node.id};
   });
 }

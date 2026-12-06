@@ -103,7 +103,7 @@ function addNodeCreatorRow(){
   const last=document.querySelector('[data-creator-list]')?.lastElementChild;last?.querySelector('input')?.focus();
 }
 function removeNodeCreatorRow(index){
-  if(!nodeCreatorSession)return;captureNodeCreatorDraft();const key={goal:'metrics',habit:'checklist',review:'improvementList',custom:'customFieldsSchema'}[nodeCreatorSession.type];if(!key)return;
+  if(!nodeCreatorSession)return;captureNodeCreatorDraft();const key={goal:'metrics',evaluate:'metrics',habit:'checklist',review:'improvementList',custom:'customFieldsSchema'}[nodeCreatorSession.type];if(!key)return;
   nodeCreatorSession.drafts[nodeCreatorSession.type][key].splice(index,1);renderNodeCreatorCard();document.querySelector('.node-creator-add-row')?.focus();
 }
 function submitNodeCreator(continueAdding=false){

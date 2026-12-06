@@ -11155,6 +11155,7 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root .home-execution-card{ --home-ink:#b45309; --home-soft:#fffbeb; --home-line:#fde68a; padding:15px 19px!important; gap:8px!important; overflow:hidden!important; }
 .youth-island-plugin-root .home-execution-card[data-node-type="goal"]{ --home-ink:#2563eb; --home-soft:#eff6ff; --home-line:#bfdbfe; }
 .youth-island-plugin-root .home-execution-card[data-node-type="habit"]{ --home-ink:#047857; --home-soft:#ecfdf5; --home-line:#a7f3d0; }
+.youth-island-plugin-root .home-execution-card[data-node-type="evaluate"]{ --home-ink:#0e7490; --home-soft:#ecfeff; --home-line:#a5f3fc; }
 .youth-island-plugin-root .home-execution-card[data-node-type="review"]{ --home-ink:#7c3aed; --home-soft:#f5f3ff; --home-line:#ddd6fe; }
 .youth-island-plugin-root .home-execution-card[data-node-type="custom"]{ --home-ink:#15803d; --home-soft:#f0fdf4; --home-line:#86efac; }
 .youth-island-plugin-root .home-execution-card .work-node-card-header{ display:flex; flex-wrap:wrap; align-items:center; gap:7px; padding:0 0 8px!important; margin:0!important; border-bottom:1px solid #e8d8bd; flex:none; }
@@ -11200,6 +11201,7 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root .home-execution-card[data-node-type="goal"] button.home-execution-primary,
 .youth-island-plugin-root .home-execution-card[data-node-type="drill"] button.home-execution-primary,
 .youth-island-plugin-root .home-execution-card[data-node-type="bounty"] button.home-execution-primary{ background:linear-gradient(135deg,#f59e0b,#d97706)!important; border-color:#ca8a32!important; color:#fff!important; }
+.youth-island-plugin-root .home-execution-card[data-node-type="evaluate"] button.home-execution-primary{ background:linear-gradient(135deg,#0891b2,#0e7490)!important; border-color:#0e7490!important; color:#fff!important; }
 .youth-island-plugin-root .home-execution-muted{ color:#8d939c; font-size:11px; }
 .youth-island-plugin-root #exec-carousel-dots{ max-width:94%; overflow-x:auto; scrollbar-width:thin; touch-action:pan-x; }
 .youth-island-plugin-root #exec-carousel-dots .pagination-dot-pill{ flex-shrink:0; width:auto!important; height:auto!important; min-width:38px; min-height:28px; margin:0!important; padding:5px 8px!important; border:1px solid #dbc8a6!important; background:#fffaf0!important; color:#7b5b34!important; font-size:10px!important; box-shadow:none!important; }
@@ -11217,10 +11219,11 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root .node-creator-modal button{ width:auto; height:auto; margin:0; min-height:34px; border:1px solid #dfd2bd; border-radius:8px; padding:6px 11px; background:#fffdf8; color:#7b6546; font:inherit; font-size:12px; box-shadow:none; cursor:pointer; }
 .youth-island-plugin-root .node-creator-modal button:focus-visible{ outline:2px solid #cf9e55; outline-offset:2px; }
 .youth-island-plugin-root .node-creator-modal .node-creator-close{ flex:none; width:32px; min-width:32px; height:32px; min-height:32px; padding:0; background:#fffdf8; font-size:14px; }
-.youth-island-plugin-root .node-creator-types{ display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); flex:none; gap:8px; padding:14px 22px; border-bottom:1px solid #ece4d5; background:#fffcf4; }
+.youth-island-plugin-root .node-creator-types{ display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); flex:none; gap:8px; padding:14px 22px; border-bottom:1px solid #ece4d5; background:#fffcf4; }
 .youth-island-plugin-root .node-creator-types button{ --creator-ink:#b45309; --creator-soft:#fffbeb; --creator-line:#f2d596; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; min-width:0; min-height:62px; padding:8px 4px; background:#fffdf8; border:1px solid #e6dcc8; color:#92836e; font-size:19px; transition:background .12s,border-color .12s; }
 .youth-island-plugin-root .node-creator-types [data-creator-type="goal"]{ --creator-ink:#2563eb; --creator-soft:#eff6ff; --creator-line:#b5cff5; }
 .youth-island-plugin-root .node-creator-types [data-creator-type="habit"]{ --creator-ink:#047857; --creator-soft:#ecfdf5; --creator-line:#9edcbd; }
+.youth-island-plugin-root .node-creator-types [data-creator-type="evaluate"]{ --creator-ink:#0e7490; --creator-soft:#ecfeff; --creator-line:#99dce8; }
 .youth-island-plugin-root .node-creator-types [data-creator-type="review"]{ --creator-ink:#7c3aed; --creator-soft:#f5f3ff; --creator-line:#cdb7f3; }
 .youth-island-plugin-root .node-creator-types [data-creator-type="custom"]{ --creator-ink:#15803d; --creator-soft:#f0fdf4; --creator-line:#b0dfb9; }
 .youth-island-plugin-root .node-creator-types [data-creator-type="text"]{ --creator-ink:#8b6740; --creator-soft:#faf6ec; --creator-line:#deceb0; }
@@ -11230,6 +11233,7 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root .node-creator-card{ --creator-ink:#b45309; --creator-soft:#fffbeb; --creator-line:#f2d596; display:flex; flex-direction:column; gap:13px; min-width:0; width:100%; padding:17px; border:1px solid var(--creator-line); border-radius:14px; background:#fffefb; box-sizing:border-box; }
 .youth-island-plugin-root .node-creator-card[data-node-type="goal"]{ --creator-ink:#2563eb; --creator-soft:#eff6ff; --creator-line:#b5cff5; }
 .youth-island-plugin-root .node-creator-card[data-node-type="habit"]{ --creator-ink:#047857; --creator-soft:#ecfdf5; --creator-line:#9edcbd; }
+.youth-island-plugin-root .node-creator-card[data-node-type="evaluate"]{ --creator-ink:#0e7490; --creator-soft:#ecfeff; --creator-line:#99dce8; }
 .youth-island-plugin-root .node-creator-card[data-node-type="review"]{ --creator-ink:#7c3aed; --creator-soft:#f5f3ff; --creator-line:#cdb7f3; }
 .youth-island-plugin-root .node-creator-card[data-node-type="custom"]{ --creator-ink:#15803d; --creator-soft:#f0fdf4; --creator-line:#b0dfb9; }
 .youth-island-plugin-root .node-creator-card[data-node-type="text"]{ --creator-ink:#8b6740; --creator-soft:#faf6ec; --creator-line:#deceb0; }

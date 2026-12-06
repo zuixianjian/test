@@ -1,5 +1,5 @@
 /** schemaVersion 3. The runtime and standalone design implement these contracts. */
-export type NodeType = "goal" | "drill" | "habit" | "review" | "custom" | "text";
+export type NodeType = "goal" | "drill" | "habit" | "evaluate" | "review" | "custom" | "text";
 export type TaskStatus = "scheduled" | "blocked" | "ready" | "overdue" | "completed" | "attempted";
 /** Presentation state stored with the aggregate, independent of execution facts and undo history. */
 export interface CanvasViewport { x: number; y: number; zoom: number; }
@@ -23,7 +23,7 @@ export interface DomainWorkNode {
     checklist: Array<{ id: string; title: string; required: boolean }>;
     improvementList: Array<{ id: string; actionItem: string; isChecked: boolean; derivedNodeId?: string }>;
     customFieldsSchema: Array<{ key: string; label: string; type: "text" | "number" | "boolean" | "date"; required: boolean }>;
-    textContent: string; acceptanceCriteria: string; targetDeadline: string | null;
+    textContent: string; acceptanceCriteria: string; targetDeadline: string | null; targetGoalId?: string;
     derivedFrom?: { nodeId: string; recordId: string | null; actionId: string };
     principleOrigin?: {id: string; revisionId: string};
   };

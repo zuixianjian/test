@@ -405,6 +405,33 @@ export default async function({evaluate}){
     const cleanKeys=[...cleanFiles.keys()];
     out.cleanVaultDefaultRootAndLazyFolders=cleanKeys.every(k=>k==='成长档案'||k.startsWith('成长档案/'))&&cleanKeys.some(k=>k.startsWith('成长档案/01_School_校史馆/02_Projects/')&&k.endsWith('.md'))&&!cleanKeys.some(k=>/(?:02_Dojo|03_Cognition|04_Classics|05_Treasury|06_Achievements|07_Baseline|08_Daily|09_Bounties|10_FamilyLetters|11_Growth|attachments)/.test(k))&&!cleanKeys.some(k=>k.endsWith('.json')&&!k.startsWith('成长档案/00_Island_Core/'))&&!cleanFiles.has('成长档案/00_Island_Core/app_state_snapshot.json')&&cleanFiles.has('成长档案/00_Island_Core/domain_state.json');
 
+    // 32. Add Node modal includes visible "🏁 目标评估" tab in both Full & Simple mode, supports adding/removing metrics and creating an evaluate card
+    const evalModalProj=window.GANTT_PROJECTS[0];
+    const evalModalGoal=window.domainNode({id:'eval-modal-goal',nodeType:'goal',title:'关联目标卡片',plannedDate:today,frequency:'once',isCheckinNode:false,cardPayload:{metrics:[{id:'em-1',name:'测试指标',targetValue:'≥90%'}]}},evalModalProj);
+    window.DOMAIN_STATE.nodesByProject[evalModalProj.id]=[evalModalGoal];
+    window.PROJECT_CANVAS_STORE[evalModalProj.id]={nodes:[evalModalGoal],edges:[]};
+    window.enterTertiaryWorkspace(evalModalProj.id);
+    window.openTertiaryAddNodeModal();
+    const tabsAll=Array.from(document.querySelectorAll('#modal-tertiary-add-node [data-creator-type]'));
+    const evalTab=document.getElementById('node-creator-tab-evaluate');
+    const evalTabRectFull=evalTab?.getBoundingClientRect();
+    const rootEl=document.querySelector('.youth-island-plugin-root')||document.body;
+    rootEl.classList.add('child-simple-mode');
+    const evalTabRectSimple=evalTab?.getBoundingClientRect();
+    rootEl.classList.remove('child-simple-mode');
+    const typesBar=document.querySelector('#modal-tertiary-add-node .node-creator-types');
+    window.selectNodeCreatorType('evaluate');
+    const cardTypeAttr=document.getElementById('node-creator-card')?.dataset.nodeType;
+    window.addNodeCreatorRow();
+    const rowsAfterAdd=document.querySelectorAll('#node-creator-card .node-creator-list-row').length;
+    window.removeNodeCreatorRow(0);
+    const rowsAfterRemove=document.querySelectorAll('#node-creator-card .node-creator-list-row').length;
+    document.querySelector('#node-creator-card [data-creator-field="title"]').value='手动新增的目标评估卡';
+    document.querySelector('#node-creator-card [data-creator-field="targetGoalId"]').value=evalModalGoal.id;
+    const evalCreatedOk=window.submitNodeCreator(false);
+    const createdEvalNode=(window.DOMAIN_STATE.nodesByProject[evalModalProj.id]||[]).find(n=>n.title==='手动新增的目标评估卡');
+    out.addNodeModalIncludesEvaluateType=tabsAll.length===7&&!!evalTab&&evalTab.textContent.includes('目标评估')&&evalTabRectFull.width>0&&evalTabRectFull.height>0&&evalTabRectSimple.width>0&&evalTabRectSimple.height>0&&typesBar.scrollWidth<=typesBar.clientWidth+1&&cardTypeAttr==='evaluate'&&rowsAfterAdd===1&&rowsAfterRemove===0&&evalCreatedOk===true&&createdEvalNode?.nodeType==='evaluate'&&createdEvalNode?.cardPayload?.targetGoalId===evalModalGoal.id&&!!document.getElementById(createdEvalNode.id);
+
     return out;
   })()`);
 
