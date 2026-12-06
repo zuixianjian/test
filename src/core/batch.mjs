@@ -6,7 +6,7 @@ export function normalizeManagement(value={}){
   value=value||{};return {...value,schemaVersion:1,templates:Array.isArray(value.templates)?value.templates:[],projectUndo:Array.isArray(value.projectUndo)?value.projectUndo:[]};
 }
 export function reusableNodePlan(nodeType,draft){
-  if(!['goal','drill','habit','review','custom','text'].includes(nodeType))throw Error('卡片类型无效');
+  if(!['goal','drill','habit','evaluate','review','custom','text'].includes(nodeType))throw Error('卡片类型无效');
   const p=draft.cardPayload||draft,minutes=Number(p.plannedMinutes??20),frequency=draft.frequency==='workday'?'weekdays':draft.frequency||'once';
   if(!['once','daily','weekly','weekdays'].includes(frequency))throw Error('频次无效');
   if(nodeType==='drill'&&(!Number.isFinite(minutes)||minutes<0||minutes>120))throw Error('时长须为0～120分钟');

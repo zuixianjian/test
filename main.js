@@ -103,7 +103,7 @@ function validateVaultRoot(value) {
 }
 
 // src/storage/MarkdownExport.ts
-var names = { goal: "\u76EE\u6807", drill: "\u5B9E\u8BAD", habit: "\u4E60\u60EF", review: "\u590D\u76D8", custom: "\u81EA\u5B9A\u4E49", text: "\u6587\u672C" };
+var names = { goal: "\u76EE\u6807", drill: "\u5B9E\u8BAD", habit: "\u4E60\u60EF", evaluate: "\u76EE\u6807\u8BC4\u4F30", review: "\u590D\u76D8", custom: "\u81EA\u5B9A\u4E49", text: "\u6587\u672C" };
 var frequencies = { once: "\u4E00\u6B21", daily: "\u6BCF\u65E5", weekdays: "\u5DE5\u4F5C\u65E5", weekly: "\u6BCF\u5468" };
 function personalPrincipleMarkdown(item) {
   const stages = { gewu: "\u683C\u7269", zhizhi: "\u81F4\u77E5", chengyi: "\u8BDA\u610F", zhengxin: "\u6B63\u5FC3", xiushen: "\u4FEE\u8EAB", qijia: "\u9F50\u5BB6", zhiguo: "\u6CBB\u56FD", pingtianxia: "\u5E73\u5929\u4E0B", jiafeng: "\u5BB6\u98CE\u4F20\u9012" };
@@ -1230,7 +1230,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.7.9 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.8.0 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -14690,7 +14690,8 @@ function bootPrototypeRuntime() {
         customFieldsSchema: (payload.customFieldsSchema || config.customFieldsSchema || config.fields || []).map((f, i) => ({ key: f.key || "field-" + i, label: f.label || f.key || "\u5B57\u6BB5", type: f.type || "text", required: f.required !== false, placeholder: f.placeholder || "", defaultValue: f.defaultValue ?? f.value ?? "" })),
         textContent: payload.textContent || config.content || "",
         acceptanceCriteria: payload.acceptanceCriteria || config.acceptance || "",
-        targetDeadline: payload.targetDeadline || config.deadline || null
+        targetDeadline: payload.targetDeadline || config.deadline || null,
+        targetGoalId: payload.targetGoalId || config.targetGoalId || ""
       },
       scheduleVersions: Array.isArray(config.scheduleVersions) ? JSON.parse(JSON.stringify(config.scheduleVersions)) : [],
       executionRecords: (config.executionRecords || []).map((r) => typeof r === "string" ? r : r?.id).filter(Boolean),
@@ -14774,7 +14775,7 @@ function bootPrototypeRuntime() {
               return true;
             const depIsOnce = domainScheduleAt(dep, date).frequency === "once";
             if (depIsOnce) {
-              return !records.some((r) => r.nodeId === id && r.projectId === project.id && (r.validated === true || node.nodeType === "review" && dep.nodeType === "goal" && r.outcome === "attempted"));
+              return !records.some((r) => r.nodeId === id && r.projectId === project.id && (r.validated === true || node.nodeType === "review" && ["goal", "evaluate"].includes(dep.nodeType) && r.outcome === "attempted"));
             }
             const depOccursOnDate = occurrenceDates(dep, project, date, date).length > 0;
             if (depOccursOnDate)
@@ -14878,11 +14879,12 @@ function bootPrototypeRuntime() {
     if (node.nodeType === "habit" && p.checklist.some((c) => c.required !== false && !input.checklistResults?.[c.id]))
       errors.push("\u8BF7\u9010\u9879\u6838\u9A8C\u5168\u90E8\u5FC5\u9700\u7684\u8DF5\u884C\u6E05\u5355");
     const metrics = p.metrics.map((m) => ({ ...m, ...evaluateMetric(m.targetValue, input.metricValues?.[m.id], input.metricConfirmations?.[m.id]) }));
-    if (node.nodeType === "goal" && !metrics.length)
+    const isGoalEval = node.nodeType === "goal" || node.nodeType === "evaluate";
+    if (isGoalEval && !metrics.length)
       errors.push("\u8BF7\u5148\u5728\u76EE\u6807\u89C4\u5212\u4E2D\u7EF4\u62A4\u81F3\u5C11\u4E00\u9879\u9A8C\u6536\u6307\u6807");
-    if (node.nodeType === "goal" && metrics.some((m) => !String(m.name).trim() || !String(m.targetValue ?? "").trim()))
+    if (isGoalEval && metrics.some((m) => !String(m.name).trim() || !String(m.targetValue ?? "").trim()))
       errors.push("\u76EE\u6807\u9A8C\u6536\u6307\u6807\u987B\u5305\u542B\u540D\u79F0\u548C\u660E\u786E\u7684\u76EE\u6807\u6807\u51C6");
-    if (node.nodeType === "goal" && metrics.some((m) => !m.passed))
+    if (isGoalEval && metrics.some((m) => !m.passed))
       errors.push("\u76EE\u6807\u5B9E\u6D4B\u6307\u6807\u5C1A\u672A\u5168\u90E8\u8FBE\u6807\u6216\u672A\u786E\u8BA4\u6587\u5B57\u9A8C\u6536");
     if (node.nodeType === "custom")
       for (const f of p.customFieldsSchema) {
@@ -15792,7 +15794,7 @@ function bootPrototypeRuntime() {
     return { ...value, schemaVersion: 1, templates: Array.isArray(value.templates) ? value.templates : [], projectUndo: Array.isArray(value.projectUndo) ? value.projectUndo : [] };
   }
   function reusableNodePlan(nodeType, draft) {
-    if (!["goal", "drill", "habit", "review", "custom", "text"].includes(nodeType))
+    if (!["goal", "drill", "habit", "evaluate", "review", "custom", "text"].includes(nodeType))
       throw Error("\u5361\u7247\u7C7B\u578B\u65E0\u6548");
     const p = draft.cardPayload || draft, minutes = Number(p.plannedMinutes ?? 20), frequency = draft.frequency === "workday" ? "weekdays" : draft.frequency || "once";
     if (!["once", "daily", "weekly", "weekdays"].includes(frequency))
@@ -17013,7 +17015,7 @@ function bootPrototypeRuntime() {
   }
   let activeDomainState = null;
   let renderingDomain = false;
-  const domainTypeNames = { goal: "\u{1F3AF} \u76EE\u6807\u5206\u89E3", drill: "\u26A1 \u653B\u575A\u5B9E\u8BAD", habit: "\u{1F33F} \u4E60\u60EF\u8DF5\u884C", review: "\u{1F4DD} \u8BC4\u4F30\u590D\u76D8", custom: "\u2699\uFE0F \u81EA\u5B9A\u4E49\u914D\u7F6E", text: "\u{1F4C4} \u7B80\u5355\u6587\u672C" };
+  const domainTypeNames = { goal: "\u{1F3AF} \u76EE\u6807\u5206\u89E3", drill: "\u26A1 \u653B\u575A\u5B9E\u8BAD", habit: "\u{1F33F} \u4E60\u60EF\u8DF5\u884C", evaluate: "\u{1F3C1} \u76EE\u6807\u8BC4\u4F30", review: "\u{1F4DD} \u8BC4\u4F30\u590D\u76D8", custom: "\u2699\uFE0F \u81EA\u5B9A\u4E49\u914D\u7F6E", text: "\u{1F4C4} \u7B80\u5355\u6587\u672C" };
   function migrateCanvasNodes(snapshot, project) {
     if (Array.isArray(snapshot.nodes))
       return snapshot.nodes.map((n) => domainNode(n, project));
@@ -17630,7 +17632,7 @@ function bootPrototypeRuntime() {
     saveExecutionDraft();
     switchMainSection("island");
     switchHomeGlobalView("exec");
-    originalOpenExec(task.nodeType === "review" ? "reflection" : task.nodeType === "bounty" ? "drill" : task.nodeType);
+    originalOpenExec(task.nodeType === "review" ? "reflection" : task.nodeType === "bounty" ? "drill" : task.nodeType === "evaluate" ? "goal" : task.nodeType);
     const node = getDomainNode(task.nodeId), state = getDomainState(), saved = state.records.find((r) => r.validated === true && (r.id === task.recordId || r.taskInstanceId === task.id));
     const draft = state.drafts[task.id] || {};
     evidenceSession = { taskId: task.id, taskInstanceId: task.id, nodeId: task.nodeId, projectId: task.projectId, pavilionId: task.pavilionId, title: task.title, date: task.date, seconds: draft.seconds || saved?.focusSeconds || 0, startedAt: 0, media: [...saved?.media || draft.media || []], saved: !!saved, task };
@@ -17651,16 +17653,19 @@ function bootPrototypeRuntime() {
   openExecutionWorkspace = openDomainTask;
   function openGoalAcceptance(id) {
     const node = getDomainNode(id);
-    if (!node || node.nodeType !== "goal")
+    if (!node || !["goal", "evaluate"].includes(node.nodeType))
       return;
     saveExecutionDraft();
-    const task = { id: taskInstanceId(node.id, domainDate2()), nodeId: node.id, projectId: node.projectId, pavilionId: node.pavilionId, nodeType: "goal", date: domainDate2(), title: node.title, status: "ready", acceptance: true };
+    const scheduled = domainTasks().find((t) => t.nodeId === node.id && ["ready", "overdue"].includes(t.status));
+    if (scheduled && node.nodeType === "evaluate")
+      return openDomainTask(scheduled.id);
+    const task = { id: taskInstanceId(node.id, node.plannedDate || domainDate2()), nodeId: node.id, projectId: node.projectId, pavilionId: node.pavilionId, nodeType: node.nodeType, date: node.plannedDate || domainDate2(), title: node.title, status: "ready", acceptance: true };
     const draft = getDomainState().drafts[task.id] || {};
     switchMainSection("island");
     switchHomeGlobalView("exec");
     originalOpenExec("goal");
     evidenceSession = { taskId: task.id, taskInstanceId: task.id, nodeId: node.id, projectId: node.projectId, pavilionId: node.pavilionId, title: node.title, date: task.date, planningNode: freezeExecutionPlanning(node, null), seconds: draft.seconds || 0, startedAt: 0, media: [...draft.media || []], saved: false, task };
-    document.getElementById("exec-popup-title").textContent = node.title + " \xB7 \u6210\u679C\u9A8C\u6536";
+    document.getElementById("exec-popup-title").textContent = node.title + (node.nodeType === "evaluate" ? " \xB7 \u76EE\u6807\u8BC4\u4F30" : " \xB7 \u6210\u679C\u9A8C\u6536");
     document.getElementById("exec-popup-breadcrumb").textContent = (getDomainState().projects.find((p) => p.id === node.projectId)?.title || "") + " / " + node.title;
     renderDomainExecution(node, null, draft);
   }
@@ -17668,7 +17673,7 @@ function bootPrototypeRuntime() {
     return { none: "\u65E0\u9700\u9644\u4EF6", text: "\u6587\u5B57\u8BF4\u660E\uFF08\u81F3\u5C1115\u5B57\uFF09", photo: "\u7167\u7247\u539F\u4EF6", video: "\u89C6\u9891\u539F\u4EF6", audio: "\u97F3\u9891\u539F\u4EF6" }[type] || "\u7167\u7247\u6216\u89C6\u9891\u539F\u4EF6";
   }
   function renderProjectExecutionSummaryHtml(projectId, currentNode) {
-    if (!projectId || !currentNode || !["goal", "review"].includes(currentNode.nodeType))
+    if (!projectId || !currentNode || !["goal", "evaluate", "review"].includes(currentNode.nodeType))
       return "";
     const state = getDomainState(), project = state.projects.find((p) => p.id === projectId);
     if (!project)
@@ -17680,15 +17685,16 @@ function bootPrototypeRuntime() {
     const projectNodes = state.nodesByProject[projectId] || [];
     let goalBanner = "";
     if (currentNode.nodeType === "review") {
-      const goalNodes = projectNodes.filter((n) => n.nodeType === "goal");
-      if (goalNodes.length) {
-        goalBanner = '<div class="exec-summary-goals"><h5>\u{1F3AF} \u76EE\u6807\u5224\u5B9A\u7ED3\u679C</h5>' + goalNodes.map((g) => {
+      const evalNodes = projectNodes.filter((n) => n.nodeType === "evaluate" || n.nodeType === "goal" && state.records.some((r) => r.projectId === projectId && r.nodeId === n.id));
+      const fallbackGoals = evalNodes.length ? evalNodes : projectNodes.filter((n) => n.nodeType === "goal");
+      if (fallbackGoals.length) {
+        goalBanner = '<div class="exec-summary-goals"><h5>\u{1F3C1} \u76EE\u6807\u8BC4\u4F30\u7ED3\u679C</h5>' + fallbackGoals.map((g) => {
           const gRecs = (state.records || []).filter((r) => r.projectId === projectId && r.nodeId === g.id);
           const gPass = [...gRecs].reverse().find((r) => r.validated === true);
           const gAtt = [...gRecs].reverse().find((r) => r.outcome === "attempted");
           const picked = gPass || gAtt;
           const metricBits = (picked?.metrics || []).map((m) => m.name + "\uFF1A\u5B9E\u6D4B " + m.actual + "\uFF08\u76EE\u6807 " + m.targetValue + (m.passed ? " \u2713" : " \u672A\u8FBE\u6807") + "\uFF09").join("\uFF1B");
-          return '<p class="exec-summary-goal-row"><strong>' + escapeIslandText(g.title) + "</strong> \xB7 " + (gPass ? '<span class="node-checkin-tag is-passed">\u2713 \u5DF2\u8FBE\u6807\u901A\u8FC7</span>' : gAtt ? '<span class="node-checkin-tag is-attempt">\u5B9E\u6D4B\u672A\u8FBE\u6807\uFF08\u5DF2\u7559\u75D5\uFF09</span>' : '<span class="growth-muted">\u5C1A\u672A\u5224\u5B9A</span>') + (metricBits ? "<br><small>" + escapeIslandText(metricBits) + "</small>" : "") + "</p>";
+          return '<p class="exec-summary-goal-row"><strong>' + escapeIslandText(g.title) + "</strong> \xB7 " + (gPass ? '<span class="node-checkin-tag is-passed">\u2713 \u5DF2\u8FBE\u6807\u901A\u8FC7</span>' : gAtt ? '<span class="node-checkin-tag is-attempt">\u5B9E\u6D4B\u672A\u8FBE\u6807\uFF08\u5DF2\u7559\u75D5\uFF09</span>' : '<span class="growth-muted">\u5C1A\u672A\u8BC4\u4F30</span>') + (metricBits ? "<br><small>" + escapeIslandText(metricBits) + "</small>" : "") + "</p>";
         }).join("") + "</div>";
       }
     }
@@ -17710,7 +17716,7 @@ function bootPrototypeRuntime() {
         bits.push(String(r.reflection).slice(0, 45) + (String(r.reflection).length > 45 ? "\u2026" : ""));
       return '<div class="exec-summary-record-row"><span><strong>' + escapeIslandText(r.date) + " \xB7 " + escapeIslandText(r.title) + "</strong>" + (r.validated ? ' <span class="node-checkin-tag is-passed">\u2713</span>' : ' <span class="node-checkin-tag is-attempt">\u5C1D\u8BD5</span>') + (bits.length ? "<br><small>" + escapeIslandText(bits.join(" \xB7 ")) + "</small>" : "") + '</span><button type="button" class="ui-btn" onclick="openDomainRecord(' + escapeIslandText(JSON.stringify(r.id)) + ')">\u67E5\u770B</button></div>';
     }).join("");
-    return '<section id="island-project-summary-card" class="exec-project-summary-card"><h4>\u{1F4CA} \u672C\u9879\u76EE\u5B9E\u7EE9\u6C47\u603B\uFF08\u4F9B' + (currentNode.nodeType === "goal" ? "\u76EE\u6807\u5224\u5B9A" : "\u9879\u76EE\u590D\u76D8") + '\u53C2\u8003\uFF09</h4><div class="exec-summary-kpis"><span>\u5DF2\u8FBE\u6807\u6253\u5361 <strong>' + passed.length + "</strong> \u6B21</span>" + (attempts.length ? "<span>\u771F\u5B9E\u5C1D\u8BD5 <strong>" + attempts.length + "</strong> \u6B21</span>" : "") + "<span>\u8986\u76D6 <strong>" + coveredDays + "</strong> \u5929</span><span>\u7D2F\u8BA1\u4E13\u6CE8 <strong>" + totalMin + "</strong> \u5206\u949F</span></div>" + goalBanner + (recentHtml ? '<div class="exec-summary-list">' + recentHtml + "</div>" : '<p class="growth-muted">\u672C\u9879\u76EE\u8FD8\u6CA1\u6709\u65E5\u5E38\u6253\u5361\u8BB0\u5F55\uFF0C\u53EF\u4EE5\u76F4\u63A5\u5F00\u59CB\u5B9E\u6D4B\u6216\u5148\u5B8C\u6210\u65E5\u5E38\u8BB0\u5F55\u3002</p>') + "</section>";
+    return '<section id="island-project-summary-card" class="exec-project-summary-card"><h4>\u{1F4CA} \u672C\u9879\u76EE\u5B9E\u7EE9\u6C47\u603B\uFF08\u4F9B' + (["goal", "evaluate"].includes(currentNode.nodeType) ? "\u76EE\u6807\u8BC4\u4F30" : "\u9879\u76EE\u590D\u76D8") + '\u53C2\u8003\uFF09</h4><div class="exec-summary-kpis"><span>\u5DF2\u8FBE\u6807\u6253\u5361 <strong>' + passed.length + "</strong> \u6B21</span>" + (attempts.length ? "<span>\u771F\u5B9E\u5C1D\u8BD5 <strong>" + attempts.length + "</strong> \u6B21</span>" : "") + "<span>\u8986\u76D6 <strong>" + coveredDays + "</strong> \u5929</span><span>\u7D2F\u8BA1\u4E13\u6CE8 <strong>" + totalMin + "</strong> \u5206\u949F</span></div>" + goalBanner + (recentHtml ? '<div class="exec-summary-list">' + recentHtml + "</div>" : '<p class="growth-muted">\u672C\u9879\u76EE\u8FD8\u6CA1\u6709\u65E5\u5E38\u6253\u5361\u8BB0\u5F55\uFF0C\u53EF\u4EE5\u76F4\u63A5\u5F00\u59CB\u5B9E\u6D4B\u6216\u5148\u5B8C\u6210\u65E5\u5E38\u8BB0\u5F55\u3002</p>') + "</section>";
   }
   function openProjectReviewFromGoal(projectId) {
     const state = getDomainState(), nodes = state.nodesByProject[projectId] || [];
@@ -17730,10 +17736,11 @@ function bootPrototypeRuntime() {
     const p = node?.cardPayload || {}, container = document.getElementById("exec-popup-task-view");
     delete container.dataset.activeCheckinType;
     let fields = "";
-    if (node?.nodeType === "goal" && !p.metrics.length)
-      fields += `<p>\u5C1A\u65E0\u9A8C\u6536\u6307\u6807\uFF0C\u8BF7\u5148\u56DE\u5230\u76EE\u6807\u89C4\u5212\u7EF4\u62A4\u6807\u51C6\u3002</p><button class="ui-btn" onclick="jumpToDomainSource('` + node.projectId + "','" + node.id + "');editDomainList('" + node.id + `','metrics')">\u5B8C\u5584\u76EE\u6807\u6307\u6807</button>`;
-    if (node?.nodeType === "goal")
-      fields += "<h4>\u770B\u770B\u505A\u5230\u591A\u5C11</h4>" + p.metrics.map((m) => "<label>" + escapeIslandText(m.name) + "\uFF08\u76EE\u6807 " + escapeIslandText(m.targetValue) + '\uFF09<input class="domain-metric-value" data-key="' + m.id + '" value="' + escapeIslandText(saved?.metricValues?.[m.id] || draft.metricValues?.[m.id] || "") + '"><label><input class="domain-metric-confirm" data-key="' + m.id + '" type="checkbox">\u6587\u5B57\u7ED3\u679C\u5DF2\u4E00\u8D77\u6838\u5BF9\uFF08\u6570\u5B57\u4F1A\u81EA\u52A8\u5BF9\u6BD4\uFF09</label></label>').join("");
+    const isGoalEval = ["goal", "evaluate"].includes(node?.nodeType);
+    if (isGoalEval && !p.metrics.length)
+      fields += `<p>\u5C1A\u65E0\u9A8C\u6536\u6307\u6807\uFF0C\u8BF7\u5148\u56DE\u5230\u76EE\u6807\u89C4\u5212\u7EF4\u62A4\u6807\u51C6\u3002</p><button class="ui-btn" onclick="jumpToDomainSource('` + node.projectId + "','" + (p.targetGoalId || node.id) + "');editDomainList('" + (p.targetGoalId || node.id) + `','metrics')">\u5B8C\u5584\u76EE\u6807\u6307\u6807</button>`;
+    if (isGoalEval)
+      fields += "<h4>" + (p.targetGoalTitle ? "\u5BF9\u7167\u76EE\u6807\u300A" + escapeIslandText(p.targetGoalTitle) + "\u300B\u770B\u770B\u505A\u5230\u591A\u5C11" : "\u770B\u770B\u505A\u5230\u591A\u5C11") + "</h4>" + p.metrics.map((m) => "<label>" + escapeIslandText(m.name) + "\uFF08\u76EE\u6807 " + escapeIslandText(m.targetValue) + '\uFF09<input class="domain-metric-value" data-key="' + m.id + '" value="' + escapeIslandText(saved?.metricValues?.[m.id] || draft.metricValues?.[m.id] || "") + '"><label><input class="domain-metric-confirm" data-key="' + m.id + '" type="checkbox">\u6587\u5B57\u7ED3\u679C\u5DF2\u4E00\u8D77\u6838\u5BF9\uFF08\u6570\u5B57\u4F1A\u81EA\u52A8\u5BF9\u6BD4\uFF09</label></label>').join("");
     if (node?.nodeType === "habit")
       fields += "<h4>\u505A\u5B8C\u4E00\u9879\u52FE\u4E00\u9879</h4>" + p.checklist.map((c) => '<label class="domain-check-row"><input class="domain-check-result" data-key="' + c.id + '" type="checkbox"' + (saved?.checklistResults?.[c.id] || draft.checklistResults?.[c.id] ? " checked" : "") + ">" + escapeIslandText(c.title) + (c.required !== false ? " *" : "") + "</label>").join("");
     if (node?.nodeType === "review")
@@ -17743,7 +17750,7 @@ function bootPrototypeRuntime() {
     const bounty = evidenceSession.task.bountyId ? getDomainState().bounties.find((b) => b.id === evidenceSession.task.bountyId) : null;
     const projectSummaryHtml = renderProjectExecutionSummaryHtml(evidenceSession.projectId, node);
     const reviewBridgeBtn = saved && node?.nodeType === "review" && node.projectId ? `<button class="ui-btn" onclick="jumpToDomainSource('` + node.projectId + "','" + node.id + `')">\u{1F9ED} \u56DE\u8111\u56FE\u6D3E\u751F\u540E\u7EED\u89C4\u5212</button>` : "";
-    container.innerHTML = '<div class="note-card-box island-real-execution-form"><h3>' + escapeIslandText(evidenceSession.title) + "</h3>" + executionPlanningHtml(node, bounty) + projectSummaryHtml + '<section class="island-real-execution-entry" oninput="saveExecutionDraft()"><div class="domain-planning-row"><strong id="island-real-elapsed">00:00</strong><button class="ui-btn" id="island-real-timer" onclick="toggleEvidenceTimer()">\u25B6 \u5F00\u59CB/\u7EE7\u7EED\u4E13\u6CE8</button></div>' + fields + "<label>" + (node?.nodeType === "review" ? "\u8BF4\u8BF4\u8FD9\u6B21\u7684\u53D1\u73B0\uFF08\u81F3\u5C1115\u5B57\uFF09" : "\u5199\u4E00\u53E5\u611F\u53D7\u6216\u7ECF\u8FC7\uFF08\u9009\u586B\uFF09") + '<textarea id="island-real-reflection">' + escapeIslandText(saved?.reflection || draft.reflection || "") + "</textarea></label>" + mediaPickerControls("execution", p.evidenceType === "audio" ? "audio/*" : "image/*,video/*", !!saved) + '<div id="island-real-media-list"></div><div id="domain-exec-errors" role="alert"></div><button class="ui-btn primary" id="island-real-submit" onclick="submitRealExecution()">' + (saved ? "\u2713 \u5DF2\u8BB0\u5F55" : "\u63D0\u4EA4\u5E76\u6821\u9A8C") + "</button>" + (node?.nodeType === "goal" ? `<button class="ui-btn" onclick="depositGoalToAchievement('` + node.id + `',event)">\u{1F3C6} \u653E\u8FDB\u6210\u957F\u6210\u679C</button>` : "") + reviewBridgeBtn + "</section></div>";
+    container.innerHTML = '<div class="note-card-box island-real-execution-form"><h3>' + escapeIslandText(evidenceSession.title) + "</h3>" + executionPlanningHtml(node, bounty) + projectSummaryHtml + '<section class="island-real-execution-entry" oninput="saveExecutionDraft()"><div class="domain-planning-row"><strong id="island-real-elapsed">00:00</strong><button class="ui-btn" id="island-real-timer" onclick="toggleEvidenceTimer()">\u25B6 \u5F00\u59CB/\u7EE7\u7EED\u4E13\u6CE8</button></div>' + fields + "<label>" + (node?.nodeType === "review" ? "\u8BF4\u8BF4\u8FD9\u6B21\u7684\u53D1\u73B0\uFF08\u81F3\u5C1115\u5B57\uFF09" : "\u5199\u4E00\u53E5\u611F\u53D7\u6216\u7ECF\u8FC7\uFF08\u9009\u586B\uFF09") + '<textarea id="island-real-reflection">' + escapeIslandText(saved?.reflection || draft.reflection || "") + "</textarea></label>" + mediaPickerControls("execution", p.evidenceType === "audio" ? "audio/*" : "image/*,video/*", !!saved) + '<div id="island-real-media-list"></div><div id="domain-exec-errors" role="alert"></div><button class="ui-btn primary" id="island-real-submit" onclick="submitRealExecution()">' + (saved ? "\u2713 \u5DF2\u8BB0\u5F55" : "\u63D0\u4EA4\u5E76\u6821\u9A8C") + "</button>" + (isGoalEval ? `<button class="ui-btn" onclick="depositGoalToAchievement('` + node.id + `',event)">\u{1F3C6} \u653E\u8FDB\u6210\u957F\u6210\u679C</button>` : "") + reviewBridgeBtn + "</section></div>";
     container.querySelectorAll(".domain-metric-confirm").forEach((el) => el.checked = !!(saved?.metricConfirmations || draft.metricConfirmations || {})[el.dataset.key]);
     container.querySelectorAll(".domain-custom-value[type=checkbox]").forEach((el) => el.checked = !!(saved?.customFieldValues || draft.customFieldValues || {})[el.dataset.key]);
     if (saved)
@@ -17806,7 +17813,7 @@ function bootPrototypeRuntime() {
     const state = getDomainState(), key = input?.taskInstanceId || input?.taskId || input?.taskKey;
     const nodeId = key?.split("@")[0];
     const node = getDomainNode(nodeId);
-    const task = resolveDomainTask(key) || (input?.acceptance && node?.nodeType === "goal" ? { id: key, nodeId: node.id, projectId: node.projectId, pavilionId: node.pavilionId, date: domainDate2(), title: node.title, status: "ready" } : null);
+    const task = resolveDomainTask(key) || (input?.acceptance && ["goal", "evaluate"].includes(node?.nodeType) ? { id: key, nodeId: node.id, projectId: node.projectId, pavilionId: node.pavilionId, date: node.plannedDate || domainDate2(), title: node.title, status: "ready" } : null);
     if (!task || !["ready", "overdue", "completed"].includes(task.status))
       return false;
     const existing = state.records.find((r) => r.taskInstanceId === task.id && r.validated === true);
@@ -18012,7 +18019,7 @@ function bootPrototypeRuntime() {
   depositGoalToAchievement = function(id, event) {
     event?.stopPropagation();
     const node = getDomainNode(id);
-    if (!node || node.nodeType !== "goal")
+    if (!node || !["goal", "evaluate"].includes(node.nodeType))
       return false;
     const state = getDomainState(), record = [...state.records].reverse().find((r) => r.nodeId === id && r.validated);
     if (!record) {
@@ -18752,7 +18759,7 @@ function bootPrototypeRuntime() {
   function isNodeCheckinLocked(node) {
     if (!node || node.nodeType === "text")
       return false;
-    if (node.frequency !== "once" && node.nodeType !== "goal")
+    if (node.frequency !== "once" && !["goal", "evaluate"].includes(node.nodeType))
       return false;
     return (getDomainState().records || []).some((r) => r.nodeId === node.id && r.validated);
   }
@@ -18832,10 +18839,10 @@ function bootPrototypeRuntime() {
   }
   function renderPlanningNodeCard(node) {
     const p = node.cardPayload, type = node.nodeType, legacy = type === "review" ? "reflection" : type;
-    const captions = { goal: ["\u{1F3AF}", "\u76EE\u6807\u5206\u89E3", "\u91CF\u5316\u76EE\u6807 \xB7 \u660E\u786E\u9A8C\u6536"], drill: ["\u26A1", "\u653B\u575A\u5B9E\u8BAD", "\u805A\u7126\u96BE\u70B9 \xB7 \u4E13\u9879\u7EC3\u4E60"], habit: ["\u{1F33F}", "\u4E60\u60EF\u8DF5\u884C", "\u5B88\u4F4F\u65E5\u5E38 \xB7 \u9010\u9879\u843D\u5B9E"], review: ["\u{1F4DD}", "\u8BC4\u4F30\u590D\u76D8", "\u56DE\u770B\u8FC7\u7A0B \xB7 \u5F62\u6210\u884C\u52A8"], custom: ["\u2699\uFE0F", "\u81EA\u5B9A\u4E49\u914D\u7F6E", "\u81EA\u4E3B\u5B9A\u4E49 \xB7 \u6309\u9700\u4EA4\u4ED8"], text: ["\u{1F4C4}", "\u7B80\u5355\u6587\u672C", "\u8BB0\u5F55\u60F3\u6CD5 \xB7 \u6C89\u6DC0\u8D44\u6599"] }, meta = captions[type] || captions.text;
+    const captions = { goal: ["\u{1F3AF}", "\u76EE\u6807\u5206\u89E3", "\u8BBE\u5B9A\u76EE\u6807 \xB7 \u91CF\u5316\u6807\u51C6"], drill: ["\u26A1", "\u653B\u575A\u5B9E\u8BAD", "\u805A\u7126\u96BE\u70B9 \xB7 \u4E13\u9879\u7EC3\u4E60"], habit: ["\u{1F33F}", "\u4E60\u60EF\u8DF5\u884C", "\u5B88\u4F4F\u65E5\u5E38 \xB7 \u9010\u9879\u843D\u5B9E"], evaluate: ["\u{1F3C1}", "\u76EE\u6807\u8BC4\u4F30", "\u5BF9\u7167\u76EE\u6807 \xB7 \u5224\u5B9A\u8FBE\u6210"], review: ["\u{1F4DD}", "\u8BC4\u4F30\u590D\u76D8", "\u56DE\u770B\u8FC7\u7A0B \xB7 \u5F62\u6210\u884C\u52A8"], custom: ["\u2699\uFE0F", "\u81EA\u5B9A\u4E49\u914D\u7F6E", "\u81EA\u4E3B\u5B9A\u4E49 \xB7 \u6309\u9700\u4EA4\u4ED8"], text: ["\u{1F4C4}", "\u7B80\u5355\u6587\u672C", "\u8BB0\u5F55\u60F3\u6CD5 \xB7 \u6C89\u6DC0\u8D44\u6599"] }, meta = captions[type] || captions.text;
     const records = getDomainState().records.filter((r) => r.nodeId === node.id), locked = isNodeCheckinLocked(node);
-    const status = type === "text" ? "\u5DF2\u8BFB " + (node.readCount || 0) + " \u6B21" : locked ? "\u{1F512} \u5DF2\u6253\u5361\u9501\u5B9A (" + records.length + "\u6B21)" : records.length ? "\u5DF2\u6253\u5361 " + records.length + " \u6B21" : type === "goal" && !node.isCheckinNode ? "\u9636\u6BB5\u91CC\u7A0B\u7891" : !node.isCheckinNode ? "\u4FE1\u606F\u6C89\u6DC0" : "\u5C1A\u672A\u6267\u884C";
-    const descriptionLabels = { goal: "\u76EE\u6807\u8BF4\u660E", drill: "\u6838\u5FC3\u653B\u575A\u8981\u9886", habit: "\u8DF5\u884C\u521D\u8877", review: "\u590D\u76D8\u6807\u7684\u4E0E\u8BF4\u660E", custom: "\u4EFB\u52A1\u8BF4\u660E" }, descriptionHints = { goal: "\u60F3\u8FBE\u6210\u4EC0\u4E48\uFF1F\u600E\u6837\u624D\u7B97\u771F\u6B63\u638C\u63E1\uFF1F", drill: "\u5199\u4E0B\u7EC3\u4E60\u8981\u70B9\u3001\u5173\u952E\u6B65\u9AA4\u6216\u6613\u9519\u63D0\u9192\u2026", habit: "\u4E3A\u4EC0\u4E48\u575A\u6301\uFF1F\u5728\u54EA\u4E2A\u573A\u666F\u843D\u5B9E\uFF1F", review: "\u660E\u786E\u672C\u6B21\u8981\u56DE\u770B\u7684\u8FC7\u7A0B\u4E0E\u95EE\u9898\u2026", custom: "\u8BF4\u660E\u4EFB\u52A1\u80CC\u666F\u548C\u4EA4\u4ED8\u8981\u6C42\u2026" };
+    const status = type === "text" ? "\u5DF2\u8BFB " + (node.readCount || 0) + " \u6B21" : locked ? "\u{1F512} \u5DF2\u6253\u5361\u9501\u5B9A (" + records.length + "\u6B21)" : records.length ? "\u5DF2\u6253\u5361 " + records.length + " \u6B21" : type === "goal" && !node.isCheckinNode ? "\u76EE\u6807\u8BBE\u5B9A" : !node.isCheckinNode ? "\u4FE1\u606F\u6C89\u6DC0" : "\u5C1A\u672A\u6267\u884C";
+    const descriptionLabels = { goal: "\u76EE\u6807\u8BF4\u660E", drill: "\u6838\u5FC3\u653B\u575A\u8981\u9886", habit: "\u8DF5\u884C\u521D\u8877", evaluate: "\u8BC4\u4F30\u8BF4\u660E", review: "\u590D\u76D8\u6807\u7684\u4E0E\u8BF4\u660E", custom: "\u4EFB\u52A1\u8BF4\u660E" }, descriptionHints = { goal: "\u60F3\u8FBE\u6210\u4EC0\u4E48\uFF1F\u600E\u6837\u624D\u7B97\u771F\u6B63\u638C\u63E1\uFF1F", drill: "\u5199\u4E0B\u7EC3\u4E60\u8981\u70B9\u3001\u5173\u952E\u6B65\u9AA4\u6216\u6613\u9519\u63D0\u9192\u2026", habit: "\u4E3A\u4EC0\u4E48\u575A\u6301\uFF1F\u5728\u54EA\u4E2A\u573A\u666F\u843D\u5B9E\uFF1F", evaluate: "\u8BF4\u660E\u672C\u6B21\u5BF9\u7167\u76EE\u6807\u5982\u4F55\u5B9E\u6D4B\u5224\u5B9A\u2026", review: "\u660E\u786E\u672C\u6B21\u8981\u56DE\u770B\u7684\u8FC7\u7A0B\u4E0E\u95EE\u9898\u2026", custom: "\u8BF4\u660E\u4EFB\u52A1\u80CC\u666F\u548C\u4EA4\u4ED8\u8981\u6C42\u2026" };
     let body = "", footer = "";
     if (records.length)
       body += planningCardCheckinLedger(node, records);
@@ -18854,6 +18861,15 @@ function bootPrototypeRuntime() {
       const list = p.checklist.map((item, i) => '<li><span class="node-list-marker" aria-hidden="true">\u25A1</span><span>' + escapeIslandText(item.title) + "</span>" + (item.required ? "<small>\u5FC5\u9700</small>" : "") + "</li>").join("");
       body += planningCardSection("\u{1F6E1} \u9632\u5B88\u6E05\u5355", '<ul class="node-checklist">' + list + "</ul>" + (!list ? '<p class="node-card-empty">\u5B9A\u4E49\u6BCF\u5929\u8981\u843D\u5B9E\u7684\u5177\u4F53\u52A8\u4F5C\u3002</p>' : ""), planningCardListButton(node, "checklist", "\u7F16\u8F91\u6E05\u5355", locked));
       footer = locked ? '<span>\u{1F512} \u5DF2\u6253\u5361\u5B8C\u6210 \xB7 \u4E0D\u53EF\u66F4\u6539</span><button type="button" class="node-secondary-action" onclick="' + planningCardAction("openProjectCheckinRecords(" + JSON.stringify(node.id) + ")") + '">\u{1F4CB} \u67E5\u770B\u8BB0\u5F55</button>' : '<span>\u6267\u884C\u65F6\u9010\u9879\u6838\u9A8C</span><span class="node-footer-chip">' + p.checklist.length + " \u9879\u884C\u52A8</span>";
+    } else if (type === "evaluate") {
+      const projGoals = (getDomainState().nodesByProject[node.projectId] || []).filter((n) => n.nodeType === "goal" && n.status !== "archived");
+      const linkedGoal = (p.targetGoalId ? projGoals.find((g) => g.id === p.targetGoalId) : null) || projGoals[0] || null;
+      const effectiveMetrics = p.metrics && p.metrics.length ? p.metrics : linkedGoal?.cardPayload?.metrics || [];
+      const goalSelect = '<select data-node-field="targetGoalId"' + (locked ? " disabled" : "") + ' onchange="' + planningCardAction("updateDomainNode(" + JSON.stringify(node.id) + ',"targetGoalId",this.value);renderDomainCanvas(' + JSON.stringify(node.projectId) + ")") + '"><option value="">\u81EA\u52A8\u8BFB\u53D6\u672C\u9879\u76EE\u76EE\u6807</option>' + projGoals.map((g) => '<option value="' + escapeIslandText(g.id) + '"' + (p.targetGoalId === g.id ? " selected" : "") + ">\u{1F3AF} " + escapeIslandText(g.title) + "</option>").join("") + "</select>";
+      body += planningCardSection("\u{1F3AF} \u5BF9\u5E94\u76EE\u6807\u5361\u7247", projGoals.length ? goalSelect : '<p class="node-card-empty">\u9879\u76EE\u91CC\u8FD8\u6CA1\u6709\u76EE\u6807\u5361\u7247\uFF0C\u53EF\u5148\u521B\u5EFA\u300C\u{1F3AF} \u76EE\u6807\u5206\u89E3\u300D\u6216\u76F4\u63A5\u5728\u4E0B\u65B9\u7EF4\u62A4\u6307\u6807\u3002</p>', "", "node-card-goal-link");
+      const metrics = effectiveMetrics.map((m) => '<div class="node-metric-row"><span>' + escapeIslandText(m.name) + "</span><strong>" + escapeIslandText(m.targetValue || "\u5F85\u8BBE\u6807\u51C6") + "</strong></div>").join("") || '<p class="node-card-empty">\u8BF7\u5148\u5728\u5DE6\u4FA7\u76EE\u6807\u5361\u7247\u6216\u4E0B\u65B9\u7EF4\u62A4\u91CF\u5316\u6307\u6807\u3002</p>';
+      body += planningCardSection("\u{1F3C1} \u5F85\u8BC4\u4F30\u6307\u6807" + (linkedGoal && !p.metrics?.length ? "\uFF08\u540C\u6B65\u81EA\u76EE\u6807\uFF09" : ""), metrics, planningCardListButton(node, "metrics", "\u72EC\u7ACB\u6307\u6807", locked), "node-card-metrics");
+      footer = locked ? '<span>\u{1F512} \u5DF2\u8BC4\u4F30\u9501\u5B9A \xB7 \u4E0D\u53EF\u66F4\u6539</span><button type="button" class="node-secondary-action" onclick="' + planningCardAction("openProjectCheckinRecords(" + JSON.stringify(node.id) + ")") + '">\u{1F4CB} \u67E5\u770B\u8BB0\u5F55</button>' : '<span>\u5BF9\u7167\u76EE\u6807\u4E0E\u5B9E\u7EE9\u5224\u5B9A\u8FBE\u6210</span><button type="button" class="node-primary-action" onclick="' + planningCardAction("openGoalAcceptance(" + JSON.stringify(node.id) + ")") + '">\u{1F3C1} \u5F00\u59CB\u76EE\u6807\u8BC4\u4F30</button>';
     } else if (type === "review") {
       const list = p.improvementList.map((item, i) => '<li><span class="node-list-marker">' + (i + 1) + "</span><span>" + escapeIslandText(item.actionItem) + '</span><small class="' + (item.derivedNodeId ? "is-derived" : "") + '">' + (item.derivedNodeId ? "\u5DF2\u6D3E\u751F" : item.isChecked === false ? "\u672A\u9009\u62E9" : "\u5F85\u6D3E\u751F") + "</small></li>").join("");
       body += planningCardSection("\u{1F680} \u63D0\u5347\u884C\u52A8", '<ol class="node-improvements">' + list + "</ol>" + (!list ? '<p class="node-card-empty">\u628A\u590D\u76D8\u7ED3\u8BBA\u53D8\u6210\u4E0B\u4E00\u6B21\u7684\u5177\u4F53\u884C\u52A8\u3002</p>' : ""), planningCardListButton(node, "improvementList", "\u7F16\u8F91\u884C\u52A8", locked));
@@ -18881,7 +18897,7 @@ function bootPrototypeRuntime() {
   }
   let homeExecutionDate = null;
   function homeExecutionType(type) {
-    return { goal: ["\u{1F3AF}", "\u6211\u7684\u76EE\u6807", "\u{1F31F} \u5F00\u59CB\u9A8C\u6536"], drill: ["\u26A1", "\u7EC3\u4E00\u7EC3", "\u{1F31F} \u7ACB\u5373\u6253\u5361"], habit: ["\u{1F33F}", "\u6BCF\u5929\u7684\u5C0F\u4E60\u60EF", "\u{1F33F} \u5F00\u59CB\u505A"], review: ["\u{1F4DD}", "\u56DE\u5934\u60F3\u4E00\u60F3", "\u270D\uFE0F \u5199\u4E0B\u53D1\u73B0"], custom: ["\u2699\uFE0F", "\u81EA\u5DF1\u5B89\u6392\u7684\u4E8B", "\u{1F31F} \u5B8C\u6210\u6253\u5361"], bounty: ["\u2694\uFE0F", "\u60AC\u8D4F\u6311\u6218", "\u770B\u770B\u8FD9\u4E2A\u6311\u6218"] }[type] || ["\u26A1", "\u4ECA\u5929\u8981\u505A\u7684\u4E8B", "\u5F00\u59CB\u6267\u884C"];
+    return { goal: ["\u{1F3AF}", "\u6211\u7684\u76EE\u6807", "\u{1F31F} \u5F00\u59CB\u9A8C\u6536"], drill: ["\u26A1", "\u7EC3\u4E00\u7EC3", "\u{1F31F} \u7ACB\u5373\u6253\u5361"], habit: ["\u{1F33F}", "\u6BCF\u5929\u7684\u5C0F\u4E60\u60EF", "\u{1F33F} \u5F00\u59CB\u505A"], evaluate: ["\u{1F3C1}", "\u76EE\u6807\u8BC4\u4F30", "\u{1F3C1} \u5F00\u59CB\u8BC4\u4F30"], review: ["\u{1F4DD}", "\u56DE\u5934\u60F3\u4E00\u60F3", "\u270D\uFE0F \u5199\u4E0B\u53D1\u73B0"], custom: ["\u2699\uFE0F", "\u81EA\u5DF1\u5B89\u6392\u7684\u4E8B", "\u{1F31F} \u5B8C\u6210\u6253\u5361"], bounty: ["\u2694\uFE0F", "\u60AC\u8D4F\u6311\u6218", "\u770B\u770B\u8FD9\u4E2A\u6311\u6218"] }[type] || ["\u26A1", "\u4ECA\u5929\u8981\u505A\u7684\u4E8B", "\u5F00\u59CB\u6267\u884C"];
   }
   function homeExecutionPanel(title, content, kind = "") {
     return '<section class="home-execution-panel ' + kind + '"><h4>' + title + "</h4>" + content + "</section>";
@@ -18898,12 +18914,15 @@ function bootPrototypeRuntime() {
       return '<header class="work-node-card-header"><span class="work-node-badge">' + meta[0] + " " + meta[1] + '</span><span class="work-node-title">' + escapeIslandText(task.title) + '</span></header><div class="home-task-origin">' + escapeIslandText(task.date) + " \xB7 " + (blocked ? "\u5148\u505A\u524D\u9762\u7684\u4E8B" : completed ? "\u2713 \u5DF2\u505A\u597D" : "\u4ECA\u5929\u8981\u505A") + '</div><div class="work-node-body home-execution-content">' + (description ? "<p>" + escapeIslandText(description.slice(0, 140)) + (description.length > 140 ? "\u2026" : "") + "</p>" : "") + (checklist ? "<ul>" + checklist + "</ul>" + ((p.checklist || []).length > 3 ? "<p>\u8FD8\u6709 " + (p.checklist.length - 3) + " \u4EF6\u5C0F\u4E8B\uFF0C\u70B9\u201C\u5F00\u59CB\u505A\u201D\u67E5\u770B\u3002</p>" : "") : "") + (Number(p.plannedMinutes) > 0 ? "<p>\u9884\u8BA1 " + Number(p.plannedMinutes) + " \u5206\u949F</p>" : "") + "<p>\u9700\u8981\u7559\u4E0B\uFF1A" + escapeIslandText(evidence3) + "</p>" + blockedHint + '</div><footer class="home-execution-footer">' + button(next, "home-execution-primary") + "</footer>";
     }
     let body = description ? '<p class="home-execution-description">' + escapeIslandText(description) + "</p>" : "";
-    if (task.nodeType === "goal") {
-      body += homeExecutionPanel("\u{1F3AF} \u60F3\u505A\u5230\u4EC0\u4E48", '<div class="home-execution-columns"><span>\u6307\u6807\u540D</span><span>\u76EE\u6807\u6807\u51C6</span></div>' + (p.metrics || []).map((m) => '<div class="home-execution-metric"><span>' + escapeIslandText(m.name) + "</span><strong>" + escapeIslandText(m.targetValue) + "</strong></div>").join("") + (!(p.metrics || []).length ? '<p class="home-execution-muted">\u8BF7\u5728\u76EE\u6807\u89C4\u5212\u4E2D\u8BBE\u7F6E\u9A8C\u6536\u6307\u6807</p>' : ""));
-      if (p.acceptanceCriteria)
-        body += homeExecutionPanel("\u{1F4CB} \u9A8C\u6536\u6807\u51C6", "<p>" + escapeIslandText(p.acceptanceCriteria) + "</p>", "is-dashed");
+    if (task.nodeType === "goal" || task.nodeType === "evaluate") {
+      const linkedGoal = task.nodeType === "evaluate" && typeof resolveEvaluateGoalSource === "function" ? resolveEvaluateGoalSource(node) : null;
+      const metrics = p.metrics && p.metrics.length ? p.metrics : linkedGoal?.cardPayload?.metrics || [];
+      const criteria = p.acceptanceCriteria || linkedGoal?.cardPayload?.acceptanceCriteria || "";
+      body += homeExecutionPanel(task.nodeType === "evaluate" ? "\u{1F3C1} \u5F85\u8BC4\u4F30\u76EE\u6807\u6307\u6807" : "\u{1F3AF} \u60F3\u505A\u5230\u4EC0\u4E48", '<div class="home-execution-columns"><span>\u6307\u6807\u540D</span><span>\u76EE\u6807\u6807\u51C6</span></div>' + metrics.map((m) => '<div class="home-execution-metric"><span>' + escapeIslandText(m.name) + "</span><strong>" + escapeIslandText(m.targetValue) + "</strong></div>").join("") + (!metrics.length ? '<p class="home-execution-muted">\u8BF7\u5728\u76EE\u6807\u89C4\u5212\u4E2D\u8BBE\u7F6E\u9A8C\u6536\u6307\u6807</p>' : ""));
+      if (criteria)
+        body += homeExecutionPanel("\u{1F4CB} \u9A8C\u6536\u6807\u51C6", "<p>" + escapeIslandText(criteria) + "</p>", "is-dashed");
       if (node?.plannedDate)
-        body += '<div class="home-execution-deadline">\u{1F4C5} \u8BA1\u5212\u9A8C\u6536\u65E5 <strong>' + escapeIslandText(node.plannedDate) + "</strong></div>";
+        body += '<div class="home-execution-deadline">\u{1F4C5} \u8BA1\u5212\u8BC4\u4F30\u65E5 <strong>' + escapeIslandText(node.plannedDate) + "</strong></div>";
     } else if (task.nodeType === "drill") {
       body += '<div class="home-execution-focus"><span>\u23F1\uFE0F \u8BA1\u5212\u4E13\u6CE8\u65F6\u957F</span><strong>' + Number(p.plannedMinutes || 0) + " <small>\u5206\u949F</small></strong></div>";
     } else if (task.nodeType === "habit") {
@@ -19004,9 +19023,10 @@ function bootPrototypeRuntime() {
   window2.addEventListener("visibilitychange", refreshHomeExecutionDate, true);
   setInterval(refreshHomeExecutionDate, 3e4);
   let nodeCreatorSession = null, nodeCreatorPreferredType = "drill", nodeCreatorReturnFocus = null;
-  const nodeCreatorTypes = ["goal", "drill", "habit", "review", "custom", "text"];
+  const nodeCreatorTypes = ["goal", "drill", "habit", "evaluate", "review", "custom", "text"];
   function freshNodeCreatorDraft(type, project) {
-    return { id: domainId2("node"), title: "", description: "", plannedDate: domainDefaultNodeDate(project), frequency: type === "habit" ? "daily" : "once", isCheckinNode: !["goal", "text"].includes(type), evidenceType: type === "drill" ? "photo" : type === "review" ? "text" : "none", plannedMinutes: 20, acceptanceCriteria: "", targetDeadline: "", textContent: "", dependencies: [], metrics: [], checklist: [], improvementList: [], customFieldsSchema: [] };
+    const goals = (getDomainState().nodesByProject?.[project.id] || []).filter((n) => n.nodeType === "goal" && n.status !== "archived");
+    return { id: domainId2("node"), title: "", description: "", plannedDate: domainDefaultNodeDate(project), frequency: type === "habit" ? "daily" : "once", isCheckinNode: !["goal", "text"].includes(type), evidenceType: type === "drill" ? "photo" : type === "review" ? "text" : "none", plannedMinutes: 20, acceptanceCriteria: "", targetDeadline: "", targetGoalId: type === "evaluate" ? goals[0]?.id || "" : "", textContent: "", dependencies: [], metrics: [], checklist: [], improvementList: [], customFieldsSchema: [] };
   }
   function nodeCreatorRow(key) {
     if (key === "metrics")
@@ -19070,15 +19090,21 @@ function bootPrototypeRuntime() {
     const type = session.type, d = session.drafts[type], project = getDomainState().projects.find((p) => p.id === session.projectId), panel = document.getElementById("node-creator-card");
     if (!panel || !project)
       return;
-    const meta = { goal: ["\u{1F3AF}", "\u6211\u7684\u76EE\u6807", "\u5199\u4E0B\u60F3\u505A\u5230\u4EC0\u4E48\uFF0C\u4EE5\u53CA\u600E\u6837\u77E5\u9053\u81EA\u5DF1\u505A\u5230\u4E86"], drill: ["\u26A1", "\u7EC3\u4E00\u7EC3", "\u5199\u4E0B\u60F3\u7EC3\u4EC0\u4E48\uFF0C\u518D\u9009\u62E9\u54EA\u5929\u505A"], habit: ["\u{1F33F}", "\u6BCF\u5929\u7684\u5C0F\u4E60\u60EF", "\u628A\u6BCF\u5929\u8981\u575A\u6301\u7684\u884C\u52A8\u6574\u7406\u4E3A\u6E05\u5355"], review: ["\u{1F4DD}", "\u56DE\u5934\u60F3\u4E00\u60F3", "\u56DE\u770B\u8FC7\u7A0B\uFF0C\u8BA9\u53D1\u73B0\u4E0B\u6B21\u53EF\u4EE5\u600E\u6837\u505A"], custom: ["\u2699\uFE0F", "\u81EA\u5DF1\u5B89\u6392", "\u9700\u8981\u7279\u522B\u7684\u586B\u5199\u5185\u5BB9\u65F6\uFF0C\u53EF\u4EE5\u548C\u5927\u4EBA\u4E00\u8D77\u8BBE\u7F6E"], text: ["\u{1F4C4}", "\u6587\u672C\u4FBF\u7B7E", "\u8BB0\u5F55\u60F3\u6CD5\u6216 Markdown \u8D44\u6599\uFF0C\u4E0D\u653E\u5230\u4ECA\u5929\u8981\u505A\u7684\u4E8B"] }[type];
+    const meta = { goal: ["\u{1F3AF}", "\u6211\u7684\u76EE\u6807", "\u9879\u76EE\u8D77\u70B9\uFF1A\u5199\u4E0B\u60F3\u505A\u5230\u4EC0\u4E48\uFF0C\u4EE5\u53CA\u91CF\u5316\u9A8C\u6536\u6807\u51C6"], drill: ["\u26A1", "\u7EC3\u4E00\u7EC3", "\u5199\u4E0B\u60F3\u7EC3\u4EC0\u4E48\uFF0C\u518D\u9009\u62E9\u54EA\u5929\u505A"], habit: ["\u{1F33F}", "\u6BCF\u5929\u7684\u5C0F\u4E60\u60EF", "\u628A\u6BCF\u5929\u8981\u575A\u6301\u7684\u884C\u52A8\u6574\u7406\u4E3A\u6E05\u5355"], evaluate: ["\u{1F3C1}", "\u76EE\u6807\u8BC4\u4F30", "\u5728\u6267\u884C\u8BA1\u5212\u4E4B\u540E\uFF0C\u5BF9\u7167\u8BBE\u5B9A\u7684\u76EE\u6807\u6307\u6807\u8BC4\u4F30\u662F\u5426\u8FBE\u6210"], review: ["\u{1F4DD}", "\u56DE\u5934\u60F3\u4E00\u60F3", "\u7ED3\u5408\u65E5\u5E38\u6253\u5361\u4E0E\u76EE\u6807\u8BC4\u4F30\u7ED3\u679C\uFF0C\u603B\u7ED3\u7ECF\u9A8C\u5E76\u5F62\u6210\u4E0B\u8F6E\u884C\u52A8"], custom: ["\u2699\uFE0F", "\u81EA\u5DF1\u5B89\u6392", "\u9700\u8981\u7279\u522B\u7684\u586B\u5199\u5185\u5BB9\u65F6\uFF0C\u53EF\u4EE5\u548C\u5927\u4EBA\u4E00\u8D77\u8BBE\u7F6E"], text: ["\u{1F4C4}", "\u6587\u672C\u4FBF\u7B7E", "\u8BB0\u5F55\u60F3\u6CD5\u6216 Markdown \u8D44\u6599\uFF0C\u4E0D\u653E\u5230\u4ECA\u5929\u8981\u505A\u7684\u4E8B"] }[type];
     let html = '<header class="node-creator-card-heading"><span>' + meta[0] + " " + meta[1] + "</span><p>" + meta[2] + "</p></header>";
     html += nodeCreatorField("title", "\u8FD9\u4EF6\u4E8B\u53EB\u4EC0\u4E48\uFF1F", d.title, { placeholder: "\u586B\u5199 2\uFF5E30 \u5B57\u540D\u79F0", extra: 'maxlength="30" required' });
     if (type === "text")
       html += nodeCreatorField("textContent", "\u6B63\u6587 \xB7 \u652F\u6301 Markdown", d.textContent, { area: true, placeholder: "\u5199\u4E0B\u8D44\u6599\u3001\u60F3\u6CD5\u6216\u5907\u5FD8\u2026" });
     else
-      html += nodeCreatorField("description", { goal: "\u76EE\u6807\u8BF4\u660E", drill: "\u60F3\u7EC3\u4EC0\u4E48\uFF1F", habit: "\u4E3A\u4EC0\u4E48\u60F3\u505A\uFF1F", review: "\u60F3\u56DE\u770B\u54EA\u4EF6\u4E8B\uFF1F", custom: "\u4EFB\u52A1\u8BF4\u660E" }[type], d.description, { area: true, placeholder: "\u586B\u5199\u8FD9\u5F20\u5361\u7247\u7684\u8BF4\u660E\u2026" });
+      html += nodeCreatorField("description", { goal: "\u76EE\u6807\u8BF4\u660E", drill: "\u60F3\u7EC3\u4EC0\u4E48\uFF1F", habit: "\u4E3A\u4EC0\u4E48\u60F3\u505A\uFF1F", evaluate: "\u8BC4\u4F30\u8BF4\u660E", review: "\u60F3\u56DE\u770B\u54EA\u4EF6\u4E8B\uFF1F", custom: "\u4EFB\u52A1\u8BF4\u660E" }[type], d.description, { area: true, placeholder: "\u586B\u5199\u8FD9\u5F20\u5361\u7247\u7684\u8BF4\u660E\u2026" });
     if (type === "goal")
       html += renderNodeCreatorList("metrics", "\u{1F3AF} \u60F3\u505A\u5230\u4EC0\u4E48", d.metrics) + nodeCreatorField("acceptanceCriteria", "\u9A8C\u6536\u6807\u51C6", d.acceptanceCriteria, { area: true, placeholder: "\u4EC0\u4E48\u6210\u679C\u53EF\u4EE5\u8BF4\u660E\u76EE\u6807\u8FBE\u6210\uFF1F" });
+    if (type === "evaluate") {
+      const goals = (getDomainState().nodesByProject?.[project.id] || []).filter((n) => n.nodeType === "goal" && n.status !== "archived");
+      const goalOpts = Object.fromEntries([["", "\u81EA\u52A8\u8BFB\u53D6\u672C\u9879\u76EE\u7684\u76EE\u6807\u5361\u7247 / \u4F7F\u7528\u4E0B\u65B9\u72EC\u7ACB\u6307\u6807"], ...goals.map((g) => [g.id, "\u{1F3AF} " + g.title])]);
+      html += nodeCreatorOptions("targetGoalId", "\u5173\u8054\u8981\u8BC4\u4F30\u7684\u76EE\u6807\u5361\u7247", d.targetGoalId || "", goalOpts);
+      html += renderNodeCreatorList("metrics", "\u{1F3C1} \u72EC\u7ACB\u8BC4\u4F30\u6307\u6807\uFF08\u5982\u5DF2\u5173\u8054\u4E0A\u65B9\u76EE\u6807\u5361\u7247\u53EF\u7559\u7A7A\u81EA\u52A8\u540C\u6B65\uFF09", d.metrics);
+    }
     if (type === "drill")
       html += nodeCreatorField("plannedMinutes", "\u23F1 \u8BA1\u5212\u4E13\u6CE8\u65F6\u957F\uFF08\u5206\u949F\uFF09", d.plannedMinutes, { type: "number", extra: 'min="0" max="120" step="1"' });
     if (type === "habit")
@@ -19153,7 +19179,7 @@ function bootPrototypeRuntime() {
     if (!nodeCreatorSession)
       return;
     captureNodeCreatorDraft();
-    const key = { goal: "metrics", habit: "checklist", review: "improvementList", custom: "customFieldsSchema" }[nodeCreatorSession.type];
+    const key = { goal: "metrics", evaluate: "metrics", habit: "checklist", review: "improvementList", custom: "customFieldsSchema" }[nodeCreatorSession.type];
     if (!key)
       return;
     const expanded = document.querySelector(".node-creator-settings")?.open;
@@ -19196,12 +19222,12 @@ function bootPrototypeRuntime() {
       return fail("\u8BA1\u5212\u65E5\u671F\u987B\u5728\u9879\u76EE\u5468\u671F\u5185\u3002", '[data-creator-field="plannedDate"]');
     if (session.type === "drill" && (!Number.isFinite(Number(d.plannedMinutes)) || Number(d.plannedMinutes) < 0 || Number(d.plannedMinutes) > 120))
       return fail("\u4E13\u6CE8\u65F6\u957F\u987B\u4E3A 0\uFF5E120 \u5206\u949F\u3002", '[data-creator-field="plannedMinutes"]');
-    if (session.type === "goal" && d.metrics.some((m) => !!m.name.trim() !== !!m.targetValue.trim()))
+    if (["goal", "evaluate"].includes(session.type) && d.metrics.some((m) => !!m.name.trim() !== !!m.targetValue.trim()))
       return fail("\u8BF7\u4E3A\u6307\u6807\u540C\u65F6\u586B\u5199\u540D\u79F0\u548C\u76EE\u6807\u6807\u51C6\u3002", "[data-creator-list] input");
     const allowed = new Set((getDomainState().nodesByProject[project.id] || []).filter((n) => n.isCheckinNode && n.status !== "archived").map((n) => n.id));
     if (d.dependencies.some((id) => !allowed.has(id)))
       return fail("\u524D\u7F6E\u8282\u70B9\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9\u3002");
-    const config = { id: d.id, title: d.title.trim(), nodeType: session.type, plannedDate: d.plannedDate, frequency: d.frequency, isCheckinNode: d.isCheckinNode, dependencies: d.dependencies, cardPayload: { description: d.description, plannedMinutes: session.type === "drill" ? Number(d.plannedMinutes) : 0, evidenceType: d.evidenceType, acceptanceCriteria: d.acceptanceCriteria, targetDeadline: d.targetDeadline || null, textContent: d.textContent, metrics: d.metrics.filter((m) => m.name.trim()).map((m) => ({ ...m, name: m.name.trim(), targetValue: m.targetValue.trim() })), checklist: d.checklist.filter((i) => i.title.trim()), improvementList: d.improvementList.filter((i) => i.actionItem.trim()), customFieldsSchema: d.customFieldsSchema.filter((f) => f.label.trim()) } };
+    const config = { id: d.id, title: d.title.trim(), nodeType: session.type, plannedDate: d.plannedDate, frequency: d.frequency, isCheckinNode: d.isCheckinNode, dependencies: d.dependencies, cardPayload: { description: d.description, plannedMinutes: session.type === "drill" ? Number(d.plannedMinutes) : 0, evidenceType: d.evidenceType, acceptanceCriteria: d.acceptanceCriteria, targetDeadline: d.targetDeadline || null, targetGoalId: session.type === "evaluate" ? d.targetGoalId || "" : "", textContent: d.textContent, metrics: d.metrics.filter((m) => m.name.trim()).map((m) => ({ ...m, name: m.name.trim(), targetValue: m.targetValue.trim() })), checklist: d.checklist.filter((i) => i.title.trim()), improvementList: d.improvementList.filter((i) => i.actionItem.trim()), customFieldsSchema: d.customFieldsSchema.filter((f) => f.label.trim()) } };
     session.busy = true;
     document.getElementById("node-creator-submit").disabled = true;
     const card = createTertiaryCustomPlanningCard(config);
@@ -19237,8 +19263,9 @@ function bootPrototypeRuntime() {
     }
     const modal = document.getElementById("modal-tertiary-add-node"), tab = event.target.closest?.("[data-creator-type]");
     if (tab && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+      const len = nodeCreatorTypes.length;
       event.preventDefault();
-      const i = nodeCreatorTypes.indexOf(tab.dataset.creatorType), next = event.key === "Home" ? 0 : event.key === "End" ? 5 : (i + (event.key === "ArrowRight" ? 1 : 5)) % 6;
+      const i = nodeCreatorTypes.indexOf(tab.dataset.creatorType), next = event.key === "Home" ? 0 : event.key === "End" ? len - 1 : (i + (event.key === "ArrowRight" ? 1 : len - 1)) % len;
       selectNodeCreatorType(nodeCreatorTypes[next]);
       document.getElementById("node-creator-tab-" + nodeCreatorTypes[next]).focus();
       return;
@@ -19254,11 +19281,33 @@ function bootPrototypeRuntime() {
       }
     }
   }
+  function resolveEvaluateGoalSource(node) {
+    if (!node || node.nodeType !== "evaluate")
+      return null;
+    const nodes = getDomainState().nodesByProject?.[node.projectId] || [];
+    const explicit = node.cardPayload?.targetGoalId ? nodes.find((n) => n.id === node.cardPayload.targetGoalId && n.nodeType === "goal") : null;
+    return explicit || nodes.find((n) => n.nodeType === "goal" && n.status !== "archived") || null;
+  }
   function freezeExecutionPlanning(node, saved) {
     if (!node && !saved?.sourceSnapshot)
       return null;
     const snapshot = saved?.sourceSnapshot;
-    return JSON.parse(JSON.stringify(snapshot ? { ...node, ...snapshot, cardPayload: snapshot.cardPayload } : node));
+    const copy = JSON.parse(JSON.stringify(snapshot ? { ...node, ...snapshot, cardPayload: snapshot.cardPayload } : node));
+    if (!snapshot && copy?.nodeType === "evaluate") {
+      const linkedGoal = resolveEvaluateGoalSource(node);
+      if (linkedGoal) {
+        copy.cardPayload = copy.cardPayload || {};
+        if (!copy.cardPayload.metrics?.length && linkedGoal.cardPayload?.metrics?.length) {
+          copy.cardPayload.metrics = JSON.parse(JSON.stringify(linkedGoal.cardPayload.metrics));
+        }
+        if (!copy.cardPayload.acceptanceCriteria && linkedGoal.cardPayload?.acceptanceCriteria) {
+          copy.cardPayload.acceptanceCriteria = linkedGoal.cardPayload.acceptanceCriteria;
+        }
+        copy.cardPayload.targetGoalId = linkedGoal.id;
+        copy.cardPayload.targetGoalTitle = linkedGoal.title;
+      }
+    }
+    return copy;
   }
   function planningWriteAllowed() {
     if (!evidenceSession)
@@ -21858,7 +21907,7 @@ function bootPrototypeRuntime() {
       return false;
     }
     const project = state.projects.find((p) => p.id === source.projectId);
-    const directGoalAcceptance = Boolean(session.task?.acceptance && source.nodeType === "goal" && project && !project.isArchived && !project.moduleRemoved && !["archived", "cancelled", "paused", "ended"].includes(project.status));
+    const directGoalAcceptance = Boolean(session.task?.acceptance && ["goal", "evaluate"].includes(source.nodeType) && project && !project.isArchived && !project.moduleRemoved && !["archived", "cancelled", "paused", "ended"].includes(project.status));
     if (!directGoalAcceptance && !domainTasks().some((t) => t.id === session.taskId && ["ready", "overdue"].includes(t.status))) {
       showIslandToast("\u8BA1\u5212\u5DF2\u6682\u505C\u6216\u8C03\u6574\uFF0C\u8BF7\u5148\u56DE\u5230\u8BA1\u5212\u3002");
       return false;
@@ -21888,7 +21937,7 @@ function bootPrototypeRuntime() {
       return;
     const records = getDomainState().records.filter((r) => r.taskInstanceId === evidenceSession.taskId && r.outcome === "attempted");
     const node = getDomainNode(evidenceSession.nodeId);
-    const hasReview = node?.nodeType === "goal" && records.length && (getDomainState().nodesByProject[node.projectId] || []).some((n) => n.nodeType === "review" && n.status !== "archived");
+    const hasReview = ["goal", "evaluate"].includes(node?.nodeType) && records.length && (getDomainState().nodesByProject[node.projectId] || []).some((n) => n.nodeType === "review" && n.status !== "archived");
     container.innerHTML = (records.length ? "<h4>\u4E4B\u524D\u7684\u5C1D\u8BD5</h4>" + records.map((r) => growthAction(r.date + " \xB7 " + (r.reflection ? r.reflection.slice(0, 25) : "\u5DF2\u8BB0\u5F55\u5B9E\u6D4B\u7ED3\u679C"), "openDomainRecord(" + JSON.stringify(r.id) + ")", true)).join("") : "") + (hasReview ? '<div style="margin-top:8px;">' + growthAction("\u{1F4DD} \u5E26\u7740\u8FD9\u6B21\u5B9E\u6D4B\u53BB\u9879\u76EE\u590D\u76D8", "openProjectReviewFromGoal(" + JSON.stringify(node.projectId) + ")", true) + "</div>" : "");
   }
   const growthRenderExecution = renderDomainExecution;
@@ -23621,7 +23670,7 @@ function bootPrototypeRuntime() {
     growthDialog(
       "project-lifecycle-wizard",
       "\u{1F9ED} \u4E00\u952E\u751F\u6210\u9879\u76EE\u56DB\u6B65\u95ED\u73AF",
-      '<p class="growth-muted">\u4E3A\u300A' + escapeIslandText(project.title) + '\u300B\u4E00\u6B21\u6027\u94FA\u597D\u300C<strong>\u8BBE\u5B9A\u76EE\u6807 \u2192 \u65E5\u5E38\u8BB0\u5F55/\u6253\u5361 \u2192 \u76EE\u6807\u5224\u5B9A \u2192 \u9879\u76EE\u590D\u76D8</strong>\u300D\u5B8C\u6574\u8282\u70B9\u4E0E\u524D\u7F6E\u8DEF\u7EBF\uFF0C\u521B\u5EFA\u540E\u53EF\u968F\u65F6\u5FAE\u8C03\u6216\u64A4\u9500\u3002</p><h3>1\uFE0F\u20E3 \u65E5\u5E38\u8BB0\u5F55 / \u6253\u5361\u8282\u70B9</h3><div class="growth-two-col"><label class="growth-field">\u65E5\u5E38\u6253\u5361\u7C7B\u578B<select id="lc-daily-type" onchange="syncLifecycleWizardType()"><option value="custom">\u2699\uFE0F \u81EA\u5B9A\u4E49\u6570\u636E\u8BB0\u5F55\uFF08\u63A8\u8350\u8BB0\u5F55\u6BCF\u65E5\u6570\u503C/\u8FDB\u5EA6\uFF09</option><option value="drill">\u26A1 \u4E13\u6CE8\u5B9E\u8BAD\u6253\u5361\uFF08\u8BA1\u65F6 + \u7269\u8BC1\uFF09</option><option value="habit">\u{1F33F} \u6BCF\u65E5\u4E60\u60EF\u6E05\u5355\uFF08\u9010\u9879\u6253\u94A9\uFF09</option></select></label><label class="growth-field">\u6267\u884C\u9891\u6B21<select id="lc-daily-freq"><option value="daily">\u6BCF\u65E5</option><option value="weekdays">\u5DE5\u4F5C\u65E5\uFF08\u5468\u4E00\u81F3\u5468\u4E94\uFF09</option><option value="weekly">\u6BCF\u5468</option></select></label></div><div class="growth-two-col">' + growthInput("lc-daily-title", "\u65E5\u5E38\u6253\u5361\u540D\u79F0", ("\u65E5\u5E38\u7EC3\u4E60 \xB7 " + project.title).slice(0, 28), "text") + growthInput("lc-daily-start", "\u5F00\u59CB\u65E5\u671F", start, "date") + '</div><div id="lc-daily-extra"></div><h3>2\uFE0F\u20E3 \u8BBE\u5B9A\u76EE\u6807 & \u76EE\u6807\u5224\u5B9A\u8282\u70B9</h3><div class="growth-two-col">' + growthInput("lc-goal-title", "\u76EE\u6807\u540D\u79F0", ("\u76EE\u6807\u9A8C\u6536 \xB7 " + project.title).slice(0, 28), "text") + growthInput("lc-goal-date", "\u76EE\u6807\u5224\u5B9A\u65E5\u671F", judgeDate, "date") + '</div><div class="growth-two-col">' + growthInput("lc-metric-name", "\u91CF\u5316\u6307\u6807\u540D\u79F0", "\u5B9E\u6D4B\u8FBE\u6210\u5EA6", "text") + growthInput("lc-metric-target", "\u76EE\u6807\u6807\u51C6\uFF08\u5982 \u226590%\u3001>=100\u6B21\uFF09", "\u226590%", "text") + "</div>" + growthInput("lc-goal-criteria", "\u9A8C\u6536\u6807\u51C6\uFF08\u9009\u586B\uFF09", "\u5BF9\u7167\u65E5\u5E38\u7D2F\u8BA1\u6253\u5361\u6570\u636E\u4E0E\u6700\u7EC8\u5B9E\u6D4B\u7ED3\u679C\u8FDB\u884C\u9A8C\u6536\u3002", "text") + '<h3>3\uFE0F\u20E3 \u9879\u76EE\u590D\u76D8\u8282\u70B9</h3><div class="growth-two-col">' + growthInput("lc-review-title", "\u590D\u76D8\u8282\u70B9\u540D\u79F0", ("\u9879\u76EE\u590D\u76D8 \xB7 " + project.title).slice(0, 28), "text") + growthInput("lc-review-date", "\u590D\u76D8\u65E5\u671F", end, "date") + '</div><p id="lc-wizard-error" role="alert" class="batch-error"></p>' + growthAction("\u2728 \u4E00\u952E\u751F\u6210\u56DB\u6B65\u95ED\u73AF\u8282\u70B9", "applyProjectLifecycleTemplate()")
+      '<p class="growth-muted">\u4E3A\u300A' + escapeIslandText(project.title) + '\u300B\u6309\u771F\u5B9E\u505A\u4E8B\u987A\u5E8F\u4E00\u6B21\u6027\u94FA\u597D 4 \u5F20\u5361\u7247\uFF1A<strong>\u2460 \u{1F3AF} \u8BBE\u5B9A\u76EE\u6807 \u2192 \u2461 \u{1F4C5} \u6267\u884C\u8BA1\u5212 \u2192 \u2462 \u{1F3C1} \u76EE\u6807\u8BC4\u4F30 \u2192 \u2463 \u{1F4DD} \u9879\u76EE\u590D\u76D8</strong>\uFF0C\u521B\u5EFA\u540E\u53EF\u968F\u65F6\u5FAE\u8C03\u6216\u64A4\u9500\u3002</p><h3>1\uFE0F\u20E3 \u{1F3AF} \u8BBE\u5B9A\u76EE\u6807\uFF08\u9879\u76EE\u8D77\u70B9 \xB7 \u5B9A\u6807\u51C6\uFF0C\u4E0D\u963B\u585E\u65E5\u5E38\u6253\u5361\uFF09</h3><div class="growth-two-col">' + growthInput("lc-goal-title", "\u76EE\u6807\u540D\u79F0", ("\u76EE\u6807 \xB7 " + project.title).slice(0, 28), "text") + growthInput("lc-metric-name", "\u91CF\u5316\u6307\u6807\u540D\u79F0", "\u5B9E\u6D4B\u8FBE\u6210\u5EA6", "text") + '</div><div class="growth-two-col">' + growthInput("lc-metric-target", "\u76EE\u6807\u6807\u51C6\uFF08\u5982 \u226590%\u3001>=100\u6B21\uFF09", "\u226590%", "text") + growthInput("lc-goal-criteria", "\u9A8C\u6536\u6807\u51C6\uFF08\u9009\u586B\uFF09", "\u5BF9\u7167\u65E5\u5E38\u7D2F\u8BA1\u6253\u5361\u6570\u636E\u4E0E\u6700\u7EC8\u5B9E\u6D4B\u7ED3\u679C\u8FDB\u884C\u8BC4\u4F30\u3002", "text") + '</div><h3>2\uFE0F\u20E3 \u{1F4C5} \u65E5\u5E38\u6267\u884C\u8BA1\u5212\uFF08\u4ECE\u76EE\u6807\u5206\u89E3\u51FA\u7684\u65E5\u5E38\u6253\u5361\uFF09</h3><div class="growth-two-col"><label class="growth-field">\u65E5\u5E38\u6253\u5361\u7C7B\u578B<select id="lc-daily-type" onchange="syncLifecycleWizardType()"><option value="custom">\u2699\uFE0F \u81EA\u5B9A\u4E49\u6570\u636E\u8BB0\u5F55\uFF08\u63A8\u8350\u8BB0\u5F55\u6BCF\u65E5\u6570\u503C/\u8FDB\u5EA6\uFF09</option><option value="drill">\u26A1 \u4E13\u6CE8\u5B9E\u8BAD\u6253\u5361\uFF08\u8BA1\u65F6 + \u7269\u8BC1\uFF09</option><option value="habit">\u{1F33F} \u6BCF\u65E5\u4E60\u60EF\u6E05\u5355\uFF08\u9010\u9879\u6253\u94A9\uFF09</option></select></label><label class="growth-field">\u6267\u884C\u9891\u6B21<select id="lc-daily-freq"><option value="daily">\u6BCF\u65E5</option><option value="weekdays">\u5DE5\u4F5C\u65E5\uFF08\u5468\u4E00\u81F3\u5468\u4E94\uFF09</option><option value="weekly">\u6BCF\u5468</option></select></label></div><div class="growth-two-col">' + growthInput("lc-daily-title", "\u65E5\u5E38\u6253\u5361\u540D\u79F0", ("\u65E5\u5E38\u7EC3\u4E60 \xB7 " + project.title).slice(0, 28), "text") + growthInput("lc-daily-start", "\u5F00\u59CB\u65E5\u671F", start, "date") + '</div><div id="lc-daily-extra"></div><h3>3\uFE0F\u20E3 \u{1F3C1} \u76EE\u6807\u8BC4\u4F30\uFF08\u81EA\u52A8\u5BF9\u7167\u7B2C 1 \u6B65\u8BBE\u5B9A\u7684\u6307\u6807\u5224\u5B9A\u8FBE\u6210\uFF09</h3><div class="growth-two-col">' + growthInput("lc-eval-title", "\u76EE\u6807\u8BC4\u4F30\u540D\u79F0", ("\u76EE\u6807\u8BC4\u4F30 \xB7 " + project.title).slice(0, 28), "text") + growthInput("lc-goal-date", "\u76EE\u6807\u8BC4\u4F30\u65E5\u671F", judgeDate, "date") + '</div><h3>4\uFE0F\u20E3 \u{1F4DD} \u9879\u76EE\u590D\u76D8\uFF08\u7ED3\u5408\u5B9E\u7EE9\u4E0E\u8BC4\u4F30\u7ED3\u679C\u603B\u7ED3\u5E76\u6C89\u6DC0\u89C4\u8303\uFF09</h3><div class="growth-two-col">' + growthInput("lc-review-title", "\u590D\u76D8\u8282\u70B9\u540D\u79F0", ("\u9879\u76EE\u590D\u76D8 \xB7 " + project.title).slice(0, 28), "text") + growthInput("lc-review-date", "\u590D\u76D8\u65E5\u671F", end, "date") + '</div><p id="lc-wizard-error" role="alert" class="batch-error"></p>' + growthAction("\u2728 \u4E00\u952E\u751F\u6210\u56DB\u6B65\u95ED\u73AF\uFF084 \u5F20\u5361\u7247\uFF09", "applyProjectLifecycleTemplate()")
     );
     const startEl = document.getElementById("lc-daily-start"), goalEl = document.getElementById("lc-goal-date"), revEl = document.getElementById("lc-review-date");
     for (const el of [startEl, goalEl, revEl])
@@ -23662,6 +23711,7 @@ function bootPrototypeRuntime() {
     const dailyTitle = String(document.getElementById("lc-daily-title")?.value || "").trim();
     const dailyStart = document.getElementById("lc-daily-start")?.value || "";
     const goalTitle = String(document.getElementById("lc-goal-title")?.value || "").trim();
+    const evalTitle = String(document.getElementById("lc-eval-title")?.value || ("\u76EE\u6807\u8BC4\u4F30 \xB7 " + project.title).slice(0, 28)).trim();
     const goalDate = document.getElementById("lc-goal-date")?.value || "";
     const metricName = String(document.getElementById("lc-metric-name")?.value || "").trim();
     const metricTarget = String(document.getElementById("lc-metric-target")?.value || "").trim();
@@ -23672,47 +23722,59 @@ function bootPrototypeRuntime() {
       return fail("\u65E5\u5E38\u6253\u5361\u540D\u79F0\u987B\u4E3A 2\uFF5E30 \u5B57\u3002");
     if (goalTitle.length < 2 || goalTitle.length > 30)
       return fail("\u76EE\u6807\u540D\u79F0\u987B\u4E3A 2\uFF5E30 \u5B57\u3002");
+    if (evalTitle.length < 2 || evalTitle.length > 30)
+      return fail("\u76EE\u6807\u8BC4\u4F30\u540D\u79F0\u987B\u4E3A 2\uFF5E30 \u5B57\u3002");
     if (reviewTitle.length < 2 || reviewTitle.length > 30)
       return fail("\u590D\u76D8\u540D\u79F0\u987B\u4E3A 2\uFF5E30 \u5B57\u3002");
     if (!metricName || !metricTarget)
       return fail("\u8BF7\u586B\u5199\u81F3\u5C11\u4E00\u9879\u91CF\u5316\u6307\u6807\u540D\u79F0\u548C\u76EE\u6807\u6807\u51C6\u3002");
-    for (const [label, d] of [["\u5F00\u59CB\u65E5\u671F", dailyStart], ["\u76EE\u6807\u5224\u5B9A\u65E5\u671F", goalDate], ["\u590D\u76D8\u65E5\u671F", reviewDate]]) {
+    for (const [label, d] of [["\u5F00\u59CB\u65E5\u671F", dailyStart], ["\u76EE\u6807\u8BC4\u4F30\u65E5\u671F", goalDate], ["\u590D\u76D8\u65E5\u671F", reviewDate]]) {
       if (!domainValidDate2(d) || d < project.startDate || d > project.endDate)
         return fail(label + "\u5FC5\u987B\u5728\u9879\u76EE\u5468\u671F\uFF08" + project.startDate + " \uFF5E " + project.endDate + "\uFF09\u5185\u3002");
     }
     if (goalDate < dailyStart)
-      return fail("\u76EE\u6807\u5224\u5B9A\u65E5\u671F\u4E0D\u80FD\u65E9\u4E8E\u65E5\u5E38\u6253\u5361\u5F00\u59CB\u65E5\u671F\u3002");
+      return fail("\u76EE\u6807\u8BC4\u4F30\u65E5\u671F\u4E0D\u80FD\u65E9\u4E8E\u65E5\u5E38\u6253\u5361\u5F00\u59CB\u65E5\u671F\u3002");
     if (reviewDate < goalDate)
-      return fail("\u9879\u76EE\u590D\u76D8\u65E5\u671F\u4E0D\u80FD\u65E9\u4E8E\u76EE\u6807\u5224\u5B9A\u65E5\u671F\u3002");
+      return fail("\u9879\u76EE\u590D\u76D8\u65E5\u671F\u4E0D\u80FD\u65E9\u4E8E\u76EE\u6807\u8BC4\u4F30\u65E5\u671F\u3002");
     const nodes = state.nodesByProject[project.id] || (state.nodesByProject[project.id] = []);
     const baseY = nodes.length ? Math.max(...nodes.map((n) => Number(n.canvasPosition?.y) || 0)) + 560 : 90;
-    let dailyCfg = { title: dailyTitle, nodeType: dailyType, plannedDate: dailyStart, frequency: dailyFreq, isCheckinNode: true, canvasPosition: { x: 80, y: baseY } };
+    let dailyCfg = { title: dailyTitle, nodeType: dailyType, plannedDate: dailyStart, frequency: dailyFreq, isCheckinNode: true, canvasPosition: { x: 470, y: baseY } };
     if (dailyType === "custom") {
       const f1 = String(document.getElementById("lc-custom-field")?.value || "\u4ECA\u65E5\u5B8C\u6210\u91CF").trim() || "\u4ECA\u65E5\u5B8C\u6210\u91CF";
       const f2 = String(document.getElementById("lc-custom-note")?.value || "").trim();
       const schema = [{ key: domainId2("field"), label: f1, type: "number", required: true }];
       if (f2)
         schema.push({ key: domainId2("field"), label: f2, type: "text", required: false });
-      dailyCfg.cardPayload = { description: "\u6BCF\u5929\u6309\u65F6\u8BB0\u5F55\u771F\u5B9E\u6570\u636E\uFF0C\u4E3A\u6700\u7EC8\u76EE\u6807\u5224\u5B9A\u4E0E\u9879\u76EE\u590D\u76D8\u63D0\u4F9B\u4F9D\u636E\u3002", evidenceType: "none", customFieldsSchema: schema };
+      dailyCfg.cardPayload = { description: "\u4ECE\u76EE\u6807\u5206\u89E3\u51FA\u7684\u6BCF\u65E5\u6570\u636E\u8BB0\u5F55\uFF0C\u4E3A\u76EE\u6807\u8BC4\u4F30\u4E0E\u9879\u76EE\u590D\u76D8\u63D0\u4F9B\u4F9D\u636E\u3002", evidenceType: "none", customFieldsSchema: schema };
     } else if (dailyType === "drill") {
       const mins = Math.max(0, Math.min(120, Number(document.getElementById("lc-drill-minutes")?.value) || 15));
       const ev = document.getElementById("lc-drill-evidence")?.value || "none";
-      dailyCfg.cardPayload = { description: "\u6309\u8BA1\u5212\u4E13\u6CE8\u7EC3\u4E60\u5E76\u7559\u4E0B\u771F\u5B9E\u8BB0\u5F55\u3002", plannedMinutes: mins, evidenceType: ev };
+      dailyCfg.cardPayload = { description: "\u4ECE\u76EE\u6807\u5206\u89E3\u51FA\u7684\u4E13\u6CE8\u7EC3\u4E60\uFF0C\u6309\u8BA1\u5212\u7559\u75D5\u3002", plannedMinutes: mins, evidenceType: ev };
     } else {
       const lines2 = String(document.getElementById("lc-habit-items")?.value || "").split("\n").map((s) => s.trim()).filter(Boolean);
-      dailyCfg.cardPayload = { description: "\u9010\u9879\u5B88\u4F4F\u6BCF\u5929\u7684\u5C0F\u884C\u52A8\u3002", evidenceType: "none", checklist: (lines2.length ? lines2 : ["\u5B8C\u6210\u4ECA\u65E5\u8DF5\u884C\u884C\u52A8"]).map((t) => ({ id: domainId2("item"), title: t, required: true })) };
+      dailyCfg.cardPayload = { description: "\u4ECE\u76EE\u6807\u5206\u89E3\u51FA\u7684\u6BCF\u65E5\u8DF5\u884C\u6E05\u5355\u3002", evidenceType: "none", checklist: (lines2.length ? lines2 : ["\u5B8C\u6210\u4ECA\u65E5\u8DF5\u884C\u884C\u52A8"]).map((t) => ({ id: domainId2("item"), title: t, required: true })) };
     }
     recordDomainHistory();
-    const dailyNode = domainNode(dailyCfg, project);
     const goalNode = domainNode({
       title: goalTitle,
       nodeType: "goal",
+      plannedDate: dailyStart,
+      frequency: "once",
+      isCheckinNode: false,
+      dependencies: [],
+      canvasPosition: { x: 80, y: baseY },
+      cardPayload: { description: "\u9879\u76EE\u8D77\u70B9\u8BBE\u5B9A\u7684\u76EE\u6807\u4E0E\u91CF\u5316\u6307\u6807\uFF0C\u62C6\u89E3\u4E3A\u53F3\u4FA7\u7684\u6267\u884C\u8BA1\u5212\uFF0C\u5E76\u5728\u672B\u671F\u4EA4\u7531\u300C\u76EE\u6807\u8BC4\u4F30\u300D\u8282\u70B9\u68C0\u9A8C\u3002", evidenceType: "none", metrics: [{ id: domainId2("metric"), name: metricName, targetValue: metricTarget }], acceptanceCriteria: goalCriteria }
+    }, project);
+    const dailyNode = domainNode(dailyCfg, project);
+    const evalNode = domainNode({
+      title: evalTitle,
+      nodeType: "evaluate",
       plannedDate: goalDate,
       frequency: "once",
       isCheckinNode: true,
       dependencies: [dailyNode.id],
-      canvasPosition: { x: 470, y: baseY },
-      cardPayload: { description: "\u9879\u76EE\u542F\u52A8\u65F6\u8BBE\u5B9A\u7684\u76EE\u6807\uFF1B\u5230\u671F\u5BF9\u7167\u65E5\u5E38\u6253\u5361\u5B9E\u7EE9\u5B8C\u6210\u76EE\u6807\u5224\u5B9A\u3002", evidenceType: "none", metrics: [{ id: domainId2("metric"), name: metricName, targetValue: metricTarget }], acceptanceCriteria: goalCriteria }
+      canvasPosition: { x: 860, y: baseY },
+      cardPayload: { description: "\u5BF9\u7167\u5DE6\u4FA7\u300C" + goalTitle + "\u300D\u8BBE\u5B9A\u7684\u91CF\u5316\u6307\u6807\u4E0E\u65E5\u5E38\u6253\u5361\u5B9E\u7EE9\uFF0C\u8BC4\u4F30\u76EE\u6807\u662F\u5426\u8FBE\u6210\u3002", evidenceType: "none", targetGoalId: goalNode.id }
     }, project);
     const reviewNode = domainNode({
       title: reviewTitle,
@@ -23720,15 +23782,16 @@ function bootPrototypeRuntime() {
       plannedDate: reviewDate,
       frequency: "once",
       isCheckinNode: true,
-      dependencies: [goalNode.id],
-      canvasPosition: { x: 860, y: baseY },
-      cardPayload: { description: "\u7ED3\u5408\u524D\u671F\u5168\u90E8\u65E5\u5E38\u6253\u5361\u4E0E\u76EE\u6807\u5224\u5B9A\u7ED3\u679C\uFF0C\u603B\u7ED3\u7ECF\u9A8C\u5E76\u63D0\u51FA\u4E0B\u4E00\u8F6E\u6539\u8FDB\u529E\u6CD5\u3002", evidenceType: "text", improvementList: [] }
+      dependencies: [evalNode.id],
+      canvasPosition: { x: 1250, y: baseY },
+      cardPayload: { description: "\u7ED3\u5408\u524D\u671F\u5168\u90E8\u65E5\u5E38\u6253\u5361\u4E0E\u76EE\u6807\u8BC4\u4F30\u7ED3\u679C\uFF0C\u603B\u7ED3\u7ECF\u9A8C\u3001\u6C89\u6DC0\u884C\u4E3A\u89C4\u8303\u5E76\u6D3E\u751F\u4E0B\u4E00\u8F6E\u8BA1\u5212\u3002", evidenceType: "text", improvementList: [] }
     }, project);
-    nodes.push(dailyNode, goalNode, reviewNode);
+    nodes.push(goalNode, dailyNode, evalNode, reviewNode);
     const edges = window2.PROJECT_CANVAS_STORE[project.id]?.edges || (window2.TERTIARY_EDGES || []);
     edges.push(
-      { id: domainId2("edge"), sourceId: dailyNode.id, targetId: goalNode.id, type: "\u524D\u7F6E", label: "\u65E5\u5E38\u79EF\u7D2F \u2192 \u76EE\u6807\u5224\u5B9A" },
-      { id: domainId2("edge"), sourceId: goalNode.id, targetId: reviewNode.id, type: "\u524D\u7F6E", label: "\u5224\u5B9A\u5B8C\u6210 \u2192 \u9879\u76EE\u590D\u76D8" }
+      { id: domainId2("edge"), sourceId: goalNode.id, targetId: dailyNode.id, type: "\u5173\u8054", label: "\u76EE\u6807\u5206\u89E3" },
+      { id: domainId2("edge"), sourceId: dailyNode.id, targetId: evalNode.id, type: "\u524D\u7F6E", label: "\u65E5\u5E38\u79EF\u7D2F \u2192 \u76EE\u6807\u8BC4\u4F30" },
+      { id: domainId2("edge"), sourceId: evalNode.id, targetId: reviewNode.id, type: "\u524D\u7F6E", label: "\u8BC4\u4F30\u5B8C\u6210 \u2192 \u9879\u76EE\u590D\u76D8" }
     );
     window2.TERTIARY_EDGES = edges;
     window2.PROJECT_CANVAS_STORE[project.id] = { ...window2.PROJECT_CANVAS_STORE[project.id] || {}, nodes, edges };
@@ -23740,8 +23803,8 @@ function bootPrototypeRuntime() {
     if (typeof fitCanvasView === "function")
       fitCanvasView();
     domainEvent("project.lifecycle-created", project.id, "\u4E3A\u9879\u76EE\u300A" + project.title + "\u300B\u751F\u6210\u56DB\u6B65\u95ED\u73AF\u8282\u70B9", { projectId: project.id });
-    showIslandToast("\u2705 \u5DF2\u751F\u6210\u201C\u65E5\u5E38\u6253\u5361 \u2192 \u76EE\u6807\u8BBE\u5B9A\u4E0E\u5224\u5B9A \u2192 \u9879\u76EE\u590D\u76D8\u201D\u5B8C\u6574\u95ED\u73AF\uFF01");
-    return { dailyNode, goalNode, reviewNode };
+    showIslandToast("\u2705 \u5DF2\u6309\u987A\u5E8F\u751F\u6210\u300C\u{1F3AF} \u8BBE\u5B9A\u76EE\u6807 \u2192 \u{1F4C5} \u6267\u884C\u8BA1\u5212 \u2192 \u{1F3C1} \u76EE\u6807\u8BC4\u4F30 \u2192 \u{1F4DD} \u9879\u76EE\u590D\u76D8\u300D4 \u6B65\u95ED\u73AF\uFF01");
+    return { goalNode, dailyNode, evalNode, reviewNode };
   }
   let historyManagementSession = null;
   const HISTORY_MAIL_MAX_ITEMS = 50;
@@ -25959,7 +26022,7 @@ function bootPrototypeRuntime() {
       button.type = "button";
       button.classList.add("modal-3d-btn", button.id === "island-real-submit" ? "vermilion" : "parchment");
       if (button.id === "island-real-submit") {
-        const acceptance = evidenceSession?.task.acceptance || evidenceSession?.planningNode?.nodeType === "goal", bountyPending = Boolean(evidenceSession?.pendingParentReview);
+        const acceptance = evidenceSession?.task.acceptance || ["goal", "evaluate"].includes(evidenceSession?.planningNode?.nodeType), bountyPending = Boolean(evidenceSession?.pendingParentReview);
         button.textContent = bountyPending ? "\u2713 \u5DF2\u4EA4\u4F5C\u54C1\uFF0C\u7B49\u5927\u4EBA\u770B\u770B" : evidenceSession?.saved ? acceptance ? "\u2713 \u672C\u6B21\u5DF2\u9A8C\u6536" : "\u2713 \u672C\u6B21\u5DF2\u6253\u5361" : acceptance ? "\u6211\u505A\u597D\u4E86\uFF0C\u68C0\u67E5\u4E00\u4E0B" : "\u6211\u505A\u597D\u4E86";
         button.setAttribute("aria-label", button.textContent);
         button.title = bountyPending ? "\u4F5C\u54C1\u5DF2\u4FDD\u5B58\uFF0C\u8BF7\u7238\u7238\u5988\u5988\u4E00\u8D77\u6838\u5BF9" : acceptance ? "\u6309\u89C4\u5212\u6807\u51C6\u6821\u9A8C\u5B9E\u9645\u7ED3\u679C" : "\u6821\u9A8C\u672C\u6B21\u586B\u5199\u5185\u5BB9\uFF0C\u901A\u8FC7\u540E\u8BB0\u5F55\u8FD9\u6B21\u6253\u5361";
@@ -27836,6 +27899,8 @@ function bootPrototypeRuntime() {
     window2.submitNodeCreator = submitNodeCreator;
   if (typeof handleNodeCreatorKeydown === "function")
     window2.handleNodeCreatorKeydown = handleNodeCreatorKeydown;
+  if (typeof resolveEvaluateGoalSource === "function")
+    window2.resolveEvaluateGoalSource = resolveEvaluateGoalSource;
   if (typeof freezeExecutionPlanning === "function")
     window2.freezeExecutionPlanning = freezeExecutionPlanning;
   if (typeof planningWriteAllowed === "function")

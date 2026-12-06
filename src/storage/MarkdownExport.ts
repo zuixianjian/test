@@ -1,6 +1,6 @@
 import { safeFileStem } from "../core/GrowthMetrics";
 
-const names: Record<string, string> = { goal: "目标", drill: "实训", habit: "习惯", review: "复盘", custom: "自定义", text: "文本" };
+const names: Record<string, string> = { goal: "目标", drill: "实训", habit: "习惯", evaluate: "目标评估", review: "复盘", custom: "自定义", text: "文本" };
 const frequencies: Record<string, string> = { once: "一次", daily: "每日", weekdays: "工作日", weekly: "每周" };
 
 export function personalPrincipleMarkdown(item: any): string {

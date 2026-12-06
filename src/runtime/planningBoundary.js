@@ -1,8 +1,29 @@
 // Execution facts never write back the user-entered planning standard.
+function resolveEvaluateGoalSource(node){
+  if(!node||node.nodeType!=='evaluate')return null;
+  const nodes=getDomainState().nodesByProject?.[node.projectId]||[];
+  const explicit=node.cardPayload?.targetGoalId?nodes.find(n=>n.id===node.cardPayload.targetGoalId&&n.nodeType==='goal'):null;
+  return explicit||nodes.find(n=>n.nodeType==='goal'&&n.status!=='archived')||null;
+}
 function freezeExecutionPlanning(node,saved){
   if(!node&&!saved?.sourceSnapshot)return null;
   const snapshot=saved?.sourceSnapshot;
-  return JSON.parse(JSON.stringify(snapshot?{...node,...snapshot,cardPayload:snapshot.cardPayload}:node));
+  const copy=JSON.parse(JSON.stringify(snapshot?{...node,...snapshot,cardPayload:snapshot.cardPayload}:node));
+  if(!snapshot&&copy?.nodeType==='evaluate'){
+    const linkedGoal=resolveEvaluateGoalSource(node);
+    if(linkedGoal){
+      copy.cardPayload=copy.cardPayload||{};
+      if(!copy.cardPayload.metrics?.length&&linkedGoal.cardPayload?.metrics?.length){
+        copy.cardPayload.metrics=JSON.parse(JSON.stringify(linkedGoal.cardPayload.metrics));
+      }
+      if(!copy.cardPayload.acceptanceCriteria&&linkedGoal.cardPayload?.acceptanceCriteria){
+        copy.cardPayload.acceptanceCriteria=linkedGoal.cardPayload.acceptanceCriteria;
+      }
+      copy.cardPayload.targetGoalId=linkedGoal.id;
+      copy.cardPayload.targetGoalTitle=linkedGoal.title;
+    }
+  }
+  return copy;
 }
 function planningWriteAllowed(){
   if(!evidenceSession)return true;

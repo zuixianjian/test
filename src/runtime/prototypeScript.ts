@@ -11958,7 +11958,7 @@ function domainNode(config, project) {
       checklist:(payload.checklist||config.checklistItems||[]).map(c=>typeof c==='string'?{id:domainId('item'),title:c,required:true}:c),
       improvementList:(payload.improvementList||config.improvements||[]).map(c=>typeof c==='string'?{id:domainId('improvement'),actionItem:c,isChecked:true,derivedNodeId:null}:c),
       customFieldsSchema:(payload.customFieldsSchema||config.customFieldsSchema||config.fields||[]).map((f,i)=>({key:f.key||'field-'+i,label:f.label||f.key||'字段',type:f.type||'text',required:f.required!==false,placeholder:f.placeholder||'',defaultValue:f.defaultValue??f.value??''})),
-      textContent:payload.textContent||config.content||'',acceptanceCriteria:payload.acceptanceCriteria||config.acceptance||'',targetDeadline:payload.targetDeadline||config.deadline||null},
+      textContent:payload.textContent||config.content||'',acceptanceCriteria:payload.acceptanceCriteria||config.acceptance||'',targetDeadline:payload.targetDeadline||config.deadline||null,targetGoalId:payload.targetGoalId||config.targetGoalId||''},
     scheduleVersions:Array.isArray(config.scheduleVersions)?JSON.parse(JSON.stringify(config.scheduleVersions)):[],
     executionRecords:(config.executionRecords||[]).map(r=>typeof r==='string'?r:r?.id).filter(Boolean),readCount:config.readCount||0,lastReadTime:config.lastReadTime||null,achievementId:config.achievementId||null };
 }
@@ -12012,7 +12012,7 @@ function scheduleDomain(state,today=domainDate()) {
         const blocked=node.dependencies.some(id=>{const dep=nodes.find(n=>n.id===id);if(!dep)return true;
           const depIsOnce=domainScheduleAt(dep,date).frequency==='once';
           if(depIsOnce){
-            return !records.some(r=>r.nodeId===id&&r.projectId===project.id&&(r.validated===true||(node.nodeType==='review'&&dep.nodeType==='goal'&&r.outcome==='attempted')));
+            return !records.some(r=>r.nodeId===id&&r.projectId===project.id&&(r.validated===true||(node.nodeType==='review'&&['goal','evaluate'].includes(dep.nodeType)&&r.outcome==='attempted')));
           }
           const depOccursOnDate=occurrenceDates(dep,project,date,date).length>0;
           if(depOccursOnDate)return !records.some(r=>r.nodeId===id&&r.projectId===project.id&&r.validated===true&&(r.scheduledDate||r.date)===date);
@@ -12075,9 +12075,10 @@ function validateDomainExecution(node,input) {
   if(node.nodeType==='review'&&!(input.improvementList||[]).some(x=>String(x.actionItem||'').trim()))errors.push('请填写至少一项提升行动');
   if(node.nodeType==='habit'&&p.checklist.some(c=>c.required!==false&&!input.checklistResults?.[c.id]))errors.push('请逐项核验全部必需的践行清单');
   const metrics=p.metrics.map(m=>({...m,...evaluateMetric(m.targetValue,input.metricValues?.[m.id],input.metricConfirmations?.[m.id])}));
-  if(node.nodeType==='goal'&&!metrics.length)errors.push('请先在目标规划中维护至少一项验收指标');
-  if(node.nodeType==='goal'&&metrics.some(m=>!String(m.name).trim()||!String(m.targetValue??'').trim()))errors.push('目标验收指标须包含名称和明确的目标标准');
-  if(node.nodeType==='goal'&&metrics.some(m=>!m.passed))errors.push('目标实测指标尚未全部达标或未确认文字验收');
+  const isGoalEval=node.nodeType==='goal'||node.nodeType==='evaluate';
+  if(isGoalEval&&!metrics.length)errors.push('请先在目标规划中维护至少一项验收指标');
+  if(isGoalEval&&metrics.some(m=>!String(m.name).trim()||!String(m.targetValue??'').trim()))errors.push('目标验收指标须包含名称和明确的目标标准');
+  if(isGoalEval&&metrics.some(m=>!m.passed))errors.push('目标实测指标尚未全部达标或未确认文字验收');
   if(node.nodeType==='custom')for(const f of p.customFieldsSchema){const value=input.customFieldValues?.[f.key];
     const blank=value===undefined||value===null||typeof value==='string'&&!value.trim();
     if(f.required&&blank)errors.push('请填写 '+f.label);
@@ -12851,7 +12852,7 @@ function normalizeManagement(value={}){
   value=value||{};return {...value,schemaVersion:1,templates:Array.isArray(value.templates)?value.templates:[],projectUndo:Array.isArray(value.projectUndo)?value.projectUndo:[]};
 }
 function reusableNodePlan(nodeType,draft){
-  if(!['goal','drill','habit','review','custom','text'].includes(nodeType))throw Error('卡片类型无效');
+  if(!['goal','drill','habit','evaluate','review','custom','text'].includes(nodeType))throw Error('卡片类型无效');
   const p=draft.cardPayload||draft,minutes=Number(p.plannedMinutes??20),frequency=draft.frequency==='workday'?'weekdays':draft.frequency||'once';
   if(!['once','daily','weekly','weekdays'].includes(frequency))throw Error('频次无效');
   if(nodeType==='drill'&&(!Number.isFinite(minutes)||minutes<0||minutes>120))throw Error('时长须为0～120分钟');
@@ -13545,7 +13546,7 @@ function submitStreakFreeze() {
 // Authoritative structured entities; HTML, calendar columns and cards are projections.
 let activeDomainState = null;
 let renderingDomain = false;
-const domainTypeNames={goal:'🎯 目标分解',drill:'⚡ 攻坚实训',habit:'🌿 习惯践行',review:'📝 评估复盘',custom:'⚙️ 自定义配置',text:'📄 简单文本'};
+const domainTypeNames={goal:'🎯 目标分解',drill:'⚡ 攻坚实训',habit:'🌿 习惯践行',evaluate:'🏁 目标评估',review:'📝 评估复盘',custom:'⚙️ 自定义配置',text:'📄 简单文本'};
 
 function migrateCanvasNodes(snapshot,project) {
   if(Array.isArray(snapshot.nodes))return snapshot.nodes.map(n=>domainNode(n,project));
@@ -13756,7 +13757,7 @@ function openDomainTask(key) {
   if(['blocked','scheduled'].includes(task.status)){showIslandToast('这件事还没到日子，或者要先做完前面的事哦');return false;}
   saveExecutionDraft();
   switchMainSection('island');switchHomeGlobalView('exec');
-  originalOpenExec(task.nodeType==='review'?'reflection':task.nodeType==='bounty'?'drill':task.nodeType);
+  originalOpenExec(task.nodeType==='review'?'reflection':task.nodeType==='bounty'?'drill':task.nodeType==='evaluate'?'goal':task.nodeType);
   const node=getDomainNode(task.nodeId),state=getDomainState(),saved=state.records.find(r=>r.validated===true&&(r.id===task.recordId||r.taskInstanceId===task.id));
   const draft=state.drafts[task.id]||{};
   evidenceSession={taskId:task.id,taskInstanceId:task.id,nodeId:task.nodeId,projectId:task.projectId,pavilionId:task.pavilionId,title:task.title,date:task.date,seconds:draft.seconds||saved?.focusSeconds||0,startedAt:0,media:[...(saved?.media||draft.media||[])],saved:!!saved,task};
@@ -13771,10 +13772,10 @@ function openDomainTask(key) {
 }
 openExecCardPopupView=function(type,card){const id=card?.dataset.taskInstanceId||card?.dataset.taskId||type;return openDomainTask(id);};
 openExecutionWorkspace=openDomainTask;
-function openGoalAcceptance(id){const node=getDomainNode(id);if(!node||node.nodeType!=='goal')return;saveExecutionDraft();const task={id:taskInstanceId(node.id,domainDate()),nodeId:node.id,projectId:node.projectId,pavilionId:node.pavilionId,nodeType:'goal',date:domainDate(),title:node.title,status:'ready',acceptance:true};const draft=getDomainState().drafts[task.id]||{};switchMainSection('island');switchHomeGlobalView('exec');originalOpenExec('goal');evidenceSession={taskId:task.id,taskInstanceId:task.id,nodeId:node.id,projectId:node.projectId,pavilionId:node.pavilionId,title:node.title,date:task.date,planningNode:freezeExecutionPlanning(node,null),seconds:draft.seconds||0,startedAt:0,media:[...(draft.media||[])],saved:false,task};document.getElementById('exec-popup-title').textContent=node.title+' · 成果验收';document.getElementById('exec-popup-breadcrumb').textContent=(getDomainState().projects.find(p=>p.id===node.projectId)?.title||'')+' / '+node.title;renderDomainExecution(node,null,draft);}
+function openGoalAcceptance(id){const node=getDomainNode(id);if(!node||!['goal','evaluate'].includes(node.nodeType))return;saveExecutionDraft();const scheduled=domainTasks().find(t=>t.nodeId===node.id&&['ready','overdue'].includes(t.status));if(scheduled&&node.nodeType==='evaluate')return openDomainTask(scheduled.id);const task={id:taskInstanceId(node.id,node.plannedDate||domainDate()),nodeId:node.id,projectId:node.projectId,pavilionId:node.pavilionId,nodeType:node.nodeType,date:node.plannedDate||domainDate(),title:node.title,status:'ready',acceptance:true};const draft=getDomainState().drafts[task.id]||{};switchMainSection('island');switchHomeGlobalView('exec');originalOpenExec('goal');evidenceSession={taskId:task.id,taskInstanceId:task.id,nodeId:node.id,projectId:node.projectId,pavilionId:node.pavilionId,title:node.title,date:task.date,planningNode:freezeExecutionPlanning(node,null),seconds:draft.seconds||0,startedAt:0,media:[...(draft.media||[])],saved:false,task};document.getElementById('exec-popup-title').textContent=node.title+(node.nodeType==='evaluate'?' · 目标评估':' · 成果验收');document.getElementById('exec-popup-breadcrumb').textContent=(getDomainState().projects.find(p=>p.id===node.projectId)?.title||'')+' / '+node.title;renderDomainExecution(node,null,draft);}
 function domainEvidenceLabel(type){return {none:'无需附件',text:'文字说明（至少15字）',photo:'照片原件',video:'视频原件',audio:'音频原件'}[type]||'照片或视频原件';}
 function renderProjectExecutionSummaryHtml(projectId,currentNode){
-  if(!projectId||!currentNode||!['goal','review'].includes(currentNode.nodeType))return '';
+  if(!projectId||!currentNode||!['goal','evaluate','review'].includes(currentNode.nodeType))return '';
   const state=getDomainState(),project=state.projects.find(p=>p.id===projectId);
   if(!project)return '';
   const allRecords=(state.records||[]).filter(r=>r.projectId===projectId&&r.nodeId!==currentNode.id);
@@ -13784,16 +13785,17 @@ function renderProjectExecutionSummaryHtml(projectId,currentNode){
   const projectNodes=state.nodesByProject[projectId]||[];
   let goalBanner='';
   if(currentNode.nodeType==='review'){
-    const goalNodes=projectNodes.filter(n=>n.nodeType==='goal');
-    if(goalNodes.length){
-      goalBanner='<div class="exec-summary-goals"><h5>🎯 目标判定结果</h5>'+goalNodes.map(g=>{
+    const evalNodes=projectNodes.filter(n=>n.nodeType==='evaluate'||(n.nodeType==='goal'&&state.records.some(r=>r.projectId===projectId&&r.nodeId===n.id)));
+    const fallbackGoals=evalNodes.length?evalNodes:projectNodes.filter(n=>n.nodeType==='goal');
+    if(fallbackGoals.length){
+      goalBanner='<div class="exec-summary-goals"><h5>🏁 目标评估结果</h5>'+fallbackGoals.map(g=>{
         const gRecs=(state.records||[]).filter(r=>r.projectId===projectId&&r.nodeId===g.id);
         const gPass=[...gRecs].reverse().find(r=>r.validated===true);
         const gAtt=[...gRecs].reverse().find(r=>r.outcome==='attempted');
         const picked=gPass||gAtt;
         const metricBits=(picked?.metrics||[]).map(m=>m.name+'：实测 '+m.actual+'（目标 '+m.targetValue+(m.passed?' ✓':' 未达标')+'）').join('；');
         return '<p class="exec-summary-goal-row"><strong>'+escapeIslandText(g.title)+'</strong> · '
-          +(gPass?'<span class="node-checkin-tag is-passed">✓ 已达标通过</span>':gAtt?'<span class="node-checkin-tag is-attempt">实测未达标（已留痕）</span>':'<span class="growth-muted">尚未判定</span>')
+          +(gPass?'<span class="node-checkin-tag is-passed">✓ 已达标通过</span>':gAtt?'<span class="node-checkin-tag is-attempt">实测未达标（已留痕）</span>':'<span class="growth-muted">尚未评估</span>')
           +(metricBits?'<br><small>'+escapeIslandText(metricBits)+'</small>':'')+'</p>';
       }).join('')+'</div>';
     }
@@ -13813,7 +13815,7 @@ function renderProjectExecutionSummaryHtml(projectId,currentNode){
     return '<div class="exec-summary-record-row"><span><strong>'+escapeIslandText(r.date)+' · '+escapeIslandText(r.title)+'</strong>'+(r.validated?' <span class="node-checkin-tag is-passed">✓</span>':' <span class="node-checkin-tag is-attempt">尝试</span>')+(bits.length?'<br><small>'+escapeIslandText(bits.join(' · '))+'</small>':'')+'</span><button type="button" class="ui-btn" onclick="openDomainRecord('+escapeIslandText(JSON.stringify(r.id))+')">查看</button></div>';
   }).join('');
   return '<section id="island-project-summary-card" class="exec-project-summary-card">'
-    +'<h4>📊 本项目实绩汇总（供'+(currentNode.nodeType==='goal'?'目标判定':'项目复盘')+'参考）</h4>'
+    +'<h4>📊 本项目实绩汇总（供'+(['goal','evaluate'].includes(currentNode.nodeType)?'目标评估':'项目复盘')+'参考）</h4>'
     +'<div class="exec-summary-kpis"><span>已达标打卡 <strong>'+passed.length+'</strong> 次</span>'+(attempts.length?'<span>真实尝试 <strong>'+attempts.length+'</strong> 次</span>':'')+'<span>覆盖 <strong>'+coveredDays+'</strong> 天</span><span>累计专注 <strong>'+totalMin+'</strong> 分钟</span></div>'
     +goalBanner
     +(recentHtml?'<div class="exec-summary-list">'+recentHtml+'</div>':'<p class="growth-muted">本项目还没有日常打卡记录，可以直接开始实测或先完成日常记录。</p>')
@@ -13832,15 +13834,16 @@ function renderDomainExecution(node,saved,draft={}) {
   node=evidenceSession?.planningNode||node;
   const p=node?.cardPayload||{},container=document.getElementById('exec-popup-task-view');delete container.dataset.activeCheckinType;
   let fields='';
-  if(node?.nodeType==='goal'&&!p.metrics.length)fields+='<p>尚无验收指标，请先回到目标规划维护标准。</p><button class="ui-btn" onclick="jumpToDomainSource(\''+node.projectId+'\',\''+node.id+'\');editDomainList(\''+node.id+'\',\'metrics\')">完善目标指标</button>';
-  if(node?.nodeType==='goal')fields+='<h4>看看做到多少</h4>'+p.metrics.map(m=>'<label>'+escapeIslandText(m.name)+'（目标 '+escapeIslandText(m.targetValue)+'）<input class="domain-metric-value" data-key="'+m.id+'" value="'+escapeIslandText(saved?.metricValues?.[m.id]||draft.metricValues?.[m.id]||'')+'"><label><input class="domain-metric-confirm" data-key="'+m.id+'" type="checkbox">文字结果已一起核对（数字会自动对比）</label></label>').join('');
+  const isGoalEval=['goal','evaluate'].includes(node?.nodeType);
+  if(isGoalEval&&!p.metrics.length)fields+='<p>尚无验收指标，请先回到目标规划维护标准。</p><button class="ui-btn" onclick="jumpToDomainSource(\''+node.projectId+'\',\''+(p.targetGoalId||node.id)+'\');editDomainList(\''+(p.targetGoalId||node.id)+'\',\'metrics\')">完善目标指标</button>';
+  if(isGoalEval)fields+='<h4>'+(p.targetGoalTitle?'对照目标《'+escapeIslandText(p.targetGoalTitle)+'》看看做到多少':'看看做到多少')+'</h4>'+p.metrics.map(m=>'<label>'+escapeIslandText(m.name)+'（目标 '+escapeIslandText(m.targetValue)+'）<input class="domain-metric-value" data-key="'+m.id+'" value="'+escapeIslandText(saved?.metricValues?.[m.id]||draft.metricValues?.[m.id]||'')+'"><label><input class="domain-metric-confirm" data-key="'+m.id+'" type="checkbox">文字结果已一起核对（数字会自动对比）</label></label>').join('');
   if(node?.nodeType==='habit')fields+='<h4>做完一项勾一项</h4>'+p.checklist.map(c=>'<label class="domain-check-row"><input class="domain-check-result" data-key="'+c.id+'" type="checkbox"'+(saved?.checklistResults?.[c.id]||draft.checklistResults?.[c.id]?' checked':'')+'>'+escapeIslandText(c.title)+(c.required!==false?' *':'')+'</label>').join('');
   if(node?.nodeType==='review')fields+='<label>下次想试的小办法（每行一条）<textarea id="domain-review-improvements">'+escapeIslandText((saved?.improvementList||draft.improvementList||p.improvementList).map(x=>x.actionItem).join('\n'))+'</textarea></label>';
   if(node?.nodeType==='custom')fields+='<h4>填一填这次的结果</h4>'+p.customFieldsSchema.map(f=>'<label>'+escapeIslandText(f.label)+(f.required?' *':'')+(f.type==='boolean'?'<input class="domain-custom-value" data-key="'+escapeIslandText(f.key)+'" type="checkbox">':'<input class="domain-custom-value" data-key="'+escapeIslandText(f.key)+'" type="'+(f.type==='number'?'number':f.type==='date'?'date':'text')+'" value="'+escapeIslandText(saved?.customFieldValues?.[f.key]??draft.customFieldValues?.[f.key]??'')+'">')+'</label>').join('');
   const bounty=evidenceSession.task.bountyId?getDomainState().bounties.find(b=>b.id===evidenceSession.task.bountyId):null;
   const projectSummaryHtml=renderProjectExecutionSummaryHtml(evidenceSession.projectId,node);
   const reviewBridgeBtn=(saved&&node?.nodeType==='review'&&node.projectId)?'<button class="ui-btn" onclick="jumpToDomainSource(\''+node.projectId+'\',\''+node.id+'\')">🧭 回脑图派生后续规划</button>':'';
-  container.innerHTML='<div class="note-card-box island-real-execution-form"><h3>'+escapeIslandText(evidenceSession.title)+'</h3>'+executionPlanningHtml(node,bounty)+projectSummaryHtml+'<section class="island-real-execution-entry" oninput="saveExecutionDraft()"><div class="domain-planning-row"><strong id="island-real-elapsed">00:00</strong><button class="ui-btn" id="island-real-timer" onclick="toggleEvidenceTimer()">▶ 开始/继续专注</button></div>'+fields+'<label>'+(node?.nodeType==='review'?'说说这次的发现（至少15字）':'写一句感受或经过（选填）')+'<textarea id="island-real-reflection">'+escapeIslandText(saved?.reflection||draft.reflection||'')+'</textarea></label>'+mediaPickerControls('execution',p.evidenceType==='audio'?'audio/*':'image/*,video/*',!!saved)+'<div id="island-real-media-list"></div><div id="domain-exec-errors" role="alert"></div><button class="ui-btn primary" id="island-real-submit" onclick="submitRealExecution()">'+(saved?'✓ 已记录':'提交并校验')+'</button>'+(node?.nodeType==='goal'?'<button class="ui-btn" onclick="depositGoalToAchievement(\''+node.id+'\',event)">🏆 放进成长成果</button>':'')+reviewBridgeBtn+'</section></div>';
+  container.innerHTML='<div class="note-card-box island-real-execution-form"><h3>'+escapeIslandText(evidenceSession.title)+'</h3>'+executionPlanningHtml(node,bounty)+projectSummaryHtml+'<section class="island-real-execution-entry" oninput="saveExecutionDraft()"><div class="domain-planning-row"><strong id="island-real-elapsed">00:00</strong><button class="ui-btn" id="island-real-timer" onclick="toggleEvidenceTimer()">▶ 开始/继续专注</button></div>'+fields+'<label>'+(node?.nodeType==='review'?'说说这次的发现（至少15字）':'写一句感受或经过（选填）')+'<textarea id="island-real-reflection">'+escapeIslandText(saved?.reflection||draft.reflection||'')+'</textarea></label>'+mediaPickerControls('execution',p.evidenceType==='audio'?'audio/*':'image/*,video/*',!!saved)+'<div id="island-real-media-list"></div><div id="domain-exec-errors" role="alert"></div><button class="ui-btn primary" id="island-real-submit" onclick="submitRealExecution()">'+(saved?'✓ 已记录':'提交并校验')+'</button>'+(isGoalEval?'<button class="ui-btn" onclick="depositGoalToAchievement(\''+node.id+'\',event)">🏆 放进成长成果</button>':'')+reviewBridgeBtn+'</section></div>';
   container.querySelectorAll('.domain-metric-confirm').forEach(el=>el.checked=!!(saved?.metricConfirmations||draft.metricConfirmations||{})[el.dataset.key]);
   container.querySelectorAll('.domain-custom-value[type=checkbox]').forEach(el=>el.checked=!!(saved?.customFieldValues||draft.customFieldValues||{})[el.dataset.key]);
   if(saved)container.querySelectorAll('input,textarea,#island-real-submit,#island-real-timer').forEach(el=>el.disabled=true);
@@ -13861,7 +13864,7 @@ submitRealExecution=function(){if(!evidenceSession||evidenceSession.saved)return
 triggerGlobalCheckinClosedLoop=function(input){
   const state=getDomainState(),key=input?.taskInstanceId||input?.taskId||input?.taskKey;
   const nodeId=key?.split('@')[0];const node=getDomainNode(nodeId);
-  const task=resolveDomainTask(key)||(input?.acceptance&&node?.nodeType==='goal'?{id:key,nodeId:node.id,projectId:node.projectId,pavilionId:node.pavilionId,date:domainDate(),title:node.title,status:'ready'}:null);
+  const task=resolveDomainTask(key)||(input?.acceptance&&['goal','evaluate'].includes(node?.nodeType)?{id:key,nodeId:node.id,projectId:node.projectId,pavilionId:node.pavilionId,date:node.plannedDate||domainDate(),title:node.title,status:'ready'}:null);
   if(!task||!['ready','overdue','completed'].includes(task.status))return false;
   const existing=state.records.find(r=>r.taskInstanceId===task.id&&r.validated===true);if(existing)return existing;
   if(task.bountyId){const b=state.bounties.find(x=>x.id===task.bountyId);if(!input.media?.some(m=>m.path&&['image','video'].includes(m.type))){showIslandToast('请先交一张照片或一段视频再提交哦');return false;}const merged=[...(b.evidence||[])];for(const m of input.media)if(!merged.some(old=>old.id===m.id))merged.push({...m});b.evidence=merged;b.evidencePath=merged[0].path;b.evidenceName=merged[0].name;b.evidenceUploaded=true;b.childReport=input.reflection||'';delete state.drafts[task.id];invalidateBountyVerification(b.id);domainEvent('bounty.evidence',b.id,'悬赏物证已交付，等待家长核验');renderBountyModalAndBillboard();showIslandToast('作品交好啦！请爸爸妈妈看看并写句鼓励吧。');return {id:domainId('submission'),...input,validated:false,pendingParentReview:true};}
@@ -13908,7 +13911,7 @@ toggleExecPopupProjectNodesView=function(){const id=evidenceSession?.projectId;i
 renderExecProjectAssociatedNodes=function(){const id=evidenceSession?.projectId,state=getDomainState(),container=document.getElementById('exec-project-cards-container');if(!container||!id)return;container.innerHTML=(state.nodesByProject[id]||[]).map(n=>'<div class="note-card-box"><h4>'+escapeIslandText(n.title)+'</h4><p>'+escapeIslandText(n.cardPayload.description)+'</p><p>前置：'+escapeIslandText(n.dependencies.map(dep=>getDomainNode(dep)?.title||dep).join('、')||'无')+'</p><button class="ui-btn" onclick="jumpToDomainSource(\''+id+'\',\''+n.id+'\')">查看源节点</button></div>').join('');document.getElementById('exec-project-svg-lines-group')?.replaceChildren();document.getElementById('exec-project-labels-layer')?.replaceChildren();};
 function jumpToDomainSource(projectId,nodeId){closeExecCardPopupView();enterTertiaryWorkspace(projectId);const card=document.getElementById(nodeId);selectPlanningNode(card);if(card){card.style.boxShadow='0 0 0 4px #f59e0b';window.tertiaryPanX=40-parseFloat(card.style.left);window.tertiaryPanY=60-parseFloat(card.style.top);applyTertiaryTransform();}}
 deriveNodesFromReflectionCard=function(id,event){event?.stopPropagation();const node=getDomainNode(id);if(!node||node.nodeType!=='review')return false;if(evidenceSession?.nodeId===id&&!evidenceSession.saved){showIslandToast('请先保存复盘与提升行动');return false;}recordDomainHistory();const state=getDomainState(),project=state.projects.find(p=>p.id===node.projectId),nodes=state.nodesByProject[project.id];node.groupId=node.groupId||domainId('group');node.groupRoot=node.id;let count=0;for(const item of node.cardPayload.improvementList.filter(x=>x.isChecked!==false)){if(item.derivedNodeId&&nodes.some(n=>n.id===item.derivedNodeId))continue;const plannedDate=project.startDate>domainDate()?project.startDate:domainDate();if(project.endDate<plannedDate)project.endDate=plannedDate;const child=domainNode({title:item.actionItem.slice(0,30),archetype:'drill',duration:20,evidenceType:'photo',plannedDate,groupId:node.groupId,groupRoot:node.id,description:item.actionItem},project);child.canvasPosition={x:node.canvasPosition.x+400,y:node.canvasPosition.y+count*400};item.derivedNodeId=child.id;nodes.push(child);window.PROJECT_CANVAS_STORE[project.id].edges.push({id:domainId('edge'),sourceId:node.id,targetId:child.id,type:'派生',label:'提升行动'});count++;}renderDomainCanvas(project.id);saveCurrentProjectCanvasSnapshot();refreshDomainProjections();if(count)domainEvent('review.derived',id,'从复盘派生 '+count+' 项实训',{projectId:project.id});else showIslandToast('选中提升项已派生，无需重复创建');return count;};
-depositGoalToAchievement=function(id,event){event?.stopPropagation();const node=getDomainNode(id);if(!node||node.nodeType!=='goal')return false;const state=getDomainState(),record=[...state.records].reverse().find(r=>r.nodeId===id&&r.validated);if(!record){openGoalAcceptance(id);return false;}if(node.achievementId){openAchievementDetailModal('cultivation',node.achievementId);return true;}const project=state.projects.find(p=>p.id===record.projectId),pavilion=record.sourceProjectSnapshot?.pavilionId||record.pavilionId||project?.pavilion,media=(record.media||[]).map(m=>({...m}));const award={id:domainId('achievement'),date:record.date,title:record.sourceSnapshot?.title||record.title,projectType:pavilion,projectTypeLabel:PAVILION_META[pavilion]?.name||pavilion,projectName:record.sourceProjectSnapshot?.title||project?.title||'历史项目',sourceProjectId:record.projectId,sourceNodeId:record.nodeId,sourceRecordId:record.id,icon:'🏆',metrics:(record.metrics||[]).map(m=>({name:m.name,target:m.targetValue,actual:m.actual})),media,proof:media.map(m=>m.path).join('\n')||record.reflection,issuer:state.family.guardianNames||'自主实测记录',desc:record.reflection};window.ACHIEVEMENT_STATE.cultivationItems.unshift(award);node.achievementId=award.id;domainEvent('achievement.created',award.id,'成果已归档《'+award.title+'》',{projectId:record.projectId,nodeId:record.nodeId,recordId:record.id});updateAchieveWorkspaceLiveDOM();notifyIslandStateChanged();return true;};
+depositGoalToAchievement=function(id,event){event?.stopPropagation();const node=getDomainNode(id);if(!node||!['goal','evaluate'].includes(node.nodeType))return false;const state=getDomainState(),record=[...state.records].reverse().find(r=>r.nodeId===id&&r.validated);if(!record){openGoalAcceptance(id);return false;}if(node.achievementId){openAchievementDetailModal('cultivation',node.achievementId);return true;}const project=state.projects.find(p=>p.id===record.projectId),pavilion=record.sourceProjectSnapshot?.pavilionId||record.pavilionId||project?.pavilion,media=(record.media||[]).map(m=>({...m}));const award={id:domainId('achievement'),date:record.date,title:record.sourceSnapshot?.title||record.title,projectType:pavilion,projectTypeLabel:PAVILION_META[pavilion]?.name||pavilion,projectName:record.sourceProjectSnapshot?.title||project?.title||'历史项目',sourceProjectId:record.projectId,sourceNodeId:record.nodeId,sourceRecordId:record.id,icon:'🏆',metrics:(record.metrics||[]).map(m=>({name:m.name,target:m.targetValue,actual:m.actual})),media,proof:media.map(m=>m.path).join('\n')||record.reflection,issuer:state.family.guardianNames||'自主实测记录',desc:record.reflection};window.ACHIEVEMENT_STATE.cultivationItems.unshift(award);node.achievementId=award.id;domainEvent('achievement.created',award.id,'成果已归档《'+award.title+'》',{projectId:record.projectId,nodeId:record.nodeId,recordId:record.id});updateAchieveWorkspaceLiveDOM();notifyIslandStateChanged();return true;};
 renderCultivationGroupsHtml=function(items){const keys=[...new Set(['study','dojo','cognition','cultivation',...Object.keys(PAVILION_META).filter(k=>k.startsWith('custom-')),...items.map(x=>x.projectType).filter(k=>k!=='treasury')])];return '<div class="achieve-projects-grid">'+keys.map(key=>{const meta=PAVILION_META[key]||{name:key,icon:'🏆'},list=items.filter(x=>x.projectType===key).sort((a,b)=>b.date.localeCompare(a.date));return '<section class="achieve-grid-cabinet"><h3>'+escapeIslandText(meta.icon+' '+meta.name)+' · '+list.length+'项</h3>'+list.map(a=>'<div class="achieve-compact-tile"><strong>'+escapeIslandText(a.title)+'</strong><p>'+escapeIslandText(a.date)+'</p><button class="ui-btn" onclick="openAchievementDetailModal(\'cultivation\',\''+a.id+'\')">原件与指标</button><button class="ui-btn" onclick="jumpFromAchieveToProjectWorkspace(\''+a.projectType+'\',\''+a.id+'\')">定位源项目</button></div>').join('')+'</section>';}).join('')+'</div>';};
 jumpFromAchieveToProjectWorkspace=function(type,id){const award=window.ACHIEVEMENT_STATE.cultivationItems.find(a=>a.id===id);closeAchievementDetailModal();if(award?.sourceProjectId){jumpToDomainSource(award.sourceProjectId,award.sourceNodeId);return;}if(type==='note'){enterSecondaryWorkspace('note','specialized');return;}enterSecondaryWorkspace(type,'gantt');showIslandToast('这条旧荣誉没有源项目标识，已打开所属场馆');};
 const domainOldAchievementBody=renderAchievementModalBody;
@@ -14058,7 +14061,7 @@ if(!window.__YOUTH_ISLAND_RUNTIME_BOOTED__){
 // Type-specific planning cards. All controls write through the existing domain transactions.
 function isNodeCheckinLocked(node){
   if(!node||node.nodeType==='text')return false;
-  if(node.frequency!=='once'&&node.nodeType!=='goal')return false;
+  if(node.frequency!=='once'&&!['goal','evaluate'].includes(node.nodeType))return false;
   return (getDomainState().records||[]).some(r=>r.nodeId===node.id&&r.validated);
 }
 function planningCardAction(code){return escapeIslandText(code);}
@@ -14115,10 +14118,10 @@ function refreshPlanningCardSummary(id){
 }
 function renderPlanningNodeCard(node){
   const p=node.cardPayload,type=node.nodeType,legacy=type==='review'?'reflection':type;
-  const captions={goal:['🎯','目标分解','量化目标 · 明确验收'],drill:['⚡','攻坚实训','聚焦难点 · 专项练习'],habit:['🌿','习惯践行','守住日常 · 逐项落实'],review:['📝','评估复盘','回看过程 · 形成行动'],custom:['⚙️','自定义配置','自主定义 · 按需交付'],text:['📄','简单文本','记录想法 · 沉淀资料']},meta=captions[type]||captions.text;
+  const captions={goal:['🎯','目标分解','设定目标 · 量化标准'],drill:['⚡','攻坚实训','聚焦难点 · 专项练习'],habit:['🌿','习惯践行','守住日常 · 逐项落实'],evaluate:['🏁','目标评估','对照目标 · 判定达成'],review:['📝','评估复盘','回看过程 · 形成行动'],custom:['⚙️','自定义配置','自主定义 · 按需交付'],text:['📄','简单文本','记录想法 · 沉淀资料']},meta=captions[type]||captions.text;
   const records=getDomainState().records.filter(r=>r.nodeId===node.id),locked=isNodeCheckinLocked(node);
-  const status=type==='text'?'已读 '+(node.readCount||0)+' 次':locked?'🔒 已打卡锁定 ('+records.length+'次)':records.length?'已打卡 '+records.length+' 次':type==='goal'&&!node.isCheckinNode?'阶段里程碑':!node.isCheckinNode?'信息沉淀':'尚未执行';
-  const descriptionLabels={goal:'目标说明',drill:'核心攻坚要领',habit:'践行初衷',review:'复盘标的与说明',custom:'任务说明'},descriptionHints={goal:'想达成什么？怎样才算真正掌握？',drill:'写下练习要点、关键步骤或易错提醒…',habit:'为什么坚持？在哪个场景落实？',review:'明确本次要回看的过程与问题…',custom:'说明任务背景和交付要求…'};
+  const status=type==='text'?'已读 '+(node.readCount||0)+' 次':locked?'🔒 已打卡锁定 ('+records.length+'次)':records.length?'已打卡 '+records.length+' 次':type==='goal'&&!node.isCheckinNode?'目标设定':!node.isCheckinNode?'信息沉淀':'尚未执行';
+  const descriptionLabels={goal:'目标说明',drill:'核心攻坚要领',habit:'践行初衷',evaluate:'评估说明',review:'复盘标的与说明',custom:'任务说明'},descriptionHints={goal:'想达成什么？怎样才算真正掌握？',drill:'写下练习要点、关键步骤或易错提醒…',habit:'为什么坚持？在哪个场景落实？',evaluate:'说明本次对照目标如何实测判定…',review:'明确本次要回看的过程与问题…',custom:'说明任务背景和交付要求…'};
   let body='',footer='';
   if(records.length)body+=planningCardCheckinLedger(node,records);
   if(type!=='text')body+=planningCardSection(descriptionLabels[type]||'规划说明',planningCardArea(node,'description',p.description,descriptionHints[type],locked),'','node-card-description');
@@ -14137,6 +14140,17 @@ function renderPlanningNodeCard(node){
     const list=p.checklist.map((item,i)=>'<li><span class="node-list-marker" aria-hidden="true">□</span><span>'+escapeIslandText(item.title)+'</span>'+(item.required?'<small>必需</small>':'')+'</li>').join('');
     body+=planningCardSection('🛡 防守清单','<ul class="node-checklist">'+list+'</ul>'+(!list?'<p class="node-card-empty">定义每天要落实的具体动作。</p>':''),planningCardListButton(node,'checklist','编辑清单',locked));
     footer=locked?'<span>🔒 已打卡完成 · 不可更改</span><button type="button" class="node-secondary-action" onclick="'+planningCardAction('openProjectCheckinRecords('+JSON.stringify(node.id)+')')+'">📋 查看记录</button>':'<span>执行时逐项核验</span><span class="node-footer-chip">'+p.checklist.length+' 项行动</span>';
+  }else if(type==='evaluate'){
+    const projGoals=(getDomainState().nodesByProject[node.projectId]||[]).filter(n=>n.nodeType==='goal'&&n.status!=='archived');
+    const linkedGoal=(p.targetGoalId?projGoals.find(g=>g.id===p.targetGoalId):null)||projGoals[0]||null;
+    const effectiveMetrics=(p.metrics&&p.metrics.length)?p.metrics:(linkedGoal?.cardPayload?.metrics||[]);
+    const goalSelect='<select data-node-field="targetGoalId"'+(locked?' disabled':'')+' onchange="'+planningCardAction('updateDomainNode('+JSON.stringify(node.id)+',"targetGoalId",this.value);renderDomainCanvas('+JSON.stringify(node.projectId)+')')+'"><option value="">自动读取本项目目标</option>'+projGoals.map(g=>'<option value="'+escapeIslandText(g.id)+'"'+(p.targetGoalId===g.id?' selected':'')+'>🎯 '+escapeIslandText(g.title)+'</option>').join('')+'</select>';
+    body+=planningCardSection('🎯 对应目标卡片',projGoals.length?goalSelect:'<p class="node-card-empty">项目里还没有目标卡片，可先创建「🎯 目标分解」或直接在下方维护指标。</p>','','node-card-goal-link');
+    const metrics=effectiveMetrics.map(m=>'<div class="node-metric-row"><span>'+escapeIslandText(m.name)+'</span><strong>'+escapeIslandText(m.targetValue||'待设标准')+'</strong></div>').join('')||'<p class="node-card-empty">请先在左侧目标卡片或下方维护量化指标。</p>';
+    body+=planningCardSection('🏁 待评估指标'+(linkedGoal&&!p.metrics?.length?'（同步自目标）':''),metrics,planningCardListButton(node,'metrics','独立指标',locked),'node-card-metrics');
+    footer=locked
+      ? '<span>🔒 已评估锁定 · 不可更改</span><button type="button" class="node-secondary-action" onclick="'+planningCardAction('openProjectCheckinRecords('+JSON.stringify(node.id)+')')+'">📋 查看记录</button>'
+      : '<span>对照目标与实绩判定达成</span><button type="button" class="node-primary-action" onclick="'+planningCardAction('openGoalAcceptance('+JSON.stringify(node.id)+')')+'">🏁 开始目标评估</button>';
   }else if(type==='review'){
     const list=p.improvementList.map((item,i)=>'<li><span class="node-list-marker">'+(i+1)+'</span><span>'+escapeIslandText(item.actionItem)+'</span><small class="'+(item.derivedNodeId?'is-derived':'')+'">'+(item.derivedNodeId?'已派生':item.isChecked===false?'未选择':'待派生')+'</small></li>').join('');
     body+=planningCardSection('🚀 提升行动','<ol class="node-improvements">'+list+'</ol>'+(!list?'<p class="node-card-empty">把复盘结论变成下一次的具体行动。</p>':''),planningCardListButton(node,'improvementList','编辑行动',locked));
@@ -14165,7 +14179,7 @@ function renderPlanningNodeCard(node){
 // Today's coverflow cards share the original five-type design and canonical task instances.
 let homeExecutionDate=null;
 function homeExecutionType(type){
-  return ({goal:['🎯','我的目标','🌟 开始验收'],drill:['⚡','练一练','🌟 立即打卡'],habit:['🌿','每天的小习惯','🌿 开始做'],review:['📝','回头想一想','✍️ 写下发现'],custom:['⚙️','自己安排的事','🌟 完成打卡'],bounty:['⚔️','悬赏挑战','看看这个挑战']})[type]||['⚡','今天要做的事','开始执行'];
+  return ({goal:['🎯','我的目标','🌟 开始验收'],drill:['⚡','练一练','🌟 立即打卡'],habit:['🌿','每天的小习惯','🌿 开始做'],evaluate:['🏁','目标评估','🏁 开始评估'],review:['📝','回头想一想','✍️ 写下发现'],custom:['⚙️','自己安排的事','🌟 完成打卡'],bounty:['⚔️','悬赏挑战','看看这个挑战']})[type]||['⚡','今天要做的事','开始执行'];
 }
 function homeExecutionPanel(title,content,kind=''){
   return '<section class="home-execution-panel '+kind+'"><h4>'+title+'</h4>'+content+'</section>';
@@ -14182,10 +14196,13 @@ function homeExecutionCardHtml(task,node,project){
     return '<header class="work-node-card-header"><span class="work-node-badge">'+meta[0]+' '+meta[1]+'</span><span class="work-node-title">'+escapeIslandText(task.title)+'</span></header><div class="home-task-origin">'+escapeIslandText(task.date)+' · '+(blocked?'先做前面的事':completed?'✓ 已做好':'今天要做')+'</div><div class="work-node-body home-execution-content">'+(description?'<p>'+escapeIslandText(description.slice(0,140))+(description.length>140?'…':'')+'</p>':'')+(checklist?'<ul>'+checklist+'</ul>'+((p.checklist||[]).length>3?'<p>还有 '+(p.checklist.length-3)+' 件小事，点“开始做”查看。</p>':''):'')+(Number(p.plannedMinutes)>0?'<p>预计 '+Number(p.plannedMinutes)+' 分钟</p>':'')+'<p>需要留下：'+escapeIslandText(evidence)+'</p>'+blockedHint+'</div><footer class="home-execution-footer">'+button(next,'home-execution-primary')+'</footer>';
   }
   let body=description?'<p class="home-execution-description">'+escapeIslandText(description)+'</p>':'';
-  if(task.nodeType==='goal'){
-    body+=homeExecutionPanel('🎯 想做到什么','<div class="home-execution-columns"><span>指标名</span><span>目标标准</span></div>'+(p.metrics||[]).map(m=>'<div class="home-execution-metric"><span>'+escapeIslandText(m.name)+'</span><strong>'+escapeIslandText(m.targetValue)+'</strong></div>').join('')+(!(p.metrics||[]).length?'<p class="home-execution-muted">请在目标规划中设置验收指标</p>':''));
-    if(p.acceptanceCriteria)body+=homeExecutionPanel('📋 验收标准','<p>'+escapeIslandText(p.acceptanceCriteria)+'</p>','is-dashed');
-    if(node?.plannedDate)body+='<div class="home-execution-deadline">📅 计划验收日 <strong>'+escapeIslandText(node.plannedDate)+'</strong></div>';
+  if(task.nodeType==='goal'||task.nodeType==='evaluate'){
+    const linkedGoal=task.nodeType==='evaluate'&&typeof resolveEvaluateGoalSource==='function'?resolveEvaluateGoalSource(node):null;
+    const metrics=(p.metrics&&p.metrics.length)?p.metrics:(linkedGoal?.cardPayload?.metrics||[]);
+    const criteria=p.acceptanceCriteria||linkedGoal?.cardPayload?.acceptanceCriteria||'';
+    body+=homeExecutionPanel(task.nodeType==='evaluate'?'🏁 待评估目标指标':'🎯 想做到什么','<div class="home-execution-columns"><span>指标名</span><span>目标标准</span></div>'+metrics.map(m=>'<div class="home-execution-metric"><span>'+escapeIslandText(m.name)+'</span><strong>'+escapeIslandText(m.targetValue)+'</strong></div>').join('')+(!metrics.length?'<p class="home-execution-muted">请在目标规划中设置验收指标</p>':''));
+    if(criteria)body+=homeExecutionPanel('📋 验收标准','<p>'+escapeIslandText(criteria)+'</p>','is-dashed');
+    if(node?.plannedDate)body+='<div class="home-execution-deadline">📅 计划评估日 <strong>'+escapeIslandText(node.plannedDate)+'</strong></div>';
   }else if(task.nodeType==='drill'){
     body+='<div class="home-execution-focus"><span>⏱️ 计划专注时长</span><strong>'+Number(p.plannedMinutes||0)+' <small>分钟</small></strong></div>';
   }else if(task.nodeType==='habit'){
@@ -14255,9 +14272,10 @@ setInterval(refreshHomeExecutionDate,30000);
 
 // One visible planning card, with per-type drafts during this dialog session.
 let nodeCreatorSession=null,nodeCreatorPreferredType='drill',nodeCreatorReturnFocus=null;
-const nodeCreatorTypes=['goal','drill','habit','review','custom','text'];
+const nodeCreatorTypes=['goal','drill','habit','evaluate','review','custom','text'];
 function freshNodeCreatorDraft(type,project){
-  return {id:domainId('node'),title:'',description:'',plannedDate:domainDefaultNodeDate(project),frequency:type==='habit'?'daily':'once',isCheckinNode:!['goal','text'].includes(type),evidenceType:type==='drill'?'photo':type==='review'?'text':'none',plannedMinutes:20,acceptanceCriteria:'',targetDeadline:'',textContent:'',dependencies:[],metrics:[],checklist:[],improvementList:[],customFieldsSchema:[]};
+  const goals=(getDomainState().nodesByProject?.[project.id]||[]).filter(n=>n.nodeType==='goal'&&n.status!=='archived');
+  return {id:domainId('node'),title:'',description:'',plannedDate:domainDefaultNodeDate(project),frequency:type==='habit'?'daily':'once',isCheckinNode:!['goal','text'].includes(type),evidenceType:type==='drill'?'photo':type==='review'?'text':'none',plannedMinutes:20,acceptanceCriteria:'',targetDeadline:'',targetGoalId:type==='evaluate'?(goals[0]?.id||''):'',textContent:'',dependencies:[],metrics:[],checklist:[],improvementList:[],customFieldsSchema:[]};
 }
 function nodeCreatorRow(key){
   if(key==='metrics')return {id:domainId('metric'),name:'',targetValue:''};
@@ -14298,12 +14316,18 @@ function renderNodeCreatorList(key,title,items){
 function renderNodeCreatorCard(){
   const session=nodeCreatorSession;if(!session)return;
   const type=session.type,d=session.drafts[type],project=getDomainState().projects.find(p=>p.id===session.projectId),panel=document.getElementById('node-creator-card');if(!panel||!project)return;
-  const meta={goal:['🎯','我的目标','写下想做到什么，以及怎样知道自己做到了'],drill:['⚡','练一练','写下想练什么，再选择哪天做'],habit:['🌿','每天的小习惯','把每天要坚持的行动整理为清单'],review:['📝','回头想一想','回看过程，让发现下次可以怎样做'],custom:['⚙️','自己安排','需要特别的填写内容时，可以和大人一起设置'],text:['📄','文本便签','记录想法或 Markdown 资料，不放到今天要做的事']}[type];
+  const meta={goal:['🎯','我的目标','项目起点：写下想做到什么，以及量化验收标准'],drill:['⚡','练一练','写下想练什么，再选择哪天做'],habit:['🌿','每天的小习惯','把每天要坚持的行动整理为清单'],evaluate:['🏁','目标评估','在执行计划之后，对照设定的目标指标评估是否达成'],review:['📝','回头想一想','结合日常打卡与目标评估结果，总结经验并形成下轮行动'],custom:['⚙️','自己安排','需要特别的填写内容时，可以和大人一起设置'],text:['📄','文本便签','记录想法或 Markdown 资料，不放到今天要做的事']}[type];
   let html='<header class="node-creator-card-heading"><span>'+meta[0]+' '+meta[1]+'</span><p>'+meta[2]+'</p></header>';
   html+=nodeCreatorField('title','这件事叫什么？',d.title,{placeholder:'填写 2～30 字名称',extra:'maxlength="30" required'});
   if(type==='text')html+=nodeCreatorField('textContent','正文 · 支持 Markdown',d.textContent,{area:true,placeholder:'写下资料、想法或备忘…'});
-  else html+=nodeCreatorField('description',({goal:'目标说明',drill:'想练什么？',habit:'为什么想做？',review:'想回看哪件事？',custom:'任务说明'})[type],d.description,{area:true,placeholder:'填写这张卡片的说明…'});
+  else html+=nodeCreatorField('description',({goal:'目标说明',drill:'想练什么？',habit:'为什么想做？',evaluate:'评估说明',review:'想回看哪件事？',custom:'任务说明'})[type],d.description,{area:true,placeholder:'填写这张卡片的说明…'});
   if(type==='goal')html+=renderNodeCreatorList('metrics','🎯 想做到什么',d.metrics)+nodeCreatorField('acceptanceCriteria','验收标准',d.acceptanceCriteria,{area:true,placeholder:'什么成果可以说明目标达成？'});
+  if(type==='evaluate'){
+    const goals=(getDomainState().nodesByProject?.[project.id]||[]).filter(n=>n.nodeType==='goal'&&n.status!=='archived');
+    const goalOpts=Object.fromEntries([['','自动读取本项目的目标卡片 / 使用下方独立指标'],...goals.map(g=>[g.id,'🎯 '+g.title])]);
+    html+=nodeCreatorOptions('targetGoalId','关联要评估的目标卡片',d.targetGoalId||'',goalOpts);
+    html+=renderNodeCreatorList('metrics','🏁 独立评估指标（如已关联上方目标卡片可留空自动同步）',d.metrics);
+  }
   if(type==='drill')html+=nodeCreatorField('plannedMinutes','⏱ 计划专注时长（分钟）',d.plannedMinutes,{type:'number',extra:'min="0" max="120" step="1"'});
   if(type==='habit')html+=renderNodeCreatorList('checklist','🌿 每次要做的小事',d.checklist);
   if(type==='review')html+=renderNodeCreatorList('improvementList','🚀 提升行动',d.improvementList);
@@ -14344,7 +14368,7 @@ function selectNodeCreatorType(type){
 }
 function addNodeCreatorRow(){
   if(!nodeCreatorSession)return;captureNodeCreatorDraft();
-  const key={goal:'metrics',habit:'checklist',review:'improvementList',custom:'customFieldsSchema'}[nodeCreatorSession.type];if(!key)return;
+  const key={goal:'metrics',evaluate:'metrics',habit:'checklist',review:'improvementList',custom:'customFieldsSchema'}[nodeCreatorSession.type];if(!key)return;
   const expanded=document.querySelector('.node-creator-settings')?.open;
   nodeCreatorSession.drafts[nodeCreatorSession.type][key].push(nodeCreatorRow(key));renderNodeCreatorCard();
   if(expanded)document.querySelector('.node-creator-settings').open=true;
@@ -14361,10 +14385,10 @@ function submitNodeCreator(continueAdding=false){
   if(d.title.trim().length<2||d.title.trim().length>30)return fail('这件事叫什么？须为 2～30 字。');
   if(!domainValidDate(d.plannedDate)||d.plannedDate<project.startDate||d.plannedDate>project.endDate)return fail('计划日期须在项目周期内。','[data-creator-field="plannedDate"]');
   if(session.type==='drill'&&(!Number.isFinite(Number(d.plannedMinutes))||Number(d.plannedMinutes)<0||Number(d.plannedMinutes)>120))return fail('专注时长须为 0～120 分钟。','[data-creator-field="plannedMinutes"]');
-  if(session.type==='goal'&&d.metrics.some(m=>!!m.name.trim()!==!!m.targetValue.trim()))return fail('请为指标同时填写名称和目标标准。','[data-creator-list] input');
+  if(['goal','evaluate'].includes(session.type)&&d.metrics.some(m=>!!m.name.trim()!==!!m.targetValue.trim()))return fail('请为指标同时填写名称和目标标准。','[data-creator-list] input');
   const allowed=new Set((getDomainState().nodesByProject[project.id]||[]).filter(n=>n.isCheckinNode&&n.status!=='archived').map(n=>n.id));
   if(d.dependencies.some(id=>!allowed.has(id)))return fail('前置节点已变化，请重新选择。');
-  const config={id:d.id,title:d.title.trim(),nodeType:session.type,plannedDate:d.plannedDate,frequency:d.frequency,isCheckinNode:d.isCheckinNode,dependencies:d.dependencies,cardPayload:{description:d.description,plannedMinutes:session.type==='drill'?Number(d.plannedMinutes):0,evidenceType:d.evidenceType,acceptanceCriteria:d.acceptanceCriteria,targetDeadline:d.targetDeadline||null,textContent:d.textContent,metrics:d.metrics.filter(m=>m.name.trim()).map(m=>({...m,name:m.name.trim(),targetValue:m.targetValue.trim()})),checklist:d.checklist.filter(i=>i.title.trim()),improvementList:d.improvementList.filter(i=>i.actionItem.trim()),customFieldsSchema:d.customFieldsSchema.filter(f=>f.label.trim())}};
+  const config={id:d.id,title:d.title.trim(),nodeType:session.type,plannedDate:d.plannedDate,frequency:d.frequency,isCheckinNode:d.isCheckinNode,dependencies:d.dependencies,cardPayload:{description:d.description,plannedMinutes:session.type==='drill'?Number(d.plannedMinutes):0,evidenceType:d.evidenceType,acceptanceCriteria:d.acceptanceCriteria,targetDeadline:d.targetDeadline||null,targetGoalId:session.type==='evaluate'?(d.targetGoalId||''):'',textContent:d.textContent,metrics:d.metrics.filter(m=>m.name.trim()).map(m=>({...m,name:m.name.trim(),targetValue:m.targetValue.trim()})),checklist:d.checklist.filter(i=>i.title.trim()),improvementList:d.improvementList.filter(i=>i.actionItem.trim()),customFieldsSchema:d.customFieldsSchema.filter(f=>f.label.trim())}};
   session.busy=true;document.getElementById('node-creator-submit').disabled=true;
   const card=createTertiaryCustomPlanningCard(config);
   if(!card){session.busy=false;document.getElementById('node-creator-submit').disabled=false;return fail('节点未能创建，请重试。');}
@@ -14380,7 +14404,8 @@ function handleNodeCreatorKeydown(event){
   if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closeNodeCreator();return;}
   const modal=document.getElementById('modal-tertiary-add-node'),tab=event.target.closest?.('[data-creator-type]');
   if(tab&&['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){
-    event.preventDefault();const i=nodeCreatorTypes.indexOf(tab.dataset.creatorType),next=event.key==='Home'?0:event.key==='End'?5:(i+(event.key==='ArrowRight'?1:5))%6;
+    const len=nodeCreatorTypes.length;
+    event.preventDefault();const i=nodeCreatorTypes.indexOf(tab.dataset.creatorType),next=event.key==='Home'?0:event.key==='End'?len-1:(i+(event.key==='ArrowRight'?1:len-1))%len;
     selectNodeCreatorType(nodeCreatorTypes[next]);document.getElementById('node-creator-tab-'+nodeCreatorTypes[next]).focus();return;
   }
   if(event.key==='Tab'){
@@ -14391,10 +14416,31 @@ function handleNodeCreatorKeydown(event){
 }
 
 // Execution facts never write back the user-entered planning standard.
+function resolveEvaluateGoalSource(node){
+  if(!node||node.nodeType!=='evaluate')return null;
+  const nodes=getDomainState().nodesByProject?.[node.projectId]||[];
+  const explicit=node.cardPayload?.targetGoalId?nodes.find(n=>n.id===node.cardPayload.targetGoalId&&n.nodeType==='goal'):null;
+  return explicit||nodes.find(n=>n.nodeType==='goal'&&n.status!=='archived')||null;
+}
 function freezeExecutionPlanning(node,saved){
   if(!node&&!saved?.sourceSnapshot)return null;
   const snapshot=saved?.sourceSnapshot;
-  return JSON.parse(JSON.stringify(snapshot?{...node,...snapshot,cardPayload:snapshot.cardPayload}:node));
+  const copy=JSON.parse(JSON.stringify(snapshot?{...node,...snapshot,cardPayload:snapshot.cardPayload}:node));
+  if(!snapshot&&copy?.nodeType==='evaluate'){
+    const linkedGoal=resolveEvaluateGoalSource(node);
+    if(linkedGoal){
+      copy.cardPayload=copy.cardPayload||{};
+      if(!copy.cardPayload.metrics?.length&&linkedGoal.cardPayload?.metrics?.length){
+        copy.cardPayload.metrics=JSON.parse(JSON.stringify(linkedGoal.cardPayload.metrics));
+      }
+      if(!copy.cardPayload.acceptanceCriteria&&linkedGoal.cardPayload?.acceptanceCriteria){
+        copy.cardPayload.acceptanceCriteria=linkedGoal.cardPayload.acceptanceCriteria;
+      }
+      copy.cardPayload.targetGoalId=linkedGoal.id;
+      copy.cardPayload.targetGoalTitle=linkedGoal.title;
+    }
+  }
+  return copy;
 }
 function planningWriteAllowed(){
   if(!evidenceSession)return true;
@@ -15421,7 +15467,7 @@ function saveExecutionAttempt(){
   const input=collectDomainExecution(),state=getDomainState(),source=getDomainNode(session.nodeId),standard=session.planningNode||source;
   if(!source||!standard||session.task.bountyId){showIslandToast('挑战交付请使用原来的提交入口。');return false;}
   const project=state.projects.find(p=>p.id===source.projectId);
-  const directGoalAcceptance=Boolean(session.task?.acceptance&&source.nodeType==='goal'&&project&&!project.isArchived&&!project.moduleRemoved&&!['archived','cancelled','paused','ended'].includes(project.status));
+  const directGoalAcceptance=Boolean(session.task?.acceptance&&['goal','evaluate'].includes(source.nodeType)&&project&&!project.isArchived&&!project.moduleRemoved&&!['archived','cancelled','paused','ended'].includes(project.status));
   if(!directGoalAcceptance&&!domainTasks().some(t=>t.id===session.taskId&&['ready','overdue'].includes(t.status))){showIslandToast('计划已暂停或调整，请先回到计划。');return false;}
   const hasContent=input.reflection||input.media.length||input.focusSeconds>=1||Object.values(input.metricValues).some(v=>String(v).trim())||Object.values(input.checklistResults).some(Boolean)||Object.values(input.customFieldValues).some(v=>v!==''&&v!==undefined);
   if(!hasContent){showIslandToast('先留下一点实际尝试的内容。');return false;}
@@ -15433,7 +15479,7 @@ function refreshGrowthAttemptHistory(){
   const container=document.getElementById('growth-attempt-history');if(!container||!evidenceSession)return;
   const records=getDomainState().records.filter(r=>r.taskInstanceId===evidenceSession.taskId&&r.outcome==='attempted');
   const node=getDomainNode(evidenceSession.nodeId);
-  const hasReview=node?.nodeType==='goal'&&records.length&&(getDomainState().nodesByProject[node.projectId]||[]).some(n=>n.nodeType==='review'&&n.status!=='archived');
+  const hasReview=['goal','evaluate'].includes(node?.nodeType)&&records.length&&(getDomainState().nodesByProject[node.projectId]||[]).some(n=>n.nodeType==='review'&&n.status!=='archived');
   container.innerHTML=(records.length?'<h4>之前的尝试</h4>'+records.map(r=>growthAction(r.date+' · '+(r.reflection?r.reflection.slice(0,25):'已记录实测结果'),'openDomainRecord('+JSON.stringify(r.id)+')',true)).join(''):'')+(hasReview?'<div style="margin-top:8px;">'+growthAction('📝 带着这次实测去项目复盘','openProjectReviewFromGoal('+JSON.stringify(node.projectId)+')',true)+'</div>':'');
 }
 const growthRenderExecution=renderDomainExecution;
@@ -16588,8 +16634,17 @@ function openProjectLifecycleWizard(){
   const prevDay=domainShift(end,-1);
   const judgeDate=prevDay>=start?prevDay:end;
   growthDialog('project-lifecycle-wizard','🧭 一键生成项目四步闭环',
-    '<p class="growth-muted">为《'+escapeIslandText(project.title)+'》一次性铺好「<strong>设定目标 → 日常记录/打卡 → 目标判定 → 项目复盘</strong>」完整节点与前置路线，创建后可随时微调或撤销。</p>'
-    +'<h3>1️⃣ 日常记录 / 打卡节点</h3>'
+    '<p class="growth-muted">为《'+escapeIslandText(project.title)+'》按真实做事顺序一次性铺好 4 张卡片：<strong>① 🎯 设定目标 → ② 📅 执行计划 → ③ 🏁 目标评估 → ④ 📝 项目复盘</strong>，创建后可随时微调或撤销。</p>'
+    +'<h3>1️⃣ 🎯 设定目标（项目起点 · 定标准，不阻塞日常打卡）</h3>'
+    +'<div class="growth-two-col">'
+    +growthInput('lc-goal-title','目标名称',('目标 · '+project.title).slice(0,28),'text')
+    +growthInput('lc-metric-name','量化指标名称','实测达成度','text')
+    +'</div>'
+    +'<div class="growth-two-col">'
+    +growthInput('lc-metric-target','目标标准（如 ≥90%、>=100次）','≥90%','text')
+    +growthInput('lc-goal-criteria','验收标准（选填）','对照日常累计打卡数据与最终实测结果进行评估。','text')
+    +'</div>'
+    +'<h3>2️⃣ 📅 日常执行计划（从目标分解出的日常打卡）</h3>'
     +'<div class="growth-two-col">'
     +'<label class="growth-field">日常打卡类型<select id="lc-daily-type" onchange="syncLifecycleWizardType()"><option value="custom">⚙️ 自定义数据记录（推荐记录每日数值/进度）</option><option value="drill">⚡ 专注实训打卡（计时 + 物证）</option><option value="habit">🌿 每日习惯清单（逐项打钩）</option></select></label>'
     +'<label class="growth-field">执行频次<select id="lc-daily-freq"><option value="daily">每日</option><option value="weekdays">工作日（周一至周五）</option><option value="weekly">每周</option></select></label>'
@@ -16599,23 +16654,18 @@ function openProjectLifecycleWizard(){
     +growthInput('lc-daily-start','开始日期',start,'date')
     +'</div>'
     +'<div id="lc-daily-extra"></div>'
-    +'<h3>2️⃣ 设定目标 & 目标判定节点</h3>'
+    +'<h3>3️⃣ 🏁 目标评估（自动对照第 1 步设定的指标判定达成）</h3>'
     +'<div class="growth-two-col">'
-    +growthInput('lc-goal-title','目标名称',('目标验收 · '+project.title).slice(0,28),'text')
-    +growthInput('lc-goal-date','目标判定日期',judgeDate,'date')
+    +growthInput('lc-eval-title','目标评估名称',('目标评估 · '+project.title).slice(0,28),'text')
+    +growthInput('lc-goal-date','目标评估日期',judgeDate,'date')
     +'</div>'
-    +'<div class="growth-two-col">'
-    +growthInput('lc-metric-name','量化指标名称','实测达成度','text')
-    +growthInput('lc-metric-target','目标标准（如 ≥90%、>=100次）','≥90%','text')
-    +'</div>'
-    +growthInput('lc-goal-criteria','验收标准（选填）','对照日常累计打卡数据与最终实测结果进行验收。','text')
-    +'<h3>3️⃣ 项目复盘节点</h3>'
+    +'<h3>4️⃣ 📝 项目复盘（结合实绩与评估结果总结并沉淀规范）</h3>'
     +'<div class="growth-two-col">'
     +growthInput('lc-review-title','复盘节点名称',('项目复盘 · '+project.title).slice(0,28),'text')
     +growthInput('lc-review-date','复盘日期',end,'date')
     +'</div>'
     +'<p id="lc-wizard-error" role="alert" class="batch-error"></p>'
-    +growthAction('✨ 一键生成四步闭环节点','applyProjectLifecycleTemplate()'));
+    +growthAction('✨ 一键生成四步闭环（4 张卡片）','applyProjectLifecycleTemplate()'));
   const startEl=document.getElementById('lc-daily-start'),goalEl=document.getElementById('lc-goal-date'),revEl=document.getElementById('lc-review-date');
   for(const el of [startEl,goalEl,revEl])if(el){el.min=project.startDate;el.max=project.endDate;}
   syncLifecycleWizardType();
@@ -16643,6 +16693,7 @@ function applyProjectLifecycleTemplate(){
   const dailyTitle=String(document.getElementById('lc-daily-title')?.value||'').trim();
   const dailyStart=document.getElementById('lc-daily-start')?.value||'';
   const goalTitle=String(document.getElementById('lc-goal-title')?.value||'').trim();
+  const evalTitle=String(document.getElementById('lc-eval-title')?.value||('目标评估 · '+project.title).slice(0,28)).trim();
   const goalDate=document.getElementById('lc-goal-date')?.value||'';
   const metricName=String(document.getElementById('lc-metric-name')?.value||'').trim();
   const metricTarget=String(document.getElementById('lc-metric-target')?.value||'').trim();
@@ -16651,47 +16702,54 @@ function applyProjectLifecycleTemplate(){
   const reviewDate=document.getElementById('lc-review-date')?.value||'';
   if(dailyTitle.length<2||dailyTitle.length>30)return fail('日常打卡名称须为 2～30 字。');
   if(goalTitle.length<2||goalTitle.length>30)return fail('目标名称须为 2～30 字。');
+  if(evalTitle.length<2||evalTitle.length>30)return fail('目标评估名称须为 2～30 字。');
   if(reviewTitle.length<2||reviewTitle.length>30)return fail('复盘名称须为 2～30 字。');
   if(!metricName||!metricTarget)return fail('请填写至少一项量化指标名称和目标标准。');
-  for(const [label,d] of [['开始日期',dailyStart],['目标判定日期',goalDate],['复盘日期',reviewDate]]){
+  for(const [label,d] of [['开始日期',dailyStart],['目标评估日期',goalDate],['复盘日期',reviewDate]]){
     if(!domainValidDate(d)||d<project.startDate||d>project.endDate)return fail(label+'必须在项目周期（'+project.startDate+' ～ '+project.endDate+'）内。');
   }
-  if(goalDate<dailyStart)return fail('目标判定日期不能早于日常打卡开始日期。');
-  if(reviewDate<goalDate)return fail('项目复盘日期不能早于目标判定日期。');
+  if(goalDate<dailyStart)return fail('目标评估日期不能早于日常打卡开始日期。');
+  if(reviewDate<goalDate)return fail('项目复盘日期不能早于目标评估日期。');
   const nodes=state.nodesByProject[project.id]||(state.nodesByProject[project.id]=[]);
   const baseY=nodes.length?Math.max(...nodes.map(n=>Number(n.canvasPosition?.y)||0))+560:90;
-  let dailyCfg={title:dailyTitle,nodeType:dailyType,plannedDate:dailyStart,frequency:dailyFreq,isCheckinNode:true,canvasPosition:{x:80,y:baseY}};
+  let dailyCfg={title:dailyTitle,nodeType:dailyType,plannedDate:dailyStart,frequency:dailyFreq,isCheckinNode:true,canvasPosition:{x:470,y:baseY}};
   if(dailyType==='custom'){
     const f1=String(document.getElementById('lc-custom-field')?.value||'今日完成量').trim()||'今日完成量';
     const f2=String(document.getElementById('lc-custom-note')?.value||'').trim();
     const schema=[{key:domainId('field'),label:f1,type:'number',required:true}];
     if(f2)schema.push({key:domainId('field'),label:f2,type:'text',required:false});
-    dailyCfg.cardPayload={description:'每天按时记录真实数据，为最终目标判定与项目复盘提供依据。',evidenceType:'none',customFieldsSchema:schema};
+    dailyCfg.cardPayload={description:'从目标分解出的每日数据记录，为目标评估与项目复盘提供依据。',evidenceType:'none',customFieldsSchema:schema};
   }else if(dailyType==='drill'){
     const mins=Math.max(0,Math.min(120,Number(document.getElementById('lc-drill-minutes')?.value)||15));
     const ev=document.getElementById('lc-drill-evidence')?.value||'none';
-    dailyCfg.cardPayload={description:'按计划专注练习并留下真实记录。',plannedMinutes:mins,evidenceType:ev};
+    dailyCfg.cardPayload={description:'从目标分解出的专注练习，按计划留痕。',plannedMinutes:mins,evidenceType:ev};
   }else{
     const lines=String(document.getElementById('lc-habit-items')?.value||'').split('\n').map(s=>s.trim()).filter(Boolean);
-    dailyCfg.cardPayload={description:'逐项守住每天的小行动。',evidenceType:'none',checklist:(lines.length?lines:['完成今日践行行动']).map(t=>({id:domainId('item'),title:t,required:true}))};
+    dailyCfg.cardPayload={description:'从目标分解出的每日践行清单。',evidenceType:'none',checklist:(lines.length?lines:['完成今日践行行动']).map(t=>({id:domainId('item'),title:t,required:true}))};
   }
   recordDomainHistory();
-  const dailyNode=domainNode(dailyCfg,project);
   const goalNode=domainNode({
-    title:goalTitle,nodeType:'goal',plannedDate:goalDate,frequency:'once',isCheckinNode:true,dependencies:[dailyNode.id],
-    canvasPosition:{x:470,y:baseY},
-    cardPayload:{description:'项目启动时设定的目标；到期对照日常打卡实绩完成目标判定。',evidenceType:'none',metrics:[{id:domainId('metric'),name:metricName,targetValue:metricTarget}],acceptanceCriteria:goalCriteria}
+    title:goalTitle,nodeType:'goal',plannedDate:dailyStart,frequency:'once',isCheckinNode:false,dependencies:[],
+    canvasPosition:{x:80,y:baseY},
+    cardPayload:{description:'项目起点设定的目标与量化指标，拆解为右侧的执行计划，并在末期交由「目标评估」节点检验。',evidenceType:'none',metrics:[{id:domainId('metric'),name:metricName,targetValue:metricTarget}],acceptanceCriteria:goalCriteria}
+  },project);
+  const dailyNode=domainNode(dailyCfg,project);
+  const evalNode=domainNode({
+    title:evalTitle,nodeType:'evaluate',plannedDate:goalDate,frequency:'once',isCheckinNode:true,dependencies:[dailyNode.id],
+    canvasPosition:{x:860,y:baseY},
+    cardPayload:{description:'对照左侧「'+goalTitle+'」设定的量化指标与日常打卡实绩，评估目标是否达成。',evidenceType:'none',targetGoalId:goalNode.id}
   },project);
   const reviewNode=domainNode({
-    title:reviewTitle,nodeType:'review',plannedDate:reviewDate,frequency:'once',isCheckinNode:true,dependencies:[goalNode.id],
-    canvasPosition:{x:860,y:baseY},
-    cardPayload:{description:'结合前期全部日常打卡与目标判定结果，总结经验并提出下一轮改进办法。',evidenceType:'text',improvementList:[]}
+    title:reviewTitle,nodeType:'review',plannedDate:reviewDate,frequency:'once',isCheckinNode:true,dependencies:[evalNode.id],
+    canvasPosition:{x:1250,y:baseY},
+    cardPayload:{description:'结合前期全部日常打卡与目标评估结果，总结经验、沉淀行为规范并派生下一轮计划。',evidenceType:'text',improvementList:[]}
   },project);
-  nodes.push(dailyNode,goalNode,reviewNode);
+  nodes.push(goalNode,dailyNode,evalNode,reviewNode);
   const edges=window.PROJECT_CANVAS_STORE[project.id]?.edges||(window.TERTIARY_EDGES||[]);
   edges.push(
-    {id:domainId('edge'),sourceId:dailyNode.id,targetId:goalNode.id,type:'前置',label:'日常积累 → 目标判定'},
-    {id:domainId('edge'),sourceId:goalNode.id,targetId:reviewNode.id,type:'前置',label:'判定完成 → 项目复盘'}
+    {id:domainId('edge'),sourceId:goalNode.id,targetId:dailyNode.id,type:'关联',label:'目标分解'},
+    {id:domainId('edge'),sourceId:dailyNode.id,targetId:evalNode.id,type:'前置',label:'日常积累 → 目标评估'},
+    {id:domainId('edge'),sourceId:evalNode.id,targetId:reviewNode.id,type:'前置',label:'评估完成 → 项目复盘'}
   );
   window.TERTIARY_EDGES=edges;
   window.PROJECT_CANVAS_STORE[project.id]={...(window.PROJECT_CANVAS_STORE[project.id]||{}),nodes,edges};
@@ -16699,8 +16757,8 @@ function applyProjectLifecycleTemplate(){
   renderDomainCanvas(project.id);saveCurrentProjectCanvasSnapshot();refreshDomainProjections();notifyIslandStateChanged();
   if(typeof fitCanvasView==='function')fitCanvasView();
   domainEvent('project.lifecycle-created',project.id,'为项目《'+project.title+'》生成四步闭环节点',{projectId:project.id});
-  showIslandToast('✅ 已生成“日常打卡 → 目标设定与判定 → 项目复盘”完整闭环！');
-  return {dailyNode,goalNode,reviewNode};
+  showIslandToast('✅ 已按顺序生成「🎯 设定目标 → 📅 执行计划 → 🏁 目标评估 → 📝 项目复盘」4 步闭环！');
+  return {goalNode,dailyNode,evalNode,reviewNode};
 }
 
 // Search, scoped selection and email sharing for factual history.
@@ -17843,7 +17901,7 @@ function installCompactExecution(){
     button.type='button';
     button.classList.add('modal-3d-btn',button.id==='island-real-submit'?'vermilion':'parchment');
     if(button.id==='island-real-submit'){
-      const acceptance=evidenceSession?.task.acceptance||evidenceSession?.planningNode?.nodeType==='goal',bountyPending=Boolean(evidenceSession?.pendingParentReview);
+      const acceptance=evidenceSession?.task.acceptance||['goal','evaluate'].includes(evidenceSession?.planningNode?.nodeType),bountyPending=Boolean(evidenceSession?.pendingParentReview);
       button.textContent=bountyPending?'✓ 已交作品，等大人看看':evidenceSession?.saved?(acceptance?'✓ 本次已验收':'✓ 本次已打卡'):(acceptance?'我做好了，检查一下':'我做好了');
       button.setAttribute('aria-label',button.textContent);button.title=bountyPending?'作品已保存，请爸爸妈妈一起核对':acceptance?'按规划标准校验实际结果':'校验本次填写内容，通过后记录这次打卡';
     }else if((button.getAttribute('onclick')||'').includes('saveExecutionAttempt')){button.textContent='还没做完，先记下来';button.title='保存这次做到的部分，任务会保留为未完成';}
@@ -18917,6 +18975,7 @@ window.addEventListener('youth-island:domain-event',()=>{
   if (typeof removeNodeCreatorRow === "function") (window as any).removeNodeCreatorRow = removeNodeCreatorRow;
   if (typeof submitNodeCreator === "function") (window as any).submitNodeCreator = submitNodeCreator;
   if (typeof handleNodeCreatorKeydown === "function") (window as any).handleNodeCreatorKeydown = handleNodeCreatorKeydown;
+  if (typeof resolveEvaluateGoalSource === "function") (window as any).resolveEvaluateGoalSource = resolveEvaluateGoalSource;
   if (typeof freezeExecutionPlanning === "function") (window as any).freezeExecutionPlanning = freezeExecutionPlanning;
   if (typeof planningWriteAllowed === "function") (window as any).planningWriteAllowed = planningWriteAllowed;
   if (typeof executionPlanningHtml === "function") (window as any).executionPlanningHtml = executionPlanningHtml;

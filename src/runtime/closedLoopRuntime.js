@@ -1,7 +1,7 @@
 // Authoritative structured entities; HTML, calendar columns and cards are projections.
 let activeDomainState = null;
 let renderingDomain = false;
-const domainTypeNames={goal:'🎯 目标分解',drill:'⚡ 攻坚实训',habit:'🌿 习惯践行',review:'📝 评估复盘',custom:'⚙️ 自定义配置',text:'📄 简单文本'};
+const domainTypeNames={goal:'🎯 目标分解',drill:'⚡ 攻坚实训',habit:'🌿 习惯践行',evaluate:'🏁 目标评估',review:'📝 评估复盘',custom:'⚙️ 自定义配置',text:'📄 简单文本'};
 
 function migrateCanvasNodes(snapshot,project) {
   if(Array.isArray(snapshot.nodes))return snapshot.nodes.map(n=>domainNode(n,project));

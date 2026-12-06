@@ -2,6 +2,7 @@
 .domain-node-card { --node-ink:#2563eb; --node-soft:#eff6ff; --node-edge:#bfdbfe; min-height:0!important; padding:0!important; border:1.5px solid #ddcfb7!important; border-radius:16px!important; background:#fffefb!important; box-shadow:0 5px 18px #60401f12,0 1px 3px #60401f0a!important; overflow:visible; color:#493d2f; font-size:12px; cursor:default; }
 .domain-node-card[data-node-type="drill"] { --node-ink:#b45309; --node-soft:#fffbeb; --node-edge:#f5d78a; }
 .domain-node-card[data-node-type="habit"] { --node-ink:#047857; --node-soft:#ecfdf5; --node-edge:#a7dfc6; }
+.domain-node-card[data-node-type="evaluate"] { --node-ink:#0e7490; --node-soft:#ecfeff; --node-edge:#99e2ef; }
 .domain-node-card[data-node-type="review"] { --node-ink:#7c3aed; --node-soft:#f5f3ff; --node-edge:#d9c8fa; }
 .domain-node-card[data-node-type="custom"] { --node-ink:#15803d; --node-soft:#f0fdf4; --node-edge:#b7e3bd; }
 .domain-node-card[data-node-type="text"] { --node-ink:#8b6740; --node-soft:#faf6ec; --node-edge:#e6d8bc; background:#fffdf5!important; }

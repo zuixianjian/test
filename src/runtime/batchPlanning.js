@@ -195,8 +195,17 @@ function openProjectLifecycleWizard(){
   const prevDay=domainShift(end,-1);
   const judgeDate=prevDay>=start?prevDay:end;
   growthDialog('project-lifecycle-wizard','🧭 一键生成项目四步闭环',
-    '<p class="growth-muted">为《'+escapeIslandText(project.title)+'》一次性铺好「<strong>设定目标 → 日常记录/打卡 → 目标判定 → 项目复盘</strong>」完整节点与前置路线，创建后可随时微调或撤销。</p>'
-    +'<h3>1️⃣ 日常记录 / 打卡节点</h3>'
+    '<p class="growth-muted">为《'+escapeIslandText(project.title)+'》按真实做事顺序一次性铺好 4 张卡片：<strong>① 🎯 设定目标 → ② 📅 执行计划 → ③ 🏁 目标评估 → ④ 📝 项目复盘</strong>，创建后可随时微调或撤销。</p>'
+    +'<h3>1️⃣ 🎯 设定目标（项目起点 · 定标准，不阻塞日常打卡）</h3>'
+    +'<div class="growth-two-col">'
+    +growthInput('lc-goal-title','目标名称',('目标 · '+project.title).slice(0,28),'text')
+    +growthInput('lc-metric-name','量化指标名称','实测达成度','text')
+    +'</div>'
+    +'<div class="growth-two-col">'
+    +growthInput('lc-metric-target','目标标准（如 ≥90%、>=100次）','≥90%','text')
+    +growthInput('lc-goal-criteria','验收标准（选填）','对照日常累计打卡数据与最终实测结果进行评估。','text')
+    +'</div>'
+    +'<h3>2️⃣ 📅 日常执行计划（从目标分解出的日常打卡）</h3>'
     +'<div class="growth-two-col">'
     +'<label class="growth-field">日常打卡类型<select id="lc-daily-type" onchange="syncLifecycleWizardType()"><option value="custom">⚙️ 自定义数据记录（推荐记录每日数值/进度）</option><option value="drill">⚡ 专注实训打卡（计时 + 物证）</option><option value="habit">🌿 每日习惯清单（逐项打钩）</option></select></label>'
     +'<label class="growth-field">执行频次<select id="lc-daily-freq"><option value="daily">每日</option><option value="weekdays">工作日（周一至周五）</option><option value="weekly">每周</option></select></label>'
@@ -206,23 +215,18 @@ function openProjectLifecycleWizard(){
     +growthInput('lc-daily-start','开始日期',start,'date')
     +'</div>'
     +'<div id="lc-daily-extra"></div>'
-    +'<h3>2️⃣ 设定目标 & 目标判定节点</h3>'
+    +'<h3>3️⃣ 🏁 目标评估（自动对照第 1 步设定的指标判定达成）</h3>'
     +'<div class="growth-two-col">'
-    +growthInput('lc-goal-title','目标名称',('目标验收 · '+project.title).slice(0,28),'text')
-    +growthInput('lc-goal-date','目标判定日期',judgeDate,'date')
+    +growthInput('lc-eval-title','目标评估名称',('目标评估 · '+project.title).slice(0,28),'text')
+    +growthInput('lc-goal-date','目标评估日期',judgeDate,'date')
     +'</div>'
-    +'<div class="growth-two-col">'
-    +growthInput('lc-metric-name','量化指标名称','实测达成度','text')
-    +growthInput('lc-metric-target','目标标准（如 ≥90%、>=100次）','≥90%','text')
-    +'</div>'
-    +growthInput('lc-goal-criteria','验收标准（选填）','对照日常累计打卡数据与最终实测结果进行验收。','text')
-    +'<h3>3️⃣ 项目复盘节点</h3>'
+    +'<h3>4️⃣ 📝 项目复盘（结合实绩与评估结果总结并沉淀规范）</h3>'
     +'<div class="growth-two-col">'
     +growthInput('lc-review-title','复盘节点名称',('项目复盘 · '+project.title).slice(0,28),'text')
     +growthInput('lc-review-date','复盘日期',end,'date')
     +'</div>'
     +'<p id="lc-wizard-error" role="alert" class="batch-error"></p>'
-    +growthAction('✨ 一键生成四步闭环节点','applyProjectLifecycleTemplate()'));
+    +growthAction('✨ 一键生成四步闭环（4 张卡片）','applyProjectLifecycleTemplate()'));
   const startEl=document.getElementById('lc-daily-start'),goalEl=document.getElementById('lc-goal-date'),revEl=document.getElementById('lc-review-date');
   for(const el of [startEl,goalEl,revEl])if(el){el.min=project.startDate;el.max=project.endDate;}
   syncLifecycleWizardType();
@@ -250,6 +254,7 @@ function applyProjectLifecycleTemplate(){
   const dailyTitle=String(document.getElementById('lc-daily-title')?.value||'').trim();
   const dailyStart=document.getElementById('lc-daily-start')?.value||'';
   const goalTitle=String(document.getElementById('lc-goal-title')?.value||'').trim();
+  const evalTitle=String(document.getElementById('lc-eval-title')?.value||('目标评估 · '+project.title).slice(0,28)).trim();
   const goalDate=document.getElementById('lc-goal-date')?.value||'';
   const metricName=String(document.getElementById('lc-metric-name')?.value||'').trim();
   const metricTarget=String(document.getElementById('lc-metric-target')?.value||'').trim();
@@ -258,47 +263,54 @@ function applyProjectLifecycleTemplate(){
   const reviewDate=document.getElementById('lc-review-date')?.value||'';
   if(dailyTitle.length<2||dailyTitle.length>30)return fail('日常打卡名称须为 2～30 字。');
   if(goalTitle.length<2||goalTitle.length>30)return fail('目标名称须为 2～30 字。');
+  if(evalTitle.length<2||evalTitle.length>30)return fail('目标评估名称须为 2～30 字。');
   if(reviewTitle.length<2||reviewTitle.length>30)return fail('复盘名称须为 2～30 字。');
   if(!metricName||!metricTarget)return fail('请填写至少一项量化指标名称和目标标准。');
-  for(const [label,d] of [['开始日期',dailyStart],['目标判定日期',goalDate],['复盘日期',reviewDate]]){
+  for(const [label,d] of [['开始日期',dailyStart],['目标评估日期',goalDate],['复盘日期',reviewDate]]){
     if(!domainValidDate(d)||d<project.startDate||d>project.endDate)return fail(label+'必须在项目周期（'+project.startDate+' ～ '+project.endDate+'）内。');
   }
-  if(goalDate<dailyStart)return fail('目标判定日期不能早于日常打卡开始日期。');
-  if(reviewDate<goalDate)return fail('项目复盘日期不能早于目标判定日期。');
+  if(goalDate<dailyStart)return fail('目标评估日期不能早于日常打卡开始日期。');
+  if(reviewDate<goalDate)return fail('项目复盘日期不能早于目标评估日期。');
   const nodes=state.nodesByProject[project.id]||(state.nodesByProject[project.id]=[]);
   const baseY=nodes.length?Math.max(...nodes.map(n=>Number(n.canvasPosition?.y)||0))+560:90;
-  let dailyCfg={title:dailyTitle,nodeType:dailyType,plannedDate:dailyStart,frequency:dailyFreq,isCheckinNode:true,canvasPosition:{x:80,y:baseY}};
+  let dailyCfg={title:dailyTitle,nodeType:dailyType,plannedDate:dailyStart,frequency:dailyFreq,isCheckinNode:true,canvasPosition:{x:470,y:baseY}};
   if(dailyType==='custom'){
     const f1=String(document.getElementById('lc-custom-field')?.value||'今日完成量').trim()||'今日完成量';
     const f2=String(document.getElementById('lc-custom-note')?.value||'').trim();
     const schema=[{key:domainId('field'),label:f1,type:'number',required:true}];
     if(f2)schema.push({key:domainId('field'),label:f2,type:'text',required:false});
-    dailyCfg.cardPayload={description:'每天按时记录真实数据，为最终目标判定与项目复盘提供依据。',evidenceType:'none',customFieldsSchema:schema};
+    dailyCfg.cardPayload={description:'从目标分解出的每日数据记录，为目标评估与项目复盘提供依据。',evidenceType:'none',customFieldsSchema:schema};
   }else if(dailyType==='drill'){
     const mins=Math.max(0,Math.min(120,Number(document.getElementById('lc-drill-minutes')?.value)||15));
     const ev=document.getElementById('lc-drill-evidence')?.value||'none';
-    dailyCfg.cardPayload={description:'按计划专注练习并留下真实记录。',plannedMinutes:mins,evidenceType:ev};
+    dailyCfg.cardPayload={description:'从目标分解出的专注练习，按计划留痕。',plannedMinutes:mins,evidenceType:ev};
   }else{
     const lines=String(document.getElementById('lc-habit-items')?.value||'').split('\n').map(s=>s.trim()).filter(Boolean);
-    dailyCfg.cardPayload={description:'逐项守住每天的小行动。',evidenceType:'none',checklist:(lines.length?lines:['完成今日践行行动']).map(t=>({id:domainId('item'),title:t,required:true}))};
+    dailyCfg.cardPayload={description:'从目标分解出的每日践行清单。',evidenceType:'none',checklist:(lines.length?lines:['完成今日践行行动']).map(t=>({id:domainId('item'),title:t,required:true}))};
   }
   recordDomainHistory();
-  const dailyNode=domainNode(dailyCfg,project);
   const goalNode=domainNode({
-    title:goalTitle,nodeType:'goal',plannedDate:goalDate,frequency:'once',isCheckinNode:true,dependencies:[dailyNode.id],
-    canvasPosition:{x:470,y:baseY},
-    cardPayload:{description:'项目启动时设定的目标；到期对照日常打卡实绩完成目标判定。',evidenceType:'none',metrics:[{id:domainId('metric'),name:metricName,targetValue:metricTarget}],acceptanceCriteria:goalCriteria}
+    title:goalTitle,nodeType:'goal',plannedDate:dailyStart,frequency:'once',isCheckinNode:false,dependencies:[],
+    canvasPosition:{x:80,y:baseY},
+    cardPayload:{description:'项目起点设定的目标与量化指标，拆解为右侧的执行计划，并在末期交由「目标评估」节点检验。',evidenceType:'none',metrics:[{id:domainId('metric'),name:metricName,targetValue:metricTarget}],acceptanceCriteria:goalCriteria}
+  },project);
+  const dailyNode=domainNode(dailyCfg,project);
+  const evalNode=domainNode({
+    title:evalTitle,nodeType:'evaluate',plannedDate:goalDate,frequency:'once',isCheckinNode:true,dependencies:[dailyNode.id],
+    canvasPosition:{x:860,y:baseY},
+    cardPayload:{description:'对照左侧「'+goalTitle+'」设定的量化指标与日常打卡实绩，评估目标是否达成。',evidenceType:'none',targetGoalId:goalNode.id}
   },project);
   const reviewNode=domainNode({
-    title:reviewTitle,nodeType:'review',plannedDate:reviewDate,frequency:'once',isCheckinNode:true,dependencies:[goalNode.id],
-    canvasPosition:{x:860,y:baseY},
-    cardPayload:{description:'结合前期全部日常打卡与目标判定结果，总结经验并提出下一轮改进办法。',evidenceType:'text',improvementList:[]}
+    title:reviewTitle,nodeType:'review',plannedDate:reviewDate,frequency:'once',isCheckinNode:true,dependencies:[evalNode.id],
+    canvasPosition:{x:1250,y:baseY},
+    cardPayload:{description:'结合前期全部日常打卡与目标评估结果，总结经验、沉淀行为规范并派生下一轮计划。',evidenceType:'text',improvementList:[]}
   },project);
-  nodes.push(dailyNode,goalNode,reviewNode);
+  nodes.push(goalNode,dailyNode,evalNode,reviewNode);
   const edges=window.PROJECT_CANVAS_STORE[project.id]?.edges||(window.TERTIARY_EDGES||[]);
   edges.push(
-    {id:domainId('edge'),sourceId:dailyNode.id,targetId:goalNode.id,type:'前置',label:'日常积累 → 目标判定'},
-    {id:domainId('edge'),sourceId:goalNode.id,targetId:reviewNode.id,type:'前置',label:'判定完成 → 项目复盘'}
+    {id:domainId('edge'),sourceId:goalNode.id,targetId:dailyNode.id,type:'关联',label:'目标分解'},
+    {id:domainId('edge'),sourceId:dailyNode.id,targetId:evalNode.id,type:'前置',label:'日常积累 → 目标评估'},
+    {id:domainId('edge'),sourceId:evalNode.id,targetId:reviewNode.id,type:'前置',label:'评估完成 → 项目复盘'}
   );
   window.TERTIARY_EDGES=edges;
   window.PROJECT_CANVAS_STORE[project.id]={...(window.PROJECT_CANVAS_STORE[project.id]||{}),nodes,edges};
@@ -306,6 +318,6 @@ function applyProjectLifecycleTemplate(){
   renderDomainCanvas(project.id);saveCurrentProjectCanvasSnapshot();refreshDomainProjections();notifyIslandStateChanged();
   if(typeof fitCanvasView==='function')fitCanvasView();
   domainEvent('project.lifecycle-created',project.id,'为项目《'+project.title+'》生成四步闭环节点',{projectId:project.id});
-  showIslandToast('✅ 已生成“日常打卡 → 目标设定与判定 → 项目复盘”完整闭环！');
-  return {dailyNode,goalNode,reviewNode};
+  showIslandToast('✅ 已按顺序生成「🎯 设定目标 → 📅 执行计划 → 🏁 目标评估 → 📝 项目复盘」4 步闭环！');
+  return {goalNode,dailyNode,evalNode,reviewNode};
 }

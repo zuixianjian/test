@@ -31,7 +31,7 @@ export function domainNode(config, project) {
       checklist:(payload.checklist||config.checklistItems||[]).map(c=>typeof c==='string'?{id:domainId('item'),title:c,required:true}:c),
       improvementList:(payload.improvementList||config.improvements||[]).map(c=>typeof c==='string'?{id:domainId('improvement'),actionItem:c,isChecked:true,derivedNodeId:null}:c),
       customFieldsSchema:(payload.customFieldsSchema||config.customFieldsSchema||config.fields||[]).map((f,i)=>({key:f.key||'field-'+i,label:f.label||f.key||'字段',type:f.type||'text',required:f.required!==false,placeholder:f.placeholder||'',defaultValue:f.defaultValue??f.value??''})),
-      textContent:payload.textContent||config.content||'',acceptanceCriteria:payload.acceptanceCriteria||config.acceptance||'',targetDeadline:payload.targetDeadline||config.deadline||null},
+      textContent:payload.textContent||config.content||'',acceptanceCriteria:payload.acceptanceCriteria||config.acceptance||'',targetDeadline:payload.targetDeadline||config.deadline||null,targetGoalId:payload.targetGoalId||config.targetGoalId||''},
     scheduleVersions:Array.isArray(config.scheduleVersions)?JSON.parse(JSON.stringify(config.scheduleVersions)):[],
     executionRecords:(config.executionRecords||[]).map(r=>typeof r==='string'?r:r?.id).filter(Boolean),readCount:config.readCount||0,lastReadTime:config.lastReadTime||null,achievementId:config.achievementId||null };
 }
@@ -85,7 +85,7 @@ export function scheduleDomain(state,today=domainDate()) {
         const blocked=node.dependencies.some(id=>{const dep=nodes.find(n=>n.id===id);if(!dep)return true;
           const depIsOnce=domainScheduleAt(dep,date).frequency==='once';
           if(depIsOnce){
-            return !records.some(r=>r.nodeId===id&&r.projectId===project.id&&(r.validated===true||(node.nodeType==='review'&&dep.nodeType==='goal'&&r.outcome==='attempted')));
+            return !records.some(r=>r.nodeId===id&&r.projectId===project.id&&(r.validated===true||(node.nodeType==='review'&&['goal','evaluate'].includes(dep.nodeType)&&r.outcome==='attempted')));
           }
           const depOccursOnDate=occurrenceDates(dep,project,date,date).length>0;
           if(depOccursOnDate)return !records.some(r=>r.nodeId===id&&r.projectId===project.id&&r.validated===true&&(r.scheduledDate||r.date)===date);
@@ -148,9 +148,10 @@ export function validateDomainExecution(node,input) {
   if(node.nodeType==='review'&&!(input.improvementList||[]).some(x=>String(x.actionItem||'').trim()))errors.push('请填写至少一项提升行动');
   if(node.nodeType==='habit'&&p.checklist.some(c=>c.required!==false&&!input.checklistResults?.[c.id]))errors.push('请逐项核验全部必需的践行清单');
   const metrics=p.metrics.map(m=>({...m,...evaluateMetric(m.targetValue,input.metricValues?.[m.id],input.metricConfirmations?.[m.id])}));
-  if(node.nodeType==='goal'&&!metrics.length)errors.push('请先在目标规划中维护至少一项验收指标');
-  if(node.nodeType==='goal'&&metrics.some(m=>!String(m.name).trim()||!String(m.targetValue??'').trim()))errors.push('目标验收指标须包含名称和明确的目标标准');
-  if(node.nodeType==='goal'&&metrics.some(m=>!m.passed))errors.push('目标实测指标尚未全部达标或未确认文字验收');
+  const isGoalEval=node.nodeType==='goal'||node.nodeType==='evaluate';
+  if(isGoalEval&&!metrics.length)errors.push('请先在目标规划中维护至少一项验收指标');
+  if(isGoalEval&&metrics.some(m=>!String(m.name).trim()||!String(m.targetValue??'').trim()))errors.push('目标验收指标须包含名称和明确的目标标准');
+  if(isGoalEval&&metrics.some(m=>!m.passed))errors.push('目标实测指标尚未全部达标或未确认文字验收');
   if(node.nodeType==='custom')for(const f of p.customFieldsSchema){const value=input.customFieldValues?.[f.key];
     const blank=value===undefined||value===null||typeof value==='string'&&!value.trim();
     if(f.required&&blank)errors.push('请填写 '+f.label);

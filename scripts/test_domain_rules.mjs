@@ -80,4 +80,7 @@ assert.equal(pending.id,redeemed.id);
 assert.equal(pending.date,'2026-11-19');
 assert.equal(redeemed.date,'2026-11-15');
 assert.equal(scheduleDomain({...state,bounties:[{...accepted,status:'redeemed'}]}).some(t=>t.bountyId),false);
-console.log('PASS: recurrence, weighted nodes, late completion, per-day dependencies, evidence validation, actual metrics and independent bounty dates');
+const evalNode=node({id:'eval-1',archetype:'evaluate',evidenceType:'none',metrics:[{id:'m1',name:'跳绳',targetValue:'>=100次'}]});
+assert.equal(validateDomainExecution(evalNode,{metricValues:{m1:'95'}}).valid,false);
+assert.equal(validateDomainExecution(evalNode,{metricValues:{m1:'105'}}).valid,true);
+console.log('PASS: recurrence, weighted nodes, late completion, per-day dependencies, evidence validation, evaluate node, actual metrics and independent bounty dates');

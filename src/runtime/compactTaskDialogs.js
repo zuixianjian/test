@@ -32,7 +32,7 @@ function installCompactExecution(){
     button.type='button';
     button.classList.add('modal-3d-btn',button.id==='island-real-submit'?'vermilion':'parchment');
     if(button.id==='island-real-submit'){
-      const acceptance=evidenceSession?.task.acceptance||evidenceSession?.planningNode?.nodeType==='goal',bountyPending=Boolean(evidenceSession?.pendingParentReview);
+      const acceptance=evidenceSession?.task.acceptance||['goal','evaluate'].includes(evidenceSession?.planningNode?.nodeType),bountyPending=Boolean(evidenceSession?.pendingParentReview);
       button.textContent=bountyPending?'✓ 已交作品，等大人看看':evidenceSession?.saved?(acceptance?'✓ 本次已验收':'✓ 本次已打卡'):(acceptance?'我做好了，检查一下':'我做好了');
       button.setAttribute('aria-label',button.textContent);button.title=bountyPending?'作品已保存，请爸爸妈妈一起核对':acceptance?'按规划标准校验实际结果':'校验本次填写内容，通过后记录这次打卡';
     }else if((button.getAttribute('onclick')||'').includes('saveExecutionAttempt')){button.textContent='还没做完，先记下来';button.title='保存这次做到的部分，任务会保留为未完成';}

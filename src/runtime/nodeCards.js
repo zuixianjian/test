@@ -1,7 +1,7 @@
 // Type-specific planning cards. All controls write through the existing domain transactions.
 function isNodeCheckinLocked(node){
   if(!node||node.nodeType==='text')return false;
-  if(node.frequency!=='once'&&node.nodeType!=='goal')return false;
+  if(node.frequency!=='once'&&!['goal','evaluate'].includes(node.nodeType))return false;
   return (getDomainState().records||[]).some(r=>r.nodeId===node.id&&r.validated);
 }
 function planningCardAction(code){return escapeIslandText(code);}
@@ -58,10 +58,10 @@ function refreshPlanningCardSummary(id){
 }
 function renderPlanningNodeCard(node){
   const p=node.cardPayload,type=node.nodeType,legacy=type==='review'?'reflection':type;
-  const captions={goal:['🎯','目标分解','量化目标 · 明确验收'],drill:['⚡','攻坚实训','聚焦难点 · 专项练习'],habit:['🌿','习惯践行','守住日常 · 逐项落实'],review:['📝','评估复盘','回看过程 · 形成行动'],custom:['⚙️','自定义配置','自主定义 · 按需交付'],text:['📄','简单文本','记录想法 · 沉淀资料']},meta=captions[type]||captions.text;
+  const captions={goal:['🎯','目标分解','设定目标 · 量化标准'],drill:['⚡','攻坚实训','聚焦难点 · 专项练习'],habit:['🌿','习惯践行','守住日常 · 逐项落实'],evaluate:['🏁','目标评估','对照目标 · 判定达成'],review:['📝','评估复盘','回看过程 · 形成行动'],custom:['⚙️','自定义配置','自主定义 · 按需交付'],text:['📄','简单文本','记录想法 · 沉淀资料']},meta=captions[type]||captions.text;
   const records=getDomainState().records.filter(r=>r.nodeId===node.id),locked=isNodeCheckinLocked(node);
-  const status=type==='text'?'已读 '+(node.readCount||0)+' 次':locked?'🔒 已打卡锁定 ('+records.length+'次)':records.length?'已打卡 '+records.length+' 次':type==='goal'&&!node.isCheckinNode?'阶段里程碑':!node.isCheckinNode?'信息沉淀':'尚未执行';
-  const descriptionLabels={goal:'目标说明',drill:'核心攻坚要领',habit:'践行初衷',review:'复盘标的与说明',custom:'任务说明'},descriptionHints={goal:'想达成什么？怎样才算真正掌握？',drill:'写下练习要点、关键步骤或易错提醒…',habit:'为什么坚持？在哪个场景落实？',review:'明确本次要回看的过程与问题…',custom:'说明任务背景和交付要求…'};
+  const status=type==='text'?'已读 '+(node.readCount||0)+' 次':locked?'🔒 已打卡锁定 ('+records.length+'次)':records.length?'已打卡 '+records.length+' 次':type==='goal'&&!node.isCheckinNode?'目标设定':!node.isCheckinNode?'信息沉淀':'尚未执行';
+  const descriptionLabels={goal:'目标说明',drill:'核心攻坚要领',habit:'践行初衷',evaluate:'评估说明',review:'复盘标的与说明',custom:'任务说明'},descriptionHints={goal:'想达成什么？怎样才算真正掌握？',drill:'写下练习要点、关键步骤或易错提醒…',habit:'为什么坚持？在哪个场景落实？',evaluate:'说明本次对照目标如何实测判定…',review:'明确本次要回看的过程与问题…',custom:'说明任务背景和交付要求…'};
   let body='',footer='';
   if(records.length)body+=planningCardCheckinLedger(node,records);
   if(type!=='text')body+=planningCardSection(descriptionLabels[type]||'规划说明',planningCardArea(node,'description',p.description,descriptionHints[type],locked),'','node-card-description');
@@ -80,6 +80,17 @@ function renderPlanningNodeCard(node){
     const list=p.checklist.map((item,i)=>'<li><span class="node-list-marker" aria-hidden="true">□</span><span>'+escapeIslandText(item.title)+'</span>'+(item.required?'<small>必需</small>':'')+'</li>').join('');
     body+=planningCardSection('🛡 防守清单','<ul class="node-checklist">'+list+'</ul>'+(!list?'<p class="node-card-empty">定义每天要落实的具体动作。</p>':''),planningCardListButton(node,'checklist','编辑清单',locked));
     footer=locked?'<span>🔒 已打卡完成 · 不可更改</span><button type="button" class="node-secondary-action" onclick="'+planningCardAction('openProjectCheckinRecords('+JSON.stringify(node.id)+')')+'">📋 查看记录</button>':'<span>执行时逐项核验</span><span class="node-footer-chip">'+p.checklist.length+' 项行动</span>';
+  }else if(type==='evaluate'){
+    const projGoals=(getDomainState().nodesByProject[node.projectId]||[]).filter(n=>n.nodeType==='goal'&&n.status!=='archived');
+    const linkedGoal=(p.targetGoalId?projGoals.find(g=>g.id===p.targetGoalId):null)||projGoals[0]||null;
+    const effectiveMetrics=(p.metrics&&p.metrics.length)?p.metrics:(linkedGoal?.cardPayload?.metrics||[]);
+    const goalSelect='<select data-node-field="targetGoalId"'+(locked?' disabled':'')+' onchange="'+planningCardAction('updateDomainNode('+JSON.stringify(node.id)+',"targetGoalId",this.value);renderDomainCanvas('+JSON.stringify(node.projectId)+')')+'"><option value="">自动读取本项目目标</option>'+projGoals.map(g=>'<option value="'+escapeIslandText(g.id)+'"'+(p.targetGoalId===g.id?' selected':'')+'>🎯 '+escapeIslandText(g.title)+'</option>').join('')+'</select>';
+    body+=planningCardSection('🎯 对应目标卡片',projGoals.length?goalSelect:'<p class="node-card-empty">项目里还没有目标卡片，可先创建「🎯 目标分解」或直接在下方维护指标。</p>','','node-card-goal-link');
+    const metrics=effectiveMetrics.map(m=>'<div class="node-metric-row"><span>'+escapeIslandText(m.name)+'</span><strong>'+escapeIslandText(m.targetValue||'待设标准')+'</strong></div>').join('')||'<p class="node-card-empty">请先在左侧目标卡片或下方维护量化指标。</p>';
+    body+=planningCardSection('🏁 待评估指标'+(linkedGoal&&!p.metrics?.length?'（同步自目标）':''),metrics,planningCardListButton(node,'metrics','独立指标',locked),'node-card-metrics');
+    footer=locked
+      ? '<span>🔒 已评估锁定 · 不可更改</span><button type="button" class="node-secondary-action" onclick="'+planningCardAction('openProjectCheckinRecords('+JSON.stringify(node.id)+')')+'">📋 查看记录</button>'
+      : '<span>对照目标与实绩判定达成</span><button type="button" class="node-primary-action" onclick="'+planningCardAction('openGoalAcceptance('+JSON.stringify(node.id)+')')+'">🏁 开始目标评估</button>';
   }else if(type==='review'){
     const list=p.improvementList.map((item,i)=>'<li><span class="node-list-marker">'+(i+1)+'</span><span>'+escapeIslandText(item.actionItem)+'</span><small class="'+(item.derivedNodeId?'is-derived':'')+'">'+(item.derivedNodeId?'已派生':item.isChecked===false?'未选择':'待派生')+'</small></li>').join('');
     body+=planningCardSection('🚀 提升行动','<ol class="node-improvements">'+list+'</ol>'+(!list?'<p class="node-card-empty">把复盘结论变成下一次的具体行动。</p>':''),planningCardListButton(node,'improvementList','编辑行动',locked));

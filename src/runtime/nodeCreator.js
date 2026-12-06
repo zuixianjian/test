@@ -1,8 +1,9 @@
 // One visible planning card, with per-type drafts during this dialog session.
 let nodeCreatorSession=null,nodeCreatorPreferredType='drill',nodeCreatorReturnFocus=null;
-const nodeCreatorTypes=['goal','drill','habit','review','custom','text'];
+const nodeCreatorTypes=['goal','drill','habit','evaluate','review','custom','text'];
 function freshNodeCreatorDraft(type,project){
-  return {id:domainId('node'),title:'',description:'',plannedDate:domainDefaultNodeDate(project),frequency:type==='habit'?'daily':'once',isCheckinNode:!['goal','text'].includes(type),evidenceType:type==='drill'?'photo':type==='review'?'text':'none',plannedMinutes:20,acceptanceCriteria:'',targetDeadline:'',textContent:'',dependencies:[],metrics:[],checklist:[],improvementList:[],customFieldsSchema:[]};
+  const goals=(getDomainState().nodesByProject?.[project.id]||[]).filter(n=>n.nodeType==='goal'&&n.status!=='archived');
+  return {id:domainId('node'),title:'',description:'',plannedDate:domainDefaultNodeDate(project),frequency:type==='habit'?'daily':'once',isCheckinNode:!['goal','text'].includes(type),evidenceType:type==='drill'?'photo':type==='review'?'text':'none',plannedMinutes:20,acceptanceCriteria:'',targetDeadline:'',targetGoalId:type==='evaluate'?(goals[0]?.id||''):'',textContent:'',dependencies:[],metrics:[],checklist:[],improvementList:[],customFieldsSchema:[]};
 }
 function nodeCreatorRow(key){
   if(key==='metrics')return {id:domainId('metric'),name:'',targetValue:''};
@@ -43,12 +44,18 @@ function renderNodeCreatorList(key,title,items){
 function renderNodeCreatorCard(){
   const session=nodeCreatorSession;if(!session)return;
   const type=session.type,d=session.drafts[type],project=getDomainState().projects.find(p=>p.id===session.projectId),panel=document.getElementById('node-creator-card');if(!panel||!project)return;
-  const meta={goal:['🎯','我的目标','写下想做到什么，以及怎样知道自己做到了'],drill:['⚡','练一练','写下想练什么，再选择哪天做'],habit:['🌿','每天的小习惯','把每天要坚持的行动整理为清单'],review:['📝','回头想一想','回看过程，让发现下次可以怎样做'],custom:['⚙️','自己安排','需要特别的填写内容时，可以和大人一起设置'],text:['📄','文本便签','记录想法或 Markdown 资料，不放到今天要做的事']}[type];
+  const meta={goal:['🎯','我的目标','项目起点：写下想做到什么，以及量化验收标准'],drill:['⚡','练一练','写下想练什么，再选择哪天做'],habit:['🌿','每天的小习惯','把每天要坚持的行动整理为清单'],evaluate:['🏁','目标评估','在执行计划之后，对照设定的目标指标评估是否达成'],review:['📝','回头想一想','结合日常打卡与目标评估结果，总结经验并形成下轮行动'],custom:['⚙️','自己安排','需要特别的填写内容时，可以和大人一起设置'],text:['📄','文本便签','记录想法或 Markdown 资料，不放到今天要做的事']}[type];
   let html='<header class="node-creator-card-heading"><span>'+meta[0]+' '+meta[1]+'</span><p>'+meta[2]+'</p></header>';
   html+=nodeCreatorField('title','这件事叫什么？',d.title,{placeholder:'填写 2～30 字名称',extra:'maxlength="30" required'});
   if(type==='text')html+=nodeCreatorField('textContent','正文 · 支持 Markdown',d.textContent,{area:true,placeholder:'写下资料、想法或备忘…'});
-  else html+=nodeCreatorField('description',({goal:'目标说明',drill:'想练什么？',habit:'为什么想做？',review:'想回看哪件事？',custom:'任务说明'})[type],d.description,{area:true,placeholder:'填写这张卡片的说明…'});
+  else html+=nodeCreatorField('description',({goal:'目标说明',drill:'想练什么？',habit:'为什么想做？',evaluate:'评估说明',review:'想回看哪件事？',custom:'任务说明'})[type],d.description,{area:true,placeholder:'填写这张卡片的说明…'});
   if(type==='goal')html+=renderNodeCreatorList('metrics','🎯 想做到什么',d.metrics)+nodeCreatorField('acceptanceCriteria','验收标准',d.acceptanceCriteria,{area:true,placeholder:'什么成果可以说明目标达成？'});
+  if(type==='evaluate'){
+    const goals=(getDomainState().nodesByProject?.[project.id]||[]).filter(n=>n.nodeType==='goal'&&n.status!=='archived');
+    const goalOpts=Object.fromEntries([['','自动读取本项目的目标卡片 / 使用下方独立指标'],...goals.map(g=>[g.id,'🎯 '+g.title])]);
+    html+=nodeCreatorOptions('targetGoalId','关联要评估的目标卡片',d.targetGoalId||'',goalOpts);
+    html+=renderNodeCreatorList('metrics','🏁 独立评估指标（如已关联上方目标卡片可留空自动同步）',d.metrics);
+  }
   if(type==='drill')html+=nodeCreatorField('plannedMinutes','⏱ 计划专注时长（分钟）',d.plannedMinutes,{type:'number',extra:'min="0" max="120" step="1"'});
   if(type==='habit')html+=renderNodeCreatorList('checklist','🌿 每次要做的小事',d.checklist);
   if(type==='review')html+=renderNodeCreatorList('improvementList','🚀 提升行动',d.improvementList);
@@ -89,7 +96,7 @@ function selectNodeCreatorType(type){
 }
 function addNodeCreatorRow(){
   if(!nodeCreatorSession)return;captureNodeCreatorDraft();
-  const key={goal:'metrics',habit:'checklist',review:'improvementList',custom:'customFieldsSchema'}[nodeCreatorSession.type];if(!key)return;
+  const key={goal:'metrics',evaluate:'metrics',habit:'checklist',review:'improvementList',custom:'customFieldsSchema'}[nodeCreatorSession.type];if(!key)return;
   const expanded=document.querySelector('.node-creator-settings')?.open;
   nodeCreatorSession.drafts[nodeCreatorSession.type][key].push(nodeCreatorRow(key));renderNodeCreatorCard();
   if(expanded)document.querySelector('.node-creator-settings').open=true;
@@ -106,10 +113,10 @@ function submitNodeCreator(continueAdding=false){
   if(d.title.trim().length<2||d.title.trim().length>30)return fail('这件事叫什么？须为 2～30 字。');
   if(!domainValidDate(d.plannedDate)||d.plannedDate<project.startDate||d.plannedDate>project.endDate)return fail('计划日期须在项目周期内。','[data-creator-field="plannedDate"]');
   if(session.type==='drill'&&(!Number.isFinite(Number(d.plannedMinutes))||Number(d.plannedMinutes)<0||Number(d.plannedMinutes)>120))return fail('专注时长须为 0～120 分钟。','[data-creator-field="plannedMinutes"]');
-  if(session.type==='goal'&&d.metrics.some(m=>!!m.name.trim()!==!!m.targetValue.trim()))return fail('请为指标同时填写名称和目标标准。','[data-creator-list] input');
+  if(['goal','evaluate'].includes(session.type)&&d.metrics.some(m=>!!m.name.trim()!==!!m.targetValue.trim()))return fail('请为指标同时填写名称和目标标准。','[data-creator-list] input');
   const allowed=new Set((getDomainState().nodesByProject[project.id]||[]).filter(n=>n.isCheckinNode&&n.status!=='archived').map(n=>n.id));
   if(d.dependencies.some(id=>!allowed.has(id)))return fail('前置节点已变化，请重新选择。');
-  const config={id:d.id,title:d.title.trim(),nodeType:session.type,plannedDate:d.plannedDate,frequency:d.frequency,isCheckinNode:d.isCheckinNode,dependencies:d.dependencies,cardPayload:{description:d.description,plannedMinutes:session.type==='drill'?Number(d.plannedMinutes):0,evidenceType:d.evidenceType,acceptanceCriteria:d.acceptanceCriteria,targetDeadline:d.targetDeadline||null,textContent:d.textContent,metrics:d.metrics.filter(m=>m.name.trim()).map(m=>({...m,name:m.name.trim(),targetValue:m.targetValue.trim()})),checklist:d.checklist.filter(i=>i.title.trim()),improvementList:d.improvementList.filter(i=>i.actionItem.trim()),customFieldsSchema:d.customFieldsSchema.filter(f=>f.label.trim())}};
+  const config={id:d.id,title:d.title.trim(),nodeType:session.type,plannedDate:d.plannedDate,frequency:d.frequency,isCheckinNode:d.isCheckinNode,dependencies:d.dependencies,cardPayload:{description:d.description,plannedMinutes:session.type==='drill'?Number(d.plannedMinutes):0,evidenceType:d.evidenceType,acceptanceCriteria:d.acceptanceCriteria,targetDeadline:d.targetDeadline||null,targetGoalId:session.type==='evaluate'?(d.targetGoalId||''):'',textContent:d.textContent,metrics:d.metrics.filter(m=>m.name.trim()).map(m=>({...m,name:m.name.trim(),targetValue:m.targetValue.trim()})),checklist:d.checklist.filter(i=>i.title.trim()),improvementList:d.improvementList.filter(i=>i.actionItem.trim()),customFieldsSchema:d.customFieldsSchema.filter(f=>f.label.trim())}};
   session.busy=true;document.getElementById('node-creator-submit').disabled=true;
   const card=createTertiaryCustomPlanningCard(config);
   if(!card){session.busy=false;document.getElementById('node-creator-submit').disabled=false;return fail('节点未能创建，请重试。');}
@@ -125,7 +132,8 @@ function handleNodeCreatorKeydown(event){
   if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closeNodeCreator();return;}
   const modal=document.getElementById('modal-tertiary-add-node'),tab=event.target.closest?.('[data-creator-type]');
   if(tab&&['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){
-    event.preventDefault();const i=nodeCreatorTypes.indexOf(tab.dataset.creatorType),next=event.key==='Home'?0:event.key==='End'?5:(i+(event.key==='ArrowRight'?1:5))%6;
+    const len=nodeCreatorTypes.length;
+    event.preventDefault();const i=nodeCreatorTypes.indexOf(tab.dataset.creatorType),next=event.key==='Home'?0:event.key==='End'?len-1:(i+(event.key==='ArrowRight'?1:len-1))%len;
     selectNodeCreatorType(nodeCreatorTypes[next]);document.getElementById('node-creator-tab-'+nodeCreatorTypes[next]).focus();return;
   }
   if(event.key==='Tab'){

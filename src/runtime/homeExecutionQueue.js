@@ -1,7 +1,7 @@
 // Today's coverflow cards share the original five-type design and canonical task instances.
 let homeExecutionDate=null;
 function homeExecutionType(type){
-  return ({goal:['🎯','我的目标','🌟 开始验收'],drill:['⚡','练一练','🌟 立即打卡'],habit:['🌿','每天的小习惯','🌿 开始做'],review:['📝','回头想一想','✍️ 写下发现'],custom:['⚙️','自己安排的事','🌟 完成打卡'],bounty:['⚔️','悬赏挑战','看看这个挑战']})[type]||['⚡','今天要做的事','开始执行'];
+  return ({goal:['🎯','我的目标','🌟 开始验收'],drill:['⚡','练一练','🌟 立即打卡'],habit:['🌿','每天的小习惯','🌿 开始做'],evaluate:['🏁','目标评估','🏁 开始评估'],review:['📝','回头想一想','✍️ 写下发现'],custom:['⚙️','自己安排的事','🌟 完成打卡'],bounty:['⚔️','悬赏挑战','看看这个挑战']})[type]||['⚡','今天要做的事','开始执行'];
 }
 function homeExecutionPanel(title,content,kind=''){
   return '<section class="home-execution-panel '+kind+'"><h4>'+title+'</h4>'+content+'</section>';
@@ -18,10 +18,13 @@ function homeExecutionCardHtml(task,node,project){
     return '<header class="work-node-card-header"><span class="work-node-badge">'+meta[0]+' '+meta[1]+'</span><span class="work-node-title">'+escapeIslandText(task.title)+'</span></header><div class="home-task-origin">'+escapeIslandText(task.date)+' · '+(blocked?'先做前面的事':completed?'✓ 已做好':'今天要做')+'</div><div class="work-node-body home-execution-content">'+(description?'<p>'+escapeIslandText(description.slice(0,140))+(description.length>140?'…':'')+'</p>':'')+(checklist?'<ul>'+checklist+'</ul>'+((p.checklist||[]).length>3?'<p>还有 '+(p.checklist.length-3)+' 件小事，点“开始做”查看。</p>':''):'')+(Number(p.plannedMinutes)>0?'<p>预计 '+Number(p.plannedMinutes)+' 分钟</p>':'')+'<p>需要留下：'+escapeIslandText(evidence)+'</p>'+blockedHint+'</div><footer class="home-execution-footer">'+button(next,'home-execution-primary')+'</footer>';
   }
   let body=description?'<p class="home-execution-description">'+escapeIslandText(description)+'</p>':'';
-  if(task.nodeType==='goal'){
-    body+=homeExecutionPanel('🎯 想做到什么','<div class="home-execution-columns"><span>指标名</span><span>目标标准</span></div>'+(p.metrics||[]).map(m=>'<div class="home-execution-metric"><span>'+escapeIslandText(m.name)+'</span><strong>'+escapeIslandText(m.targetValue)+'</strong></div>').join('')+(!(p.metrics||[]).length?'<p class="home-execution-muted">请在目标规划中设置验收指标</p>':''));
-    if(p.acceptanceCriteria)body+=homeExecutionPanel('📋 验收标准','<p>'+escapeIslandText(p.acceptanceCriteria)+'</p>','is-dashed');
-    if(node?.plannedDate)body+='<div class="home-execution-deadline">📅 计划验收日 <strong>'+escapeIslandText(node.plannedDate)+'</strong></div>';
+  if(task.nodeType==='goal'||task.nodeType==='evaluate'){
+    const linkedGoal=task.nodeType==='evaluate'&&typeof resolveEvaluateGoalSource==='function'?resolveEvaluateGoalSource(node):null;
+    const metrics=(p.metrics&&p.metrics.length)?p.metrics:(linkedGoal?.cardPayload?.metrics||[]);
+    const criteria=p.acceptanceCriteria||linkedGoal?.cardPayload?.acceptanceCriteria||'';
+    body+=homeExecutionPanel(task.nodeType==='evaluate'?'🏁 待评估目标指标':'🎯 想做到什么','<div class="home-execution-columns"><span>指标名</span><span>目标标准</span></div>'+metrics.map(m=>'<div class="home-execution-metric"><span>'+escapeIslandText(m.name)+'</span><strong>'+escapeIslandText(m.targetValue)+'</strong></div>').join('')+(!metrics.length?'<p class="home-execution-muted">请在目标规划中设置验收指标</p>':''));
+    if(criteria)body+=homeExecutionPanel('📋 验收标准','<p>'+escapeIslandText(criteria)+'</p>','is-dashed');
+    if(node?.plannedDate)body+='<div class="home-execution-deadline">📅 计划评估日 <strong>'+escapeIslandText(node.plannedDate)+'</strong></div>';
   }else if(task.nodeType==='drill'){
     body+='<div class="home-execution-focus"><span>⏱️ 计划专注时长</span><strong>'+Number(p.plannedMinutes||0)+' <small>分钟</small></strong></div>';
   }else if(task.nodeType==='habit'){

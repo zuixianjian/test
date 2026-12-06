@@ -325,41 +325,48 @@ export default async function({evaluate}){
     const lastHistoryPayload=sentPayloads.at(-1);
     out.historyMailShareReplacesExport=histInitialToolbar.includes('选择记录发邮件给家长')&&!histInitialToolbar.includes('选择记录导出')&&histSelectToolbar.includes('编辑成邮件发送给家长')&&!histSelectToolbar.includes('导出所选记录')&&histDialogClosed&&mailComposeOpen&&composedSubj.includes('共 2 条')&&composedBody.includes('对称的银杏叶')&&composedBody.includes('第二次口算复测')&&sentHistoryMail?.status==='sent'&&lastHistoryPayload?.text.includes('爸爸妈妈晚上一起看哦！')&&lastHistoryPayload?.attachments?.length===1&&!!lastHistoryPayload?.attachments[0].contentBase64;
 
-    // 29. Full 4-step mindmap project lifecycle: goal setting -> daily custom check-in -> goal judgment (with project summary + unmet attempt -> review unlock) -> review with summary & visible derived improvements
+    // 29. True 4-card left-to-right mindmap lifecycle: ① goal (left, non-blocking) -> ② daily plan -> ③ evaluate (auto-reads goal metrics + summary, unmet attempt unlocks review) -> ④ review
     const lcProj={id:'proj-4step-lc',title:'跳绳百次突破',pavilion:'dojo',category:'体能突破',startDate:today,endDate:window.domainShift(today,3),completedDays:[]};
     liveState.projects.push(lcProj);liveState.nodesByProject[lcProj.id]=[];window.PROJECT_CANVAS_STORE[lcProj.id]={nodes:[],edges:[]};
     window.enterTertiaryWorkspace(lcProj.id);
     const lcBtn=document.getElementById('project-lifecycle-launcher');
     window.openProjectLifecycleWizard();
+    document.getElementById('lc-goal-title').value='跳绳百次阶段目标';
+    document.getElementById('lc-metric-name').value='一分钟跳绳';
+    document.getElementById('lc-metric-target').value='>=100次';
     document.getElementById('lc-daily-type').value='custom';window.syncLifecycleWizardType();
     document.getElementById('lc-daily-title').value='跳绳日常数据记录';
     document.getElementById('lc-custom-field').value='今日跳绳个数';
-    document.getElementById('lc-goal-title').value='跳绳阶段目标验收';
+    document.getElementById('lc-eval-title').value='跳绳目标达成评估';
     document.getElementById('lc-goal-date').value=today;
-    document.getElementById('lc-metric-name').value='一分钟跳绳';
-    document.getElementById('lc-metric-target').value='>=100次';
     document.getElementById('lc-review-title').value='跳绳项目总结复盘';
     document.getElementById('lc-review-date').value=today;
     const lcCreated=window.applyProjectLifecycleTemplate();
-    const goalCardHasJudgeBtn=!!document.querySelector('#'+lcCreated.goalNode.id+' [onclick*="openGoalAcceptance"]');
+    const fourOrderOk=lcCreated.goalNode.canvasPosition.x<lcCreated.dailyNode.canvasPosition.x&&lcCreated.dailyNode.canvasPosition.x<lcCreated.evalNode.canvasPosition.x&&lcCreated.evalNode.canvasPosition.x<lcCreated.reviewNode.canvasPosition.x&&lcCreated.goalNode.isCheckinNode===false&&lcCreated.evalNode.nodeType==='evaluate'&&lcCreated.evalNode.cardPayload.targetGoalId===lcCreated.goalNode.id;
+    const evalCardText=document.getElementById(lcCreated.evalNode.id)?.textContent||'';
+    const evalCardShowsGoalMetric=evalCardText.includes('一分钟跳绳')&&evalCardText.includes('>=100次')&&!!document.querySelector('#'+lcCreated.evalNode.id+' [onclick*="openGoalAcceptance"]');
 
-    // Step 2: daily check-in
+    // Step 2: daily check-in (NOT blocked by left-hand goal!)
+    const dailyTaskReady=window.domainTasks().find(t=>t.nodeId===lcCreated.dailyNode.id&&t.date===today)?.status==='ready';
+    const evalBlockedBeforeDaily=window.domainTasks().find(t=>t.nodeId===lcCreated.evalNode.id)?.status==='blocked';
     window.openDomainTask(lcCreated.dailyNode.id+'@'+today);
     document.querySelector('#exec-popup-task-view .domain-custom-value[type="number"]').value='95';
     document.getElementById('island-real-reflection').value='今天坚持跳了95个，最后10秒有点绊脚。';
     const dailySaved=window.submitRealExecution();
     window.closeExecCardPopupView();
 
-    // Step 3: direct goal acceptance shows project summary, honest below-target attempt succeeds & unlocks review
-    window.openGoalAcceptance(lcCreated.goalNode.id);
-    const goalSummaryText=document.getElementById('island-project-summary-card')?.textContent||'';
+    // Step 3: evaluate node unlocks after daily, auto-pulls goal metrics & project summary, honest below-target attempt unlocks review
+    const evalReadyAfterDaily=window.domainTasks().find(t=>t.nodeId===lcCreated.evalNode.id)?.status==='ready';
+    window.openGoalAcceptance(lcCreated.evalNode.id);
+    const evalSummaryText=document.getElementById('island-project-summary-card')?.textContent||'';
+    const evalFormText=document.getElementById('exec-popup-task-view')?.textContent||'';
     document.querySelector('#exec-popup-task-view .domain-metric-value').value='95';
     document.getElementById('island-real-reflection').value='实测95次，离100次目标还差5次。';
-    const goalAttempt=window.saveExecutionAttempt();
+    const evalAttempt=window.saveExecutionAttempt();
     const hasReviewJumpAfterAttempt=!!document.querySelector('#growth-attempt-history [onclick*="openProjectReviewFromGoal"]');
     const reviewUnlockedAfterAttempt=window.domainTasks().find(t=>t.nodeId===lcCreated.reviewNode.id)?.status==='ready';
 
-    // Step 4: review displays project summary + goal result, submits improvements, mindmap review card renders executed improvements & derives
+    // Step 4: review displays project summary + evaluate result, submits improvements, mindmap review card renders executed improvements & derives
     window.openProjectReviewFromGoal(lcProj.id);
     const reviewSummaryText=document.getElementById('island-project-summary-card')?.textContent||'';
     document.getElementById('island-real-reflection').value='这次日常坚持得很好，离百次目标只差五次，主要是后半程手腕发力不稳导致绊绳。';
@@ -369,7 +376,7 @@ export default async function({evaluate}){
     window.enterTertiaryWorkspace(lcProj.id);
     const reviewCardText=document.getElementById(lcCreated.reviewNode.id)?.textContent||'';
     const derivedCount=window.deriveNodesFromReflectionCard(lcCreated.reviewNode.id);
-    out.mindmapFourStepLifecycleComplete=!!lcBtn&&lcBtn.classList.contains('a-my-island-graph-tool')&&!!lcCreated?.dailyNode&&!!lcCreated?.goalNode&&!!lcCreated?.reviewNode&&goalCardHasJudgeBtn&&!!dailySaved&&goalSummaryText.includes('今日跳绳个数：95')&&!!goalAttempt&&hasReviewJumpAfterAttempt&&reviewUnlockedAfterAttempt&&reviewSummaryText.includes('目标判定结果')&&reviewSummaryText.includes('实测未达标')&&!!reviewSaved&&reviewCardText.includes('每天加练三组手腕匀速摇绳')&&derivedCount===1;
+    out.mindmapFourStepLifecycleComplete=!!lcBtn&&lcBtn.classList.contains('a-my-island-graph-tool')&&fourOrderOk&&evalCardShowsGoalMetric&&dailyTaskReady&&evalBlockedBeforeDaily&&!!dailySaved&&evalReadyAfterDaily&&evalSummaryText.includes('今日跳绳个数：95')&&evalFormText.includes('跳绳百次阶段目标')&&!!evalAttempt&&hasReviewJumpAfterAttempt&&reviewUnlockedAfterAttempt&&reviewSummaryText.includes('目标评估结果')&&reviewSummaryText.includes('实测未达标')&&!!reviewSaved&&reviewCardText.includes('每天加练三组手腕匀速摇绳')&&derivedCount===1;
 
     // 30. Project list cycle & progress derive from mindmap planning nodes (not static project start/end dates)
     const spanProj={id:'proj-mindmap-span',title:'脑图周期进度同步测试',pavilion:'cognition',category:'逻辑思辨',startDate:window.domainShift(today,-10),endDate:window.domainShift(today,20),completedDays:[]};
