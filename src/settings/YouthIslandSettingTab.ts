@@ -37,11 +37,11 @@ export class YouthIslandSettingTab extends PluginSettingTab {
     new Setting(containerEl)
       .setName("Vault 数据存储根目录")
       .setDesc(
-        "留空则直接在当前 Obsidian 仓库根目录下创建 00_Island_Core ~ 09_Bounties_悬赏公告 十大标准目录；也可指定子文件夹（例如：Youth_Growth_Vault）。"
+        "默认自动收拢在「成长档案」目录下（无需手动设置），按需创建子目录且不在各模块目录生成冗余 JSON。"
       )
       .addText((text) =>
         text
-          .setPlaceholder("留空默认仓库根目录")
+          .setPlaceholder("默认：成长档案")
           .setValue(this.plugin.settings.vaultRootFolder)
           .onChange(value => { pendingRoot = value; })
       )
@@ -85,9 +85,9 @@ export class YouthIslandSettingTab extends PluginSettingTab {
       );
 
     new Setting(containerEl)
-      .setName("立即初始化并同步本地 Vault 知识库")
+      .setName("立即同步本地 Vault 成长档案")
       .setDesc(
-        "在当前 Obsidian 仓库中创建 00_Island_Core ~ 10_FamilyLetters_亲子家书 标准目录，并将当前全量状态写入 JSON 与双链 Markdown。"
+        "将核心数据保存到 成长档案/00_Island_Core/domain_state.json，并按需仅对有内容的模块生成干净的双链 Markdown 笔记。"
       )
       .addButton((btn) =>
         btn

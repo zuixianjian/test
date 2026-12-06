@@ -40,7 +40,7 @@ var DEFAULT_MAIL_RELAY_SETTINGS = {
   autoSyncIntervalMinutes: 0
 };
 var DEFAULT_PLUGIN_SETTINGS = {
-  vaultRootFolder: "",
+  vaultRootFolder: "\u6210\u957F\u6863\u6848",
   autoSyncVaultMarkdown: true,
   defaultStartupView: "exec",
   openOnStartup: true,
@@ -418,11 +418,18 @@ var VaultStorageAdapter = class {
     this.lastNoticeAt = 0;
     this.hydratedRoot = null;
   }
+  effectiveRoot() {
+    const raw = this.getSettings().vaultRootFolder;
+    return validateVaultRoot(raw === void 0 ? "\u6210\u957F\u6863\u6848" : raw || "");
+  }
   resolvePath(relative) {
-    const root = validateVaultRoot(this.getSettings().vaultRootFolder || "");
+    const root = this.effectiveRoot();
     return (0, import_obsidian.normalizePath)(root ? `${root}/${relative}` : relative);
   }
   pavilionDir(key) {
+    return PAVILIONS[key] || `12_Custom_\u81EA\u5B9A\u4E49\u573A\u9986/${safeFileStem(key)}`;
+  }
+  legacyPavilionDir(key) {
     return PAVILIONS[key] || `10_Custom_\u81EA\u5B9A\u4E49\u573A\u9986/${safeFileStem(key)}`;
   }
   async ensureFolder(path) {
@@ -543,21 +550,7 @@ var VaultStorageAdapter = class {
     return primary;
   }
   async ensureVaultStructure() {
-    const dirs = [
-      "00_Island_Core",
-      ...Object.values(PAVILIONS),
-      "01_School_\u6821\u53F2\u9986/01_Exam_Papers",
-      "02_Dojo_\u6B66\u9053\u9986/01_Action_Clips",
-      "04_Classics_\u4FEE\u8EAB\u9601/01_Inquiry_Pool",
-      "05_Treasury_\u85CF\u91D1\u5C4B",
-      "06_Achievements_\u6210\u5C31\u9986",
-      "07_Baseline_\u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303",
-      "08_Daily_\u6BCF\u65E5\u968F\u8BB0",
-      "09_Bounties_\u60AC\u8D4F\u516C\u544A",
-      "attachments"
-    ];
-    for (const dir of dirs)
-      await this.ensureFolder(this.resolvePath(dir));
+    await this.ensureFolder(this.resolvePath("00_Island_Core"));
   }
   async hydrateRuntimeFromVault() {
     this.hydrated = false;
@@ -654,6 +647,10 @@ var VaultStorageAdapter = class {
             restore(key, value);
         restore("DOMAIN_STATE", primary);
         restore("GANTT_PROJECTS", primary.projects);
+        if (Object.prototype.hasOwnProperty.call(primary, "currentTertiaryProjId")) {
+          win.currentTertiaryProjId = primary.currentTertiaryProjId || null;
+          win.__restoredCanvasProjectId = win.currentTertiaryProjId;
+        }
         if (!win.PROJECT_CANVAS_STORE || typeof win.PROJECT_CANVAS_STORE !== "object")
           win.PROJECT_CANVAS_STORE = {};
         for (const [id, nodes] of Object.entries(primary.nodesByProject || {}))
@@ -670,7 +667,12 @@ var VaultStorageAdapter = class {
       const seenProjectIds = /* @__PURE__ */ new Set();
       let foundIndex = false;
       for (const key of keys) {
-        let list = await this.readJson(`${this.pavilionDir(key)}/projects.json`);
+        let dir = this.pavilionDir(key);
+        let list = await this.readJson(`${dir}/projects.json`);
+        if (list === void 0 && this.legacyPavilionDir(key) !== dir) {
+          dir = this.legacyPavilionDir(key);
+          list = await this.readJson(`${dir}/projects.json`);
+        }
         if (list === void 0) {
           list = (primary?.projects || []).filter((p) => (p.pavilion || p.moduleKey || "study") === key);
         } else {
@@ -678,7 +680,7 @@ var VaultStorageAdapter = class {
           if (!Array.isArray(list))
             throw new Error("\u9879\u76EE\u5217\u8868\u5FC5\u987B\u662F\u6570\u7EC4");
         }
-        const indexRevision = await this.readJson(`${this.pavilionDir(key)}/projects.revision.json`);
+        const indexRevision = await this.readJson(`${dir}/projects.revision.json`);
         if (primary && indexRevision && indexRevision.storageRevision < primary.storageRevision)
           list = primary.projects.filter((p) => (p.pavilion || p.moduleKey || "study") === key);
         if (primary && list.some((p) => (p.storageRevision || 0) < (primary.storageRevision || 0)))
@@ -689,7 +691,7 @@ var VaultStorageAdapter = class {
           if (project?.id)
             seenProjectIds.add(project.id);
           loadedProjects.push(project);
-          const data = await this.readJson(`${this.pavilionDir(key)}/02_Projects/nodes_${safeFileStem(project.id)}.json`);
+          const data = await this.readJson(`${dir}/02_Projects/nodes_${safeFileStem(project.id)}.json`);
           if (data && (!primary || (data.storageRevision || 0) >= (primary.storageRevision || 0)))
             win.PROJECT_CANVAS_STORE[project.id] = data;
         }
@@ -704,7 +706,7 @@ var VaultStorageAdapter = class {
           restore(key, saved);
       }
       this.hydrated = true;
-      this.hydratedRoot = validateVaultRoot(this.getSettings().vaultRootFolder || "");
+      this.hydratedRoot = this.effectiveRoot();
     } catch (error) {
       this.blocked = true;
       throw error;
@@ -775,6 +777,7 @@ var VaultStorageAdapter = class {
       previousDomain = await this.readDomainCommit();
       const revision = Math.max(Date.now(), (previousDomain?.storageRevision || 0) + 1);
       state.DOMAIN_STATE.storageRevision = revision;
+      state.DOMAIN_STATE.currentTertiaryProjId = state.currentTertiaryProjId || null;
       state.DOMAIN_STATE.projects = state.GANTT_PROJECTS;
       state.DOMAIN_STATE.nodesByProject = Object.fromEntries(Object.entries(state.PROJECT_CANVAS_STORE || {}).filter(([, data]) => Array.isArray(data.nodes)).map(([id, data]) => [id, data.nodes]));
       state.DOMAIN_STATE.edgesByProject = Object.fromEntries(Object.entries(state.PROJECT_CANVAS_STORE || {}).map(([id, data]) => [id, data.edges || []]));
@@ -787,57 +790,40 @@ var VaultStorageAdapter = class {
         const previous = await adapter.read(fullSnapshot);
         try {
           JSON.parse(previous);
-          await this.writeText("00_Island_Core/app_state_snapshot.previous.json", previous);
         } catch (error) {
           if (!state.DOMAIN_STATE)
             throw error;
           await this.writeText(`00_Island_Core/app_state_snapshot.corrupt-${Date.now()}.json`, previous);
         }
       }
-      await this.commitJson(SNAPSHOT, state);
       if (!this.lastSavedAt)
         this.lastSavedAt = (/* @__PURE__ */ new Date()).toISOString();
-      await this.writeJson("00_Island_Core/user_profile.json", state.USER_PROFILE_STATE);
-      await this.writeJson("00_Island_Core/island_settings.json", state.USER_PROFILE_STATE.settings || {});
-      await this.writeJson("00_Island_Core/island_topology.json", state.PAVILION_META);
-      const projects = state.GANTT_PROJECTS || [];
-      let previousNotes;
-      try {
-        previousNotes = await this.readJson("00_Island_Core/notes_index.json");
-      } catch {
-      }
-      const projectNotes = [];
-      const keys = /* @__PURE__ */ new Set([...Object.keys(PAVILIONS), ...projects.map((p) => p.pavilion || p.moduleKey || "study"), ...Object.keys(state.PAVILION_META || {}).filter((key) => key.startsWith("custom-"))]);
-      for (const key of keys) {
-        const dir = this.pavilionDir(key);
-        const list = projects.filter((p) => (p.pavilion || p.moduleKey || "study") === key);
-        await this.writeJson(`${dir}/projects.json`, list.map((p) => ({ ...p, storageRevision: state.DOMAIN_STATE?.storageRevision || 0 })));
-        await this.writeJson(`${dir}/projects.revision.json`, { storageRevision: state.DOMAIN_STATE?.storageRevision || 0 });
-        for (const project of list) {
-          const data = state.PROJECT_CANVAS_STORE?.[project.id] || { cardsHtml: "", edges: [] };
-          await this.writeJson(`${dir}/02_Projects/nodes_${safeFileStem(project.id)}.json`, { ...data, storageRevision: state.DOMAIN_STATE?.storageRevision || 0 });
-          if (this.getSettings().autoSyncVaultMarkdown) {
-            const oldProject = previousDomain?.projects?.find((item) => item.id === project.id);
-            const path = this.projectNotePath(project), previous = previousNotes?.projects?.find((item) => item.projectId === project.id) || (oldProject ? { path: this.projectNotePath(oldProject) } : void 0);
-            const aliases = [.../* @__PURE__ */ new Set([...previous?.aliases || [], ...previous?.path && previous.path !== path ? [previous.path] : []])].filter((alias) => alias !== path);
-            await this.writeText(projectNoteRelativePath(project, dir), this.projectMarkdown(project, key, data, state.DOMAIN_STATE));
-            for (const alias of aliases)
-              await this.updateHistoricalNoteLink(String(alias), path, project.id);
-            projectNotes.push({ projectId: project.id, path, aliases, nodeIds: (data.nodes || []).map((node) => node.id) });
-          }
-        }
-      }
-      await this.writeJson("05_Treasury_\u85CF\u91D1\u5C4B/ledger.json", state.TREASURY_STATE);
-      await this.writeJson("06_Achievements_\u6210\u5C31\u9986/achievements.json", state.ACHIEVEMENT_STATE);
-      if (this.getSettings().autoSyncVaultMarkdown)
-        await this.writeText("06_Achievements_\u6210\u5C31\u9986/my_growth_collection.md", portfolioMarkdown(state.ACHIEVEMENT_STATE, state.DOMAIN_STATE));
-      await this.writeJson("09_Bounties_\u60AC\u8D4F\u516C\u544A/bounties.json", { schemaVersion: 3, activeId: state.BOUNTY_STATE?.id || null, items: state.DOMAIN_STATE?.bounties || [] });
-      await this.writeJson("04_Classics_\u4FEE\u8EAB\u9601/01_Inquiry_Pool/inquiries.json", state.INQUIRY_POOL_STATE);
-      await this.writeJson("08_Daily_\u6BCF\u65E5\u968F\u8BB0/journal.json", state.NOTE_STATE);
-      await this.writeJson("07_Baseline_\u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303/family_pact.json", state.DOMAIN_STATE?.family || null);
-      const growth = state.DOMAIN_STATE?.growth || { observations: [], weeklyReviews: [] };
-      await this.writeJson("11_Growth_\u6210\u957F\u53D1\u73B0/growth.json", growth);
       if (this.getSettings().autoSyncVaultMarkdown) {
+        const projects = state.GANTT_PROJECTS || [];
+        let previousNotes;
+        try {
+          previousNotes = await this.readJson("00_Island_Core/notes_index.json");
+        } catch {
+        }
+        const projectNotes = [];
+        for (const project of projects) {
+          const key = project.pavilion || project.moduleKey || "study";
+          const dir = this.pavilionDir(key);
+          const data = state.PROJECT_CANVAS_STORE?.[project.id] || { cardsHtml: "", edges: [] };
+          const oldProject = previousDomain?.projects?.find((item) => item.id === project.id);
+          const path = this.projectNotePath(project), previous = previousNotes?.projects?.find((item) => item.projectId === project.id) || (oldProject ? { path: this.projectNotePath(oldProject) } : void 0);
+          const aliases = [.../* @__PURE__ */ new Set([...previous?.aliases || [], ...previous?.path && previous.path !== path ? [previous.path] : []])].filter((alias) => alias !== path);
+          await this.writeText(projectNoteRelativePath(project, dir), this.projectMarkdown(project, key, data, state.DOMAIN_STATE));
+          for (const alias of aliases)
+            await this.updateHistoricalNoteLink(String(alias), path, project.id);
+          projectNotes.push({ projectId: project.id, path, aliases, nodeIds: (data.nodes || []).map((node) => node.id) });
+        }
+        const ach = state.ACHIEVEMENT_STATE || {};
+        const hasAchievements = Boolean((ach.cultivationItems || []).length || (ach.accidentalItems || []).length || (ach.portfolio?.items || []).length);
+        if (hasAchievements) {
+          await this.writeText("06_Achievements_\u6210\u5C31\u9986/my_growth_collection.md", portfolioMarkdown(state.ACHIEVEMENT_STATE, state.DOMAIN_STATE));
+        }
+        const growth = state.DOMAIN_STATE?.growth || { observations: [], weeklyReviews: [], principles: [], focusSessions: [] };
         let entries = [...state.NOTE_STATE?.historyEntries || []];
         const note = state.NOTE_STATE;
         const date = note?.dateKey || localDateKey();
@@ -866,10 +852,12 @@ var VaultStorageAdapter = class {
           written.add(entry.date);
           await this.writeText(`08_Daily_\u6BCF\u65E5\u968F\u8BB0/${entry.date.slice(0, 4)}/${entry.date}.md`, this.dailyMarkdown(entry, state.DOMAIN_STATE));
         }
-        const code = "07_Baseline_\u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303/personal_code.md";
-        if (!await adapter.exists(this.resolvePath(code)))
-          await this.writeText(code, "---\ntype: personal-constitution\n---\n\n# \u6211\u7684\u539F\u5219 \xB7 \u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303\n\n\u5199\u4E0B\u81EA\u5DF1\u76EE\u524D\u91CD\u89C6\u7684\u60F3\u6CD5\u548C\u76F8\u5173\u7ECF\u5386\u3002\u5BB6\u5EAD\u5171\u540C\u7EA6\u5B9A\u53E6\u5B58\u4E8Efamily_pact.md\uFF1B\u5DF2\u6709\u624B\u5199\u5185\u5BB9\u7531\u672C\u4EBA\u4FDD\u7559\u548C\u6574\u7406\u3002\n");
-        await this.writeText("07_Baseline_\u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303/family_pact.md", familyMarkdown(state.DOMAIN_STATE?.family, state.USER_PROFILE_STATE.violationRecords || []));
+        const family = state.DOMAIN_STATE?.family;
+        const violations = state.USER_PROFILE_STATE?.violationRecords || [];
+        const hasFamilyPact = Boolean(family?.signedAt || (family?.clauses || []).length || violations.length || await adapter.exists(this.resolvePath("07_Baseline_\u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303/family_pact.md")));
+        if (hasFamilyPact) {
+          await this.writeText("07_Baseline_\u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303/family_pact.md", familyMarkdown(family, violations));
+        }
         const growthNotes = [];
         for (const item of growth.principles || []) {
           const path = `07_Baseline_\u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303/principle-${safeFileStem(item.id)}.md`;
@@ -893,7 +881,6 @@ var VaultStorageAdapter = class {
         }
         const mailbox = growth.mailbox;
         if (mailbox && Array.isArray(mailbox.threads) && mailbox.threads.length) {
-          await this.writeJson("10_FamilyLetters_\u4EB2\u5B50\u5BB6\u4E66/mailbox.json", mailbox);
           for (const thread of mailbox.threads) {
             const threadMsgs = (mailbox.messages || []).filter((m) => m.threadId === thread.id);
             const path = `10_FamilyLetters_\u4EB2\u5B50\u5BB6\u4E66/thread-${safeFileStem(thread.id)}.md`;
@@ -901,26 +888,29 @@ var VaultStorageAdapter = class {
             growthNotes.push({ id: thread.id, kind: "family-mail", path: this.resolvePath(path) });
           }
         }
-        await this.writeText("11_Growth_\u6210\u957F\u53D1\u73B0/index.md", "# \u81EA\u5DF1\u7684\u6210\u957F\u53D1\u73B0\n\n" + growthNotes.map((item) => `- [[${item.path}]]\uFF1B${item.id}`).join("\n"));
-        const journals = [...written].map((date2) => ({ date: date2, path: this.resolvePath(`08_Daily_\u6BCF\u65E5\u968F\u8BB0/${date2.slice(0, 4)}/${date2}.md`), recordIds: (state.DOMAIN_STATE?.records || []).filter((record) => record.date === date2).map((record) => record.id), focusIds: focusSessions.filter((item) => item.date === date2).map((item) => item.id), observationIds: (growth.observations || []).filter((item) => item.date === date2).map((item) => item.id) }));
+        const hasGrowthDirItems = growthNotes.some((n) => ["observation", "focus", "week-review"].includes(n.kind));
+        if (hasGrowthDirItems) {
+          await this.writeText("11_Growth_\u6210\u957F\u53D1\u73B0/index.md", "# \u81EA\u5DF1\u7684\u6210\u957F\u53D1\u73B0\n\n" + growthNotes.map((item) => `- [[${item.path}]]\uFF1B${item.id}`).join("\n"));
+        }
+        const journals = [...written].map((d) => ({ date: d, path: this.resolvePath(`08_Daily_\u6BCF\u65E5\u968F\u8BB0/${d.slice(0, 4)}/${d}.md`), recordIds: (state.DOMAIN_STATE?.records || []).filter((record) => record.date === d).map((record) => record.id), focusIds: focusSessions.filter((item) => item.date === d).map((item) => item.id), observationIds: (growth.observations || []).filter((item) => item.date === d).map((item) => item.id) }));
         const retiredProjects = [...previousNotes?.retiredProjects || [], ...previousNotes?.projects || []].filter((item, index, all) => !projects.some((project) => project.id === item.projectId) && all.findIndex((other) => other.projectId === item.projectId) === index);
-        await this.writeJson("00_Island_Core/notes_index.json", {
-          storageRevision: state.DOMAIN_STATE?.storageRevision || 0,
-          projects: projectNotes,
-          retiredProjects,
-          journals,
-          growth: growthNotes,
-          family: { version: state.DOMAIN_STATE?.family?.version || 0, path: this.resolvePath("07_Baseline_\u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303/family_pact.md") }
-        });
-        await this.writeText("00_Island_Core/notes_index.md", "# \u6210\u957F\u7B14\u8BB0\u7D22\u5F15\n\n\u4ECE\u7A33\u5B9A\u6765\u6E90ID\u67E5\u8BE2\u5F53\u524D\u7B14\u8BB0\u3002Markdown\u662F\u5BFC\u51FA\u6295\u5F71\uFF0C\u9886\u57DF\u4E8B\u5B9E\u4FDD\u5B58\u5728domain_state.json\u3002\n\n## \u9879\u76EE\n" + projectNotes.map((item) => `- [[${item.path}]]\uFF1B\u9879\u76EEID: ${item.projectId}`).join("\n") + "\n\n## \u6BCF\u65E5\u968F\u8BB0\n" + journals.map((item) => `- [[${item.path}|${item.date}]]\uFF1B\u8BB0\u5F55ID: ${item.recordIds.join("\u3001") || "\u65E0\u6267\u884C\u8BB0\u5F55"}`).join("\n") + "\n\n## \u6210\u957F\u53D1\u73B0\u3001\u4E2A\u4EBA\u60F3\u6CD5\u4E0E\u4E13\u6CE8\n" + growthNotes.map((item) => `- [[${item.path}]]\uFF1B${item.kind}\uFF1A${item.id}`).join("\n") + `
+        const hasAnyNotes = projectNotes.length || journals.length || growthNotes.length || hasAchievements || hasFamilyPact || retiredProjects.length;
+        if (hasAnyNotes) {
+          await this.writeJson("00_Island_Core/notes_index.json", {
+            storageRevision: state.DOMAIN_STATE?.storageRevision || 0,
+            projects: projectNotes,
+            retiredProjects,
+            journals,
+            growth: growthNotes,
+            family: { version: state.DOMAIN_STATE?.family?.version || 0, path: hasFamilyPact ? this.resolvePath("07_Baseline_\u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303/family_pact.md") : "" }
+          });
+          await this.writeText("00_Island_Core/notes_index.md", "# \u6210\u957F\u7B14\u8BB0\u7D22\u5F15\n\n\u4ECE\u7A33\u5B9A\u6765\u6E90ID\u67E5\u8BE2\u5F53\u524D\u7B14\u8BB0\u3002Markdown\u662F\u5BFC\u51FA\u6295\u5F71\uFF0C\u9886\u57DF\u4E8B\u5B9E\u4FDD\u5B58\u5728domain_state.json\u3002\n\n## \u9879\u76EE\n" + projectNotes.map((item) => `- [[${item.path}]]\uFF1B\u9879\u76EEID: ${item.projectId}`).join("\n") + "\n\n## \u6BCF\u65E5\u968F\u8BB0\n" + journals.map((item) => `- [[${item.path}|${item.date}]]\uFF1B\u8BB0\u5F55ID: ${item.recordIds.join("\u3001") || "\u65E0\u6267\u884C\u8BB0\u5F55"}`).join("\n") + "\n\n## \u6210\u957F\u53D1\u73B0\u3001\u4E2A\u4EBA\u60F3\u6CD5\u4E0E\u4E13\u6CE8\n" + growthNotes.map((item) => `- [[${item.path}]]\uFF1B${item.kind}\uFF1A${item.id}`).join("\n") + (hasAchievements ? `
 
-[[${this.resolvePath("06_Achievements_\u6210\u5C31\u9986/my_growth_collection.md")}|\u6210\u957F\u6536\u85CF\u4E0E\u6210\u679C]]
-
-## \u4FDD\u7559\u7684\u5386\u53F2\u9879\u76EE\u5BFC\u51FA
-` + retiredProjects.map((item) => `- [[${item.path}]]\uFF1B\u9879\u76EEID: ${item.projectId}\uFF08\u5F53\u524D\u89C4\u5212\u4E2D\u5DF2\u79FB\u9664\uFF0C\u5386\u53F2\u6587\u4EF6\u4FDD\u7559\uFF09`).join("\n") + `
+[[${this.resolvePath("06_Achievements_\u6210\u5C31\u9986/my_growth_collection.md")}|\u6210\u957F\u6536\u85CF\u4E0E\u6210\u679C]]` : "") + "\n\n## \u4FDD\u7559\u7684\u5386\u53F2\u9879\u76EE\u5BFC\u51FA\n" + retiredProjects.map((item) => `- [[${item.path}]]\uFF1B\u9879\u76EEID: ${item.projectId}\uFF08\u5F53\u524D\u89C4\u5212\u4E2D\u5DF2\u79FB\u9664\uFF0C\u5386\u53F2\u6587\u4EF6\u4FDD\u7559\uFF09`).join("\n") + (hasFamilyPact ? `
 
 [[${this.resolvePath("07_Baseline_\u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303/family_pact.md")}|\u5F53\u524D\u5171\u540C\u7B7E\u7F72\u516C\u7EA6]]
-`);
+` : "\n"));
+        }
       }
       globalIslandEventBus.emit("vault:synced", { timestamp: state.updatedAt });
       this.lastExportError = "";
@@ -995,7 +985,7 @@ ${end}
     return this.resolvePath(relative);
   }
   assertHydratedRoot() {
-    if (this.hydratedRoot !== null && this.hydratedRoot !== validateVaultRoot(this.getSettings().vaultRootFolder || ""))
+    if (this.hydratedRoot !== null && this.hydratedRoot !== this.effectiveRoot())
       throw new Error("\u6570\u636E\u76EE\u5F55\u5DF2\u6539\u53D8\uFF0C\u8BF7\u91CD\u65B0\u6253\u5F00\u5DE5\u4F5C\u53F0\u8BFB\u53D6\u76EE\u6807\u76EE\u5F55\u3002\u5F53\u524D\u6570\u636E\u4E0D\u4F1A\u5199\u5165\u65B0\u76EE\u5F55\u3002");
   }
   async exportDocument(path, content) {
@@ -1241,7 +1231,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.7.7 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.7.8 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -28969,9 +28959,9 @@ var YouthIslandSettingTab = class extends import_obsidian4.PluginSettingTab {
       this.display();
     }));
     new import_obsidian4.Setting(containerEl).setName("Vault \u6570\u636E\u5B58\u50A8\u6839\u76EE\u5F55").setDesc(
-      "\u7559\u7A7A\u5219\u76F4\u63A5\u5728\u5F53\u524D Obsidian \u4ED3\u5E93\u6839\u76EE\u5F55\u4E0B\u521B\u5EFA 00_Island_Core ~ 09_Bounties_\u60AC\u8D4F\u516C\u544A \u5341\u5927\u6807\u51C6\u76EE\u5F55\uFF1B\u4E5F\u53EF\u6307\u5B9A\u5B50\u6587\u4EF6\u5939\uFF08\u4F8B\u5982\uFF1AYouth_Growth_Vault\uFF09\u3002"
+      "\u9ED8\u8BA4\u81EA\u52A8\u6536\u62E2\u5728\u300C\u6210\u957F\u6863\u6848\u300D\u76EE\u5F55\u4E0B\uFF08\u65E0\u9700\u624B\u52A8\u8BBE\u7F6E\uFF09\uFF0C\u6309\u9700\u521B\u5EFA\u5B50\u76EE\u5F55\u4E14\u4E0D\u5728\u5404\u6A21\u5757\u76EE\u5F55\u751F\u6210\u5197\u4F59 JSON\u3002"
     ).addText(
-      (text) => text.setPlaceholder("\u7559\u7A7A\u9ED8\u8BA4\u4ED3\u5E93\u6839\u76EE\u5F55").setValue(this.plugin.settings.vaultRootFolder).onChange((value) => {
+      (text) => text.setPlaceholder("\u9ED8\u8BA4\uFF1A\u6210\u957F\u6863\u6848").setValue(this.plugin.settings.vaultRootFolder).onChange((value) => {
         pendingRoot = value;
       })
     ).addButton((button) => button.setButtonText("\u5E94\u7528\u76EE\u5F55").onClick(async () => {
@@ -29001,8 +28991,8 @@ var YouthIslandSettingTab = class extends import_obsidian4.PluginSettingTab {
         await this.plugin.saveSettings();
       })
     );
-    new import_obsidian4.Setting(containerEl).setName("\u7ACB\u5373\u521D\u59CB\u5316\u5E76\u540C\u6B65\u672C\u5730 Vault \u77E5\u8BC6\u5E93").setDesc(
-      "\u5728\u5F53\u524D Obsidian \u4ED3\u5E93\u4E2D\u521B\u5EFA 00_Island_Core ~ 10_FamilyLetters_\u4EB2\u5B50\u5BB6\u4E66 \u6807\u51C6\u76EE\u5F55\uFF0C\u5E76\u5C06\u5F53\u524D\u5168\u91CF\u72B6\u6001\u5199\u5165 JSON \u4E0E\u53CC\u94FE Markdown\u3002"
+    new import_obsidian4.Setting(containerEl).setName("\u7ACB\u5373\u540C\u6B65\u672C\u5730 Vault \u6210\u957F\u6863\u6848").setDesc(
+      "\u5C06\u6838\u5FC3\u6570\u636E\u4FDD\u5B58\u5230 \u6210\u957F\u6863\u6848/00_Island_Core/domain_state.json\uFF0C\u5E76\u6309\u9700\u4EC5\u5BF9\u6709\u5185\u5BB9\u7684\u6A21\u5757\u751F\u6210\u5E72\u51C0\u7684\u53CC\u94FE Markdown \u7B14\u8BB0\u3002"
     ).addButton(
       (btn) => btn.setButtonText("\u{1F504} \u7ACB\u5373\u540C\u6B65\u81F3\u672C\u5730 Vault").setCta().onClick(async () => {
         try {
@@ -29249,7 +29239,6 @@ var YouthGrowthIslandPlugin = class extends import_obsidian5.Plugin {
     });
     this.addSettingTab(new YouthIslandSettingTab(this.app, this));
     this.app.workspace.onLayoutReady(async () => {
-      await this.vaultStorage.ensureVaultStructure();
       if (this.settings.openOnStartup)
         await this.activateIslandView();
     });
@@ -29294,6 +29283,12 @@ var YouthGrowthIslandPlugin = class extends import_obsidian5.Plugin {
         )
       }
     );
+    if (!String(this.settings.vaultRootFolder || "").trim()) {
+      const hasLegacyRoot = await this.app.vault.adapter.exists("00_Island_Core/domain_state.json") || await this.app.vault.adapter.exists("00_Island_Core/app_state_snapshot.json");
+      if (!hasLegacyRoot) {
+        this.settings.vaultRootFolder = DEFAULT_PLUGIN_SETTINGS.vaultRootFolder;
+      }
+    }
   }
   async saveSettings() {
     await this.saveData(this.settings);

@@ -261,7 +261,7 @@ export const DEFAULT_MAIL_RELAY_SETTINGS: MailRelaySettings = {
 };
 
 export const DEFAULT_PLUGIN_SETTINGS: YouthIslandPluginSettings = {
-  vaultRootFolder: "",
+  vaultRootFolder: "成长档案",
   autoSyncVaultMarkdown: true,
   defaultStartupView: "exec",
   openOnStartup: true,

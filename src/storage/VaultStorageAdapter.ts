@@ -27,11 +27,18 @@ export class VaultStorageAdapter {
   private hydratedRoot: string | null = null;
   constructor(private app: App, private getSettings: () => YouthIslandPluginSettings) {}
 
+  private effectiveRoot(): string {
+    const raw = this.getSettings().vaultRootFolder;
+    return validateVaultRoot(raw === undefined ? "成长档案" : (raw || ""));
+  }
   private resolvePath(relative: string): string {
-    const root = validateVaultRoot(this.getSettings().vaultRootFolder || "");
+    const root = this.effectiveRoot();
     return normalizePath(root ? `${root}/${relative}` : relative);
   }
   private pavilionDir(key: string): string {
+    return PAVILIONS[key] || `12_Custom_自定义场馆/${safeFileStem(key)}`;
+  }
+  private legacyPavilionDir(key: string): string {
     return PAVILIONS[key] || `10_Custom_自定义场馆/${safeFileStem(key)}`;
   }
   private async ensureFolder(path: string): Promise<void> {
@@ -121,11 +128,8 @@ export class VaultStorageAdapter {
   }
 
   public async ensureVaultStructure(): Promise<void> {
-    const dirs = ["00_Island_Core", ...Object.values(PAVILIONS),
-      "01_School_校史馆/01_Exam_Papers", "02_Dojo_武道馆/01_Action_Clips",
-      "04_Classics_修身阁/01_Inquiry_Pool", "05_Treasury_藏金屋", "06_Achievements_成就馆",
-      "07_Baseline_个人行为规范", "08_Daily_每日随记", "09_Bounties_悬赏公告", "attachments"];
-    for (const dir of dirs) await this.ensureFolder(this.resolvePath(dir));
+    // Only ensure the single core directory; visible module folders are created strictly on-demand when real content exists.
+    await this.ensureFolder(this.resolvePath("00_Island_Core"));
   }
 
   public async hydrateRuntimeFromVault(): Promise<void> {
@@ -208,29 +212,37 @@ export class VaultStorageAdapter {
         for (const [key, value] of Object.entries(primary.stores || {})) if (STORES.includes(key) && !["DOMAIN_STATE", "GANTT_PROJECTS", "PROJECT_CANVAS_STORE"].includes(key)) restore(key, value);
         restore("DOMAIN_STATE", primary);
         restore("GANTT_PROJECTS", primary.projects);
+        if (Object.prototype.hasOwnProperty.call(primary, "currentTertiaryProjId")) {
+          win.currentTertiaryProjId = primary.currentTertiaryProjId || null;
+          win.__restoredCanvasProjectId = win.currentTertiaryProjId;
+        }
         if (!win.PROJECT_CANVAS_STORE || typeof win.PROJECT_CANVAS_STORE !== "object") win.PROJECT_CANVAS_STORE = {};
         for (const [id, nodes] of Object.entries(primary.nodesByProject || {})) win.PROJECT_CANVAS_STORE[id] = { ...(win.PROJECT_CANVAS_STORE[id] || {}), nodes, edges: primary.edgesByProject?.[id] || win.PROJECT_CANVAS_STORE[id]?.edges || [] };
         if (!win.USER_PROFILE_STATE || typeof win.USER_PROFILE_STATE !== "object") win.USER_PROFILE_STATE = {};
         win.USER_PROFILE_STATE.checkinRecords = primary.records;
       }
-      // Read editable domain projections even when a session snapshot exists.
-      // An old projection from an interrupted export cannot roll back a newer aggregate.
+      // Read legacy module JSON projections only if present in older vaults.
       const topology = await this.readJson("00_Island_Core/island_topology.json");
       if (topology && !primary?.stores) restore("PAVILION_META", topology);
       const keys = new Set([...Object.keys(PAVILIONS), ...Object.keys(win.PAVILION_META || {}).filter(key => key.startsWith("custom-")), ...(primary?.projects || []).map((p: any) => p.pavilion || p.moduleKey || "study")]);
       const loadedProjects: any[] = []; const seenProjectIds = new Set<string>(); let foundIndex = false;
       for (const key of keys as Set<string>) {
-        let list = await this.readJson(`${this.pavilionDir(key)}/projects.json`);
+        let dir = this.pavilionDir(key);
+        let list = await this.readJson(`${dir}/projects.json`);
+        if (list === undefined && this.legacyPavilionDir(key) !== dir) {
+          dir = this.legacyPavilionDir(key);
+          list = await this.readJson(`${dir}/projects.json`);
+        }
         if (list === undefined) { list = (primary?.projects || []).filter((p: any) => (p.pavilion || p.moduleKey || "study") === key); }
         else { foundIndex = true; if (!Array.isArray(list)) throw new Error("项目列表必须是数组"); }
-        const indexRevision = await this.readJson(`${this.pavilionDir(key)}/projects.revision.json`);
+        const indexRevision = await this.readJson(`${dir}/projects.revision.json`);
         if (primary && indexRevision && indexRevision.storageRevision < primary.storageRevision) list = primary.projects.filter((p: any) => (p.pavilion || p.moduleKey || "study") === key);
         if (primary && list.some((p: any) => (p.storageRevision || 0) < (primary.storageRevision || 0))) list = primary.projects.filter((p: any) => (p.pavilion || p.moduleKey || "study") === key);
         for (const project of list) {
           if (project?.id && seenProjectIds.has(project.id)) continue;
           if (project?.id) seenProjectIds.add(project.id);
           loadedProjects.push(project);
-          const data = await this.readJson(`${this.pavilionDir(key)}/02_Projects/nodes_${safeFileStem(project.id)}.json`);
+          const data = await this.readJson(`${dir}/02_Projects/nodes_${safeFileStem(project.id)}.json`);
           if (data && (!primary || (data.storageRevision || 0) >= (primary.storageRevision || 0))) win.PROJECT_CANVAS_STORE[project.id] = data;
         }
       }
@@ -240,7 +252,7 @@ export class VaultStorageAdapter {
         const saved = await this.readJson(path); if (saved !== undefined) restore(key, saved);
       }
       this.hydrated = true;
-      this.hydratedRoot = validateVaultRoot(this.getSettings().vaultRootFolder || "");
+      this.hydratedRoot = this.effectiveRoot();
     } catch (error) {
       this.blocked = true;
       throw error;
@@ -296,6 +308,7 @@ export class VaultStorageAdapter {
       previousDomain = await this.readDomainCommit();
       const revision = Math.max(Date.now(), (previousDomain?.storageRevision || 0) + 1);
       state.DOMAIN_STATE.storageRevision = revision;
+      state.DOMAIN_STATE.currentTertiaryProjId = state.currentTertiaryProjId || null;
       state.DOMAIN_STATE.projects = state.GANTT_PROJECTS;
       state.DOMAIN_STATE.nodesByProject = Object.fromEntries(Object.entries(state.PROJECT_CANVAS_STORE || {}).filter(([, data]: any) => Array.isArray(data.nodes)).map(([id, data]: any) => [id, data.nodes]));
       state.DOMAIN_STATE.edgesByProject = Object.fromEntries(Object.entries(state.PROJECT_CANVAS_STORE || {}).map(([id, data]: any) => [id, data.edges || []]));
@@ -304,36 +317,25 @@ export class VaultStorageAdapter {
       this.lastSavedAt = new Date().toISOString();
     }
     try {
-    // Commit the primary snapshot first; derived exports can always be regenerated.
-    if (await adapter.exists(fullSnapshot)) {
-      const previous = await adapter.read(fullSnapshot);
-      try {
-        JSON.parse(previous);
-        await this.writeText("00_Island_Core/app_state_snapshot.previous.json", previous);
-      } catch (error) {
-        if (!state.DOMAIN_STATE) throw error;
-        await this.writeText(`00_Island_Core/app_state_snapshot.corrupt-${Date.now()}.json`, previous);
+      // Preserve any corrupted legacy snapshot for inspection without writing new redundant JSON files.
+      if (await adapter.exists(fullSnapshot)) {
+        const previous = await adapter.read(fullSnapshot);
+        try { JSON.parse(previous); }
+        catch (error) {
+          if (!state.DOMAIN_STATE) throw error;
+          await this.writeText(`00_Island_Core/app_state_snapshot.corrupt-${Date.now()}.json`, previous);
+        }
       }
-    }
-    await this.commitJson(SNAPSHOT, state);
-    if (!this.lastSavedAt) this.lastSavedAt = new Date().toISOString();
-    await this.writeJson("00_Island_Core/user_profile.json", state.USER_PROFILE_STATE);
-    await this.writeJson("00_Island_Core/island_settings.json", state.USER_PROFILE_STATE.settings || {});
-    await this.writeJson("00_Island_Core/island_topology.json", state.PAVILION_META);
-    const projects = state.GANTT_PROJECTS || [];
-    let previousNotes: any;
-    try { previousNotes = await this.readJson("00_Island_Core/notes_index.json"); } catch { /* Rebuild a derived index from the committed entities. */ }
-    const projectNotes: any[] = [];
-    const keys = new Set([...Object.keys(PAVILIONS), ...projects.map((p: any) => p.pavilion || p.moduleKey || "study"), ...Object.keys(state.PAVILION_META || {}).filter(key => key.startsWith("custom-"))]);
-    for (const key of keys as Set<string>) {
-      const dir = this.pavilionDir(key);
-      const list = projects.filter((p: any) => (p.pavilion || p.moduleKey || "study") === key);
-      await this.writeJson(`${dir}/projects.json`, list.map((p: any) => ({ ...p, storageRevision: state.DOMAIN_STATE?.storageRevision || 0 })));
-      await this.writeJson(`${dir}/projects.revision.json`, { storageRevision: state.DOMAIN_STATE?.storageRevision || 0 });
-      for (const project of list) {
-        const data = state.PROJECT_CANVAS_STORE?.[project.id] || { cardsHtml: "", edges: [] };
-        await this.writeJson(`${dir}/02_Projects/nodes_${safeFileStem(project.id)}.json`, { ...data, storageRevision: state.DOMAIN_STATE?.storageRevision || 0 });
-        if (this.getSettings().autoSyncVaultMarkdown) {
+      if (!this.lastSavedAt) this.lastSavedAt = new Date().toISOString();
+      if (this.getSettings().autoSyncVaultMarkdown) {
+        const projects = state.GANTT_PROJECTS || [];
+        let previousNotes: any;
+        try { previousNotes = await this.readJson("00_Island_Core/notes_index.json"); } catch { /* Rebuild derived index. */ }
+        const projectNotes: any[] = [];
+        for (const project of projects) {
+          const key = project.pavilion || project.moduleKey || "study";
+          const dir = this.pavilionDir(key);
+          const data = state.PROJECT_CANVAS_STORE?.[project.id] || { cardsHtml: "", edges: [] };
           const oldProject = previousDomain?.projects?.find((item: any) => item.id === project.id);
           const path = this.projectNotePath(project), previous = previousNotes?.projects?.find((item: any) => item.projectId === project.id) || (oldProject ? { path: this.projectNotePath(oldProject) } : undefined);
           const aliases = [...new Set([...(previous?.aliases || []), ...(previous?.path && previous.path !== path ? [previous.path] : [])])].filter(alias => alias !== path);
@@ -341,85 +343,90 @@ export class VaultStorageAdapter {
           for (const alias of aliases) await this.updateHistoricalNoteLink(String(alias), path, project.id);
           projectNotes.push({ projectId: project.id, path, aliases, nodeIds: (data.nodes || []).map((node: any) => node.id) });
         }
-      }
-    }
-    await this.writeJson("05_Treasury_藏金屋/ledger.json", state.TREASURY_STATE);
-    await this.writeJson("06_Achievements_成就馆/achievements.json", state.ACHIEVEMENT_STATE);
-    if(this.getSettings().autoSyncVaultMarkdown)await this.writeText("06_Achievements_成就馆/my_growth_collection.md",portfolioMarkdown(state.ACHIEVEMENT_STATE,state.DOMAIN_STATE));
-    await this.writeJson("09_Bounties_悬赏公告/bounties.json", { schemaVersion: 3, activeId: state.BOUNTY_STATE?.id || null, items: state.DOMAIN_STATE?.bounties || [] });
-    await this.writeJson("04_Classics_修身阁/01_Inquiry_Pool/inquiries.json", state.INQUIRY_POOL_STATE);
-    await this.writeJson("08_Daily_每日随记/journal.json", state.NOTE_STATE);
-    await this.writeJson("07_Baseline_个人行为规范/family_pact.json", state.DOMAIN_STATE?.family || null);
-    const growth = state.DOMAIN_STATE?.growth || {observations: [], weeklyReviews: []};
-    await this.writeJson("11_Growth_成长发现/growth.json", growth);
-    if (this.getSettings().autoSyncVaultMarkdown) {
-      let entries = [...(state.NOTE_STATE?.historyEntries || [])];
-      const note = state.NOTE_STATE;
-      const date = note?.dateKey || localDateKey();
-      if (note && !entries.some((e: any) => e.date === date) && (note.journalText || note.todayAutoLogs?.length || note.mediaList?.length)) {
-        entries.push({ date, text: note.journalText, autoLogs: note.todayAutoLogs, media: note.mediaList, mood: note.currentMood, energy: note.currentEnergy });
-      } else if (note) {
-        entries = entries.map((entry: any) => entry.date === date ? { ...entry, text: note.journalText ?? entry.text, draft: entry.draft || note.journalText !== entry.text, autoLogs: note.todayAutoLogs, media: note.mediaList, mood: note.currentMood, energy: note.currentEnergy } : entry);
-      }
-      const focusSessions = (growth.focusSessions || []).filter((item: any) => item.id && isNoteDate(item.date));
-      const written = new Set<string>();
-      for (const item of focusSessions) {
-        if (!entries.some((entry: any) => entry.date === item.date)) entries.push({date:item.date,text:"",autoLogs:[],media:[]});
-      }
-      for (const observation of growth.observations || []) {
-        if (isNoteDate(observation.date) && !entries.some((entry:any)=>entry.date===observation.date)) entries.push({date:observation.date,text:"",autoLogs:[],media:[]});
-      }
-      for (const record of state.DOMAIN_STATE?.records || []) {
-        if (isNoteDate(record.date) && !entries.some((entry: any) => entry.date === record.date)) entries.push({ date: record.date, text: "", autoLogs: [], media: [] });
-      }
-      for (const entry of entries) {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(entry.date) || written.has(entry.date)) continue;
-        written.add(entry.date);
-        await this.writeText(`08_Daily_每日随记/${entry.date.slice(0, 4)}/${entry.date}.md`, this.dailyMarkdown(entry, state.DOMAIN_STATE));
-      }
-      const code = "07_Baseline_个人行为规范/personal_code.md";
-      // The family's actual constitution must not be replaced by a hardcoded sample.
-      if (!(await adapter.exists(this.resolvePath(code)))) await this.writeText(code, "---\ntype: personal-constitution\n---\n\n# 我的原则 · 个人行为规范\n\n写下自己目前重视的想法和相关经历。家庭共同约定另存于family_pact.md；已有手写内容由本人保留和整理。\n");
-      await this.writeText("07_Baseline_个人行为规范/family_pact.md", familyMarkdown(state.DOMAIN_STATE?.family, state.USER_PROFILE_STATE.violationRecords || []));
-      const growthNotes: any[] = [];
-      for (const item of growth.principles || []) {
-        const path = `07_Baseline_个人行为规范/principle-${safeFileStem(item.id)}.md`;
-        await this.writeText(path, personalPrincipleMarkdown(item)); growthNotes.push({id:item.id,kind:"principle",path:this.resolvePath(path)});
-      }
-      for (const item of growth.observations || []) {
-        const path = `11_Growth_成长发现/observation-${safeFileStem(item.id)}.md`;
-        await this.writeText(path, observationMarkdown(item)); growthNotes.push({id:item.id,kind:"observation",path:this.resolvePath(path)});
-      }
-      for (const item of focusSessions) {
-        const path = `11_Growth_成长发现/focus-${safeFileStem(item.id)}.md`;
-        await this.writeText(path, focusSessionMarkdown(item)); growthNotes.push({id:item.id,kind:"focus",path:this.resolvePath(path)});
-      }
-      for (const item of growth.weeklyReviews || []) {
-        const path = `11_Growth_成长发现/week-${safeFileStem(item.weekStart)}.md`;
-        await this.writeText(path, weekReviewMarkdown(item)); growthNotes.push({id:item.id,kind:"week-review",path:this.resolvePath(path)});
-      }
-      const mailbox = growth.mailbox;
-      if (mailbox && Array.isArray(mailbox.threads) && mailbox.threads.length) {
-        await this.writeJson("10_FamilyLetters_亲子家书/mailbox.json", mailbox);
-        for (const thread of mailbox.threads) {
-          const threadMsgs = (mailbox.messages || []).filter((m: any) => m.threadId === thread.id);
-          const path = `10_FamilyLetters_亲子家书/thread-${safeFileStem(thread.id)}.md`;
-          await this.writeText(path, familyMailThreadMarkdown(thread, threadMsgs));
-          growthNotes.push({ id: thread.id, kind: "family-mail", path: this.resolvePath(path) });
+
+        const ach = state.ACHIEVEMENT_STATE || {};
+        const hasAchievements = Boolean((ach.cultivationItems || []).length || (ach.accidentalItems || []).length || (ach.portfolio?.items || []).length);
+        if (hasAchievements) {
+          await this.writeText("06_Achievements_成就馆/my_growth_collection.md", portfolioMarkdown(state.ACHIEVEMENT_STATE, state.DOMAIN_STATE));
+        }
+
+        const growth = state.DOMAIN_STATE?.growth || { observations: [], weeklyReviews: [], principles: [], focusSessions: [] };
+        let entries = [...(state.NOTE_STATE?.historyEntries || [])];
+        const note = state.NOTE_STATE;
+        const date = note?.dateKey || localDateKey();
+        if (note && !entries.some((e: any) => e.date === date) && (note.journalText || note.todayAutoLogs?.length || note.mediaList?.length)) {
+          entries.push({ date, text: note.journalText, autoLogs: note.todayAutoLogs, media: note.mediaList, mood: note.currentMood, energy: note.currentEnergy });
+        } else if (note) {
+          entries = entries.map((entry: any) => entry.date === date ? { ...entry, text: note.journalText ?? entry.text, draft: entry.draft || note.journalText !== entry.text, autoLogs: note.todayAutoLogs, media: note.mediaList, mood: note.currentMood, energy: note.currentEnergy } : entry);
+        }
+        const focusSessions = (growth.focusSessions || []).filter((item: any) => item.id && isNoteDate(item.date));
+        const written = new Set<string>();
+        for (const item of focusSessions) {
+          if (!entries.some((entry: any) => entry.date === item.date)) entries.push({ date: item.date, text: "", autoLogs: [], media: [] });
+        }
+        for (const observation of growth.observations || []) {
+          if (isNoteDate(observation.date) && !entries.some((entry: any) => entry.date === observation.date)) entries.push({ date: observation.date, text: "", autoLogs: [], media: [] });
+        }
+        for (const record of state.DOMAIN_STATE?.records || []) {
+          if (isNoteDate(record.date) && !entries.some((entry: any) => entry.date === record.date)) entries.push({ date: record.date, text: "", autoLogs: [], media: [] });
+        }
+        for (const entry of entries) {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(entry.date) || written.has(entry.date)) continue;
+          written.add(entry.date);
+          await this.writeText(`08_Daily_每日随记/${entry.date.slice(0, 4)}/${entry.date}.md`, this.dailyMarkdown(entry, state.DOMAIN_STATE));
+        }
+
+        const family = state.DOMAIN_STATE?.family;
+        const violations = state.USER_PROFILE_STATE?.violationRecords || [];
+        const hasFamilyPact = Boolean(family?.signedAt || (family?.clauses || []).length || violations.length || await adapter.exists(this.resolvePath("07_Baseline_个人行为规范/family_pact.md")));
+        if (hasFamilyPact) {
+          await this.writeText("07_Baseline_个人行为规范/family_pact.md", familyMarkdown(family, violations));
+        }
+
+        const growthNotes: any[] = [];
+        for (const item of growth.principles || []) {
+          const path = `07_Baseline_个人行为规范/principle-${safeFileStem(item.id)}.md`;
+          await this.writeText(path, personalPrincipleMarkdown(item)); growthNotes.push({ id: item.id, kind: "principle", path: this.resolvePath(path) });
+        }
+        for (const item of growth.observations || []) {
+          const path = `11_Growth_成长发现/observation-${safeFileStem(item.id)}.md`;
+          await this.writeText(path, observationMarkdown(item)); growthNotes.push({ id: item.id, kind: "observation", path: this.resolvePath(path) });
+        }
+        for (const item of focusSessions) {
+          const path = `11_Growth_成长发现/focus-${safeFileStem(item.id)}.md`;
+          await this.writeText(path, focusSessionMarkdown(item)); growthNotes.push({ id: item.id, kind: "focus", path: this.resolvePath(path) });
+        }
+        for (const item of growth.weeklyReviews || []) {
+          const path = `11_Growth_成长发现/week-${safeFileStem(item.weekStart)}.md`;
+          await this.writeText(path, weekReviewMarkdown(item)); growthNotes.push({ id: item.id, kind: "week-review", path: this.resolvePath(path) });
+        }
+        const mailbox = growth.mailbox;
+        if (mailbox && Array.isArray(mailbox.threads) && mailbox.threads.length) {
+          for (const thread of mailbox.threads) {
+            const threadMsgs = (mailbox.messages || []).filter((m: any) => m.threadId === thread.id);
+            const path = `10_FamilyLetters_亲子家书/thread-${safeFileStem(thread.id)}.md`;
+            await this.writeText(path, familyMailThreadMarkdown(thread, threadMsgs));
+            growthNotes.push({ id: thread.id, kind: "family-mail", path: this.resolvePath(path) });
+          }
+        }
+        const hasGrowthDirItems = growthNotes.some(n => ["observation", "focus", "week-review"].includes(n.kind));
+        if (hasGrowthDirItems) {
+          await this.writeText("11_Growth_成长发现/index.md", "# 自己的成长发现\n\n" + growthNotes.map(item => `- [[${item.path}]]；${item.id}`).join("\n"));
+        }
+        const journals = [...written].map(d => ({ date: d, path: this.resolvePath(`08_Daily_每日随记/${d.slice(0, 4)}/${d}.md`), recordIds: (state.DOMAIN_STATE?.records || []).filter((record: any) => record.date === d).map((record: any) => record.id), focusIds: focusSessions.filter((item: any) => item.date === d).map((item: any) => item.id), observationIds: (growth.observations || []).filter((item: any) => item.date === d).map((item: any) => item.id) }));
+        const retiredProjects = [...(previousNotes?.retiredProjects || []), ...(previousNotes?.projects || [])].filter((item: any, index: number, all: any[]) => !projects.some((project: any) => project.id === item.projectId) && all.findIndex(other => other.projectId === item.projectId) === index);
+        const hasAnyNotes = projectNotes.length || journals.length || growthNotes.length || hasAchievements || hasFamilyPact || retiredProjects.length;
+        if (hasAnyNotes) {
+          await this.writeJson("00_Island_Core/notes_index.json", {
+            storageRevision: state.DOMAIN_STATE?.storageRevision || 0,
+            projects: projectNotes, retiredProjects, journals, growth: growthNotes,
+            family: { version: state.DOMAIN_STATE?.family?.version || 0, path: hasFamilyPact ? this.resolvePath("07_Baseline_个人行为规范/family_pact.md") : "" }
+          });
+          await this.writeText("00_Island_Core/notes_index.md", "# 成长笔记索引\n\n从稳定来源ID查询当前笔记。Markdown是导出投影，领域事实保存在domain_state.json。\n\n## 项目\n" + projectNotes.map(item => `- [[${item.path}]]；项目ID: ${item.projectId}`).join("\n") + "\n\n## 每日随记\n" + journals.map(item => `- [[${item.path}|${item.date}]]；记录ID: ${item.recordIds.join("、") || "无执行记录"}`).join("\n") + "\n\n## 成长发现、个人想法与专注\n" + growthNotes.map(item => `- [[${item.path}]]；${item.kind}：${item.id}`).join("\n") + (hasAchievements ? `\n\n[[${this.resolvePath("06_Achievements_成就馆/my_growth_collection.md")}|成长收藏与成果]]` : "") + "\n\n## 保留的历史项目导出\n" + retiredProjects.map((item: any) => `- [[${item.path}]]；项目ID: ${item.projectId}（当前规划中已移除，历史文件保留）`).join("\n") + (hasFamilyPact ? `\n\n[[${this.resolvePath("07_Baseline_个人行为规范/family_pact.md")}|当前共同签署公约]]\n` : "\n"));
         }
       }
-      await this.writeText("11_Growth_成长发现/index.md", "# 自己的成长发现\n\n" + growthNotes.map(item=>`- [[${item.path}]]；${item.id}`).join("\n"));
-      const journals = [...written].map(date => ({ date, path: this.resolvePath(`08_Daily_每日随记/${date.slice(0, 4)}/${date}.md`), recordIds: (state.DOMAIN_STATE?.records || []).filter((record: any) => record.date === date).map((record: any) => record.id), focusIds: focusSessions.filter((item: any) => item.date === date).map((item: any) => item.id), observationIds: (growth.observations || []).filter((item: any) => item.date === date).map((item: any) => item.id) }));
-      const retiredProjects = [...(previousNotes?.retiredProjects || []), ...(previousNotes?.projects || [])].filter((item: any, index: number, all: any[]) => !projects.some((project: any) => project.id === item.projectId) && all.findIndex(other => other.projectId === item.projectId) === index);
-      await this.writeJson("00_Island_Core/notes_index.json", {
-        storageRevision: state.DOMAIN_STATE?.storageRevision || 0,
-        projects: projectNotes, retiredProjects, journals, growth: growthNotes,
-        family: { version: state.DOMAIN_STATE?.family?.version || 0, path: this.resolvePath("07_Baseline_个人行为规范/family_pact.md") }
-      });
-      await this.writeText("00_Island_Core/notes_index.md", "# 成长笔记索引\n\n从稳定来源ID查询当前笔记。Markdown是导出投影，领域事实保存在domain_state.json。\n\n## 项目\n" + projectNotes.map(item => `- [[${item.path}]]；项目ID: ${item.projectId}`).join("\n") + "\n\n## 每日随记\n" + journals.map(item => `- [[${item.path}|${item.date}]]；记录ID: ${item.recordIds.join("、") || "无执行记录"}`).join("\n") + "\n\n## 成长发现、个人想法与专注\n" + growthNotes.map(item => `- [[${item.path}]]；${item.kind}：${item.id}`).join("\n") + `\n\n[[${this.resolvePath("06_Achievements_成就馆/my_growth_collection.md")}|成长收藏与成果]]` + "\n\n## 保留的历史项目导出\n" + retiredProjects.map((item: any) => `- [[${item.path}]]；项目ID: ${item.projectId}（当前规划中已移除，历史文件保留）`).join("\n") + `\n\n[[${this.resolvePath("07_Baseline_个人行为规范/family_pact.md")}|当前共同签署公约]]\n`);
-    }
-    globalIslandEventBus.emit("vault:synced", { timestamp: state.updatedAt });
-    this.lastExportError = "";
+      globalIslandEventBus.emit("vault:synced", { timestamp: state.updatedAt });
+      this.lastExportError = "";
     } catch (error) {
       if (!state.DOMAIN_STATE) throw error;
       this.lastExportError = error instanceof Error ? error.message : String(error);
@@ -468,7 +475,7 @@ export class VaultStorageAdapter {
   }
   public documentPath(relative: string): string { return this.resolvePath(relative); }
   private assertHydratedRoot(): void {
-    if (this.hydratedRoot !== null && this.hydratedRoot !== validateVaultRoot(this.getSettings().vaultRootFolder || "")) throw new Error("数据目录已改变，请重新打开工作台读取目标目录。当前数据不会写入新目录。");
+    if (this.hydratedRoot !== null && this.hydratedRoot !== this.effectiveRoot()) throw new Error("数据目录已改变，请重新打开工作台读取目标目录。当前数据不会写入新目录。");
   }
   public async exportDocument(path: string, content: string): Promise<void> {
     this.assertHydratedRoot();

@@ -383,6 +383,21 @@ export default async function({evaluate}){
     const spanRowText=document.querySelector('#gantt-table-rows [data-project-id="proj-mindmap-span"] .project-row-dates')?.textContent||'';
     out.projectListUsesMindmapCycleAndProgress=spanRowText.includes(today)&&spanRowText.includes(window.domainShift(today,4))&&spanRowText.includes('共 5 天')&&spanRowText.includes('验收 50%')&&spanRowText.includes('1/2 脑图执行节点')&&!spanRowText.includes(window.domainShift(today,20));
 
+    // 31. Clean vault layout: default root is "成长档案", lazy folders created on-demand only, zero redundant JSONs outside 00_Island_Core
+    const cleanFiles=new Map();
+    const cleanAdapter={exists:async p=>cleanFiles.has(p),read:async p=>cleanFiles.get(p),readBinary:async p=>cleanFiles.get(p),write:async(p,t)=>cleanFiles.set(p,t),writeBinary:async(p,b)=>cleanFiles.set(p,b),remove:async p=>cleanFiles.delete(p),getResourcePath:p=>p};
+    const cleanStorage=new Harness.VaultStorageAdapter({vault:{adapter:cleanAdapter,createFolder:async p=>cleanFiles.set(p,'folder')}},()=>({autoSyncVaultMarkdown:true}));
+    await cleanStorage.hydrateRuntimeFromVault();
+    window.GANTT_PROJECTS.splice(0,window.GANTT_PROJECTS.length,{id:'clean-p1',title:'清爽目录项目',pavilion:'study',startDate:today,endDate:today,completedDays:[]});
+    window.PROJECT_CANVAS_STORE={'clean-p1':{nodes:[],edges:[]}};
+    window.DOMAIN_STATE.projects=window.GANTT_PROJECTS;window.DOMAIN_STATE.records=[];window.DOMAIN_STATE.bounties=[];window.DOMAIN_STATE.family={childName:'',guardianNames:'',signedAt:null,clauses:[]};window.DOMAIN_STATE.growth=window.normalizeGrowthState({});
+    window.ACHIEVEMENT_STATE.cultivationItems=[];window.ACHIEVEMENT_STATE.accidentalItems=[];window.ACHIEVEMENT_STATE.portfolio={schemaVersion:1,items:[],notes:{}};
+    window.NOTE_STATE.journalText='';window.NOTE_STATE.historyEntries=[];window.NOTE_STATE.todayAutoLogs=[];window.NOTE_STATE.mediaList=[];
+    window.USER_PROFILE_STATE.violationRecords=[];
+    await cleanStorage.syncRuntimeToVault();
+    const cleanKeys=[...cleanFiles.keys()];
+    out.cleanVaultDefaultRootAndLazyFolders=cleanKeys.every(k=>k==='成长档案'||k.startsWith('成长档案/'))&&cleanKeys.some(k=>k.startsWith('成长档案/01_School_校史馆/02_Projects/')&&k.endsWith('.md'))&&!cleanKeys.some(k=>/(?:02_Dojo|03_Cognition|04_Classics|05_Treasury|06_Achievements|07_Baseline|08_Daily|09_Bounties|10_FamilyLetters|11_Growth|attachments)/.test(k))&&!cleanKeys.some(k=>k.endsWith('.json')&&!k.startsWith('成长档案/00_Island_Core/'))&&!cleanFiles.has('成长档案/00_Island_Core/app_state_snapshot.json')&&cleanFiles.has('成长档案/00_Island_Core/domain_state.json');
+
     return out;
   })()`);
 

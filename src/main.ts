@@ -190,9 +190,8 @@ export default class YouthGrowthIslandPlugin extends Plugin {
     // Register Settings Tab
     this.addSettingTab(new YouthIslandSettingTab(this.app, this));
 
-    // Ensure Vault directory structure on layout ready
+    // Open workspace on layout ready if configured (directories are created on-demand inside 成长档案/)
     this.app.workspace.onLayoutReady(async () => {
-      await this.vaultStorage.ensureVaultStructure();
       if (this.settings.openOnStartup) await this.activateIslandView();
     });
   }
@@ -241,6 +240,14 @@ export default class YouthGrowthIslandPlugin extends Plugin {
         ),
       }
     );
+    // Automatically group all plugin files under "成长档案" unless an existing legacy root vault already has data at "".
+    if (!String(this.settings.vaultRootFolder || "").trim()) {
+      const hasLegacyRoot = await this.app.vault.adapter.exists("00_Island_Core/domain_state.json")
+        || await this.app.vault.adapter.exists("00_Island_Core/app_state_snapshot.json");
+      if (!hasLegacyRoot) {
+        this.settings.vaultRootFolder = DEFAULT_PLUGIN_SETTINGS.vaultRootFolder;
+      }
+    }
   }
 
   public async saveSettings(): Promise<void> {
