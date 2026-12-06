@@ -106,7 +106,7 @@ function validateVaultRoot(value) {
 var names = { goal: "\u76EE\u6807", drill: "\u5B9E\u8BAD", habit: "\u4E60\u60EF", evaluate: "\u76EE\u6807\u8BC4\u4F30", review: "\u590D\u76D8", custom: "\u81EA\u5B9A\u4E49", text: "\u6587\u672C" };
 var frequencies = { once: "\u4E00\u6B21", daily: "\u6BCF\u65E5", weekdays: "\u5DE5\u4F5C\u65E5", weekly: "\u6BCF\u5468" };
 function personalPrincipleMarkdown(item) {
-  const stages = { gewu: "\u683C\u7269", zhizhi: "\u81F4\u77E5", chengyi: "\u8BDA\u610F", zhengxin: "\u6B63\u5FC3", xiushen: "\u4FEE\u8EAB", qijia: "\u9F50\u5BB6", zhiguo: "\u6CBB\u56FD", pingtianxia: "\u5E73\u5929\u4E0B", jiafeng: "\u5BB6\u98CE\u4E0E\u5BB6\u5EAD\u7EA6\u5B9A" };
+  const stages = { gewu: "\u683C\u7269", zhizhi: "\u81F4\u77E5", chengyi: "\u8BDA\u610F", zhengxin: "\u6B63\u5FC3", xiushen: "\u4FEE\u8EAB", qijia: "\u9F50\u5BB6", zhiguo: "\u6CBB\u56FD", pingtianxia: "\u5E73\u5929\u4E0B", jiafeng: "\u5BB6\u98CE\u4F20\u627F" };
   const origins = { module_summary: "\u89C4\u5212\u6A21\u5757\u6C89\u6DC0", parent_email: "\u5BB6\u957F\u90AE\u4EF6\u7EA6\u5B9A", classics_practice: "\u53E4\u7C4D\u5BFB\u7B54\u4E0E\u5B9E\u8DF5\uFF08\u5386\u53F2\uFF09", daily_reflection: "\u65E5\u5E38\u611F\u609F\uFF08\u5386\u53F2\uFF09" };
   const stageKey = item.stage === "formal" ? "formal" : "probation";
   const stageText = item.archived ? "\u5DF2\u6536\u8D77" : stageKey === "formal" ? "\u6B63\u5F0F\u884C\u4E3A\u89C4\u8303\uFF08\u5DF2\u5B9E\u8DF5\u9A8C\u8BC1\uFF09" : "\u8003\u5BDF\u671F\uFF08\u5F85\u5B9E\u8DF5\u9A8C\u8BC1\uFF09";
@@ -277,7 +277,7 @@ version: ${f.version || 0}
 signed_at: ${JSON.stringify(f.signedAt || null)}
 ---
 
-# \u{1F3EE} \u5BB6\u98CE\u4E0E\u5BB6\u5EAD\u5171\u540C\u7EA6\u5B9A
+# \u5BB6\u5EAD\u5171\u540C\u7EA6\u5B9A
 
 ${f.signedAt ? `\u5B69\u5B50\uFF1A${f.childName}
 \u76D1\u62A4\u4EBA\uFF1A${f.guardianNames}
@@ -1230,7 +1230,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.9.4 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.9.5 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -15120,7 +15120,7 @@ function bootPrototypeRuntime() {
     const threadId = String(metadata?.threadId || (threadMatch ? threadMatch[1] : "")).trim();
     const action = String(metadata?.action || (actionMatch ? actionMatch[1] : "")).trim().toLowerCase();
     const isNewBountyProposal = bountyId.toUpperCase() === "NEW" || action === "publish" || /^\s*(?:悬赏|亲子挑战)[:：]/.test(text);
-    const isPrincipleProposal = !isNewBountyProposal && !bountyId && (principleId.toUpperCase() === "NEW" || action === "principle_propose" || /^\s*(?:家风传递|家风|行为规范|规范)[:：]/.test(text));
+    const isPrincipleProposal = !isNewBountyProposal && !bountyId && (principleId.toUpperCase() === "NEW" || action === "principle_propose" || /^\s*(?:家风传承|家风传递|家风|家庭约定|约定|行为规范|规范)[:：]/.test(text));
     return {
       bountyId: bountyId.toUpperCase() === "NEW" ? "" : bountyId,
       principleId: principleId.toUpperCase() === "NEW" ? "" : principleId,
@@ -15373,7 +15373,7 @@ function bootPrototypeRuntime() {
   function parsePrincipleProposalFromMail(message) {
     const text = String(message?.body || "").trim();
     const rawSubj = String(message?.displaySubject || message?.subject || "").trim();
-    const titleLine = rawSubj.replace(/^\s*(?:Re:|回复[:：]|家风传递[:：]|家风[:：]|行为规范[:：]|规范[:：])+/gi, "").trim();
+    const titleLine = rawSubj.replace(/^\s*(?:Re:|回复[:：]|家风传承[:：]|家风传递[:：]|家风[:：]|家庭约定[:：]|约定[:：]|行为规范[:：]|规范[:：])+/gi, "").trim();
     const grab = (labels) => {
       for (const label of labels) {
         const m = text.match(new RegExp(`(?:^|\\n)\\s*${label}\\s*[:\uFF1A]\\s*(.+)`));
@@ -15385,6 +15385,8 @@ function bootPrototypeRuntime() {
     const stepText = grab(["\u5206\u7C7B", "\u6761\u76EE", "\u5F52\u7C7B", "\u7EF4\u5EA6"]) + " " + rawSubj;
     const stepMap = [
       ["\u5BB6\u98CE", "jiafeng"],
+      ["\u5BB6\u5EAD\u7EA6\u5B9A", "jiafeng"],
+      ["\u7EA6\u5B9A", "jiafeng"],
       ["\u683C\u7269", "gewu"],
       ["\u81F4\u77E5", "zhizhi"],
       ["\u8BDA\u610F", "chengyi"],
@@ -15545,11 +15547,11 @@ function bootPrototypeRuntime() {
   ];
   const principleOriginMeta = {
     module_summary: { icon: "\u{1F9ED}", label: "\u89C4\u5212\u6A21\u5757\u6C89\u6DC0", short: "\u89C4\u5212\u6C89\u6DC0", desc: "\u4ECE\u89C4\u5212\u89C6\u56FE\u4E2D\u7684\u9879\u76EE\u590D\u76D8\u3001\u6267\u884C\u8BB0\u5F55\u4E0E\u6210\u679C\u4E2D\u5F52\u7EB3\u6C89\u6DC0" },
-    parent_email: { icon: "\u{1F4EE}", label: "\u5BB6\u98CE\u4E0E\u5BB6\u5EAD\u7EA6\u5B9A", short: "\u5BB6\u5EAD\u7EA6\u5B9A", desc: "\u5BB6\u957F\u90AE\u4EF6\u53D1\u6765\u7684\u5BB6\u98CE\u7EA6\u5B9A\uFF0C\u6216\u5B69\u5B50\u4E0E\u5BB6\u957F\u5171\u540C\u5546\u5B9A\u786E\u8BA4\u7684\u5BB6\u5EAD\u7EA6\u5B9A\u6761\u6B3E" }
+    parent_email: { icon: "\u{1F4EE}", label: "\u5BB6\u957F\u90AE\u4EF6\u5BB6\u98CE", short: "\u5BB6\u957F\u90AE\u4EF6", desc: "\u5BB6\u957F\u901A\u8FC7\u90AE\u4EF6\u53D1\u6765\u7684\u5BB6\u98CE\u4F20\u627F\u4E0E\u5BB6\u5EAD\u7EA6\u5B9A\uFF0C\u5148\u8FDB\u5165\u8003\u5BDF\u671F\uFF0C\u7ECF\u957F\u671F\u89C4\u8303\u5B9E\u8DF5\u9A8C\u8BC1\u540E\u8F6C\u5165\u6B63\u5F0F\u76EE\u5F55" }
   };
   const principleStageMeta = {
-    probation: { icon: "\u{1F50D}", label: "\u8003\u5BDF\u671F", desc: "\u521D\u6B21\u8FDB\u5165\u884C\u4E3A\u89C4\u8303\uFF0C\u9700\u5B8C\u6210\u81F3\u5C11 1 \u6B21\u771F\u5B9E\u5B9E\u8DF5\u6253\u5361\u9A8C\u8BC1\u540E\u624D\u53EF\u8F6C\u5165\u6B63\u5F0F\u76EE\u5F55" },
-    formal: { icon: "\u{1F4DC}", label: "\u6B63\u5F0F\u884C\u4E3A\u89C4\u8303", desc: "\u5DF2\u7ECF\u8FC7\u771F\u5B9E\u5B9E\u8DF5\u9A8C\u8BC1\uFF0C\u6B63\u5F0F\u6536\u5165\u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303\u76EE\u5F55" }
+    probation: { icon: "\u{1F50D}", label: "\u8003\u5BDF\u671F", desc: "\u521D\u6B21\u8FDB\u5165\u884C\u4E3A\u89C4\u8303\uFF0C\u9700\u5728\u4FEE\u8EAB\u9601\u5B8C\u6210\u957F\u671F\u8DF5\u884C\u3001\u76EE\u6807\u8BC4\u4F30\u8FBE\u6807\u4E0E\u9A8C\u8BC1\u590D\u76D8\u540E\u624D\u53EF\u8F6C\u5165\u6B63\u5F0F\u76EE\u5F55" },
+    formal: { icon: "\u{1F4DC}", label: "\u6B63\u5F0F\u884C\u4E3A\u89C4\u8303", desc: "\u5DF2\u7ECF\u8FC7\u957F\u671F\u89C4\u8303\u5B9E\u8DF5\u9A8C\u8BC1\uFF0C\u6B63\u5F0F\u6536\u5165\u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303\u76EE\u5F55" }
   };
   const principleSteps = {
     gewu: { order: 1, icon: "\u{1F33F}", layer: "\u5185\u5723\u4E4B\u57FA", name: "\u683C\u7269", label: "\u770B\u770B\u771F\u5B9E\u53D1\u751F\u4E86\u4EC0\u4E48", childPlain: "\u4ED4\u7EC6\u89C2\u5BDF\uFF0C\u5F04\u61C2\u4E8B\u60C5\u4E3A\u4EC0\u4E48\u4F1A\u8FD9\u6837", prompt: "\u54EA\u4E9B\u662F\u4EB2\u773C\u770B\u5230\u7684\uFF0C\u54EA\u4E9B\u662F\u542C\u8BF4\u6216\u731C\u6D4B\uFF1F", classicQuote: "\u81F4\u77E5\u5728\u683C\u7269\uFF0C\u7269\u683C\u800C\u540E\u77E5\u81F3\u3002", lifeExample: "\u505A\u9898\u5361\u4F4F\u65F6\u5148\u770B\u6E05\u54EA\u4E00\u6B65\u51FA\u9519\uFF0C\u4E0D\u6025\u7740\u6284\u7B54\u6848\u3002" },
@@ -15560,16 +15562,63 @@ function bootPrototypeRuntime() {
     qijia: { order: 6, icon: "\u{1F3E1}", layer: "\u5916\u738B\u4E4B\u6210", name: "\u9F50\u5BB6", label: "\u4E0E\u5BB6\u4EBA\u5546\u91CF\uFF0C\u5F7C\u6B64\u8D1F\u8D23", childPlain: "\u7231\u62A4\u5BB6\u4EBA\uFF0C\u597D\u597D\u8BF4\u8BDD\u5E76\u5206\u62C5\u5C0F\u5BB6\u52A1", prompt: "\u6211\u548C\u5BB6\u4EBA\u5206\u522B\u9700\u8981\u4EC0\u4E48\uFF0C\u613F\u610F\u627F\u62C5\u4EC0\u4E48\uFF1F", classicQuote: "\u8EAB\u4FEE\u800C\u540E\u5BB6\u9F50\u3002", lifeExample: "\u5BF9\u7238\u7238\u5988\u5988\u793C\u8C8C\u8BF4\u8BDD\uFF0C\u4E3B\u52A8\u5E2E\u5FD9\u6446\u7897\u7B77\u6216\u6536\u73A9\u5177\u3002" },
     zhiguo: { order: 7, icon: "\u{1F3DB}\uFE0F", layer: "\u5916\u738B\u4E4B\u6210", name: "\u6CBB\u56FD", label: "\u53C2\u4E0E\u73ED\u7EA7\u548C\u96C6\u4F53\u4E8B\u52A1", childPlain: "\u5728\u73ED\u91CC\u5B88\u89C4\u5219\uFF0C\u548C\u540C\u5B66\u53CB\u597D\u5546\u91CF\u5408\u4F5C", prompt: "\u5171\u540C\u7684\u4E8B\u60C5\u600E\u6837\u5546\u91CF\uFF0C\u600E\u6837\u7167\u987E\u4E0D\u540C\u9700\u8981\uFF1F", classicQuote: "\u4E00\u5BB6\u4EC1\uFF0C\u4E00\u56FD\u5174\u4EC1\uFF1B\u4E00\u5BB6\u8BA9\uFF0C\u4E00\u56FD\u5174\u8BA9\u3002", lifeExample: "\u6392\u961F\u4E0D\u63D2\u961F\uFF0C\u5C0F\u7EC4\u5408\u4F5C\u65F6\u8BA4\u771F\u542C\u540C\u5B66\u7684\u60F3\u6CD5\u3002" },
     pingtianxia: { order: 8, icon: "\u{1F30F}", layer: "\u5916\u738B\u4E4B\u6210", name: "\u5E73\u5929\u4E0B", label: "\u5173\u5FC3\u66F4\u5E7F\u7684\u4E16\u754C", childPlain: "\u7231\u62A4\u52A8\u690D\u7269\u548C\u73AF\u5883\uFF0C\u5173\u5FC3\u8EAB\u8FB9\u7684\u5927\u4E16\u754C", prompt: "\u8FD9\u4EF6\u4E8B\u4E0E\u4ED6\u4EBA\u3001\u73AF\u5883\u548C\u516C\u5171\u751F\u6D3B\u6709\u4EC0\u4E48\u5173\u7CFB\uFF1F", classicQuote: "\u8001\u543E\u8001\u4EE5\u53CA\u4EBA\u4E4B\u8001\uFF0C\u5E7C\u543E\u5E7C\u4EE5\u53CA\u4EBA\u4E4B\u5E7C\u3002", lifeExample: "\u73CD\u60DC\u7CAE\u98DF\u548C\u6C34\uFF0C\u7231\u62A4\u5C0F\u52A8\u7269\uFF0C\u4E0D\u4E71\u6254\u5783\u573E\u3002" },
-    jiafeng: { order: 9, icon: "\u{1F3EE}", layer: "\u5BB6\u98CE\u4E0E\u5BB6\u5EAD\u7EA6\u5B9A", name: "\u5BB6\u98CE\u4E0E\u5BB6\u5EAD\u7EA6\u5B9A", label: "\u5BB6\u98CE\u4F20\u627F \xB7 \u5171\u540C\u7EA6\u5B9A", childPlain: "\u5BB6\u91CC\u7684\u597D\u89C4\u77E9\u4E0E\u5171\u540C\u7EA6\u5B9A\uFF0C\u5B69\u5B50\u548C\u5BB6\u957F\u4E00\u8D77\u5546\u91CF\u3001\u4E00\u8D77\u9075\u5B88\u3001\u4E00\u8D77\u4FEE\u590D", prompt: "\u7236\u6BCD\u548C\u6211\u7EA6\u5B9A\u4E86\u4EC0\u4E48\u5BB6\u98CE\u6216\u5BB6\u5EAD\u89C4\u5219\uFF1F\u5404\u81EA\u627F\u62C5\u4EC0\u4E48\u8D23\u4EFB\uFF1F", classicQuote: "\u79EF\u5584\u4E4B\u5BB6\uFF0C\u5FC5\u6709\u4F59\u5E86\u3002", lifeExample: "\u8BDA\u5B9E\u5B88\u4FE1\u3001\u5148\u542C\u5B8C\u5F7C\u6B64\u7684\u60F3\u6CD5\u3001\u53D1\u751F\u5206\u6B67\u5148\u6DF1\u547C\u5438\u518D\u8BA8\u8BBA\u3001\u7B54\u5E94\u7684\u4E8B\u8BA4\u771F\u505A\u5230\u3002" }
+    jiafeng: { order: 9, icon: "\u{1F3EE}", layer: "\u5BB6\u98CE\u4F20\u627F", name: "\u5BB6\u98CE\u4F20\u627F", label: "\u5BB6\u957F\u90AE\u4EF6\u4F20\u627F \xB7 \u957F\u671F\u9A8C\u8BC1", childPlain: "\u5BB6\u957F\u901A\u8FC7\u90AE\u4EF6\u53D1\u6765\u7684\u5BB6\u98CE\u4E0E\u5BB6\u5EAD\u7EA6\u5B9A\uFF0C\u5148\u8FDB\u5165\u8003\u5BDF\u671F\u957F\u671F\u8DF5\u884C\uFF0C\u9A8C\u8BC1\u8FBE\u6807\u540E\u6536\u5165\u6B63\u5F0F\u89C4\u8303", prompt: "\u5BB6\u957F\u901A\u8FC7\u90AE\u4EF6\u4F20\u9012\u4E86\u4EC0\u4E48\u5BB6\u98CE\u6216\u7EA6\u5B9A\uFF1F\u6211\u8981\u600E\u6837\u957F\u671F\u8DF5\u884C\u9A8C\u8BC1\uFF1F", classicQuote: "\u79EF\u5584\u4E4B\u5BB6\uFF0C\u5FC5\u6709\u4F59\u5E86\u3002", lifeExample: "\u8BDA\u5B9E\u5B88\u4FE1\u3001\u5148\u542C\u5B8C\u5F7C\u6B64\u7684\u60F3\u6CD5\u3001\u53D1\u751F\u5206\u6B67\u5148\u6DF1\u547C\u5438\u518D\u8BA8\u8BBA\u3001\u7B54\u5E94\u7684\u4E8B\u8BA4\u771F\u505A\u5230\u3002" }
   };
   function principleStage(item) {
     return item?.stage === "formal" ? "formal" : "probation";
+  }
+  function principleDefaultRequiredCount(days = 7, frequency = "daily") {
+    const d = Math.max(3, Math.min(90, Math.round(Number(days) || 7)));
+    if (frequency === "weekly")
+      return Math.max(1, Math.ceil(d / 7));
+    if (frequency === "weekdays")
+      return Math.max(2, Math.min(d, Math.ceil(d * 5 / 7 * 0.7)));
+    return Math.max(2, Math.min(d, Math.ceil(d * 0.7)));
   }
   function principlePracticeRecords(state, item) {
     if (!state || !item || !Array.isArray(item.actionRefs) || !item.actionRefs.length)
       return [];
     const records = state.records || [];
     return records.filter((r) => r && r.validated === true && item.actionRefs.some((ref) => ref.projectId === r.projectId && ref.nodeId === r.nodeId));
+  }
+  function principleVerificationProgress(state, item) {
+    const refs = Array.isArray(item?.actionRefs) ? item.actionRefs : [];
+    const records = state?.records || [];
+    if (!refs.length) {
+      return { mode: "none", ready: false, practiceCount: 0, requiredCount: 0, practiceMet: false, evalPassed: false, evalFailed: false, reviewDone: false, recordIds: [], missingReasons: ["\u5C1A\u672A\u5728\u4FEE\u8EAB\u9601\u5B89\u6392\u957F\u671F\u89C4\u8303\u9A8C\u8BC1\u8BA1\u5212"] };
+    }
+    const structuredRefs = refs.filter((r) => r && (r.evalNodeId || r.reviewNodeId || Number(r.requiredPracticeCount) > 0));
+    if (structuredRefs.length) {
+      let best = null;
+      for (let i = structuredRefs.length - 1; i >= 0; i--) {
+        const ref = structuredRefs[i];
+        const practiceRecs = records.filter((r) => r && r.validated === true && r.projectId === ref.projectId && r.nodeId === ref.nodeId);
+        const evalRecs = ref.evalNodeId ? records.filter((r) => r && r.validated === true && r.projectId === ref.projectId && r.nodeId === ref.evalNodeId) : [];
+        const reviewRecs = ref.reviewNodeId ? records.filter((r) => r && r.validated === true && r.projectId === ref.projectId && r.nodeId === ref.reviewNodeId) : [];
+        const requiredCount = Math.max(1, Number(ref.requiredPracticeCount) || 1);
+        const practiceMet = practiceRecs.length >= requiredCount;
+        const evalPassed = ref.evalNodeId ? evalRecs.some((r) => r.goalAchieved === true) : true;
+        const evalFailed = !evalPassed && evalRecs.some((r) => r.goalAchieved === false || r.outcome === "unmet");
+        const reviewDone = ref.reviewNodeId ? reviewRecs.length > 0 : true;
+        const ready = practiceMet && evalPassed && reviewDone;
+        const missingReasons = [];
+        if (!practiceMet)
+          missingReasons.push("\u957F\u671F\u8DF5\u884C\u6253\u5361\uFF08\u5DF2\u5B8C\u6210 " + practiceRecs.length + "/" + requiredCount + " \u6B21\uFF09");
+        if (!evalPassed)
+          missingReasons.push(evalFailed ? "\u8003\u5BDF\u8FBE\u6807\u8BC4\u4F30\uFF08\u4E0A\u6B21\u8BC4\u4F30\u672A\u8FBE\u6807\uFF0C\u9700\u7EE7\u7EED\u8DF5\u884C\u540E\u91CD\u65B0\u8BC4\u4F30\uFF09" : "\u8003\u5BDF\u8FBE\u6807\u8BC4\u4F30\uFF08\u5F85\u8BC4\u4F30\u8FBE\u6807\uFF09");
+        if (!reviewDone)
+          missingReasons.push("\u9A8C\u8BC1\u590D\u76D8\u6C89\u6DC0\uFF08\u5F85\u5B8C\u6210\u590D\u76D8\u603B\u7ED3\uFF09");
+        const recordIds = [...new Set([...practiceRecs, ...evalRecs, ...reviewRecs].map((r) => r.id))];
+        const summary = { mode: "structured", ready, ref, projectId: ref.projectId, goalNodeId: ref.goalNodeId || "", practiceNodeId: ref.nodeId, evalNodeId: ref.evalNodeId || "", reviewNodeId: ref.reviewNodeId || "", days: Number(ref.verificationDays) || 7, frequency: ref.frequency || "daily", practiceCount: practiceRecs.length, requiredCount, practiceMet, evalPassed, evalFailed, reviewDone, recordIds, missingReasons };
+        if (ready)
+          return summary;
+        if (!best)
+          best = summary;
+      }
+      return best;
+    }
+    const legacyRecs = principlePracticeRecords(state, item);
+    return { mode: "legacy", ready: legacyRecs.length > 0, ref: refs[refs.length - 1], projectId: refs[refs.length - 1].projectId, practiceNodeId: refs[refs.length - 1].nodeId, practiceCount: legacyRecs.length, requiredCount: 1, practiceMet: legacyRecs.length > 0, evalPassed: true, evalFailed: false, reviewDone: true, recordIds: legacyRecs.map((r) => r.id), missingReasons: legacyRecs.length ? [] : ["\u81F3\u5C11 1 \u6B21\u771F\u5B9E\u5B9E\u8DF5\u6253\u5361"] };
   }
   function inferPrincipleOrigin(sourceRefs = [], explicitOrigin = "", explicitPavilion = "", sourceMailMessageId = "") {
     const validOrigins = Object.keys(principleOriginMeta);
@@ -15631,17 +15680,22 @@ function bootPrototypeRuntime() {
     const item = (state.growth?.principles || []).find((p) => p.id === id);
     if (!item || item.archived)
       throw Error("\u8FD9\u6761\u884C\u4E3A\u89C4\u8303\u4E0D\u5B58\u5728\u6216\u5DF2\u6536\u8D77\uFF0C\u65E0\u6CD5\u8F6C\u5165\u6B63\u5F0F\u76EE\u5F55\u3002");
-    const records = principlePracticeRecords(state, item);
+    const progress = principleVerificationProgress(state, item);
+    const records = (state.records || []).filter((r) => r && progress.recordIds.includes(r.id));
     if (principleStage(item) === "formal")
-      return { item, promoted: false, records };
-    if (!records.length)
-      throw Error("\u8BF7\u5148\u4E3A\u8FD9\u6761\u8003\u5BDF\u671F\u89C4\u8303\u5B89\u6392\u5E76\u5B8C\u6210\u81F3\u5C11 1 \u6B21\u771F\u5B9E\u5B9E\u8DF5\u6253\u5361\uFF0C\u901A\u8FC7\u5B9E\u8DF5\u9A8C\u8BC1\u540E\u624D\u80FD\u8FDB\u5165\u6B63\u5F0F\u884C\u4E3A\u89C4\u8303\u76EE\u5F55\u3002");
+      return { item, promoted: false, records, progress };
+    if (!progress.ready) {
+      if (progress.mode === "structured") {
+        throw Error("\u5C1A\u672A\u5B8C\u6210\u957F\u671F\u89C4\u8303\u5B9E\u8DF5\u9A8C\u8BC1\uFF0C\u6682\u4E0D\u53EF\u8F6C\u5165\u6B63\u5F0F\u76EE\u5F55\uFF1A\u8FD8\u9700\u5B8C\u6210 " + progress.missingReasons.join("\u3001") + "\u3002");
+      }
+      throw Error("\u8BF7\u5148\u4E3A\u8FD9\u6761\u8003\u5BDF\u671F\u89C4\u8303\u5728\u4FEE\u8EAB\u9601\u5B89\u6392\u957F\u671F\u5B9E\u8DF5\u9A8C\u8BC1\u5E76\u5B8C\u6210\u5B9E\u8DF5\u6253\u5361\u3001\u76EE\u6807\u8BC4\u4F30\u8FBE\u6807\u4E0E\u590D\u76D8\uFF0C\u901A\u8FC7\u9A8C\u8BC1\u540E\u624D\u80FD\u8FDB\u5165\u6B63\u5F0F\u884C\u4E3A\u89C4\u8303\u76EE\u5F55\u3002");
+    }
     item.stage = "formal";
     item.verifiedAt = at;
-    item.verifiedRecordIds = records.map((r) => r.id);
+    item.verifiedRecordIds = progress.recordIds.length ? progress.recordIds : records.map((r) => r.id);
     item.verificationNote = String(verificationNote || "").trim();
     item.updatedAt = at;
-    return { item, promoted: true, records };
+    return { item, promoted: true, records, progress };
   }
   function createPrinciplePractice(state, id, revisionId, request, today = domainDate2()) {
     const item = state.growth.principles.find((p) => p.id === id);
@@ -15651,15 +15705,100 @@ function bootPrototypeRuntime() {
     if (existing)
       return { reference: existing, created: false };
     const title = String(request.title || "").trim(), date = request.date;
+    const daysRaw = request.days === void 0 || request.days === null || request.days === "" ? 7 : Number(request.days);
+    const days = Math.round(daysRaw);
+    const frequency = ["daily", "weekdays", "weekly"].includes(request.frequency) ? request.frequency : "daily";
+    const reqRaw = request.requiredCount === void 0 || request.requiredCount === null || request.requiredCount === "" ? principleDefaultRequiredCount(days, frequency) : Number(request.requiredCount);
+    const requiredCount = Math.round(reqRaw);
     if (!request.id || title.length < 2 || title.length > 30 || !domainValidDate2(date) || date < today)
       throw Error("\u8BF7\u586B\u51992\uFF5E30\u5B57\u884C\u52A8\u540D\u79F0\uFF0C\u5E76\u9009\u62E9\u4ECA\u5929\u6216\u4EE5\u540E\u7684\u8BA1\u5212\u65E5\u671F\u3002");
-    const project = { id: domainId2("project"), title: ("\u8BD5\u4E00\u8BD5 \xB7 " + title).slice(0, 30), desc: "\u6765\u81EA\u6211\u7684\u539F\u5219\uFF1A" + item.title + "\n" + item.statement, pavilion: "cultivation", category: "\u4FEE\u8EAB\u7ACB\u5BAA", startDate: date, endDate: domainShift(date, 6), status: "active", completedDays: [], isArchived: false, sourcePrincipleId: id, sourcePrincipleRevisionId: revisionId };
-    const node = domainNode({ title, nodeType: "custom", plannedDate: date, evidenceType: "none", cardPayload: { description: title, plannedMinutes: 0, principleOrigin: { id, revisionId }, customFieldsSchema: [{ key: "observation", label: "\u6211\u5B9E\u9645\u5C1D\u8BD5\u6216\u89C2\u5BDF\u5230\u4E86\u4EC0\u4E48", type: "text", required: true }] } }, project);
+    if (!Number.isInteger(days) || days < 3 || days > 90)
+      throw Error("\u8003\u5BDF\u9A8C\u8BC1\u5468\u671F\u9700\u8BBE\u7F6E\u5728 3\uFF5E90 \u5929\u4E4B\u95F4\uFF0C\u786E\u4FDD\u6709\u5145\u5206\u7684\u957F\u671F\u8DF5\u884C\u8FC7\u7A0B\u3002");
+    if (!Number.isInteger(requiredCount) || requiredCount < 1 || requiredCount > days)
+      throw Error("\u8FBE\u6807\u8DF5\u884C\u6B21\u6570\u9700\u5728 1\uFF5E" + days + " \u6B21\u4E4B\u95F4\u3002");
+    const endDate = domainShift(date, days - 1);
+    const project = { id: domainId2("project"), title: ("\u9A8C\u8BC1 \xB7 " + title).slice(0, 30), desc: "\u6765\u81EA\u8003\u5BDF\u671F\u884C\u4E3A\u89C4\u8303\uFF1A\u300A" + item.title + "\u300B\n" + item.statement + "\n\u8003\u5BDF\u5468\u671F\uFF1A" + days + " \u5929\uFF08\u8FBE\u6807\u8981\u6C42\uFF1A\u2265" + requiredCount + " \u6B21\u771F\u5B9E\u8DF5\u884C + \u8FBE\u6807\u8BC4\u4F30 + \u9A8C\u8BC1\u590D\u76D8\uFF09", pavilion: "cultivation", category: "\u4FEE\u8EAB\u7ACB\u5BAA", startDate: date, endDate, status: "active", completedDays: [], isArchived: false, sourcePrincipleId: id, sourcePrincipleRevisionId: revisionId };
+    const origin = { id, revisionId };
+    const goalNode = domainNode({
+      title: ("\u9A8C\u8BC1\u76EE\u6807 \xB7 " + item.title).slice(0, 30),
+      nodeType: "goal",
+      plannedDate: date,
+      frequency: "once",
+      isCheckinNode: false,
+      dependencies: [],
+      canvasPosition: { x: 80, y: 90 },
+      cardPayload: {
+        description: "\u68C0\u9A8C\u300A" + item.title + "\u300B\u662F\u5426\u80FD\u5728 " + days + " \u5929\u957F\u671F\u5B9E\u8DF5\u4E2D\u771F\u6B63\u5185\u5316\u843D\u5730\uFF0C\u4F5C\u4E3A\u672B\u671F\u76EE\u6807\u8BC4\u4F30\u4E0E\u8F6C\u6B63\u4F9D\u636E\u3002",
+        evidenceType: "none",
+        principleOrigin: origin,
+        metrics: [{ id: domainId2("metric"), name: "\u5468\u671F\u5185\u8FBE\u6807\u8DF5\u884C\u6B21\u6570", targetValue: ">=" + requiredCount + "\u6B21" }],
+        acceptanceCriteria: "\u5728 " + days + " \u5929\u5185\u5B8C\u6210\u4E0D\u5C11\u4E8E " + requiredCount + " \u6B21\u771F\u5B9E\u8DF5\u884C\u6253\u5361\uFF0C\u672B\u671F\u76EE\u6807\u8BC4\u4F30\u8FBE\u6807\u5E76\u5B8C\u6210\u9A8C\u8BC1\u590D\u76D8\u3002"
+      }
+    }, project);
+    const practiceNode = domainNode({
+      title,
+      nodeType: "habit",
+      plannedDate: date,
+      frequency,
+      isCheckinNode: true,
+      dependencies: [],
+      canvasPosition: { x: 470, y: 90 },
+      cardPayload: {
+        description: "\u6309\u5468\u671F\u6301\u7EED\u8DF5\u884C\u300A" + item.title + "\u300B\uFF0C\u771F\u5B9E\u8BB0\u5F55\u6BCF\u6B21\u505A\u5230\u4E0E\u9047\u5230\u7684\u56F0\u96BE\uFF0C\u4E3A\u8003\u5BDF\u8FBE\u6807\u8BC4\u4F30\u79EF\u7D2F\u4E8B\u5B9E\u4F9D\u636E\u3002",
+        plannedMinutes: 0,
+        evidenceType: "none",
+        principleOrigin: origin,
+        checklist: [
+          { id: domainId2("item"), title, required: true },
+          { id: domainId2("item"), title: "\u5BF9\u7167\u300A" + item.title.slice(0, 18) + "\u300B\u81EA\u67E5\u4ECA\u65E5\u843D\u5B9E\u60C5\u51B5", required: true }
+        ]
+      }
+    }, project);
+    const evalNode = domainNode({
+      title: "\u8003\u5BDF\u8FBE\u6807\u8BC4\u4F30",
+      nodeType: "evaluate",
+      plannedDate: endDate,
+      frequency: "once",
+      isCheckinNode: true,
+      dependencies: [practiceNode.id],
+      canvasPosition: { x: 860, y: 90 },
+      cardPayload: {
+        description: "\u5BF9\u7167\u5DE6\u4FA7\u300C" + goalNode.title + "\u300D\u8BBE\u5B9A\u7684\u91CF\u5316\u6307\u6807\u4E0E " + days + " \u5929\u957F\u671F\u8DF5\u884C\u5B9E\u7EE9\uFF0C\u5982\u5B9E\u8BC4\u4F30\u662F\u5426\u771F\u6B63\u8FBE\u6807\u3002",
+        plannedMinutes: 0,
+        evidenceType: "none",
+        targetGoalId: goalNode.id,
+        principleOrigin: origin
+      }
+    }, project);
+    const reviewNode = domainNode({
+      title: "\u9A8C\u8BC1\u590D\u76D8\u6C89\u6DC0",
+      nodeType: "review",
+      plannedDate: endDate,
+      frequency: "once",
+      isCheckinNode: true,
+      dependencies: [evalNode.id],
+      canvasPosition: { x: 1250, y: 90 },
+      cardPayload: {
+        description: "\u7ED3\u5408\u6574\u4E2A\u8003\u5BDF\u5468\u671F\u7684\u8DF5\u884C\u8BB0\u5F55\u4E0E\u8FBE\u6807\u8BC4\u4F30\u7ED3\u679C\uFF0C\u603B\u7ED3\u4F53\u4F1A\u4E0E\u6539\u8FDB\u70B9\uFF1B\u9A8C\u8BC1\u8FBE\u6807\u540E\u5373\u53EF\u6B63\u5F0F\u6C89\u6DC0\u5165\u884C\u4E3A\u89C4\u8303\u76EE\u5F55\u3002",
+        plannedMinutes: 0,
+        evidenceType: "text",
+        improvementList: [],
+        principleOrigin: origin
+      }
+    }, project);
+    const nodes = [goalNode, practiceNode, evalNode, reviewNode];
+    const edges = [
+      { id: domainId2("edge"), sourceId: goalNode.id, targetId: practiceNode.id, type: "\u5173\u8054", label: "\u76EE\u6807\u62C6\u89E3" },
+      { id: domainId2("edge"), sourceId: practiceNode.id, targetId: evalNode.id, type: "\u524D\u7F6E", label: "\u957F\u671F\u8DF5\u884C \u2192 \u8FBE\u6807\u8BC4\u4F30" },
+      { id: domainId2("edge"), sourceId: evalNode.id, targetId: reviewNode.id, type: "\u524D\u7F6E", label: "\u8BC4\u4F30\u5B8C\u6210 \u2192 \u590D\u76D8\u6C89\u6DC0" }
+    ];
     state.projects.push(project);
-    state.nodesByProject[project.id] = [node];
-    const reference = { requestId: request.id, projectId: project.id, nodeId: node.id, principleRevisionId: revisionId, createdAt: (/* @__PURE__ */ new Date()).toISOString() };
+    state.nodesByProject[project.id] = nodes;
+    state.edgesByProject = state.edgesByProject || {};
+    state.edgesByProject[project.id] = edges;
+    const reference = { requestId: request.id, projectId: project.id, nodeId: practiceNode.id, goalNodeId: goalNode.id, evalNodeId: evalNode.id, reviewNodeId: reviewNode.id, verificationDays: days, frequency, requiredPracticeCount: requiredCount, principleRevisionId: revisionId, createdAt: (/* @__PURE__ */ new Date()).toISOString() };
     item.actionRefs.push(reference);
-    return { reference, project, node, created: true };
+    return { reference, project, node: practiceNode, goalNode, practiceNode, evalNode, reviewNode, nodes, edges, created: true };
   }
   const portfolioThemes2 = { learning: { label: "\u5B66\u4E60\u4E0E\u65B9\u6CD5", icon: "\u{1F4DA}" }, life: { label: "\u751F\u6D3B\u4E0E\u81EA\u7ACB", icon: "\u{1F33F}" }, interest: { label: "\u5174\u8DA3\u4E0E\u521B\u9020", icon: "\u{1F3A8}" }, health: { label: "\u8FD0\u52A8\u4E0E\u5065\u5EB7", icon: "\u{1F6B2}" }, relationships: { label: "\u76F8\u5904\u4E0E\u8D23\u4EFB", icon: "\u{1F91D}" }, discovery: { label: "\u63A2\u7D22\u4E0E\u53D1\u73B0", icon: "\u{1F50E}" }, other: { label: "\u6682\u672A\u5206\u7C7B", icon: "\u{1F4CC}" } };
   const portfolioMoments2 = { achieved: "\u6211\u505A\u5230\u4E86", progress: "\u6211\u6709\u8FDB\u6B65", trying: "\u6211\u613F\u610F\u5C1D\u8BD5", discovered: "\u6211\u6709\u65B0\u53D1\u73B0", remember: "\u503C\u5F97\u8BB0\u4F4F" };
@@ -22630,11 +22769,7 @@ function bootPrototypeRuntime() {
     });
     getDomainState().family = { childName: child, guardianNames: guardians, version: (old.version || 0) + 1, signedAt: (/* @__PURE__ */ new Date()).toISOString(), clauses, versions: [...old.versions || [], ...old.signedAt ? [{ ...old, versions: void 0 }] : []] };
     closeGrowthDialog("domain-family-editor");
-    if (typeof syncFamilyClausesIntoJiafeng === "function")
-      syncFamilyClausesIntoJiafeng();
-    if (typeof refreshPrincipleList === "function")
-      refreshPrincipleList();
-    domainEvent("family.signed", String(getDomainState().family.version), "\u5171\u540C\u786E\u8BA4\u4E86\u4E00\u4E2A\u65B0\u7684\u5BB6\u98CE\u4E0E\u5BB6\u5EAD\u7EA6\u5B9A\u7248\u672C");
+    domainEvent("family.signed", String(getDomainState().family.version), "\u5171\u540C\u786E\u8BA4\u4E86\u4E00\u4E2A\u65B0\u7684\u5BB6\u5EAD\u7EA6\u5B9A\u7248\u672C");
     openFamilyPactModal();
     return true;
   };
@@ -25284,98 +25419,29 @@ function bootPrototypeRuntime() {
       const cleanTitle = String(p.title || "").trim();
       const hasStop = /[。！？；.!?]$/.test(cleanTitle);
       const isProbation = !p.archived && principleStage(p) === "probation";
-      const practiceCount = isProbation ? principlePracticeRecords(getDomainState(), p).length : 0;
-      const seal = isProbation ? practiceCount > 0 ? '<em class="principle-classic-seal is-ready">\u53EF\u8F6C\u6B63</em>' : '<em class="principle-classic-seal">\u8003\u5BDF</em>' : p.archived ? '<em class="principle-classic-seal is-archived">\u5DF2\u6536\u8D77</em>' : "";
+      const verifyReady = isProbation && principleVerificationProgress(getDomainState(), p).ready;
+      const seal = isProbation ? verifyReady ? '<em class="principle-classic-seal is-ready">\u53EF\u8F6C\u6B63</em>' : '<em class="principle-classic-seal">\u8003\u5BDF</em>' : p.archived ? '<em class="principle-classic-seal is-archived">\u5DF2\u6536\u8D77</em>' : "";
       return '<span role="button" tabindex="0" class="principle-classic-entry" data-principle-id="' + escapeIslandText(p.id) + '" onclick="openPersonalPrinciple(' + escapeIslandText(JSON.stringify(p.id)) + `)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" title="\u70B9\u51FB\u67E5\u770B\u300A` + escapeIslandText(cleanTitle) + '\u300B\u8BE6\u7EC6\u5185\u5BB9"><span class="principle-classic-num">' + principleChineseOrdinal(idx + 1) + '\u3001</span><span class="principle-classic-title">' + escapeIslandText(cleanTitle) + "</span>" + (hasStop ? "" : '<span class="principle-classic-punct">\u3002</span>') + seal + "</span>";
     }).join('<span class="principle-classic-sep" aria-hidden="true">\u3000</span>');
     return '<div class="principle-classical-scroll' + (large ? " is-folio" : "") + '"><div class="principle-classical-passage" role="list">' + entries + "</div></div>";
   }
-  function syncFamilyClausesIntoJiafeng() {
-    const state = getDomainState(), family = state?.family, data = growthData();
-    if (!family || !family.signedAt || !Array.isArray(family.clauses) || !family.clauses.length)
-      return false;
-    const actorMap = { child: "\u5B69\u5B50", guardian: "\u5BB6\u957F", together: "\u4E00\u8D77" };
-    const activeClauseIds = /* @__PURE__ */ new Set();
-    const signedDate = domainValidDate2((family.signedAt || "").slice(0, 10)) ? (family.signedAt || "").slice(0, 10) : domainDate2();
-    let changed = false;
-    for (const clause of family.clauses) {
-      if (!clause || !clause.id || !String(clause.text || "").trim())
-        continue;
-      activeClauseIds.add(clause.id);
-      const actor = clause.actor || "child", actorLabel = actorMap[actor] || "\u5B69\u5B50", cleanText = String(clause.text).trim();
-      const title = (actorLabel + "\uFF1A" + cleanText).slice(0, 30);
-      const statement = actorLabel + "\u5171\u540C\u7EA6\u5B9A\uFF1A" + cleanText;
-      const reason = (family.childName || "\u5B69\u5B50") + "\u4E0E" + (family.guardianNames || "\u5BB6\u957F") + "\u5171\u540C\u5546\u5B9A\uFF08\u7B2C" + (family.version || 1) + "\u7248\uFF09";
-      const existing = data.principles.find((p) => p.familyClauseId === clause.id);
-      if (existing) {
-        if (existing.title !== title || existing.statement !== statement || existing.familyActor !== actor || existing.archived) {
-          existing.title = title;
-          existing.statement = statement;
-          existing.reason = reason;
-          existing.familyActor = actor;
-          existing.familyVersion = family.version || 1;
-          existing.archived = false;
-          existing.updatedAt = family.signedAt || (/* @__PURE__ */ new Date()).toISOString();
-          changed = true;
-        }
-      } else {
-        data.principles.push({
-          id: domainId2("principle"),
-          revisionId: domainId2("principle-rev"),
-          step: "jiafeng",
-          stage: "formal",
-          formationOrigin: "parent_email",
-          sourcePavilion: "",
-          familyClauseId: clause.id,
-          familyActor: actor,
-          familyVersion: family.version || 1,
-          title,
-          statement,
-          reason,
-          question: "",
-          date: signedDate,
-          verifiedAt: family.signedAt || (/* @__PURE__ */ new Date()).toISOString(),
-          verifiedRecordIds: [],
-          sourceRefs: [],
-          actionRefs: [],
-          versions: [],
-          archived: false,
-          createdAt: family.signedAt || (/* @__PURE__ */ new Date()).toISOString(),
-          updatedAt: family.signedAt || (/* @__PURE__ */ new Date()).toISOString()
-        });
-        changed = true;
-      }
-    }
-    for (const p of data.principles) {
-      if (p.familyClauseId && !activeClauseIds.has(p.familyClauseId) && !p.archived) {
-        p.archived = true;
-        changed = true;
-      }
-    }
-    return changed;
-  }
   function openJiafengMailNegotiation() {
-    const state = getDomainState(), f = state.family || {};
     const jiafengItems = (growthData().principles || []).filter((p) => !p.archived && p.step === "jiafeng");
-    const lines2 = jiafengItems.length ? jiafengItems.map((p, i) => i + 1 + ". " + p.title + (p.statement && p.statement !== p.title ? " \u2014 " + p.statement : "")) : (f.clauses || []).map((c, i) => i + 1 + ". " + ({ child: "\u5B69\u5B50", guardian: "\u5BB6\u957F", together: "\u4E00\u8D77" }[c.actor] || "\u5B69\u5B50") + "\uFF1A" + c.text);
+    const lines2 = jiafengItems.map((p, i) => i + 1 + ". " + p.title + (p.statement && p.statement !== p.title ? " \u2014 " + p.statement : ""));
     return openShareItemByMail({
-      category: "family",
-      dialogTitle: "\u{1F4EE} \u7ED9\u7238\u7238\u5988\u5988\u5199\u4FE1\u5546\u91CF\u5BB6\u98CE\u4E0E\u5BB6\u5EAD\u7EA6\u5B9A",
-      subject: "\u60F3\u548C\u7238\u7238\u5988\u5988\u5546\u91CF\u6211\u4EEC\u7684\u5BB6\u98CE\u4E0E\u5BB6\u5EAD\u7EA6\u5B9A",
-      body: "\u7238\u7238\u5988\u5988\u597D\uFF01\u6211\u60F3\u4E00\u8D77\u5546\u91CF\u6211\u4EEC\u7684\u5BB6\u98CE\u4E0E\u5BB6\u5EAD\u7EA6\u5B9A\uFF1A\n" + (lines2.join("\n") || "\uFF08\u76EE\u524D\u8FD8\u6CA1\u6709\u7EA6\u5B9A\u6761\u6B3E\uFF09") + "\n\n\u6211\u7684\u60F3\u6CD5\u662F\uFF1A"
+      category: "principle",
+      dialogTitle: "\u{1F4EE} \u7ED9\u7238\u7238\u5988\u5988\u5199\u4FE1\u5546\u91CF\u5BB6\u98CE\u4F20\u627F",
+      subject: "\u60F3\u548C\u7238\u7238\u5988\u5988\u5546\u91CF\u6211\u4EEC\u7684\u5BB6\u98CE\u4F20\u627F",
+      body: "\u7238\u7238\u5988\u5988\u597D\uFF01\u6211\u60F3\u4E00\u8D77\u5546\u91CF\u6211\u4EEC\u7684\u5BB6\u98CE\u4F20\u627F\uFF1A\n" + (lines2.join("\n") || "\uFF08\u76EE\u524D\u8FD8\u6CA1\u6709\u5BB6\u98CE\u6761\u76EE\uFF09") + "\n\n\u6211\u7684\u60F3\u6CD5\u662F\uFF1A"
     });
   }
   function principleJiafengUnifiedBarHtml() {
-    const f = getDomainState().family || {};
-    const repairs = (window2.USER_PROFILE_STATE?.violationRecords || []).length;
-    const metaText = f.signedAt ? escapeIslandText((f.childName || "\u5B69\u5B50") + " \u4E0E " + (f.guardianNames || "\u5BB6\u957F") + " \xB7 \u5DF2\u5171\u540C\u786E\u8BA4\u7B2C " + (f.version || 1) + " \u7248" + (repairs ? " \xB7 " + repairs + " \u6B21\u6C9F\u901A\u4FEE\u590D\u8BB0\u5F55" : "")) : "\u53EF\u901A\u8FC7\u5BB6\u957F\u90AE\u4EF6\u7EA6\u5B9A\u6216\u73B0\u573A\u4E00\u8D77\u5546\u5B9A\u5BB6\u5EAD\u6761\u6B3E\uFF0C\u5171\u540C\u9075\u5B88\u3001\u5171\u540C\u4FEE\u590D\u3002";
-    return '<section class="principle-family-unified-bar"><div class="principle-family-unified-info"><strong>\u{1F3EE} \u5BB6\u5EAD\u7EA6\u5B9A\u4E0E\u5BB6\u98CE\u5171\u5B88</strong><span>' + metaText + '</span></div><div class="principles-toolbar">' + principleButton("\u270D\uFE0F \u5171\u540C\u5546\u5B9A / \u4FEE\u8BA2\u6761\u6B3E", "openFamilyProfile()", false) + principleButton("\u{1F91D} \u6C9F\u901A\u4E0E\u5171\u540C\u4FEE\u590D" + (repairs ? " (" + repairs + ")" : ""), "openFamilyPactModal()", true) + principleButton("\u{1F4EE} \u5BC4\u4FE1\u5546\u91CF", "openJiafengMailNegotiation()", true) + (f.signedAt ? principleButton("\u{1F4E5} \u5BFC\u51FA\u7EA6\u5B9A", "printFamilyPact()", true) : "") + "</div></section>";
+    return '<section class="principle-family-unified-bar"><div class="principle-family-unified-info"><strong>\u{1F3EE} \u5BB6\u98CE\u4F20\u627F \xB7 \u5BB6\u957F\u90AE\u4EF6\u76F4\u8FBE\u8003\u5BDF\u671F</strong><span>\u5BB6\u957F\u53D1\u9001\u4E3B\u9898\u4EE5\u300C\u5BB6\u98CE\uFF1A\u300D\u6216\u300C\u5BB6\u5EAD\u7EA6\u5B9A\uFF1A\u300D\u5F00\u5934\u7684\u90AE\u4EF6\uFF0C\u5B69\u5B50\u91C7\u7EB3\u540E\u8FDB\u5165\u8003\u5BDF\u671F\uFF0C\u5728\u4FEE\u8EAB\u9601\u5B8C\u6210\u957F\u671F\u89C4\u8303\u9A8C\u8BC1\u5373\u53EF\u8F6C\u5165\u6B63\u5F0F\u884C\u4E3A\u89C4\u8303\u3002</span></div><div class="principles-toolbar">' + principleButton("\u{1F4EC} \u67E5\u6536\u5BB6\u957F\u90AE\u4EF6", "openFamilyMailbox()", false) + principleButton("\u{1F4EE} \u5199\u4FE1\u548C\u5BB6\u957F\u5546\u91CF", "openJiafengMailNegotiation()", true) + "</div></section>";
   }
   function refreshPrincipleList() {
     const list = document.getElementById("principle-list");
     if (!list)
       return;
-    syncFamilyClausesIntoJiafeng();
     principleRenderIncomingProposals();
     principleRenderStageBar();
     const items = principleFilteredItems();
@@ -25383,22 +25449,22 @@ function bootPrototypeRuntime() {
     principleRenderEightTabs(items);
     const pagesEl = document.getElementById("principle-pages");
     const probationWaiting = (growthData().principles || []).filter((p) => !p.archived && principleStage(p) === "probation").length;
-    const stageHint = principleListView === "formal" && !items.length && probationWaiting > 0 ? '<div class="principle-probation-hint"><span>\u{1F50D} \u5F53\u524D\u6709 <strong>' + probationWaiting + "</strong> \u6761\u89C4\u8303\u6B63\u5728\u8003\u5BDF\u671F\u7B49\u5F85\u5B9E\u8DF5\u9A8C\u8BC1\uFF0C\u5B8C\u6210\u5B9E\u8DF5\u540E\u5373\u53EF\u8F6C\u5165\u6B63\u5F0F\u76EE\u5F55\u3002</span>" + principleButton("\u67E5\u770B\u8003\u5BDF\u671F\u89C4\u8303", "setPrincipleView('probation')", true) + "</div>" : "";
+    const stageHint = principleListView === "formal" && !items.length && probationWaiting > 0 ? '<div class="principle-probation-hint"><span>\u{1F50D} \u5F53\u524D\u6709 <strong>' + probationWaiting + "</strong> \u6761\u89C4\u8303\u6B63\u5728\u8003\u5BDF\u671F\u7B49\u5F85\u957F\u671F\u5B9E\u8DF5\u9A8C\u8BC1\uFF0C\u5B8C\u6210\u9A8C\u8BC1\u95ED\u73AF\u540E\u5373\u53EF\u8F6C\u5165\u6B63\u5F0F\u76EE\u5F55\u3002</span>" + principleButton("\u67E5\u770B\u8003\u5BDF\u671F\u89C4\u8303", "setPrincipleView('probation')", true) + "</div>" : "";
     if (principleStepFilter === "all") {
       if (pagesEl)
         pagesEl.innerHTML = "";
       list.innerHTML = stageHint + '<div class="principles-eight-grid">' + principleStepKeys.map((key) => {
         const s2 = principleSteps[key], stepItems2 = items.filter((p) => p.step === key);
-        const emptyMsg = key === "jiafeng" ? "\u8FD8\u6CA1\u6709\u5BB6\u98CE\u6216\u5BB6\u5EAD\u7EA6\u5B9A\uFF0C\u53EF\u6536\u53D6\u5BB6\u957F\u90AE\u4EF6\u7EA6\u5B9A\u6216\u70B9\u4E0B\u65B9\u300C\u5171\u540C\u5546\u5B9A\u7EA6\u5B9A\u300D\u3002" : principleListView === "formal" ? "\u6B64\u7BC7\u865A\u5E2D\u5F85\u64B0\uFF0C\u5F85\u5B9E\u8DF5\u9A8C\u8BC1\u540E\u6536\u5F55\u5165\u5377\u3002" : "\u6B64\u7BC7\u5F53\u524D\u6682\u65E0\u8BE5\u72B6\u6001\u4E0B\u7684\u884C\u4E3A\u89C4\u8303\u3002";
-        return '<section class="principle-chapter-card" data-step="' + key + '"><header class="principle-chapter-head">  <div><span class="principle-chapter-layer">' + escapeIslandText(s2.layer) + "</span><h3>" + s2.icon + " \u7B2C" + s2.order + "\u76EE \xB7 " + escapeIslandText(s2.name) + '</h3></div>  <span class="principle-chapter-badge">' + (stepItems2.length ? "\u5171 " + stepItems2.length + " \u5219" : "\u5F85\u64B0") + '</span></header><p class="principle-child-plain">' + escapeIslandText(s2.childPlain) + '</p><details class="principle-classic-fold"><summary>\u{1F4DC} \u8BFB\u4E00\u53E5\u5BFC\u8BFB\u539F\u8BDD</summary><blockquote>\u201C' + escapeIslandText(s2.classicQuote) + '\u201D</blockquote><p class="growth-muted">\u751F\u6D3B\u5C0F\u4F8B\u5B50\uFF1A' + escapeIslandText(s2.lifeExample) + '</p></details><div class="principle-chapter-items">' + principleClassicalPassageHtml(stepItems2, emptyMsg, false) + '</div><footer class="principle-chapter-foot">' + (stepItems2.length ? '<span class="principle-click-tip">\u70B9\u51FB\u6587\u4E2D\u89C4\u8303\u53EF\u67E5\u770B\u8BE6\u60C5</span>' : "") + (key === "jiafeng" ? principleButton("\u270D\uFE0F \u5171\u540C\u5546\u5B9A\u7EA6\u5B9A", "openFamilyProfile()", true) : "") + principleButton("\u{1F4D6} \u5C55\u9605\u672C\u7BC7", "setPrincipleStepFilter(" + JSON.stringify(key) + ")", true) + "</footer></section>";
+        const emptyMsg = key === "jiafeng" ? "\u8FD8\u6CA1\u6709\u5BB6\u98CE\u4F20\u627F\u6761\u76EE\uFF0C\u5BB6\u957F\u53EF\u901A\u8FC7\u4EB2\u5B50\u90AE\u7BB1\u53D1\u9001\u4E3B\u9898\u4EE5\u300C\u5BB6\u98CE\uFF1A\u300D\u5F00\u5934\u7684\u90AE\u4EF6\uFF0C\u5B69\u5B50\u91C7\u7EB3\u540E\u8FDB\u5165\u8003\u5BDF\u671F\u9A8C\u8BC1\u3002" : principleListView === "formal" ? "\u6B64\u7BC7\u865A\u5E2D\u5F85\u64B0\uFF0C\u5F85\u957F\u671F\u5B9E\u8DF5\u9A8C\u8BC1\u540E\u6536\u5F55\u5165\u5377\u3002" : "\u6B64\u7BC7\u5F53\u524D\u6682\u65E0\u8BE5\u72B6\u6001\u4E0B\u7684\u884C\u4E3A\u89C4\u8303\u3002";
+        return '<section class="principle-chapter-card" data-step="' + key + '"><header class="principle-chapter-head">  <div><span class="principle-chapter-layer">' + escapeIslandText(s2.layer) + "</span><h3>" + s2.icon + " \u7B2C" + s2.order + "\u76EE \xB7 " + escapeIslandText(s2.name) + '</h3></div>  <span class="principle-chapter-badge">' + (stepItems2.length ? "\u5171 " + stepItems2.length + " \u5219" : "\u5F85\u64B0") + '</span></header><p class="principle-child-plain">' + escapeIslandText(s2.childPlain) + '</p><details class="principle-classic-fold"><summary>\u{1F4DC} \u8BFB\u4E00\u53E5\u5BFC\u8BFB\u539F\u8BDD</summary><blockquote>\u201C' + escapeIslandText(s2.classicQuote) + '\u201D</blockquote><p class="growth-muted">\u751F\u6D3B\u5C0F\u4F8B\u5B50\uFF1A' + escapeIslandText(s2.lifeExample) + '</p></details><div class="principle-chapter-items">' + principleClassicalPassageHtml(stepItems2, emptyMsg, false) + '</div><footer class="principle-chapter-foot">' + (stepItems2.length ? '<span class="principle-click-tip">\u70B9\u51FB\u6587\u4E2D\u89C4\u8303\u53EF\u67E5\u770B\u8BE6\u60C5</span>' : "") + principleButton("\u{1F4D6} \u5C55\u9605\u672C\u7BC7", "setPrincipleStepFilter(" + JSON.stringify(key) + ")", true) + "</footer></section>";
       }).join("") + "</div>";
       return;
     }
     const s = principleSteps[principleStepFilter], stepIdx = principleStepKeys.indexOf(principleStepFilter), totalSteps = principleStepKeys.length;
     const prevKey = principleStepKeys[(stepIdx + totalSteps - 1) % totalSteps], nextKey = principleStepKeys[(stepIdx + 1) % totalSteps];
     const stepItems = items.filter((p) => p.step === principleStepFilter);
-    const emptySingle = principleStepFilter === "jiafeng" ? "\u8FD8\u6CA1\u6709\u5BB6\u98CE\u6216\u5BB6\u5EAD\u7EA6\u5B9A\u6761\u6B3E\uFF1A\u53EF\u4EE5\u70B9\u51FB\u4E0A\u65B9\u300C\u270D\uFE0F \u5171\u540C\u5546\u5B9A / \u4FEE\u8BA2\u6761\u6B3E\u300D\u4E0E\u5BB6\u4EBA\u4E00\u8D77\u5546\u5B9A\uFF0C\u6216\u901A\u8FC7\u4EB2\u5B50\u90AE\u7BB1\u63A5\u6536\u5BB6\u957F\u53D1\u6765\u7684\u300C\u5BB6\u98CE\uFF1A\u300D\u7EA6\u5B9A\u90AE\u4EF6\u3002" : principleListView === "formal" ? "\u8FD9\u4E00\u76EE\u8FD8\u6CA1\u6709\u901A\u8FC7\u5B9E\u8DF5\u9A8C\u8BC1\u7684\u6B63\u5F0F\u89C4\u8303\u3002\u8BF7\u5148\u4ECE\u89C4\u5212\u6A21\u5757\u7684\u590D\u76D8\u5361\u7247\u6C89\u6DC0\uFF0C\u6216\u63A5\u6536\u5BB6\u957F\u90AE\u4EF6\u7EA6\u5B9A\u8FDB\u5165\u8003\u5BDF\u671F\uFF0C\u5B8C\u6210\u5B9E\u8DF5\u9A8C\u8BC1\u540E\u5373\u53EF\u6536\u5F55\u5165\u5377\u3002" : "\u8FD9\u4E00\u76EE\u5F53\u524D\u6CA1\u6709\u8BE5\u72B6\u6001\u4E0B\u7684\u884C\u4E3A\u89C4\u8303\u3002";
-    list.innerHTML = stageHint + '<div class="principles-single-stage"><section class="principle-single-banner">  <div class="principle-single-top">    <div><span class="principle-chapter-layer">' + escapeIslandText(s.layer) + " \xB7 \u7B2C" + s.order + "\u76EE</span><h3>" + s.icon + " " + escapeIslandText(s.name) + " \xB7 " + escapeIslandText(s.label) + '</h3><p class="principle-child-plain">' + escapeIslandText(s.childPlain) + '</p></div>    <div class="principle-single-nav">' + principleButton("\u25C0\uFE0F " + principleSteps[prevKey].name, "setPrincipleStepFilter(" + JSON.stringify(prevKey) + ")", true) + principleButton("\u{1F4DC} \u5168\u666F", "setPrincipleStepFilter('all')", true) + principleButton(principleSteps[nextKey].name + " \u25B6\uFE0F", "setPrincipleStepFilter(" + JSON.stringify(nextKey) + ")", true) + '</div>  </div>  <details class="principle-classic-fold"><summary>\u{1F4DC} \u5BFC\u8BFB\u539F\u8BDD\u4E0E\u751F\u6D3B\u5C0F\u4F8B\u5B50</summary><blockquote>\u201C' + escapeIslandText(s.classicQuote) + "\u201D</blockquote><p>\u751F\u6D3B\u5C0F\u4F8B\u5B50\uFF1A" + escapeIslandText(s.lifeExample) + "</p></details></section>" + (principleStepFilter === "jiafeng" ? principleJiafengUnifiedBarHtml() : "") + '<article class="principle-folio-sheet">  <header class="principle-folio-header"><span class="principle-folio-title">\u300A' + escapeIslandText(s.name) + '\u7BC7\u300B</span><span class="principle-chapter-badge">' + (stepItems.length ? "\u5171 " + stepItems.length + " \u5219" : "\u865A\u5E2D\u5F85\u64B0") + "</span></header>" + principleClassicalPassageHtml(stepItems, emptySingle, true) + (stepItems.length ? '<p class="principle-folio-hint">\u{1F4A1} \u70B9\u51FB\u7BC7\u4E2D\u4EFB\u610F\u4E00\u6761\u884C\u4E3A\u89C4\u8303\u6587\u5B57\uFF0C\u5373\u53EF\u5F39\u51FA\u8BE5\u89C4\u8303\u7684\u5B8C\u6574\u8BF4\u660E\u3001\u51FA\u5904\u3001\u5B9E\u8DF5\u8BB0\u5F55\u4E0E' + (principleStepFilter === "jiafeng" ? "\u5171\u540C\u4FEE\u590D" : "\u64CD\u4F5C") + "\u3002</p>" : "") + "</article></div>";
+    const emptySingle = principleStepFilter === "jiafeng" ? "\u8FD8\u6CA1\u6709\u5BB6\u98CE\u4F20\u627F\u6761\u76EE\uFF1A\u5BB6\u957F\u53EF\u901A\u8FC7\u4EB2\u5B50\u90AE\u7BB1\u53D1\u9001\u4E3B\u9898\u4EE5\u300C\u5BB6\u98CE\uFF1A\u300D\u6216\u300C\u5BB6\u5EAD\u7EA6\u5B9A\uFF1A\u300D\u5F00\u5934\u7684\u90AE\u4EF6\uFF0C\u5B69\u5B50\u6536\u4FE1\u91C7\u7EB3\u540E\u81EA\u52A8\u8FDB\u5165\u8003\u5BDF\u671F\uFF0C\u5B8C\u6210\u4FEE\u8EAB\u9601\u957F\u671F\u89C4\u8303\u9A8C\u8BC1\u540E\u6536\u5165\u6B63\u5F0F\u76EE\u5F55\u3002" : principleListView === "formal" ? "\u8FD9\u4E00\u76EE\u8FD8\u6CA1\u6709\u901A\u8FC7\u5B9E\u8DF5\u9A8C\u8BC1\u7684\u6B63\u5F0F\u89C4\u8303\u3002\u8BF7\u5148\u4ECE\u89C4\u5212\u6A21\u5757\u7684\u590D\u76D8\u5361\u7247\u6C89\u6DC0\uFF0C\u6216\u63A5\u6536\u5BB6\u957F\u90AE\u4EF6\u7EA6\u5B9A\u8FDB\u5165\u8003\u5BDF\u671F\uFF0C\u5B8C\u6210\u957F\u671F\u89C4\u8303\u9A8C\u8BC1\u540E\u5373\u53EF\u6536\u5F55\u5165\u5377\u3002" : "\u8FD9\u4E00\u76EE\u5F53\u524D\u6CA1\u6709\u8BE5\u72B6\u6001\u4E0B\u7684\u884C\u4E3A\u89C4\u8303\u3002";
+    list.innerHTML = stageHint + '<div class="principles-single-stage"><section class="principle-single-banner">  <div class="principle-single-top">    <div><span class="principle-chapter-layer">' + escapeIslandText(s.layer) + " \xB7 \u7B2C" + s.order + "\u76EE</span><h3>" + s.icon + " " + escapeIslandText(s.name) + " \xB7 " + escapeIslandText(s.label) + '</h3><p class="principle-child-plain">' + escapeIslandText(s.childPlain) + '</p></div>    <div class="principle-single-nav">' + principleButton("\u25C0\uFE0F " + principleSteps[prevKey].name, "setPrincipleStepFilter(" + JSON.stringify(prevKey) + ")", true) + principleButton("\u{1F4DC} \u5168\u666F", "setPrincipleStepFilter('all')", true) + principleButton(principleSteps[nextKey].name + " \u25B6\uFE0F", "setPrincipleStepFilter(" + JSON.stringify(nextKey) + ")", true) + '</div>  </div>  <details class="principle-classic-fold"><summary>\u{1F4DC} \u5BFC\u8BFB\u539F\u8BDD\u4E0E\u751F\u6D3B\u5C0F\u4F8B\u5B50</summary><blockquote>\u201C' + escapeIslandText(s.classicQuote) + "\u201D</blockquote><p>\u751F\u6D3B\u5C0F\u4F8B\u5B50\uFF1A" + escapeIslandText(s.lifeExample) + "</p></details></section>" + (principleStepFilter === "jiafeng" ? principleJiafengUnifiedBarHtml() : "") + '<article class="principle-folio-sheet">  <header class="principle-folio-header"><span class="principle-folio-title">\u300A' + escapeIslandText(s.name) + '\u7BC7\u300B</span><span class="principle-chapter-badge">' + (stepItems.length ? "\u5171 " + stepItems.length + " \u5219" : "\u865A\u5E2D\u5F85\u64B0") + "</span></header>" + principleClassicalPassageHtml(stepItems, emptySingle, true) + (stepItems.length ? '<p class="principle-folio-hint">\u{1F4A1} \u70B9\u51FB\u7BC7\u4E2D\u4EFB\u610F\u4E00\u6761\u884C\u4E3A\u89C4\u8303\u6587\u5B57\uFF0C\u5373\u53EF\u5F39\u51FA\u8BE5\u89C4\u8303\u7684\u5B8C\u6574\u8BF4\u660E\u3001\u51FA\u5904\u3001\u957F\u671F\u9A8C\u8BC1\u8FDB\u5EA6\u4E0E\u64CD\u4F5C\u3002</p>' : "") + "</article></div>";
     if (pagesEl)
       pagesEl.innerHTML = "";
   }
@@ -25746,43 +25812,20 @@ function bootPrototypeRuntime() {
     showIslandToast(isNew ? "\u{1F50D} \u5DF2\u5B58\u5165\u300C\u8003\u5BDF\u671F\u300D\uFF0C\u5B89\u6392\u5E76\u5B8C\u6210\u5B9E\u8DF5\u9A8C\u8BC1\u540E\u5373\u53EF\u8F6C\u5165\u6B63\u5F0F\u884C\u4E3A\u89C4\u8303\u76EE\u5F55\uFF01" : "\u2705 \u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303\u4FEE\u8BA2\u5DF2\u4FDD\u5B58\u3002");
     return item;
   }
-  function submitPrincipleRepair(principleId) {
-    const item = principleItem(principleId);
-    if (!item)
-      return false;
-    const state = getDomainState(), reason = document.getElementById("principle-repair-reason")?.value.trim() || "", action = document.getElementById("principle-repair-action")?.value.trim() || "", days = Number(document.getElementById("principle-repair-days")?.value ?? 1);
-    if (!reason || !action || !Number.isInteger(days) || days < 1 || days > 30 || !document.getElementById("principle-repair-confirm")?.checked) {
-      showIslandToast("\u8BF7\u5171\u540C\u586B\u5199\u5177\u4F53\u4E8B\u5B9E\u3001\u6539\u5584\u884C\u52A8\u30011\uFF5E30\u5929\u5B89\u6392\u5E76\u52FE\u9009\u53CC\u65B9\u540C\u610F\u3002");
-      return false;
+  function principleVerificationPanelHtml(item) {
+    const state = getDomainState(), stage = principleStage(item), prog = principleVerificationProgress(state, item);
+    if (stage === "formal") {
+      return '<section class="principle-probation-box is-formal"><h4>\u{1F4DC} \u5DF2\u6536\u5165\u6B63\u5F0F\u884C\u4E3A\u89C4\u8303\u76EE\u5F55</h4><p>\u5DF2\u901A\u8FC7\u957F\u671F\u89C4\u8303\u5B9E\u8DF5\u9A8C\u8BC1\uFF08\u7D2F\u8BA1\u5173\u8054 <strong>' + Math.max(prog.recordIds.length, (item.verifiedRecordIds || []).length) + "</strong> \u6761\u771F\u5B9E\u5B9E\u8DF5/\u8BC4\u4F30/\u590D\u76D8\u8BB0\u5F55" + (item.verifiedAt ? "\uFF0C\u8F6C\u6B63\u65E5\u671F\uFF1A" + escapeIslandText(item.verifiedAt.slice(0, 10)) : "") + "\uFF09\u3002</p></section>";
     }
-    const actor = item.familyActor || "together", actorLabel = { child: "\u5B69\u5B50", guardian: "\u5BB6\u957F", together: "\u4E00\u8D77" }[actor] || "\u4E00\u8D77";
-    const id = domainId2("repair"), project = { id: domainId2("project"), title: ("\u4E00\u8D77\u6539\u5584 \xB7 " + action).slice(0, 30), pavilion: "cultivation", category: "\u4FEE\u8EAB\u7ACB\u5BAA", desc: reason, startDate: domainDate2(), endDate: domainShift(domainDate2(), days - 1), completedDays: [], isArchived: false, sourceViolationId: id, sourcePrincipleId: item.id };
-    const node = domainNode({ title: action.slice(0, 30), nodeType: "habit", frequency: days === 1 ? "once" : "daily", evidenceType: "none", description: "\u5BB6\u98CE\u4E0E\u5BB6\u5EAD\u7EA6\u5B9A\u5171\u540C\u4FEE\u590D\uFF08\u8D23\u4EFB\u4E3B\u4F53\uFF1A" + actorLabel + "\uFF09\u3002" + reason, checklistItems: [action] }, project);
-    state.projects.push(project);
-    state.nodesByProject[project.id] = [node];
-    window2.PROJECT_CANVAS_STORE[project.id] = { nodes: [node], edges: [], cardsHtml: "" };
-    const record = { id, date: domainDate2(), time: (/* @__PURE__ */ new Date()).toISOString(), principleId: item.id, clauseId: item.familyClauseId || item.id, clause: item.title, actor, reason, familyVersion: state.family?.version || item.familyVersion || 1, remedyProjectId: project.id, repairStatus: "planned" };
-    window2.USER_PROFILE_STATE.violationRecords = window2.USER_PROFILE_STATE.violationRecords || [];
-    window2.USER_PROFILE_STATE.violationRecords.unshift(record);
-    window2.USER_PROFILE_STATE.violationCount = window2.USER_PROFILE_STATE.violationRecords.length;
-    domainEvent("family.repair-planned", id, "\u4E3A\u5BB6\u98CE\u4E0E\u5BB6\u5EAD\u7EA6\u5B9A\u300A" + item.title + "\u300B\u5B89\u6392\u5171\u540C\u4FEE\u590D\u884C\u52A8", { projectId: project.id, principleId: item.id });
-    refreshDomainProjections();
-    if (typeof updatePavilionBadges === "function")
-      updatePavilionBadges();
-    openPersonalPrinciple(principleId);
-    showIslandToast("\u{1F91D} \u5DF2\u5C06\u6539\u5584\u884C\u52A8\u653E\u5165\u4FEE\u8EAB\u9601\uFF0C\u5B8C\u6210\u540E\u53CC\u65B9\u4E00\u8D77\u56DE\u770B\u786E\u8BA4\u4FEE\u590D\uFF01");
-    return record;
-  }
-  function principleRepairSectionHtml(item) {
-    if (!item || item.step !== "jiafeng" || item.archived)
-      return "";
-    const state = getDomainState(), repairs = (window2.USER_PROFILE_STATE?.violationRecords || []).filter((v) => v.principleId === item.id || item.familyClauseId && v.clauseId === item.familyClauseId);
-    const actorNames = { child: "\u5B69\u5B50", guardian: "\u5BB6\u957F", together: "\u4E00\u8D77" };
-    const listHtml = repairs.map((v) => {
-      const closed = v.repairStatus === "confirmed", canClose = repairCanClose(v, state);
-      return '<article class="principle-source"><p><strong>' + escapeIslandText(v.date || v.time?.slice(0, 10) || "\u5386\u53F2\u65E5\u671F") + "</strong> \xB7 " + escapeIslandText(v.reason) + '</p><p class="growth-muted">\u8D23\u4EFB\u4E3B\u4F53\uFF1A' + escapeIslandText(actorNames[v.actor] || "\u4E00\u8D77") + " \xB7 " + (closed ? "\u2713 \u53CC\u65B9\u5DF2\u786E\u8BA4\u4FEE\u590D" : canClose ? "\u884C\u52A8\u5DF2\u5B8C\u6210\uFF0C\u7B49\u5F85\u4E00\u8D77\u56DE\u770B" : "\u8FD8\u5728\u6C9F\u901A\u6216\u5C1D\u8BD5\u6539\u5584") + "</p>" + (v.remedyProjectId ? principleButton("\u770B\u770B\u4FEE\u8EAB\u9601\u6539\u5584\u884C\u52A8", "closeGrowthDialog('principle-detail');enterTertiaryWorkspace(" + JSON.stringify(v.remedyProjectId) + ")", true) : "") + (!closed ? '<label><input type="checkbox" id="repair-child-' + v.id + '"> \u5B69\u5B50\u786E\u8BA4\u5DF2\u4E00\u8D77\u56DE\u770B</label><label><input type="checkbox" id="repair-guardian-' + v.id + '"> \u5BB6\u957F\u786E\u8BA4\u5DF2\u4E00\u8D77\u56DE\u770B</label>' + growthInput("repair-note-" + v.id, "\u6211\u4EEC\u600E\u6837\u4FEE\u590D\u4E86\u5F71\u54CD\uFF1F", "", "text") + principleButton("\u5171\u540C\u786E\u8BA4\u8FD9\u6B21\u4FEE\u590D", "confirmFamilyRepair(" + JSON.stringify(v.id) + ")", true) : "<p>" + escapeIslandText(v.repairNote || "") + "</p>") + "</article>";
-    }).join("");
-    return '<details class="principle-classic-fold" style="margin:12px 0;"><summary>\u{1F91D} \u672A\u6309\u8FD9\u6761\u5BB6\u98CE/\u7EA6\u5B9A\u505A\u5230\uFF1F\u53D1\u8D77\u5171\u540C\u4FEE\u590D' + (repairs.length ? "\uFF08\u5DF2\u6709 " + repairs.length + " \u6761\u8BB0\u5F55\uFF09" : "") + '</summary><p class="growth-muted">\u53EA\u8BB0\u5F55\u5177\u4F53\u4E8B\u5B9E\u548C\u9700\u8981\u4FEE\u590D\u7684\u5F71\u54CD\uFF0C\u4E0D\u6263\u5206\u3001\u4E0D\u8BC4\u5224\uFF0C\u5546\u91CF\u4E00\u4E2A 1\uFF5E30 \u5929\u7684\u5C0F\u6539\u5584\u884C\u52A8\u653E\u5230\u4FEE\u8EAB\u9601\u8BD5\u4E00\u8BD5\u3002</p>' + growthInput("principle-repair-reason", "\u53D1\u751F\u4E86\u4EC0\u4E48\uFF1F", "", "text") + growthInput("principle-repair-action", "\u6211\u4EEC\u5546\u91CF\u613F\u610F\u5C1D\u8BD5\u7684\u6539\u5584\u884C\u52A8", "", "text") + growthInput("principle-repair-days", "\u5C1D\u8BD5\u51E0\u5929\uFF1F\uFF081\uFF5E30\u5929\uFF09", 1, "number") + '<label style="display:flex;align-items:center;gap:6px;margin:8px 0;"><input id="principle-repair-confirm" type="checkbox">\u53CC\u65B9\u5DF2\u5E73\u9759\u6838\u5B9E\uFF0C\u5E76\u540C\u610F\u8FD9\u4E2A\u6539\u5584\u884C\u52A8</label>' + principleButton("\u8BB0\u5F55\u5E76\u653E\u5165\u4FEE\u8EAB\u9601\u8BD5\u4E00\u8BD5", "submitPrincipleRepair(" + JSON.stringify(item.id) + ")", false) + (listHtml ? '<div style="margin-top:10px;">' + listHtml + "</div>" : "") + "</details>";
+    if (prog.mode === "structured") {
+      const projExists = state.projects.some((p) => p.id === prog.projectId && !p.moduleRemoved);
+      const stepsHtml = '<ul class="principle-verify-checklist"><li class="' + (prog.practiceMet ? "is-done" : "") + '"><span>' + (prog.practiceMet ? "\u2705" : "\u23F3") + "</span><div><strong>1. \u957F\u671F\u8DF5\u884C\u6253\u5361\uFF08" + prog.days + " \u5929\u5468\u671F\uFF09</strong><small>\u5DF2\u5B8C\u6210 " + prog.practiceCount + " / " + prog.requiredCount + ' \u6B21\u8FBE\u6807\u8DF5\u884C</small></div></li><li class="' + (prog.evalPassed ? "is-done" : prog.evalFailed ? "is-warn" : "") + '"><span>' + (prog.evalPassed ? "\u2705" : prog.evalFailed ? "\u26A0\uFE0F" : "\u23F3") + "</span><div><strong>2. \u8003\u5BDF\u8FBE\u6807\u8BC4\u4F30</strong><small>" + (prog.evalPassed ? "\u5DF2\u901A\u8FC7\u76EE\u6807\u8BC4\u4F30\uFF08\u8FBE\u6807\uFF09" : prog.evalFailed ? "\u4E0A\u6B21\u8BC4\u4F30\u672A\u8FBE\u6807\uFF0C\u8BF7\u590D\u76D8\u603B\u7ED3\u540E\u7EE7\u7EED\u8DF5\u884C\u6216\u5F00\u542F\u65B0\u4E00\u8F6E\u9A8C\u8BC1" : "\u5B8C\u6210\u5468\u671F\u8DF5\u884C\u540E\u5728\u8111\u56FE\u8BC4\u4F30\u8282\u70B9\u5BF9\u7167\u76EE\u6807\u9A8C\u6536") + '</small></div></li><li class="' + (prog.reviewDone ? "is-done" : "") + '"><span>' + (prog.reviewDone ? "\u2705" : "\u23F3") + "</span><div><strong>3. \u9A8C\u8BC1\u590D\u76D8\u6C89\u6DC0</strong><small>" + (prog.reviewDone ? "\u5DF2\u5B8C\u6210\u8003\u5BDF\u671F\u590D\u76D8\u603B\u7ED3" : "\u8BC4\u4F30\u5B8C\u6210\u540E\u5728\u590D\u76D8\u8282\u70B9\u5199\u4E0B\u4F53\u4F1A\u4E0E\u6536\u83B7") + "</small></div></li></ul>";
+      return '<section class="principle-probation-box"><h4>\u{1F50D} \u8003\u5BDF\u671F\u957F\u671F\u89C4\u8303\u9A8C\u8BC1\u8FDB\u5EA6</h4>' + stepsHtml + (prog.ready ? '<p>\u{1F389} \u8FD9\u6761\u8003\u5BDF\u671F\u89C4\u8303\u5DF2\u5B8C\u6210\u957F\u671F\u8DF5\u884C\u3001\u76EE\u6807\u8BC4\u4F30\u8FBE\u6807\u4E0E\u9A8C\u8BC1\u590D\u76D8\uFF0C\u6EE1\u8DB3\u8F6C\u6B63\u6761\u4EF6\uFF01</p><div class="principles-toolbar">' + principleButton("\u2705 \u901A\u8FC7\u957F\u671F\u9A8C\u8BC1 \xB7 \u8F6C\u5165\u6B63\u5F0F\u884C\u4E3A\u89C4\u8303\u76EE\u5F55", "promotePersonalPrincipleToFormal(" + JSON.stringify(item.id) + ")", false) + (projExists ? principleButton("\u{1F5FA}\uFE0F \u6253\u5F00\u4FEE\u8EAB\u9601\u9A8C\u8BC1\u8111\u56FE", "closeGrowthDialog('principle-detail');enterTertiaryWorkspace(" + JSON.stringify(prog.projectId) + ")", true) : "") + "</div>" : '<p>\u9A8C\u8BC1\u4E00\u6761\u884C\u4E3A\u89C4\u8303\u9700\u8981\u5B8C\u6574\u7684\u300C\u76EE\u6807 \u2192 \u957F\u671F\u8DF5\u884C \u2192 \u8BC4\u4F30\u8FBE\u6807 \u2192 \u590D\u76D8\u300D\u95ED\u73AF\uFF0C\u5168\u90E8\u8FBE\u6210\u540E\u5373\u53EF\u6B63\u5F0F\u6C89\u6DC0\u5165\u76EE\u5F55\u3002</p><div class="principles-toolbar">' + (projExists ? principleButton("\u{1F5FA}\uFE0F \u6253\u5F00\u4FEE\u8EAB\u9601\u9A8C\u8BC1\u8111\u56FE", "closeGrowthDialog('principle-detail');enterTertiaryWorkspace(" + JSON.stringify(prog.projectId) + ")", false) : "") + principleButton("\u{1F9EA} \u5F00\u542F\u65B0\u4E00\u8F6E\u9A8C\u8BC1\u8BA1\u5212", "openPrincipleAction(" + JSON.stringify(item.id) + ")", true) + "</div>") + "</section>";
+    }
+    if (prog.mode === "legacy" && prog.ready) {
+      return '<section class="principle-probation-box"><h4>\u{1F50D} \u8003\u5BDF\u671F\u5B9E\u8DF5\u9A8C\u8BC1\u8FDB\u5EA6</h4><p>\u{1F389} \u5DF2\u5B8C\u6210 <strong>' + prog.practiceCount + '</strong> \u6B21\u771F\u5B9E\u5B9E\u8DF5\u6253\u5361\uFF0C\u6EE1\u8DB3\u8F6C\u6B63\u6761\u4EF6\uFF01</p><div class="principles-toolbar">' + principleButton("\u2705 \u901A\u8FC7\u5B9E\u8DF5\u9A8C\u8BC1 \xB7 \u8F6C\u5165\u6B63\u5F0F\u884C\u4E3A\u89C4\u8303\u76EE\u5F55", "promotePersonalPrincipleToFormal(" + JSON.stringify(item.id) + ")", false) + principleButton("\u{1F9EA} \u5B89\u6392\u957F\u671F\u89C4\u8303\u9A8C\u8BC1", "openPrincipleAction(" + JSON.stringify(item.id) + ")", true) + "</div></section>";
+    }
+    return '<section class="principle-probation-box"><h4>\u{1F50D} \u8003\u5BDF\u671F\u957F\u671F\u89C4\u8303\u9A8C\u8BC1</h4><p>\u6BCF\u6761\u884C\u4E3A\u89C4\u8303\u4E0E\u5BB6\u98CE\u521D\u6B21\u8FDB\u5165\u90FD\u987B\u7ECF\u8FC7\u957F\u671F\u3001\u89C4\u8303\u7684\u5B9E\u8DF5\u9A8C\u8BC1\uFF1A\u70B9\u51FB\u4E0B\u65B9\u6309\u94AE\u5C06\u5728 <strong>\u4FEE\u8EAB\u9601</strong> \u81EA\u52A8\u521B\u5EFA\u5305\u542B\u300C\u{1F3AF} \u9A8C\u8BC1\u76EE\u6807 \u2192 \u{1F501} \u957F\u671F\u8DF5\u884C\u6253\u5361 \u2192 \u{1F3C1} \u8003\u5BDF\u8FBE\u6807\u8BC4\u4F30 \u2192 \u{1F4DD} \u9A8C\u8BC1\u590D\u76D8\u6C89\u6DC0\u300D\u56DB\u6B65\u95ED\u73AF\u7684\u8111\u56FE\u9879\u76EE\uFF0C\u8FBE\u6807\u5E76\u5B8C\u6210\u590D\u76D8\u540E\u5373\u53EF\u6C89\u6DC0\u4E3A\u6B63\u5F0F\u884C\u4E3A\u89C4\u8303\u3002</p><div class="principles-toolbar">' + principleButton("\u{1F9EA} \u5B89\u6392\u957F\u671F\u5B9E\u8DF5\u9A8C\u8BC1\uFF08\u751F\u6210\u56DB\u6B65\u8111\u56FE\uFF09", "openPrincipleAction(" + JSON.stringify(item.id) + ")", false) + "</div></section>";
   }
   function openPersonalPrinciple(id, revisionId = "") {
     const item = principleItem(id);
@@ -25797,19 +25840,12 @@ function bootPrototypeRuntime() {
     }
     principleDetailSession = { id, revisionId };
     const old = value !== item, s = principleSteps[value.step] || principleSteps.xiushen;
-    const stage = principleStage(item), practiceRecs = principlePracticeRecords(getDomainState(), item);
-    let probationPanel = "";
-    if (!old && !item.archived) {
-      if (stage === "probation") {
-        probationPanel = '<section class="principle-probation-box"><h4>\u{1F50D} \u8003\u5BDF\u671F\u5B9E\u8DF5\u9A8C\u8BC1\u8FDB\u5EA6</h4>' + (practiceRecs.length ? "<p>\u{1F389} \u8FD9\u6761\u8003\u5BDF\u671F\u89C4\u8303\u5DF2\u5B8C\u6210 <strong>" + practiceRecs.length + '</strong> \u6B21\u771F\u5B9E\u5B9E\u8DF5\u6253\u5361\uFF0C\u6EE1\u8DB3\u8F6C\u6B63\u6761\u4EF6\uFF01</p><div class="principles-toolbar">' + principleButton("\u2705 \u901A\u8FC7\u5B9E\u8DF5\u9A8C\u8BC1 \xB7 \u8F6C\u5165\u6B63\u5F0F\u884C\u4E3A\u89C4\u8303\u76EE\u5F55", "promotePersonalPrincipleToFormal(" + JSON.stringify(id) + ")", false) + principleButton("\u{1F9EA} \u518D\u5B89\u6392\u4E00\u6B21\u5B9E\u8DF5", "openPrincipleAction(" + JSON.stringify(id) + ")", true) + "</div>" : '<p>\u6BCF\u6761\u884C\u4E3A\u89C4\u8303\u521D\u6B21\u8FDB\u5165\u90FD\u9700\u5148\u7ECF\u8FC7\u8003\u5BDF\u671F\uFF1A\u8BF7\u5148\u70B9\u4E0B\u65B9\u6309\u94AE\u5B89\u6392\u4E00\u6B21\u771F\u5B9E\u5B9E\u8DF5\u5E76\u5728\u9996\u9875\u5B8C\u6210\u6253\u5361\uFF0C\u9A8C\u8BC1\u901A\u8FC7\u540E\u624D\u80FD\u8F6C\u5165\u6B63\u5F0F\u884C\u4E3A\u89C4\u8303\u76EE\u5F55\u3002</p><div class="principles-toolbar">' + principleButton("\u{1F9EA} \u5B89\u6392\u8003\u5BDF\u5B9E\u8DF5", "openPrincipleAction(" + JSON.stringify(id) + ")", false) + "</div>") + "</section>";
-      } else {
-        probationPanel = '<section class="principle-probation-box is-formal"><h4>\u{1F4DC} \u5DF2\u6536\u5165\u6B63\u5F0F\u884C\u4E3A\u89C4\u8303\u76EE\u5F55</h4><p>' + (item.familyClauseId ? "\u5DF2\u7531\u5B69\u5B50\u4E0E\u5BB6\u957F\u5171\u540C\u5546\u5B9A\u786E\u8BA4\uFF08\u7B2C " + (item.familyVersion || 1) + " \u7248\uFF09" : "\u5DF2\u901A\u8FC7 <strong>" + Math.max(practiceRecs.length, (item.verifiedRecordIds || []).length) + "</strong> \u6B21\u771F\u5B9E\u5B9E\u8DF5\u9A8C\u8BC1") + (item.verifiedAt ? "\uFF08\u786E\u8BA4\u65E5\u671F\uFF1A" + escapeIslandText(item.verifiedAt.slice(0, 10)) + "\uFF09" : "") + "\u3002</p></section>";
-      }
-    }
+    const stage = principleStage(item);
+    const probationPanel = !old && !item.archived ? principleVerificationPanelHtml(item) : "";
     principleDialog(
       "principle-detail",
       old ? "\u5B9E\u8DF5\u53D1\u751F\u65F6\u7684\u89C4\u8303\u7248\u672C" : "\u{1F4DC} \u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303 \xB7 \u8BE6\u9605",
-      '<div class="principle-norm-top"><div class="principle-norm-meta">' + principleOriginBadgeHtml(value) + "<span>" + s.icon + " \u7B2C" + s.order + "\u76EE \xB7 " + escapeIslandText(s.name) + "</span><span>" + escapeIslandText(value.date) + "</span></div>" + principleStageBadgeHtml(item, old) + "</div><h3>" + escapeIslandText(value.title) + '</h3><p class="principle-child-plain">' + escapeIslandText(s.childPlain) + '</p><p class="principle-story">' + escapeIslandText(value.statement) + "</p>" + (item.sourceMailFrom ? '<p class="growth-muted">\u{1F4EE} \u5BB6\u957F\u90AE\u4EF6\u7EA6\u5B9A\u6765\u6E90\uFF1A' + escapeIslandText(item.sourceMailFrom) + "</p>" : "") + ((value.media || []).length ? '<div class="mailbox-msg-media">' + (value.media || []).map((m) => principleButton("\u{1F4CE} " + m.name, "openDomainMedia(" + JSON.stringify(m.id) + ")", true)).join("") + "</div>" : "") + (value.classicQuote ? '<blockquote class="principle-inline-quote">\u{1F4DC} \u5BC4\u8BED\uFF1A' + escapeIslandText(value.classicQuote) + "</blockquote>" : "") + (value.reason ? '<h3>\u4E3A\u4EC0\u4E48\u8FD9\u6837\u5B9A</h3><p class="principle-story">' + escapeIslandText(value.reason) + "</p>" : "") + (value.question ? "<h3>\u8FD8\u60F3\u7EE7\u7EED\u4E86\u89E3</h3><p>" + escapeIslandText(value.question) + "</p>" : "") + probationPanel + (!old ? principleRepairSectionHtml(item) : "") + '<div class="principles-toolbar">' + (old ? principleButton("\u770B\u770B\u73B0\u5728\u7684\u89C4\u8303", "openPersonalPrinciple(" + JSON.stringify(id) + ")") : (item.familyClauseId ? principleButton("\u270D\uFE0F \u5171\u540C\u4FEE\u8BA2\u5BB6\u5EAD\u7EA6\u5B9A", "closeGrowthDialog('principle-detail');openFamilyProfile()") : principleButton("\u56DE\u770B\u5E76\u4FEE\u8BA2", "openPrincipleEditor(" + JSON.stringify(id) + ")")) + (!item.archived && stage === "formal" ? principleButton("\u5B89\u6392\u5DE9\u56FA\u5B9E\u8DF5", "openPrincipleAction(" + JSON.stringify(id) + ")") : "") + principleButton("\u{1F4EE} \u5BC4\u4FE1\u544A\u77E5\u7238\u7238\u5988\u5988", "closeGrowthDialog('principle-detail');openShareItemByMail(" + JSON.stringify({ category: value.step === "jiafeng" ? "family" : "principle", dialogTitle: "\u{1F4EE} \u628A\u8FD9\u6761\u884C\u4E3A\u89C4\u8303\u5BC4\u7ED9\u7238\u7238\u5988\u5988", subject: "\u884C\u4E3A\u89C4\u8303\u8FDB\u5C55\u6C47\u62A5\uFF1A\u300A" + value.title + "\u300B\uFF08" + (stage === "formal" ? "\u5DF2\u8F6C\u5165\u6B63\u5F0F\u76EE\u5F55" : "\u8003\u5BDF\u671F\u5B9E\u8DF5\u4E2D") + "\uFF09", body: "\u7238\u7238\u5988\u5988\u597D\uFF01\n\u5173\u4E8E\u6211\u4EEC\u5728\u300C" + s.name + "\u300D\u4E0B\u786E\u7ACB\u7684\u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303\u300A" + value.title + "\u300B\uFF08\u5F53\u524D\u72B6\u6001\uFF1A" + (stage === "formal" ? "\u6B63\u5F0F\u884C\u4E3A\u89C4\u8303" : "\u8003\u5BDF\u671F \xB7 \u6B63\u5728\u5B9E\u8DF5\u9A8C\u8BC1\u4E2D") + "\uFF09\uFF1A\n\n" + value.statement + "\n\n\u5199\u4FE1\u548C\u4F60\u4EEC\u5206\u4EAB\u6211\u7684\u8FDB\u5C55\uFF01", media: value.media || [] }) + ")", true) + principleButton(item.archived ? "\u6062\u590D\u8FD9\u6761\u89C4\u8303" : "\u5148\u6536\u8D77\u6765", "archivePersonalPrinciple(" + JSON.stringify(id) + "," + !item.archived + ")")) + "</div><h3>\u6C89\u6DC0\u6765\u6E90</h3>" + ((value.sourceRefs || []).map(principleReferenceHtml).join("") || (item.familyClauseId ? '<p class="growth-muted">\u6765\u81EA\u5B69\u5B50\u4E0E\u5BB6\u957F\u5171\u540C\u786E\u8BA4\u7684\u5BB6\u5EAD\u7EA6\u5B9A\u6761\u6B3E\u3002</p>' : item.sourceMailFrom ? '<p class="growth-muted">\u6765\u81EA\u5BB6\u957F\u90AE\u4EF6\u7EA6\u5B9A\uFF08' + escapeIslandText(item.sourceMailFrom) + "\uFF09\u3002</p>" : '<p class="growth-muted">\u6765\u81EA\u89C4\u5212\u6A21\u5757\u6C89\u6DC0\u3002</p>')) + "<h3>\u8003\u5BDF\u4E0E\u5B9E\u8DF5\u8BB0\u5F55</h3>" + ((item.actionRefs || []).filter((r) => !old || r.principleRevisionId === revisionId).map((r) => principleButton("\u67E5\u770B\u5B9E\u8DF5\u4E0E\u539F\u59CB\u8BB0\u5F55", "openPrincipleActionHistory(" + JSON.stringify(id) + "," + JSON.stringify(r.requestId) + ")")).join("") || '<p class="growth-muted">\u8FD8\u6CA1\u6709\u5B89\u6392\u8003\u5BDF\u5B9E\u8DF5\u884C\u52A8\u3002\u70B9\u51FB\u4E0A\u65B9\u300C\u{1F9EA} \u5B89\u6392\u8003\u5BDF\u5B9E\u8DF5\u300D\u53BB\u8BD5\u4E00\u6B21\u5427\u3002</p>') + (!old && item.versions.length ? "<details><summary>\u4E4B\u524D\u7684\u4FEE\u8BA2\u7248\u672C \xB7 " + item.versions.length + " \u7248</summary>" + item.versions.map((v) => principleButton(v.date + " \xB7 " + v.title, "openPersonalPrinciple(" + JSON.stringify(id) + "," + JSON.stringify(v.revisionId) + ")")).join("") + "</details>" : "")
+      '<div class="principle-norm-top"><div class="principle-norm-meta">' + principleOriginBadgeHtml(value) + "<span>" + s.icon + " \u7B2C" + s.order + "\u76EE \xB7 " + escapeIslandText(s.name) + "</span><span>" + escapeIslandText(value.date) + "</span></div>" + principleStageBadgeHtml(item, old) + "</div><h3>" + escapeIslandText(value.title) + '</h3><p class="principle-child-plain">' + escapeIslandText(s.childPlain) + '</p><p class="principle-story">' + escapeIslandText(value.statement) + "</p>" + (item.sourceMailFrom ? '<p class="growth-muted">\u{1F4EE} \u5BB6\u957F\u90AE\u4EF6\u6765\u6E90\uFF1A' + escapeIslandText(item.sourceMailFrom) + "</p>" : "") + ((value.media || []).length ? '<div class="mailbox-msg-media">' + (value.media || []).map((m) => principleButton("\u{1F4CE} " + m.name, "openDomainMedia(" + JSON.stringify(m.id) + ")", true)).join("") + "</div>" : "") + (value.classicQuote ? '<blockquote class="principle-inline-quote">\u{1F4DC} \u5BC4\u8BED\uFF1A' + escapeIslandText(value.classicQuote) + "</blockquote>" : "") + (value.reason ? '<h3>\u4E3A\u4EC0\u4E48\u8FD9\u6837\u5B9A</h3><p class="principle-story">' + escapeIslandText(value.reason) + "</p>" : "") + (value.question ? "<h3>\u8FD8\u60F3\u7EE7\u7EED\u4E86\u89E3</h3><p>" + escapeIslandText(value.question) + "</p>" : "") + probationPanel + '<div class="principles-toolbar">' + (old ? principleButton("\u770B\u770B\u73B0\u5728\u7684\u89C4\u8303", "openPersonalPrinciple(" + JSON.stringify(id) + ")") : principleButton("\u56DE\u770B\u5E76\u4FEE\u8BA2", "openPrincipleEditor(" + JSON.stringify(id) + ")")) + (!item.archived && stage === "formal" ? principleButton("\u5B89\u6392\u5DE9\u56FA\u5B9E\u8DF5", "openPrincipleAction(" + JSON.stringify(id) + ")") : "") + principleButton("\u{1F4EE} \u5BC4\u4FE1\u544A\u77E5\u7238\u7238\u5988\u5988", "closeGrowthDialog('principle-detail');openShareItemByMail(" + JSON.stringify({ category: "principle", dialogTitle: "\u{1F4EE} \u628A\u8FD9\u6761\u884C\u4E3A\u89C4\u8303\u5BC4\u7ED9\u7238\u7238\u5988\u5988", subject: "\u884C\u4E3A\u89C4\u8303\u8FDB\u5C55\u6C47\u62A5\uFF1A\u300A" + value.title + "\u300B\uFF08" + (stage === "formal" ? "\u5DF2\u8F6C\u5165\u6B63\u5F0F\u76EE\u5F55" : "\u8003\u5BDF\u671F\u9A8C\u8BC1\u4E2D") + "\uFF09", body: "\u7238\u7238\u5988\u5988\u597D\uFF01\n\u5173\u4E8E\u6211\u4EEC\u5728\u300C" + s.name + "\u300D\u4E0B\u786E\u7ACB\u7684\u884C\u4E3A\u89C4\u8303\u300A" + value.title + "\u300B\uFF08\u5F53\u524D\u72B6\u6001\uFF1A" + (stage === "formal" ? "\u6B63\u5F0F\u884C\u4E3A\u89C4\u8303" : "\u8003\u5BDF\u671F \xB7 \u6B63\u5728\u4FEE\u8EAB\u9601\u8FDB\u884C\u957F\u671F\u89C4\u8303\u9A8C\u8BC1") + "\uFF09\uFF1A\n\n" + value.statement + "\n\n\u5199\u4FE1\u548C\u4F60\u4EEC\u5206\u4EAB\u6211\u7684\u8FDB\u5C55\uFF01", media: value.media || [] }) + ")", true) + principleButton(item.archived ? "\u6062\u590D\u8FD9\u6761\u89C4\u8303" : "\u5148\u6536\u8D77\u6765", "archivePersonalPrinciple(" + JSON.stringify(id) + "," + !item.archived + ")") + "</div><h3>\u6C89\u6DC0\u6765\u6E90</h3>" + ((value.sourceRefs || []).map(principleReferenceHtml).join("") || (item.sourceMailFrom ? '<p class="growth-muted">\u6765\u81EA\u5BB6\u957F\u90AE\u4EF6\u5BB6\u98CE\u4F20\u627F\uFF08' + escapeIslandText(item.sourceMailFrom) + "\uFF09\u3002</p>" : '<p class="growth-muted">\u6765\u81EA\u89C4\u5212\u6A21\u5757\u6C89\u6DC0\u3002</p>')) + "<h3>\u8003\u5BDF\u4E0E\u9A8C\u8BC1\u9879\u76EE</h3>" + ((item.actionRefs || []).filter((r) => !old || r.principleRevisionId === revisionId).map((r) => principleButton("\u{1F5FA}\uFE0F \u67E5\u770B\u9A8C\u8BC1\u9879\u76EE\u4E0E\u8BB0\u5F55" + (r.verificationDays ? "\uFF08" + r.verificationDays + "\u5929\uFF09" : ""), "openPrincipleActionHistory(" + JSON.stringify(id) + "," + JSON.stringify(r.requestId) + ")")).join("") || '<p class="growth-muted">\u8FD8\u6CA1\u6709\u5B89\u6392\u8003\u5BDF\u9A8C\u8BC1\u8BA1\u5212\u3002\u70B9\u51FB\u4E0A\u65B9\u6309\u94AE\u5373\u53EF\u5728\u4FEE\u8EAB\u9601\u751F\u6210\u56DB\u6B65\u9A8C\u8BC1\u8111\u56FE\u3002</p>') + (!old && item.versions.length ? "<details><summary>\u4E4B\u524D\u7684\u4FEE\u8BA2\u7248\u672C \xB7 " + item.versions.length + " \u7248</summary>" + item.versions.map((v) => principleButton(v.date + " \xB7 " + v.title, "openPersonalPrinciple(" + JSON.stringify(id) + "," + JSON.stringify(v.revisionId) + ")")).join("") + "</details>" : "")
     );
     return true;
   }
@@ -25824,6 +25860,14 @@ function bootPrototypeRuntime() {
     openPersonalPrinciple(id);
     return true;
   }
+  function syncPrincipleActionPreset(daysVal) {
+    const daysEl = document.getElementById("principle-action-days"), freqEl = document.getElementById("principle-action-freq"), reqEl = document.getElementById("principle-action-required");
+    if (daysVal && daysEl)
+      daysEl.value = String(daysVal);
+    const d = Math.max(3, Math.min(90, Math.round(Number(daysEl?.value) || 7))), f = freqEl?.value || "daily";
+    if (reqEl)
+      reqEl.value = String(principleDefaultRequiredCount(d, f));
+  }
   function openPrincipleAction(id) {
     if (!planningWriteAllowed())
       return false;
@@ -25831,16 +25875,33 @@ function bootPrototypeRuntime() {
     if (!item || item.archived)
       return false;
     principleActionSession = { id, revisionId: item.revisionId, requestId: domainId2("principle-practice") };
-    principleDialog("principle-action-dialog", principleStage(item) === "probation" ? "\u{1F9EA} \u5B89\u6392\u8003\u5BDF\u671F\u5B9E\u8DF5\u9A8C\u8BC1" : "\u5B89\u6392\u4E00\u6B21\u5B9E\u8DF5\u5C0F\u884C\u52A8", "<p>\u6765\u81EA\u884C\u4E3A\u89C4\u8303\uFF1A" + escapeIslandText(item.title) + "</p><p>\u4F1A\u653E\u8FDB\u201C\u4FEE\u8EAB\u9601\u201D\u8BA1\u5212\u91CC\uFF1B\u5728\u9996\u9875\u5B8C\u6210\u8FD9\u6B21\u771F\u5B9E\u5B9E\u8DF5\u6253\u5361\u540E\uFF0C\u5373\u53EF\u56DE\u5230\u89C4\u8303\u8BE6\u60C5\u9875\u901A\u8FC7\u9A8C\u8BC1\u8F6C\u5165\u6B63\u5F0F\u76EE\u5F55\u3002</p>" + growthInput("principle-action-title", "\u6211\u51C6\u5907\u600E\u4E48\u5B9E\u8DF5\u9A8C\u8BC1\u8FD9\u6761\u89C4\u8303\uFF1F\uFF082\uFF5E30\u5B57\uFF09", "", "text") + growthInput("principle-action-date", "\u51C6\u5907\u54EA\u4E00\u5929\u5B9E\u8DF5\uFF1F", domainDate2(), "date") + '<p id="principle-action-error" class="batch-error" role="alert"></p>' + principleButton("\u653E\u5165\u4FEE\u8EAB\u9601\u8BA1\u5212", "submitPrincipleAction()", false));
+    const defaultTitle = String(item.title || "").trim().slice(0, 26);
+    const defaultDays = 7, defaultReq = principleDefaultRequiredCount(defaultDays, "daily");
+    principleDialog(
+      "principle-action-dialog",
+      principleStage(item) === "probation" ? "\u{1F9EA} \u5B89\u6392\u957F\u671F\u89C4\u8303\u9A8C\u8BC1\u8BA1\u5212\uFF08\u56DB\u6B65\u8111\u56FE\uFF09" : "\u5B89\u6392\u5DE9\u56FA\u5B9E\u8DF5\u8BA1\u5212\uFF08\u56DB\u6B65\u8111\u56FE\uFF09",
+      "<p>\u6765\u81EA\u884C\u4E3A\u89C4\u8303\uFF1A<strong>" + escapeIslandText(item.title) + '</strong></p><p class="growth-muted">\u5C06\u5728 <strong>\u4FEE\u8EAB\u9601</strong> \u81EA\u52A8\u751F\u6210\u89C4\u8303\u7684\u56DB\u6B65\u9A8C\u8BC1\u8111\u56FE\uFF1A<strong>\u{1F3AF} \u9A8C\u8BC1\u76EE\u6807 \u2192 \u{1F501} \u957F\u671F\u8DF5\u884C\u6253\u5361 \u2192 \u{1F3C1} \u8003\u5BDF\u8FBE\u6807\u8BC4\u4F30 \u2192 \u{1F4DD} \u9A8C\u8BC1\u590D\u76D8\u6C89\u6DC0</strong>\uFF0C\u5B8C\u6210\u957F\u671F\u8DF5\u884C\u3001\u8BC4\u4F30\u8FBE\u6807\u5E76\u590D\u76D8\u540E\u5373\u53EF\u6C89\u6DC0\u4E3A\u6B63\u5F0F\u884C\u4E3A\u89C4\u8303\u3002</p>' + growthInput("principle-action-title", "\u957F\u671F\u8DF5\u884C\u884C\u52A8\u540D\u79F0\uFF082\uFF5E30\u5B57\uFF09", defaultTitle, "text") + '<div class="principle-preset-chips"><span>\u63A8\u8350\u5468\u671F\uFF1A</span>' + [7, 14, 21, 30].map((d) => '<button type="button" class="modal-3d-btn parchment principle-preset-chip" onclick="syncPrincipleActionPreset(' + d + ')">' + d + " \u5929</button>").join("") + '</div><div class="growth-two-col">' + growthInput("principle-action-date", "\u5F00\u59CB\u65E5\u671F", domainDate2(), "date") + growthInput("principle-action-days", "\u8003\u5BDF\u5468\u671F\uFF083\uFF5E90\u5929\uFF09", defaultDays, "number") + '</div><div class="growth-two-col"><label class="growth-field">\u8DF5\u884C\u9891\u7387<select id="principle-action-freq" onchange="syncPrincipleActionPreset()"><option value="daily">\u6BCF\u5929\u8DF5\u884C</option><option value="weekdays">\u5DE5\u4F5C\u65E5\u8DF5\u884C</option><option value="weekly">\u6BCF\u5468\u8DF5\u884C</option></select></label>' + growthInput("principle-action-required", "\u8FBE\u6807\u6700\u5C11\u8DF5\u884C\u6B21\u6570", defaultReq, "number") + '</div><p id="principle-action-error" class="batch-error" role="alert"></p>' + principleButton("\u653E\u5165\u4FEE\u8EAB\u9601\u8BA1\u5212\uFF08\u751F\u6210\u56DB\u6B65\u8111\u56FE\uFF09", "submitPrincipleAction()", false)
+    );
     const titleInput = document.getElementById("principle-action-title");
     if (titleInput) {
       titleInput.maxLength = 30;
-      titleInput.placeholder = "\u4F8B\u5982\uFF1A\u4ECA\u5929\u6309\u7EA6\u5B9A\u5148\u6574\u7406\u4E66\u5305\u518D\u73A9\uFF082\uFF5E30\u5B57\uFF09";
+      titleInput.placeholder = "\u4F8B\u5982\uFF1A\u6BCF\u5929\u6309\u7EA6\u5B9A\u5148\u5B8C\u6210\u4F5C\u4E1A\u518D\u73A9\uFF082\uFF5E30\u5B57\uFF09";
       titleInput.focus();
     }
     const dateInput = document.getElementById("principle-action-date");
     if (dateInput)
       dateInput.min = domainDate2();
+    const daysInput = document.getElementById("principle-action-days");
+    if (daysInput) {
+      daysInput.min = 3;
+      daysInput.max = 90;
+      daysInput.addEventListener("change", () => syncPrincipleActionPreset());
+    }
+    const reqInput = document.getElementById("principle-action-required");
+    if (reqInput) {
+      reqInput.min = 1;
+      reqInput.max = 90;
+    }
     return true;
   }
   function submitPrincipleAction() {
@@ -25849,7 +25910,14 @@ function bootPrototypeRuntime() {
     const s = principleActionSession;
     let result;
     try {
-      result = createPrinciplePractice(getDomainState(), s.id, s.revisionId, { id: s.requestId, title: document.getElementById("principle-action-title")?.value || "", date: document.getElementById("principle-action-date")?.value || "" });
+      result = createPrinciplePractice(getDomainState(), s.id, s.revisionId, {
+        id: s.requestId,
+        title: document.getElementById("principle-action-title")?.value || "",
+        date: document.getElementById("principle-action-date")?.value || "",
+        days: document.getElementById("principle-action-days")?.value,
+        frequency: document.getElementById("principle-action-freq")?.value || "daily",
+        requiredCount: document.getElementById("principle-action-required")?.value
+      });
     } catch (error) {
       const errEl = document.getElementById("principle-action-error");
       if (errEl)
@@ -25858,8 +25926,8 @@ function bootPrototypeRuntime() {
       return false;
     }
     if (result.created) {
-      window2.PROJECT_CANVAS_STORE[result.project.id] = { nodes: [result.node], edges: [], cardsHtml: "" };
-      domainEvent("principle.practice-planned", s.id, "\u4E3A\u884C\u4E3A\u89C4\u8303\u5B89\u6392\u8003\u5BDF\u5B9E\u8DF5\u884C\u52A8", { projectId: result.project.id, nodeId: result.node.id, principleId: s.id });
+      window2.PROJECT_CANVAS_STORE[result.project.id] = { nodes: result.nodes || [result.node], edges: result.edges || [], cardsHtml: "" };
+      domainEvent("principle.practice-planned", s.id, "\u4E3A\u884C\u4E3A\u89C4\u8303\u5B89\u6392\u56DB\u6B65\u957F\u671F\u9A8C\u8BC1\u8BA1\u5212\uFF08" + result.reference.verificationDays + "\u5929\uFF09", { projectId: result.project.id, nodeId: result.node.id, principleId: s.id });
     }
     closeGrowthDialog("principle-action-dialog");
     principleActionSession = null;
@@ -25869,15 +25937,22 @@ function bootPrototypeRuntime() {
     if (typeof updatePavilionBadges === "function")
       updatePavilionBadges();
     openPersonalPrinciple(s.id);
-    showIslandToast("\u2705 \u5DF2\u653E\u5165\u4FEE\u8EAB\u9601\u8BA1\u5212\uFF01\u53EF\u5728\u9996\u9875\u5B8C\u6210\u8FD9\u6B21\u8003\u5BDF\u5B9E\u8DF5\u6253\u5361\u3002");
+    showIslandToast("\u2705 \u5DF2\u5728\u4FEE\u8EAB\u9601\u751F\u6210\u56DB\u6B65\u9A8C\u8BC1\u8111\u56FE\uFF08\u76EE\u6807\u2192\u8DF5\u884C\u2192\u8BC4\u4F30\u2192\u590D\u76D8\uFF09\uFF0C\u53EF\u968F\u65F6\u6253\u5F00\u8111\u56FE\u67E5\u770B\u6216\u4ECE\u9996\u9875\u5F00\u59CB\u8DF5\u884C\uFF01");
     return result.reference;
   }
   function openPrincipleActionHistory(id, requestId) {
     const item = principleItem(id), ref = item?.actionRefs.find((r) => r.requestId === requestId);
     if (!ref)
       return false;
-    const state = getDomainState(), project = state.projects.find((p) => p.id === ref.projectId), records = state.records.filter((r) => r.nodeId === ref.nodeId && r.projectId === ref.projectId), status = !project ? "\u6765\u6E90\u9879\u76EE\u5F53\u524D\u4E0D\u53EF\u7528" : project.moduleRemoved ? "\u6240\u5C5E\u6A21\u5757\u5DF2\u5220\u9664" : project.isArchived ? "\u9879\u76EE\u5DF2\u5F52\u6863" : { paused: "\u9879\u76EE\u5DF2\u6682\u505C", ended: "\u5DF2\u7ED3\u675F\u63A2\u7D22" }[project.status] || "\u67E5\u770B\u5F53\u524D\u89C4\u5212";
-    principleDialog("principle-action-history", "\u8003\u5BDF\u5B9E\u8DF5\u4E0E\u539F\u59CB\u8BB0\u5F55", "<p>" + escapeIslandText(project?.title || "\u5F53\u65F6\u7684\u5C0F\u884C\u52A8") + " \xB7 " + status + "</p>" + principleButton("\u770B\u770B\u5B9E\u8DF5\u65F6\u7684\u89C4\u8303\u7248\u672C", "openPersonalPrinciple(" + JSON.stringify(id) + "," + JSON.stringify(ref.principleRevisionId) + ")") + (project ? principleButton("\u56DE\u5230\u884C\u52A8\u89C4\u5212", "closeGrowthDialog('principle-action-history');closeGrowthDialog('principle-detail');jumpToDomainSource(" + JSON.stringify(ref.projectId) + "," + JSON.stringify(ref.nodeId) + ")") : "") + records.map((r) => '<article class="principle-source"><p>' + escapeIslandText(r.date + " \xB7 " + (r.validated ? "\u2713 \u5DF2\u901A\u8FC7\u5B9E\u8DF5\u6253\u5361" : r.outcome === "attempted" ? "\u4E00\u6B21\u771F\u5B9E\u5C1D\u8BD5" : "\u4EE5\u524D\u7684\u8BB0\u5F55")) + "</p><p>" + escapeIslandText(r.reflection || "") + "</p>" + principleButton("\u67E5\u770B\u539F\u59CB\u8BB0\u5F55", "openDomainRecord(" + JSON.stringify(r.id) + ")") + "</article>").join("") + (records.length ? "" : "<p>\u8FD8\u6CA1\u6709\u5B9E\u9645\u8BB0\u5F55\u3002\u53EF\u4EE5\u4ECE\u9996\u9875\u5F00\u59CB\u505A\u8FD9\u6B21\u8003\u5BDF\u5B9E\u8DF5\uFF0C\u5B8C\u6210\u540E\u5373\u53EF\u56DE\u884C\u4E3A\u89C4\u8303\u9875\u8F6C\u6B63\u3002</p>"));
+    const state = getDomainState(), project = state.projects.find((p) => p.id === ref.projectId);
+    const trackedNodeIds = new Set([ref.nodeId, ref.evalNodeId, ref.reviewNodeId].filter(Boolean));
+    const records = state.records.filter((r) => r.projectId === ref.projectId && trackedNodeIds.has(r.nodeId));
+    const status = !project ? "\u6765\u6E90\u9879\u76EE\u5F53\u524D\u4E0D\u53EF\u7528" : project.moduleRemoved ? "\u6240\u5C5E\u6A21\u5757\u5DF2\u5220\u9664" : project.isArchived ? "\u9879\u76EE\u5DF2\u5F52\u6863" : { paused: "\u9879\u76EE\u5DF2\u6682\u505C", ended: "\u5DF2\u7ED3\u675F\u63A2\u7D22" }[project.status] || "\u8FDB\u884C\u4E2D";
+    principleDialog(
+      "principle-action-history",
+      "\u957F\u671F\u9A8C\u8BC1\u9879\u76EE\u4E0E\u539F\u59CB\u8BB0\u5F55",
+      "<p><strong>" + escapeIslandText(project?.title || "\u8003\u5BDF\u9A8C\u8BC1\u9879\u76EE") + "</strong> \xB7 " + status + (ref.verificationDays ? " \xB7 " + ref.verificationDays + " \u5929\u5468\u671F\uFF08\u8981\u6C42 \u2265" + ref.requiredPracticeCount + " \u6B21\u8DF5\u884C\uFF09" : "") + '</p><div class="principles-toolbar">' + principleButton("\u770B\u770B\u5F53\u65F6\u7684\u89C4\u8303\u7248\u672C", "openPersonalPrinciple(" + JSON.stringify(id) + "," + JSON.stringify(ref.principleRevisionId) + ")", true) + (project ? principleButton("\u{1F5FA}\uFE0F \u6253\u5F00\u4FEE\u8EAB\u9601\u56DB\u6B65\u8111\u56FE", "closeGrowthDialog('principle-action-history');closeGrowthDialog('principle-detail');enterTertiaryWorkspace(" + JSON.stringify(ref.projectId) + ")", false) : "") + "</div>" + records.map((r) => '<article class="principle-source"><p>' + escapeIslandText(r.date + " \xB7 " + (r.nodeId === ref.evalNodeId ? r.goalAchieved ? "\u{1F3C1} \u76EE\u6807\u8BC4\u4F30\uFF1A\u5DF2\u8FBE\u6807" : "\u{1F3C1} \u76EE\u6807\u8BC4\u4F30\uFF1A\u672A\u8FBE\u6807" : r.nodeId === ref.reviewNodeId ? "\u{1F4DD} \u9A8C\u8BC1\u590D\u76D8\u5B8C\u6210" : r.validated ? "\u2713 \u8DF5\u884C\u6253\u5361\u901A\u8FC7" : r.outcome === "attempted" ? "\u4E00\u6B21\u771F\u5B9E\u5C1D\u8BD5" : "\u4EE5\u524D\u7684\u8BB0\u5F55")) + "</p><p>" + escapeIslandText(r.reflection || "") + "</p>" + principleButton("\u67E5\u770B\u539F\u59CB\u8BB0\u5F55", "openDomainRecord(" + JSON.stringify(r.id) + ")") + "</article>").join("") + (records.length ? "" : '<p class="growth-muted">\u8FD8\u6CA1\u6709\u5B9E\u9645\u6253\u5361\u8BB0\u5F55\u3002\u8BF7\u524D\u5F80\u4FEE\u8EAB\u9601\u8111\u56FE\u67E5\u770B\u56DB\u6B65\u5B89\u6392\uFF0C\u6216\u76F4\u63A5\u4ECE\u9996\u9875\u5F00\u59CB\u6BCF\u65E5\u8DF5\u884C\u6253\u5361\u3002</p>')
+    );
     return true;
   }
   const principlesOpenRecord = openDomainRecord;
@@ -27244,7 +27319,7 @@ function bootPrototypeRuntime() {
   }
   function openChildMoreTools() {
     const simple = isChildSimpleMode();
-    const body = simple ? '<div class="child-tool-grid">' + growthAction("\u{1F4DD} \u5199\u65E5\u8BB0", "openChildTool('journal')", true) + growthAction("\u2753 \u53E4\u7C4D\u5BFB\u7B54", "openChildTool('question')", true) + growthAction("\u{1F4B0} \u8BB0\u96F6\u7528\u94B1", "openChildTool('money')", true) + growthAction("\u{1F4D6} \u56DE\u770B\u8FD9\u4E00\u5468", "openChildTool('review')", true) + '</div><details class="child-optional"><summary>\u548C\u5927\u4EBA\u4E00\u8D77\u8BBE\u7F6E</summary><p>\u5B89\u6392\u8BA1\u5212\u3001\u5546\u91CF\u7EA6\u5B9A\u65F6\uFF0C\u53EF\u4EE5\u8BF7\u5927\u4EBA\u4E00\u8D77\u770B\u3002</p><div class="child-tool-grid">' + growthAction("\u{1F9ED} \u5B89\u6392\u8BA1\u5212", "openChildTool('plan')", true) + growthAction("\u{1F5D3}\uFE0F \u5468\u672B15\u5206\u949F\u5171\u89C4\u5212", "openChildTool('weekend')", true) + growthAction("\u{1F3EE} \u5BB6\u98CE\u4E0E\u5BB6\u5EAD\u7EA6\u5B9A", "openChildTool('family')", true) + growthAction("\u{1F6A9} \u4EB2\u5B50\u6311\u6218", "openChildTool('bounty')", true) + growthAction("\u{1F5BC}\uFE0F \u80CC\u666F\u8BBE\u7F6E", "openChildTool('bg')", true) + growthAction("\u2699\uFE0F \u90AE\u4EF6\u4E2D\u7EE7\u914D\u7F6E", "openChildTool('mail_settings')", true) + growthAction("\u{1F50E} \u68C0\u7D22\u4E0E\u90AE\u4EF6\u5206\u4EAB", "openChildTool('history')", true) + "</div><p>\u73B0\u5728\u4F7F\u7528\u7B80\u5355\u9875\u9762\uFF0C\u5E95\u680F\u53EA\u4FDD\u7559\u5E38\u7528\u5165\u53E3\uFF1B\u8FD9\u91CC\u6536\u7EB3\u5176\u4F59\u529F\u80FD\uFF0C\u4E0D\u4E0E\u5E95\u680F\u91CD\u590D\u3002</p>" + growthAction("\u663E\u793A\u5B8C\u6574\u5DE5\u5177", 'setChildInterfaceMode("full")', true) + '<p class="growth-muted">\u53EA\u6539\u53D8\u9875\u9762\u663E\u793A\uFF0C\u4E0D\u4F1A\u5220\u9664\u8BB0\u5F55\uFF1B\u8FD9\u4E0D\u662F\u5BB6\u957F\u8EAB\u4EFD\u9A8C\u8BC1\u3002</p></details>' : '<p class="growth-muted">\u5B8C\u6574\u5DE5\u5177\u680F\u5DF2\u663E\u793A\u5168\u90E8\u5E38\u7528\u5165\u53E3\uFF0C\u8FD9\u91CC\u6536\u7EB3\u5E95\u680F\u4EE5\u5916\u7684\u5BB6\u5EAD\u4E0E\u68C0\u7D22\u529F\u80FD\uFF1A</p><div class="child-tool-grid">' + growthAction("\u{1F5D3}\uFE0F \u5468\u672B15\u5206\u949F\u5171\u89C4\u5212", "openChildTool('weekend')", true) + growthAction("\u{1F3EE} \u5BB6\u98CE\u4E0E\u5BB6\u5EAD\u7EA6\u5B9A", "openChildTool('family')", true) + growthAction("\u2699\uFE0F \u90AE\u4EF6\u4E2D\u7EE7\u914D\u7F6E", "openChildTool('mail_settings')", true) + growthAction("\u{1F50E} \u68C0\u7D22\u4E0E\u90AE\u4EF6\u5206\u4EAB", "openChildTool('history')", true) + '</div><div style="margin-top:12px;">' + growthAction("\u56DE\u5230\u7B80\u5355\u9875\u9762", 'setChildInterfaceMode("simple")', true) + '<p class="growth-muted">\u5207\u56DE\u7B80\u5355\u9875\u9762\u540E\uFF0C\u5E95\u680F\u5C06\u7CBE\u7B80\u4E3A\u5E38\u7528\u5165\u53E3\uFF0C\u6240\u6709\u8BB0\u5F55\u90FD\u4F1A\u4FDD\u7559\u3002</p></div>';
+    const body = simple ? '<div class="child-tool-grid">' + growthAction("\u{1F4DD} \u5199\u65E5\u8BB0", "openChildTool('journal')", true) + growthAction("\u2753 \u53E4\u7C4D\u5BFB\u7B54", "openChildTool('question')", true) + growthAction("\u{1F4B0} \u8BB0\u96F6\u7528\u94B1", "openChildTool('money')", true) + growthAction("\u{1F4D6} \u56DE\u770B\u8FD9\u4E00\u5468", "openChildTool('review')", true) + '</div><details class="child-optional"><summary>\u548C\u5927\u4EBA\u4E00\u8D77\u8BBE\u7F6E</summary><p>\u5B89\u6392\u8BA1\u5212\u3001\u5546\u91CF\u7EA6\u5B9A\u65F6\uFF0C\u53EF\u4EE5\u8BF7\u5927\u4EBA\u4E00\u8D77\u770B\u3002</p><div class="child-tool-grid">' + growthAction("\u{1F9ED} \u5B89\u6392\u8BA1\u5212", "openChildTool('plan')", true) + growthAction("\u{1F5D3}\uFE0F \u5468\u672B15\u5206\u949F\u5171\u89C4\u5212", "openChildTool('weekend')", true) + growthAction("\u{1F6A9} \u4EB2\u5B50\u6311\u6218", "openChildTool('bounty')", true) + growthAction("\u{1F5BC}\uFE0F \u80CC\u666F\u8BBE\u7F6E", "openChildTool('bg')", true) + growthAction("\u2699\uFE0F \u90AE\u4EF6\u4E2D\u7EE7\u914D\u7F6E", "openChildTool('mail_settings')", true) + growthAction("\u{1F50E} \u68C0\u7D22\u4E0E\u90AE\u4EF6\u5206\u4EAB", "openChildTool('history')", true) + "</div><p>\u73B0\u5728\u4F7F\u7528\u7B80\u5355\u9875\u9762\uFF0C\u5E95\u680F\u53EA\u4FDD\u7559\u5E38\u7528\u5165\u53E3\uFF1B\u8FD9\u91CC\u6536\u7EB3\u5176\u4F59\u529F\u80FD\uFF0C\u4E0D\u4E0E\u5E95\u680F\u91CD\u590D\u3002</p>" + growthAction("\u663E\u793A\u5B8C\u6574\u5DE5\u5177", 'setChildInterfaceMode("full")', true) + '<p class="growth-muted">\u53EA\u6539\u53D8\u9875\u9762\u663E\u793A\uFF0C\u4E0D\u4F1A\u5220\u9664\u8BB0\u5F55\uFF1B\u8FD9\u4E0D\u662F\u5BB6\u957F\u8EAB\u4EFD\u9A8C\u8BC1\u3002</p></details>' : '<p class="growth-muted">\u5B8C\u6574\u5DE5\u5177\u680F\u5DF2\u663E\u793A\u5168\u90E8\u5E38\u7528\u5165\u53E3\uFF0C\u8FD9\u91CC\u6536\u7EB3\u5E95\u680F\u4EE5\u5916\u7684\u5BB6\u5EAD\u4E0E\u68C0\u7D22\u529F\u80FD\uFF1A</p><div class="child-tool-grid">' + growthAction("\u{1F5D3}\uFE0F \u5468\u672B15\u5206\u949F\u5171\u89C4\u5212", "openChildTool('weekend')", true) + growthAction("\u2699\uFE0F \u90AE\u4EF6\u4E2D\u7EE7\u914D\u7F6E", "openChildTool('mail_settings')", true) + growthAction("\u{1F50E} \u68C0\u7D22\u4E0E\u90AE\u4EF6\u5206\u4EAB", "openChildTool('history')", true) + '</div><div style="margin-top:12px;">' + growthAction("\u56DE\u5230\u7B80\u5355\u9875\u9762", 'setChildInterfaceMode("simple")', true) + '<p class="growth-muted">\u5207\u56DE\u7B80\u5355\u9875\u9762\u540E\uFF0C\u5E95\u680F\u5C06\u7CBE\u7B80\u4E3A\u5E38\u7528\u5165\u53E3\uFF0C\u6240\u6709\u8BB0\u5F55\u90FD\u4F1A\u4FDD\u7559\u3002</p></div>';
     growthDialog("child-more-tools", simple ? "\u8FD8\u60F3\u505A\u4EC0\u4E48\uFF1F" : "\u66F4\u591A\u5BB6\u5EAD\u4E0E\u5DE5\u5177", body);
   }
   function openChildTool(key) {
@@ -28170,8 +28245,12 @@ function bootPrototypeRuntime() {
     window2.generateGrowthYearbookMarkdown = generateGrowthYearbookMarkdown;
   if (typeof principleStage === "function")
     window2.principleStage = principleStage;
+  if (typeof principleDefaultRequiredCount === "function")
+    window2.principleDefaultRequiredCount = principleDefaultRequiredCount;
   if (typeof principlePracticeRecords === "function")
     window2.principlePracticeRecords = principlePracticeRecords;
+  if (typeof principleVerificationProgress === "function")
+    window2.principleVerificationProgress = principleVerificationProgress;
   if (typeof inferPrincipleOrigin === "function")
     window2.inferPrincipleOrigin = inferPrincipleOrigin;
   if (typeof personalPrincipleBody === "function")
@@ -29004,8 +29083,6 @@ function bootPrototypeRuntime() {
     window2.principleChineseOrdinal = principleChineseOrdinal;
   if (typeof principleClassicalPassageHtml === "function")
     window2.principleClassicalPassageHtml = principleClassicalPassageHtml;
-  if (typeof syncFamilyClausesIntoJiafeng === "function")
-    window2.syncFamilyClausesIntoJiafeng = syncFamilyClausesIntoJiafeng;
   if (typeof openJiafengMailNegotiation === "function")
     window2.openJiafengMailNegotiation = openJiafengMailNegotiation;
   if (typeof principleJiafengUnifiedBarHtml === "function")
@@ -29054,14 +29131,14 @@ function bootPrototypeRuntime() {
     window2.togglePrincipleSource = togglePrincipleSource;
   if (typeof submitPersonalPrinciple === "function")
     window2.submitPersonalPrinciple = submitPersonalPrinciple;
-  if (typeof submitPrincipleRepair === "function")
-    window2.submitPrincipleRepair = submitPrincipleRepair;
-  if (typeof principleRepairSectionHtml === "function")
-    window2.principleRepairSectionHtml = principleRepairSectionHtml;
+  if (typeof principleVerificationPanelHtml === "function")
+    window2.principleVerificationPanelHtml = principleVerificationPanelHtml;
   if (typeof openPersonalPrinciple === "function")
     window2.openPersonalPrinciple = openPersonalPrinciple;
   if (typeof archivePersonalPrinciple === "function")
     window2.archivePersonalPrinciple = archivePersonalPrinciple;
+  if (typeof syncPrincipleActionPreset === "function")
+    window2.syncPrincipleActionPreset = syncPrincipleActionPreset;
   if (typeof openPrincipleAction === "function")
     window2.openPrincipleAction = openPrincipleAction;
   if (typeof submitPrincipleAction === "function")

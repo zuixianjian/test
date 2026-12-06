@@ -41,7 +41,7 @@ export function extractMailTags(subject = '', metadata = {}) {
   const isPrincipleProposal = !isNewBountyProposal && !bountyId && (
     principleId.toUpperCase() === 'NEW' ||
     action === 'principle_propose' ||
-    /^\s*(?:家风传递|家风|行为规范|规范)[:：]/.test(text)
+    /^\s*(?:家风传承|家风传递|家风|家庭约定|约定|行为规范|规范)[:：]/.test(text)
   );
   return {
     bountyId: bountyId.toUpperCase() === 'NEW' ? '' : bountyId,
@@ -290,7 +290,7 @@ export function parseBountyDecisionFromMail(message, fallbackReward = '') {
 export function parsePrincipleProposalFromMail(message) {
   const text = String(message?.body || '').trim();
   const rawSubj = String(message?.displaySubject || message?.subject || '').trim();
-  const titleLine = rawSubj.replace(/^\s*(?:Re:|回复[:：]|家风传递[:：]|家风[:：]|行为规范[:：]|规范[:：])+/gi, '').trim();
+  const titleLine = rawSubj.replace(/^\s*(?:Re:|回复[:：]|家风传承[:：]|家风传递[:：]|家风[:：]|家庭约定[:：]|约定[:：]|行为规范[:：]|规范[:：])+/gi, '').trim();
   const grab = (labels) => {
     for (const label of labels) {
       const m = text.match(new RegExp(`(?:^|\\n)\\s*${label}\\s*[:：]\\s*(.+)`));
@@ -300,7 +300,7 @@ export function parsePrincipleProposalFromMail(message) {
   };
   const stepText = grab(['分类', '条目', '归类', '维度']) + ' ' + rawSubj;
   const stepMap = [
-    ['家风', 'jiafeng'], ['格物', 'gewu'], ['致知', 'zhizhi'], ['诚意', 'chengyi'],
+    ['家风', 'jiafeng'], ['家庭约定', 'jiafeng'], ['约定', 'jiafeng'], ['格物', 'gewu'], ['致知', 'zhizhi'], ['诚意', 'chengyi'],
     ['正心', 'zhengxin'], ['修身', 'xiushen'], ['齐家', 'qijia'], ['治国', 'zhiguo'], ['平天下', 'pingtianxia']
   ];
   let step = 'xiushen';

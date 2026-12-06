@@ -103,7 +103,7 @@ export default async function({evaluate}){
     const treeBtn=document.getElementById('launcher-btn-tree');
     out.behaviorCodeVisibleInSimple=!!treeBtn&&getComputedStyle(treeBtn).display!=='none'&&treeBtn.textContent.includes('行为规范');
 
-    // 12. Entering tree renders 9 categories (《大学》八目 + 家风传递) with ZERO in-module creation buttons
+    // 12. Entering tree renders 9 categories (《大学》八目 + 家风传承) with ZERO in-module creation buttons
     window.enterSecondaryWorkspace('tree','specialized');
     const chapterCards=document.querySelectorAll('#principles-workspace .principle-chapter-card');
     const classicFolds=document.querySelectorAll('#principles-workspace .principle-classic-fold');
@@ -112,17 +112,17 @@ export default async function({evaluate}){
     const treeTopActionHidden=document.getElementById('ws-top-action-btn')?.hidden===true;
     const noInModuleAddButtons=!treeHeroText.includes('古籍寻答')&&!document.querySelector('#principles-workspace [onclick*="openPrincipleEditor"]')&&!document.querySelector('#principles-workspace [onclick*="openPrincipleClassicFlow"]')&&treeTopActionHidden;
     const jiafengCard=document.querySelector('#principles-workspace .principle-chapter-card[data-step="jiafeng"]');
-    const noDuplicateFamilyFooter=!document.querySelector('#principles-workspace .principles-footer-bar [onclick*="openFamilyPactModal"]');
-    out.behaviorCodeNineCategoriesAndNoAddBtn=chapterCards.length===9&&!!jiafengCard&&(jiafengCard.textContent||'').includes('家风与家庭约定')&&!!jiafengCard.querySelector('[onclick*="openFamilyProfile"]')&&classicFolds.length>=9&&noDuplicateFamilyFooter&&footerText.includes('家风导读')&&noInModuleAddButtons;
+    const noDuplicateFamilyFooter=!document.querySelector('#principles-workspace .principles-footer-bar [onclick*="openFamilyPactModal"]')&&!jiafengCard?.querySelector('[onclick*="openFamilyProfile"]');
+    out.behaviorCodeNineCategoriesAndNoAddBtn=chapterCards.length===9&&!!jiafengCard&&(jiafengCard.textContent||'').includes('家风传承')&&classicFolds.length>=9&&noDuplicateFamilyFooter&&footerText.includes('家风导读')&&noInModuleAddButtons;
 
-    // 13. Single-chapter view switches cleanly with Prev/Next navigation (including unified 家风与家庭约定)
+    // 13. Single-chapter view switches cleanly with Prev/Next navigation (simplified Jiafeng email bar)
     window.setPrincipleStepFilter('jiafeng');
     const singleBanner=document.querySelector('.principle-single-banner')?.textContent||'';
     const singleUnifiedBar=document.querySelector('.principle-family-unified-bar')?.textContent||'';
-    out.behaviorCodeSingleChapter=singleBanner.includes('家风与家庭约定')&&singleBanner.includes('全景')&&singleUnifiedBar.includes('共同商定')&&singleUnifiedBar.includes('沟通与共同修复');
+    out.behaviorCodeSingleChapter=singleBanner.includes('家风传承')&&singleBanner.includes('全景')&&singleUnifiedBar.includes('查收家长邮件')&&singleUnifiedBar.includes('写信和家长商量')&&!singleUnifiedBar.includes('共同商定');
     window.setPrincipleStepFilter('all');
 
-    // 14. Source 1: Planning view review card -> "📜 沉淀到行为规范" -> enters Probation (考察期), blocked from formal until practice verified
+    // 14. Source 1: Planning view review card -> "📜 沉淀到行为规范" -> enters Probation (考察期) -> 4-card long-term verification mindmap -> blocked until practice + achieved evaluate + review
     s.records.push({id:'rec-study-1',projectId:proj.id,nodeId:'txt-1',pavilionId:'study',title:'把错题抄进错题本',date:today,validated:true,outcome:'completed',reflection:'把错因写出来后，第二次就没再错了'});
     const revForPrinciple=window.domainNode({id:'rev-to-principle',nodeType:'review',title:'错题项目复盘',plannedDate:today,frequency:'once',isCheckinNode:true,description:'回看错题本习惯的效果',improvementList:[{id:'imp-p1',actionItem:'错题写清错因再重做一遍',isChecked:true}]},proj);
     s.nodesByProject[proj.id].push(revForPrinciple);
@@ -134,21 +134,37 @@ export default async function({evaluate}){
     document.getElementById('principle-statement').value='每次在校史馆发现错题，都要先写出为什么错，隔一天再独立重做一遍。';
     const moduleNorm=window.submitPersonalPrinciple();
     const blockedBeforePractice=window.promotePersonalPrincipleToFormal(moduleNorm.id)===false;
-    // Arrange & complete real practice verification -> promote to formal directory
+    // Arrange 4-card long-term verification plan in 修身阁 (goal -> habit -> evaluate -> review)
     window.openPrincipleAction(moduleNorm.id);
     const actionTitleEl=document.getElementById('principle-action-title');
     const actionTitleUniqueInput=actionTitleEl?.tagName==='INPUT'&&document.querySelectorAll('#principle-action-title').length===1;
-    actionTitleEl.value='用错因法重做三道错题';
+    actionTitleEl.value='用错因法重做错题并核对';
     document.getElementById('principle-action-date').value=today;
+    document.getElementById('principle-action-days').value='7';
+    document.getElementById('principle-action-required').value='3';
     const practiceRef=window.submitPrincipleAction();
     window.closeGrowthDialog('principle-detail');
+    const verifyNodes=s.nodesByProject[practiceRef.projectId]||[];
+    const verifyEdges=window.PROJECT_CANVAS_STORE[practiceRef.projectId]?.edges||[];
+    const hasFullFourNodeMindmap=verifyNodes.length===4&&verifyNodes.map(n=>n.nodeType).join(',')==='goal,habit,evaluate,review'&&verifyEdges.length===3;
+    // Complete 1 check-in -> STILL blocked (long-term verification gate!)
     window.openDomainTask(practiceRef.nodeId+'@'+today);
-    document.querySelector('#exec-popup-task-view .domain-custom-value').value='画图重推三道错题全做对了';
+    document.querySelectorAll('#exec-popup-task-view .domain-check-result').forEach(cb=>{cb.checked=true;});
+    document.getElementById('island-real-reflection').value='第1天按错因法重做了错题';
     window.submitRealExecution();
     window.closeExecCardPopupView();
+    const blockedAfterOnlyOne=window.promotePersonalPrincipleToFormal(moduleNorm.id)===false;
+    // Complete remaining required practice check-ins + achieved evaluate + review -> promotes cleanly!
+    const endVerifyDate=window.domainShift(today,6);
+    s.records.push(
+      {id:'rec-p14-2',projectId:practiceRef.projectId,nodeId:practiceRef.nodeId,scheduledDate:window.domainShift(today,1),date:window.domainShift(today,1),validated:true,outcome:'passed',reflection:'第2天按错因法完成'},
+      {id:'rec-p14-3',projectId:practiceRef.projectId,nodeId:practiceRef.nodeId,scheduledDate:endVerifyDate,date:endVerifyDate,validated:true,outcome:'passed',reflection:'第3次达标践行完成'},
+      {id:'rec-p14-eval',projectId:practiceRef.projectId,nodeId:practiceRef.evalNodeId,scheduledDate:endVerifyDate,date:endVerifyDate,validated:true,outcome:'passed',goalAchieved:true,reflection:'考察期评估达标'},
+      {id:'rec-p14-rev',projectId:practiceRef.projectId,nodeId:practiceRef.reviewNodeId,scheduledDate:endVerifyDate,date:endVerifyDate,validated:true,outcome:'passed',reflection:'复盘总结确认内化'}
+    );
     const promotedNorm=window.promotePersonalPrincipleToFormal(moduleNorm.id);
     window.closeGrowthDialog('principle-detail');
-    out.reviewCardToProbationAndFormalWorks=reviewCardHasPrincipleBtn&&actionTitleUniqueInput&&!!moduleNorm&&moduleNorm.formationOrigin==='module_summary'&&moduleNorm.sourcePavilion==='study'&&blockedBeforePractice&&!!promotedNorm&&promotedNorm.stage==='formal'&&promotedNorm.verifiedRecordIds.length>=1;
+    out.reviewCardToProbationAndFormalWorks=reviewCardHasPrincipleBtn&&actionTitleUniqueInput&&hasFullFourNodeMindmap&&!!moduleNorm&&moduleNorm.formationOrigin==='module_summary'&&moduleNorm.sourcePavilion==='study'&&blockedBeforePractice&&blockedAfterOnlyOne&&!!promotedNorm&&promotedNorm.stage==='formal'&&promotedNorm.verifiedRecordIds.length>=5;
 
     // 15. Source 2: Parent email agreement -> 家风传递 -> enters Probation (考察期)
     window.ingestRemoteInboxMessages(s,[{remoteMessageId:'<parent-jiafeng-e2e@mail>',from:'dad@test.local',to:'kid@test.local',senderName:'爸爸',subject:'家风：答应家人的事一定做到',text:'内容：答应爸爸妈妈和同学的事认真做到，遇到困难提前说。\\n原因：诚实守信是我们家最重要的家风。',receivedAt:new Date().toISOString()}]);
@@ -166,10 +182,10 @@ export default async function({evaluate}){
     out.classicsGuideOpens=guideText.includes('三纲领')&&guideText.includes('格物')&&guideText.includes('家风传递')&&guideNoCreate;
     window.closeGrowthDialog('principle-classics-guide');
 
-    // 17. Vault Markdown export includes stage, formation_origin & 家风与家庭约定, and persists cleanly across hydrate
+    // 17. Vault Markdown export includes stage, formation_origin & 家风传承, and persists cleanly across hydrate
     await window.__auditStorage.syncRuntimeToVault();
     const principleMdFiles=[...window.__auditFiles.entries()].filter(([k])=>k.includes('个人行为规范')&&k.endsWith('.md')).map(([,v])=>String(v));
-    out.principleMarkdownHasOrigin=principleMdFiles.some(t=>t.includes('formation_origin: "parent_email"')&&t.includes('stage: "probation"')&&t.includes('家风与家庭约定'))&&principleMdFiles.some(t=>t.includes('formation_origin: "module_summary"')&&t.includes('stage: "formal"'));
+    out.principleMarkdownHasOrigin=principleMdFiles.some(t=>t.includes('formation_origin: "parent_email"')&&t.includes('stage: "probation"')&&t.includes('家风传承'))&&principleMdFiles.some(t=>t.includes('formation_origin: "module_summary"')&&t.includes('stage: "formal"'));
     await window.__auditStorage.hydrateRuntimeFromVault();
     const restoredPrinciples=window.getDomainState().growth.principles;
     out.principlesPersistAfterHydrate=restoredPrinciples.some(p=>p.id===parentNorm.id&&p.formationOrigin==='parent_email'&&p.step==='jiafeng'&&p.stage==='probation')&&restoredPrinciples.some(p=>p.id===moduleNorm.id&&p.formationOrigin==='module_summary'&&p.stage==='formal');
@@ -525,27 +541,38 @@ export default async function({evaluate}){
     window.closeGrowthDialog('principle-detail');
     out.behaviorCodeClassicalTextScrollAndDetailPopup=classicalEntries.length===2&&!!chapterScroll&&noBulkySubCardsInChapter&&classicalEntries[0].textContent.includes('一、')&&classicalEntries[1].textContent.includes('二、')&&detailModalOpen;
 
-    // 37. Family Pact merged into Behavior Code Jiafeng dimension: clauses sync into classical scroll, detail supports joint repair, tool shortcut routes to jiafeng
-    window.openFamilyProfile();
-    document.getElementById('domain-child').value='齐天';
-    document.getElementById('domain-guardians').value='爸爸妈妈';
-    document.getElementById('domain-clauses').value='孩子：按时完成作业再看动画\\n家长：先听完孩子说话不打断';
-    document.getElementById('domain-family-signed').checked=true;
-    window.saveFamilyProfile();
-    window.closeFamilyPactModal();
-    window.openChildTool('family');
-    const jiafengEntries=Array.from(document.querySelectorAll('#principles-workspace .principle-classic-entry'));
-    const childClauseEntry=jiafengEntries.find(el=>el.textContent.includes('按时完成作业'));
-    const parentClauseEntry=jiafengEntries.find(el=>el.textContent.includes('先听完孩子说话'));
-    childClauseEntry?.click();
-    const detailHasRepair=!!document.getElementById('principle-repair-reason');
-    document.getElementById('principle-repair-reason').value='今天多看了十分钟动画';
-    document.getElementById('principle-repair-action').value='明天提前定好闹钟收尾';
-    document.getElementById('principle-repair-days').value='3';
-    document.getElementById('principle-repair-confirm').checked=true;
-    const repairCreated=window.submitPrincipleRepair(childClauseEntry.dataset.principleId);
+    // 37. Simplified Jiafeng mail -> probation -> 4-card long-term mindmap verification in 修身阁 -> strict promotion gate -> formal
+    const curState=window.getDomainState();
+    window.ingestRemoteInboxMessages(curState,[{remoteMessageId:'<parent-jiafeng-v195@mail>',from:'mom@test.local',to:'kid@test.local',senderName:'妈妈',subject:'家庭约定：先完成作业再看动画',text:'内容：每天放学先按计划完成作业并整理书桌，再看动画片。\\n原因：先履行责任再享受放松，是我们家的好家风。',receivedAt:new Date().toISOString()}]);
+    const jfMsg=curState.growth.mailbox.messages.find(m=>m.remoteMessageId==='<parent-jiafeng-v195@mail>');
+    const jfNorm=window.adoptPrincipleProposalFromMail(jfMsg.id);
+    window.openPrincipleAction(jfNorm.id);
+    document.getElementById('principle-action-title').value='放学先完成作业再看动画';
+    document.getElementById('principle-action-date').value=today;
+    document.getElementById('principle-action-days').value='7';
+    document.getElementById('principle-action-required').value='4';
+    const jfRef=window.submitPrincipleAction();
+    const detailChecklistText=document.getElementById('principle-detail')?.textContent||'';
     window.closeGrowthDialog('principle-detail');
-    out.familyPactMergedIntoJiafengWorks=!!childClauseEntry&&!!parentClauseEntry&&detailHasRepair&&!!repairCreated&&window.DOMAIN_STATE.projects.some(p=>p.id===repairCreated.remedyProjectId&&p.pavilion==='cultivation');
+    window.enterTertiaryWorkspace(jfRef.projectId);
+    const canvasCards=document.querySelectorAll('#tertiary-canvas-world .tertiary-card');
+    const jfNodes=curState.nodesByProject[jfRef.projectId]||[];
+    const jfEdges=window.PROJECT_CANVAS_STORE[jfRef.projectId]?.edges||[];
+    const jfEnd=window.domainShift(today,6);
+    curState.records.push(
+      {id:'jf-r1',projectId:jfRef.projectId,nodeId:jfRef.nodeId,scheduledDate:today,date:today,validated:true,outcome:'passed',reflection:'第1天做到'},
+      {id:'jf-r2',projectId:jfRef.projectId,nodeId:jfRef.nodeId,scheduledDate:window.domainShift(today,1),date:window.domainShift(today,1),validated:true,outcome:'passed',reflection:'第2天做到'},
+      {id:'jf-r3',projectId:jfRef.projectId,nodeId:jfRef.nodeId,scheduledDate:window.domainShift(today,2),date:window.domainShift(today,2),validated:true,outcome:'passed',reflection:'第3天做到'},
+      {id:'jf-r4',projectId:jfRef.projectId,nodeId:jfRef.nodeId,scheduledDate:jfEnd,date:jfEnd,validated:true,outcome:'passed',reflection:'第4天做到'}
+    );
+    const blockedBeforeEvalAndReview=window.promotePersonalPrincipleToFormal(jfNorm.id)===false;
+    curState.records.push(
+      {id:'jf-eval',projectId:jfRef.projectId,nodeId:jfRef.evalNodeId,scheduledDate:jfEnd,date:jfEnd,validated:true,outcome:'passed',goalAchieved:true,reflection:'7天内4次达标，通过评估'},
+      {id:'jf-rev',projectId:jfRef.projectId,nodeId:jfRef.reviewNodeId,scheduledDate:jfEnd,date:jfEnd,validated:true,outcome:'passed',reflection:'习惯已经很顺手啦'}
+    );
+    const jfPromoted=window.promotePersonalPrincipleToFormal(jfNorm.id);
+    window.closeGrowthDialog('principle-detail');
+    out.familyPactMergedIntoJiafengWorks=!!jfNorm&&jfNorm.step==='jiafeng'&&jfNorm.stage==='formal'&&detailChecklistText.includes('长期践行打卡')&&detailChecklistText.includes('考察达标评估')&&detailChecklistText.includes('验证复盘沉淀')&&canvasCards.length===4&&jfNodes.map(n=>n.nodeType).join(',')==='goal,habit,evaluate,review'&&jfEdges.length===3&&blockedBeforeEvalAndReview&&!!jfPromoted;
 
     return out;
   })()`);
