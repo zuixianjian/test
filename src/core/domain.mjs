@@ -106,7 +106,7 @@ export function scheduleDomain(state,today=domainDate()) {
     const nodes=state.nodesByProject?.[project.id]||[];
     for(const node of nodes){if(!node.isCheckinNode||node.status==='archived')continue;
       for(const date of occurrenceDates(node,project)){
-        const record=records.find(r=>r.projectId===project.id&&domainRecordMatchesOccurrence(r,node.id,date)&&r.validated===true&&(node.nodeType!=='evaluate'||(r.goalAchieved!==false&&r.outcome!=='unmet')));
+        const record=records.find(r=>r.projectId===project.id&&domainRecordMatchesOccurrence(r,node.id,date)&&r.validated===true);
         const blocked=node.dependencies.some(id=>{const dep=nodes.find(n=>n.id===id);if(!dep)return true;
           const depIsOnce=domainScheduleAt(dep,date).frequency==='once';
           if(depIsOnce){

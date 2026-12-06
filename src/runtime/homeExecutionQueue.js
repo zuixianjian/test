@@ -8,14 +8,17 @@ function homeExecutionPanel(title,content,kind=''){
 }
 function homeExecutionCardHtml(task,node,project){
   const p=node?.cardPayload||{},meta=homeExecutionType(task.nodeType),state=getDomainState(),record=state.records.find(r=>r.id===task.recordId),blocked=task.status==='blocked',completed=task.status==='completed';
+  const evalUnmet=Boolean(completed&&task.nodeType==='evaluate'&&(record?.outcome==='unmet'||record?.goalAchieved===false));
+  const evalMet=Boolean(completed&&task.nodeType==='evaluate'&&!evalUnmet);
   const action='event.stopPropagation();'+(task.nodeType==='bounty'&&task.bountyId?'selectDomainBounty('+JSON.stringify(task.bountyId)+');openBountyModal()':blocked?(isChildSimpleMode()?'openChildBlockedTask('+JSON.stringify(task.id)+')':'jumpToDomainSource('+JSON.stringify(task.projectId)+','+JSON.stringify(task.nodeId)+')'):'openDomainTask('+JSON.stringify(task.id)+')');
   const button=(text,cls='')=>'<button type="button" class="card-graphic-pill '+cls+'" onclick="'+escapeIslandText(action)+'">'+text+'</button>';
   const description=p.description||state.bounties.find(b=>b.id===task.bountyId)?.criteria||'';
   if(isChildSimpleMode()){
-    const next=blocked?'先看看要做什么':completed?'看看记录':'开始做',evidence=task.nodeType==='bounty'?'照片或视频':domainEvidenceLabel(p.evidenceType||'none');
+    const next=blocked?'先看看要做什么':completed?(task.nodeType==='evaluate'?'查看评估记录':'看看记录'):'开始做',evidence=task.nodeType==='bounty'?'照片或视频':domainEvidenceLabel(p.evidenceType||'none');
     const checklist=(p.checklist||[]).slice(0,3).map(item=>'<li>'+escapeIslandText(item.title)+'</li>').join('');
     const blockedHint=blocked?'<p class="home-task-blocked">要先完成：'+escapeIslandText((node?.dependencies||[]).map(id=>getDomainNode(id)?.title||'前面的事').join('、'))+'</p>':'';
-    return '<header class="work-node-card-header"><span class="work-node-badge">'+meta[0]+' '+meta[1]+'</span><span class="work-node-title">'+escapeIslandText(task.title)+'</span></header><div class="home-task-origin">'+escapeIslandText(task.date)+' · '+(blocked?'先做前面的事':completed?'✓ 已做好':'今天要做')+'</div><div class="work-node-body home-execution-content">'+(description?'<p>'+escapeIslandText(description.slice(0,140))+(description.length>140?'…':'')+'</p>':'')+(checklist?'<ul>'+checklist+'</ul>'+((p.checklist||[]).length>3?'<p>还有 '+(p.checklist.length-3)+' 件小事，点“开始做”查看。</p>':''):'')+(Number(p.plannedMinutes)>0?'<p>预计 '+Number(p.plannedMinutes)+' 分钟</p>':'')+'<p>需要留下：'+escapeIslandText(evidence)+'</p>'+blockedHint+'</div><footer class="home-execution-footer">'+button(next,'home-execution-primary')+'</footer>';
+    const simpleState=blocked?'先做前面的事':evalUnmet?'📋 已评估 · 目标未达成':evalMet?'✓ 已评估 · 目标已达成':completed?'✓ 已做好':'今天要做';
+    return '<header class="work-node-card-header"><span class="work-node-badge">'+meta[0]+' '+meta[1]+'</span><span class="work-node-title">'+escapeIslandText(task.title)+'</span></header><div class="home-task-origin">'+escapeIslandText(task.date)+' · '+simpleState+'</div><div class="work-node-body home-execution-content">'+(description?'<p>'+escapeIslandText(description.slice(0,140))+(description.length>140?'…':'')+'</p>':'')+(checklist?'<ul>'+checklist+'</ul>'+((p.checklist||[]).length>3?'<p>还有 '+(p.checklist.length-3)+' 件小事，点“开始做”查看。</p>':''):'')+(Number(p.plannedMinutes)>0?'<p>预计 '+Number(p.plannedMinutes)+' 分钟</p>':'')+'<p>需要留下：'+escapeIslandText(evidence)+'</p>'+blockedHint+'</div><footer class="home-execution-footer">'+button(next,'home-execution-primary')+'</footer>';
   }
   let body=description?'<p class="home-execution-description">'+escapeIslandText(description)+'</p>':'';
   if(task.nodeType==='goal'||task.nodeType==='evaluate'){
@@ -39,8 +42,9 @@ function homeExecutionCardHtml(task,node,project){
   const evidence=task.nodeType==='bounty'?'照片或视频原件':domainEvidenceLabel(p.evidenceType||'none');
   body+=homeExecutionPanel('📎 这次需要留下什么','<p>'+escapeIslandText(evidence)+'</p>'+button(blocked?'查看前置要求':completed?'📂 查看已交付内容':'📎 进入打卡页填写与提交','home-execution-delivery-button'),'home-execution-delivery');
   if(blocked)body+='<p class="home-task-blocked">请先完成：'+escapeIslandText((node?.dependencies||[]).map(id=>getDomainNode(id)?.title||'缺失的前置节点').join('、'))+'</p>';
-  const status=blocked?'先做完前面的事':completed?'✓ 今日已完成':'🟡 今日待打卡';
-  return '<header class="work-node-card-header"><span class="work-node-badge">'+meta[0]+' '+meta[1]+'</span><span class="work-node-title">'+escapeIslandText(task.title)+'</span><span class="task-status-pill '+(blocked?'blocked':completed?'completed':'pending')+'">'+status+'</span></header><div class="home-task-origin">'+escapeIslandText(project?.title||'亲子契约')+' · 计划 '+escapeIslandText(task.date)+'</div><div class="work-node-body home-execution-content">'+body+'</div><footer class="home-execution-footer"><span>'+(task.nodeType==='drill'&&Number(p.plannedMinutes||0)>0?'预计专注：⏱️ '+Number(p.plannedMinutes||0)+' 分钟':completed?'✓ 执行记录已保存':'👉 点击卡片进入打卡页面')+'</span>'+button(blocked?'查看前置规划':completed?'查看执行记录':meta[2],'home-execution-primary')+'</footer>';
+  const status=blocked?'先做完前面的事':evalUnmet?'📋 已评估 · 目标未达成':evalMet?'✓ 已评估 · 目标已达成':completed?'✓ 今日已完成':'🟡 今日待打卡';
+  const footerNote=task.nodeType==='drill'&&Number(p.plannedMinutes||0)>0?'预计专注：⏱️ '+Number(p.plannedMinutes||0)+' 分钟':evalUnmet?'📋 已记录未达成 · 可前往项目复盘':evalMet?'✓ 目标评估已达成':completed?'✓ 执行记录已保存':'👉 点击卡片进入打卡页面';
+  return '<header class="work-node-card-header"><span class="work-node-badge">'+meta[0]+' '+meta[1]+'</span><span class="work-node-title">'+escapeIslandText(task.title)+'</span><span class="task-status-pill '+(blocked?'blocked':completed?'completed':'pending')+'">'+status+'</span></header><div class="home-task-origin">'+escapeIslandText(project?.title||'亲子契约')+' · 计划 '+escapeIslandText(task.date)+'</div><div class="work-node-body home-execution-content">'+body+'</div><footer class="home-execution-footer"><span>'+footerNote+'</span>'+button(blocked?'查看前置规划':completed?(task.nodeType==='evaluate'?'查看评估记录':'查看执行记录'):meta[2],'home-execution-primary')+'</footer>';
 }
 function renderHomeExecutionQueue(tasks,today){
   const deck=document.getElementById('day-card-deck');if(!deck)return;

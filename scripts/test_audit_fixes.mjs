@@ -680,33 +680,32 @@ export default async function({evaluate}){
     v21State.bounties=savedBountiesBackup;
     window.selectDomainBounty(v21Bounty.id);
     const unmetHomeCtaHonest=billboardShowsActiveNotUnmet&&billboardHiddenWhenAllDone;
-    // Unmet evaluate node is NOT permanently locked and can be re-evaluated to passed
-    const reProj={id:'v21-re-proj',title:'重新评估闭环项目',pavilion:'dojo',category:'体能',startDate:today,endDate:window.domainShift(today,6),status:'active',completedDays:[]};
+    // Strict single-submission evaluate closed loop: once evaluated (even unmet), task becomes completed & locked, never stays pending or accepts duplicate check-ins
+    const reProj={id:'v21-re-proj',title:'单次评估闭环项目',pavilion:'dojo',category:'体能',startDate:today,endDate:today,status:'active',completedDays:[]};
     const reGoal=window.domainNode({id:'v21-re-goal',nodeType:'goal',title:'跳绳100次目标',plannedDate:today,frequency:'once',isCheckinNode:false,cardPayload:{metrics:[{id:'v21-m1',name:'跳绳次数',targetValue:'>=100次'}]}},reProj);
-    const reDaily=window.domainNode({id:'v21-re-daily',nodeType:'habit',title:'每日跳绳练一练',plannedDate:today,frequency:'daily',isCheckinNode:true,cardPayload:{checklist:[{id:'v21-c1',title:'完成热身与跳绳',required:true}]}},reProj);
-    const reEval=window.domainNode({id:'v21-re-eval',nodeType:'evaluate',title:'期末跳绳评估',plannedDate:reProj.endDate,frequency:'once',isCheckinNode:true,dependencies:[reDaily.id],cardPayload:{targetGoalId:reGoal.id}},reProj);
+    const reDaily=window.domainNode({id:'v21-re-daily',nodeType:'habit',title:'每日跳绳练一练',plannedDate:today,endDate:window.domainShift(today,6),frequency:'daily',isCheckinNode:true,cardPayload:{checklist:[{id:'v21-c1',title:'完成热身与跳绳',required:true}]}},reProj);
+    const reEval=window.domainNode({id:'v21-re-eval',nodeType:'evaluate',title:'期末跳绳评估',plannedDate:today,frequency:'once',isCheckinNode:true,dependencies:[reDaily.id],cardPayload:{targetGoalId:reGoal.id}},reProj);
     v21State.projects.push(reProj);
     v21State.nodesByProject[reProj.id]=[reGoal,reDaily,reEval];
     window.PROJECT_CANVAS_STORE[reProj.id]={nodes:[reGoal,reDaily,reEval],edges:[]};
-    // Blocked before any daily practice
     const evalBlockedBeforePractice=window.openGoalAcceptance(reEval.id)===false;
-    // Complete 1 daily practice -> early evaluate unlocks even on Day 1 without waiting for Day 7!
     v21State.records.push({id:'v21-rec-d1',projectId:reProj.id,nodeId:reDaily.id,taskInstanceId:reDaily.id+'@'+today,scheduledDate:today,date:today,validated:true,outcome:'passed'});
-    // Submit unmet first (95 < 100)
     const openedFirstEval=window.openGoalAcceptance(reEval.id)===true;
     document.querySelector('#exec-popup-task-view .domain-metric-value').value='95';
     document.getElementById('island-real-reflection').value='第一次实测95个，还没到100个';
     const firstEvalUnmet=window.submitRealExecution()===true;
     window.closeExecCardPopupView();
-    const reEvalUnlocked=window.isNodeCheckinLocked(reEval)===false;
+    const evalCompletedAfterUnmet=window.domainTasks().find(t=>t.nodeId===reEval.id)?.status==='completed';
+    const evalLockedAfterUnmet=window.isNodeCheckinLocked(reEval)===true;
     const progressAfterUnmet=window.computeProjectProgressAndStatus(reProj).complete===false;
-    // Re-evaluate and pass (105 >= 100)
+    // Re-opening evaluated card opens read-only (submit button disabled) and cannot add a second record
     window.openGoalAcceptance(reEval.id);
-    document.querySelector('#exec-popup-task-view .domain-metric-value').value='105';
-    document.getElementById('island-real-reflection').value='加练之后再次实测，跳了105个达标啦！';
-    const reEvalSubmitted=window.submitRealExecution()===true;
-    const reEvalLockedAfterPass=window.isNodeCheckinLocked(reEval)===true;
+    const reopenIsReadonly=document.getElementById('island-real-submit')?.disabled===true;
+    const duplicateBlocked=window.submitRealExecution()===false&&v21State.records.filter(r=>r.nodeId===reEval.id).length===1;
     window.closeExecCardPopupView();
+    window.refreshDomainProjections();
+    const homeEvalCardText=document.getElementById('exec-sync-'+reEval.id+'@'+today)?.textContent||'';
+    const homeEvalShowsDoneNotPending=homeEvalCardText.includes('已评估')&&homeEvalCardText.includes('未达成')&&!homeEvalCardText.includes('待打卡');
     // Deleted custom module excluded from principlePlanningPavilions & achievement kept out of study
     window.PAVILION_META['custom-deleted-test']={name:'已删音乐馆',icon:'🎵',cat:'音乐',isDeleted:true};
     window.ACHIEVEMENT_STATE.cultivationItems.unshift({id:'ach-del-mod',date:today,title:'旧音乐馆奖状',projectType:'custom-deleted-test',projectTypeLabel:'已删音乐馆',achievementKind:'manual'});
@@ -714,7 +713,7 @@ export default async function({evaluate}){
     const deletedAchNotInStudy=window.allHallAchievements().find(a=>a.id==='ach-del-mod')?.category==='custom-deleted-test';
     delete window.PAVILION_META['custom-deleted-test'];
     window.ACHIEVEMENT_STATE.cultivationItems=window.ACHIEVEMENT_STATE.cultivationItems.filter(a=>a.id!=='ach-del-mod');
-    out.v210AuditLogicAndDataFixesWork=blockedBeforeSubmit&&approvedAfterSubmit&&unmetHomeCtaHonest&&evalBlockedBeforePractice&&openedFirstEval&&firstEvalUnmet&&reEvalUnlocked&&progressAfterUnmet&&reEvalSubmitted&&reEvalLockedAfterPass&&deletedFilteredFromPrinciples&&deletedAchNotInStudy;
+    out.v210AuditLogicAndDataFixesWork=blockedBeforeSubmit&&approvedAfterSubmit&&unmetHomeCtaHonest&&evalBlockedBeforePractice&&openedFirstEval&&firstEvalUnmet&&evalCompletedAfterUnmet&&evalLockedAfterUnmet&&progressAfterUnmet&&reopenIsReadonly&&duplicateBlocked&&homeEvalShowsDoneNotPending&&deletedFilteredFromPrinciples&&deletedAchNotInStudy;
 
     // 41. v2.2.0 card-derived project start/end dates: modal hides manual pickers, recurring card endDate & once card plannedDate freely drive project span
     window.enterSecondaryWorkspace('study','gantt');

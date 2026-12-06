@@ -2,7 +2,7 @@
 function isNodeCheckinLocked(node){
   if(!node||node.nodeType==='text')return false;
   if(node.frequency!=='once'&&!['goal','evaluate'].includes(node.nodeType))return false;
-  return (getDomainState().records||[]).some(r=>r.nodeId===node.id&&r.validated&&(node.nodeType!=='evaluate'||(r.goalAchieved!==false&&r.outcome!=='unmet')));
+  return (getDomainState().records||[]).some(r=>r.nodeId===node.id&&r.validated);
 }
 function planningCardAction(code){return escapeIslandText(code);}
 function planningCardInput(node,key,value,type='text',extra='',locked=false){
@@ -71,7 +71,7 @@ function renderPlanningNodeCard(node){
   const records=getDomainState().records.filter(r=>r.nodeId===node.id),locked=isNodeCheckinLocked(node);
   const latestValidEval=type==='evaluate'?[...records].reverse().find(r=>r.validated):null;
   const evalUnmet=Boolean(latestValidEval&&(latestValidEval.goalAchieved===false||latestValidEval.outcome==='unmet'));
-  const status=type==='text'?'已读 '+(node.readCount||0)+' 次':locked?(type==='evaluate'?'🔒 已评估 · 已达成':'🔒 已打卡锁定 ('+records.length+'次)'):(type==='evaluate'&&evalUnmet?'📋 上次评估 · 目标未达成':records.length?'已打卡 '+records.length+' 次':type==='goal'&&!node.isCheckinNode?'目标设定':!node.isCheckinNode?'信息沉淀':'尚未执行');
+  const status=type==='text'?'已读 '+(node.readCount||0)+' 次':locked?(type==='evaluate'?(evalUnmet?'🔒 已评估 · 目标未达成':'🔒 已评估 · 目标已达成'):'🔒 已打卡锁定 ('+records.length+'次)'):records.length?'已打卡 '+records.length+' 次':type==='goal'&&!node.isCheckinNode?'目标设定':!node.isCheckinNode?'信息沉淀':'尚未执行';
   const descriptionLabels={goal:'目标说明',drill:'核心攻坚要领',habit:'践行初衷',evaluate:'评估说明',review:'复盘标的与说明',custom:'任务说明'},descriptionHints={goal:'想达成什么？怎样才算真正掌握？',drill:'写下练习要点、关键步骤或易错提醒…',habit:'为什么坚持？在哪个场景落实？',evaluate:'说明本次对照目标如何实测判定…',review:'明确本次要回看的过程与问题…',custom:'说明任务背景和交付要求…'};
   let body='',footer='';
   if(records.length)body+=planningCardCheckinLedger(node,records);
@@ -104,10 +104,8 @@ function renderPlanningNodeCard(node){
     body+=planningCardSection('🏁 待评估指标'+(linkedGoal&&!p.metrics?.length?'（同步自目标）':''),metrics,planningCardListButton(node,'metrics','独立指标',locked),'node-card-metrics');
     const alreadyArchived=Boolean(node.achievementId&&window.ACHIEVEMENT_STATE?.cultivationItems?.some(a=>a.id===node.achievementId));
     footer=locked
-      ? '<span>🔒 评估结论：目标已达成</span><div class="node-footer-actions"><button type="button" class="node-primary-action" onclick="'+planningCardAction('depositGoalToAchievement('+JSON.stringify(node.id)+',event)')+'">'+(alreadyArchived?'🏆 已沉淀 · 查看':'🏆 沉淀到成就馆')+'</button><button type="button" class="node-secondary-action" onclick="'+planningCardAction('openProjectCheckinRecords('+JSON.stringify(node.id)+')')+'">📋 查看记录</button></div>'
-      : evalUnmet
-        ? '<span>📋 上次结论：目标未达成（可再次评估）</span><div class="node-footer-actions"><button type="button" class="node-primary-action" onclick="'+planningCardAction('openGoalAcceptance('+JSON.stringify(node.id)+')')+'">🔄 再次目标评估</button><button type="button" class="node-secondary-action" onclick="'+planningCardAction('openProjectCheckinRecords('+JSON.stringify(node.id)+')')+'">📋 查看记录</button></div>'
-        : '<span>对照目标与实绩判定达成</span><button type="button" class="node-primary-action" onclick="'+planningCardAction('openGoalAcceptance('+JSON.stringify(node.id)+')')+'">🏁 开始目标评估</button>';
+      ? '<span>'+(evalUnmet?'🔒 评估结论：目标未达成':'🔒 评估结论：目标已达成')+'</span><div class="node-footer-actions">'+(!evalUnmet?'<button type="button" class="node-primary-action" onclick="'+planningCardAction('depositGoalToAchievement('+JSON.stringify(node.id)+',event)')+'">'+(alreadyArchived?'🏆 已沉淀 · 查看':'🏆 沉淀到成就馆')+'</button>':'')+'<button type="button" class="node-secondary-action" onclick="'+planningCardAction('openProjectCheckinRecords('+JSON.stringify(node.id)+')')+'">📋 查看记录</button></div>'
+      : '<span>对照目标与实绩判定达成</span><button type="button" class="node-primary-action" onclick="'+planningCardAction('openGoalAcceptance('+JSON.stringify(node.id)+')')+'">🏁 开始目标评估</button>';
   }else if(type==='review'){
     const list=p.improvementList.map((item,i)=>'<li><span class="node-list-marker">'+(i+1)+'</span><span>'+escapeIslandText(item.actionItem)+'</span><small class="'+(item.derivedNodeId?'is-derived':'')+'">'+(item.derivedNodeId?'已派生':item.isChecked===false?'未选择':'待派生')+'</small></li>').join('');
     body+=planningCardSection('🚀 提升行动','<ol class="node-improvements">'+list+'</ol>'+(!list?'<p class="node-card-empty">把复盘结论变成下一次的具体行动。</p>':''),planningCardListButton(node,'improvementList','编辑行动',locked));
