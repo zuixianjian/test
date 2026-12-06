@@ -116,7 +116,9 @@ function saveExecutionAttempt(){
   if(mediaJobs.has('execution:'+session.taskId)){showIslandToast('请等待附件保存。');return false;}
   const input=collectDomainExecution(),state=getDomainState(),source=getDomainNode(session.nodeId),standard=session.planningNode||source;
   if(!source||!standard||session.task.bountyId){showIslandToast('挑战交付请使用原来的提交入口。');return false;}
-  if(!domainTasks().some(t=>t.id===session.taskId&&['ready','overdue'].includes(t.status))){showIslandToast('计划已暂停或调整，请先回到计划。');return false;}
+  const project=state.projects.find(p=>p.id===source.projectId);
+  const directGoalAcceptance=Boolean(session.task?.acceptance&&source.nodeType==='goal'&&project&&!project.isArchived&&!project.moduleRemoved&&!['archived','cancelled','paused','ended'].includes(project.status));
+  if(!directGoalAcceptance&&!domainTasks().some(t=>t.id===session.taskId&&['ready','overdue'].includes(t.status))){showIslandToast('计划已暂停或调整，请先回到计划。');return false;}
   const hasContent=input.reflection||input.media.length||input.focusSeconds>=1||Object.values(input.metricValues).some(v=>String(v).trim())||Object.values(input.checklistResults).some(Boolean)||Object.values(input.customFieldValues).some(v=>v!==''&&v!==undefined);
   if(!hasContent){showIslandToast('先留下一点实际尝试的内容。');return false;}
   const signature=JSON.stringify({...input,focusSeconds:Math.floor(input.focusSeconds)}),existing=state.records.find(r=>r.taskInstanceId===session.taskId&&r.outcome==='attempted'&&r.submissionSignature===signature);if(existing){showIslandToast('这次尝试已经记录。');return existing;}
@@ -126,7 +128,9 @@ function saveExecutionAttempt(){
 function refreshGrowthAttemptHistory(){
   const container=document.getElementById('growth-attempt-history');if(!container||!evidenceSession)return;
   const records=getDomainState().records.filter(r=>r.taskInstanceId===evidenceSession.taskId&&r.outcome==='attempted');
-  container.innerHTML=records.length?'<h4>之前的尝试</h4>'+records.map(r=>growthAction(r.date+' · '+r.reflection.slice(0,25),'openDomainRecord('+JSON.stringify(r.id)+')',true)).join(''):'';
+  const node=getDomainNode(evidenceSession.nodeId);
+  const hasReview=node?.nodeType==='goal'&&records.length&&(getDomainState().nodesByProject[node.projectId]||[]).some(n=>n.nodeType==='review'&&n.status!=='archived');
+  container.innerHTML=(records.length?'<h4>之前的尝试</h4>'+records.map(r=>growthAction(r.date+' · '+(r.reflection?r.reflection.slice(0,25):'已记录实测结果'),'openDomainRecord('+JSON.stringify(r.id)+')',true)).join(''):'')+(hasReview?'<div style="margin-top:8px;">'+growthAction('📝 带着这次实测去项目复盘','openProjectReviewFromGoal('+JSON.stringify(node.projectId)+')',true)+'</div>':'');
 }
 const growthRenderExecution=renderDomainExecution;
 renderDomainExecution=function(...args){growthRenderExecution(...args);const saved=args[1],entry=document.querySelector('.island-real-execution-entry');if(!entry)return;

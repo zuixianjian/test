@@ -43,6 +43,18 @@ assert.equal(scheduleDomain({...state,nodesByProject:{[project.id]:[daily]},reco
 assert.equal(recurring.find(t=>t.nodeId===dailyReview.id&&t.date==='2026-11-13').status,'overdue');
 assert.equal(recurring.find(t=>t.nodeId===dailyReview.id&&t.date==='2026-11-14').status,'blocked');
 
+// Non-scheduled-day one-shot goal depending on weekdays drill & review unlocking after honest unmet goal attempt
+const wkDrill=node({id:'wk-drill',frequency:'weekdays',plannedDate:'2026-11-13'}); // 2026-11-13 is Friday, 2026-11-14 is Saturday
+const satGoal=node({id:'sat-goal',archetype:'goal',isCheckinNode:true,frequency:'once',plannedDate:'2026-11-14',dependencies:[wkDrill.id]});
+const sunReview=node({id:'sun-review',archetype:'review',isCheckinNode:true,frequency:'once',plannedDate:'2026-11-15',dependencies:[satGoal.id]});
+const lcState={projects:[project],nodesByProject:{[project.id]:[wkDrill,satGoal,sunReview]},records:[],bounties:[]};
+assert.equal(scheduleDomain(lcState,'2026-11-14').find(t=>t.nodeId===satGoal.id).status,'blocked');
+lcState.records.push(record(wkDrill.id,'2026-11-13','2026-11-13'));
+assert.equal(scheduleDomain(lcState,'2026-11-14').find(t=>t.nodeId===satGoal.id).status,'ready');
+assert.equal(scheduleDomain(lcState,'2026-11-15').find(t=>t.nodeId===sunReview.id).status,'blocked');
+lcState.records.push({id:'goal-att-1',nodeId:satGoal.id,projectId:project.id,taskInstanceId:taskInstanceId(satGoal.id,'2026-11-14'),scheduledDate:'2026-11-14',date:'2026-11-14',validated:false,outcome:'attempted'});
+assert.equal(scheduleDomain(lcState,'2026-11-15').find(t=>t.nodeId===sunReview.id).status,'ready');
+
 for(const [target,actual,passed] of [['≥98%',99,true],['≥98%',95,false],['<=5',6,false],['>2',2,false],['<2',1,true],['3',3,true],['=3',4,false],['≥98%','',false]])assert.equal(evaluateMetric(target,actual).passed,passed);
 assert.equal(evaluateMetric('熟练演奏','已当面核验',false).passed,false);
 assert.equal(evaluateMetric('熟练演奏','已当面核验',true).passed,true);

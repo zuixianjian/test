@@ -11464,6 +11464,16 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root .growth-ongoing summary{ cursor:pointer; font-size:13px; padding:6px; }
 .youth-island-plugin-root #gantt-table-rows .growth-button{ min-height:32px; font-size:11px; padding:5px 8px; }
 .youth-island-plugin-root #inquiry-items-list .growth-story-card{ font-size:15px; }
+.youth-island-plugin-root .exec-project-summary-card{ background:#f8fbf2; border:1.5px solid #cbd9bc; border-radius:14px; padding:14px 16px; margin:12px 0; color:#2b4637; }
+.youth-island-plugin-root .exec-project-summary-card h4{ margin:0 0 8px; font-size:15px; color:#274838; }
+.youth-island-plugin-root .exec-project-summary-card h5{ margin:10px 0 6px; font-size:14px; color:#315440; }
+.youth-island-plugin-root .exec-summary-kpis{ display:flex; flex-wrap:wrap; gap:10px; margin-bottom:10px; font-size:13px; color:#456050; }
+.youth-island-plugin-root .exec-summary-kpis span{ background:#fffdf7; border:1px solid #d7e1cb; border-radius:10px; padding:4px 10px; }
+.youth-island-plugin-root .exec-summary-goals{ background:#fffcf2; border:1px solid #e2d4a8; border-radius:10px; padding:8px 12px; margin-bottom:10px; }
+.youth-island-plugin-root .exec-summary-goal-row{ margin:4px 0; font-size:13px; line-height:1.5; }
+.youth-island-plugin-root .exec-summary-list{ display:flex; flex-direction:column; gap:6px; max-height:220px; overflow:auto; }
+.youth-island-plugin-root .exec-summary-record-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; background:#fffdf7; border:1px solid #dde4d2; border-radius:10px; padding:8px 10px; font-size:13px; }
+.youth-island-plugin-root .exec-summary-record-row small{ color:#5d6e60; }
 @media(max-width:720px){
 .youth-island-plugin-root .growth-modal{padding:10px}
 .youth-island-plugin-root .growth-sheet{max-height:calc(100dvh - 20px);border-radius:16px}

@@ -70,7 +70,9 @@ function renderPlanningNodeCard(node){
     body+=planningCardSection('🎯 量化通关指标',metrics,planningCardListButton(node,'metrics','编辑指标',locked),'node-card-metrics');
     body+=planningCardSection('📋 验收标准',planningCardArea(node,'acceptanceCriteria',p.acceptanceCriteria,'写明成果与验收方式…',locked),'','node-card-acceptance');
     body+='<label class="node-deadline-row"><span>📅 期望完成</span>'+planningCardInput(node,'targetDeadline',p.targetDeadline,'datetime-local','',locked)+'</label>';
-    footer=locked?'<span>🔒 已验收锁定 · 不可更改</span><button type="button" class="node-secondary-action" onclick="'+planningCardAction('openProjectCheckinRecords('+JSON.stringify(node.id)+')')+'">📋 查看记录</button>':'<span>规划目标与验收标准</span><span class="node-footer-chip">在执行页验收</span>';
+    footer=locked
+      ? '<span>🔒 已验收锁定 · 不可更改</span><button type="button" class="node-secondary-action" onclick="'+planningCardAction('openProjectCheckinRecords('+JSON.stringify(node.id)+')')+'">📋 查看记录</button>'
+      : '<span>设定目标与实测验收</span><button type="button" class="node-primary-action" onclick="'+planningCardAction('openGoalAcceptance('+JSON.stringify(node.id)+')')+'">🎯 去目标判定</button>';
   }else if(type==='drill'){
     body+='<section class="node-focus-panel"><div><span class="node-focus-caption">⏱ 计划专注</span><div class="node-focus-value">'+planningCardInput(node,'plannedMinutes',p.plannedMinutes,'number','min="0" max="120" step="1" aria-label="计划专注分钟"',locked)+'<span>分钟</span></div></div><span class="node-focus-mark" aria-hidden="true">◷</span></section>';
     body+='<div class="node-proof-note"><span>📦 交付要求</span><strong>'+escapeIslandText({none:'完成规定练习',text:'执行时提交文字心得',photo:'执行时提交照片物证',video:'执行时提交视频物证',audio:'执行时提交音频物证'}[p.evidenceType]||'按要求提交物证')+'</strong></div>';
@@ -82,6 +84,15 @@ function renderPlanningNodeCard(node){
   }else if(type==='review'){
     const list=p.improvementList.map((item,i)=>'<li><span class="node-list-marker">'+(i+1)+'</span><span>'+escapeIslandText(item.actionItem)+'</span><small class="'+(item.derivedNodeId?'is-derived':'')+'">'+(item.derivedNodeId?'已派生':item.isChecked===false?'未选择':'待派生')+'</small></li>').join('');
     body+=planningCardSection('🚀 提升行动','<ol class="node-improvements">'+list+'</ol>'+(!list?'<p class="node-card-empty">把复盘结论变成下一次的具体行动。</p>':''),planningCardListButton(node,'improvementList','编辑行动',locked));
+    const latestReview=[...records].reverse().find(r=>r.validated&&r.improvementList?.length);
+    if(latestReview){
+      const projNodes=getDomainState().nodesByProject[node.projectId]||[];
+      const execList=latestReview.improvementList.filter(i=>i.actionItem?.trim()).map((item,i)=>{
+        const derived=projNodes.some(n=>n.cardPayload?.derivedFrom?.recordId===latestReview.id&&n.cardPayload?.derivedFrom?.actionId===item.id);
+        return '<li><span class="node-list-marker">'+(i+1)+'</span><span>'+escapeIslandText(item.actionItem)+'</span><small class="'+(derived?'is-derived':'')+'">'+(derived?'已派生':'待派生')+'</small></li>';
+      }).join('');
+      if(execList)body+=planningCardSection('✨ 复盘已产出的提升行动','<ol class="node-improvements">'+execList+'</ol>','<span class="node-checkin-lock-mini">来自实测复盘</span>');
+    }
     footer='<span>'+(locked?'🔒 已复盘锁定 · 可派生新计划':'编排后续成长计划')+'</span><button type="button" class="node-primary-action" onclick="'+planningCardAction('deriveNodesFromReflectionCard('+JSON.stringify(node.id)+',event)')+'">🌱 派生后续规划</button>';
   }else if(type==='custom'){
     const names={text:'文字',number:'数字',boolean:'是 / 否',date:'日期'},list=p.customFieldsSchema.map(field=>'<div class="node-custom-field"><span>'+escapeIslandText(field.label)+'</span><span class="node-field-kind">'+escapeIslandText(names[field.type]||field.type)+(field.required?' · 必填':' · 选填')+'</span></div>').join('');

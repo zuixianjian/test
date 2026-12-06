@@ -83,7 +83,17 @@ export function scheduleDomain(state,today=domainDate()) {
       for(const date of occurrenceDates(node,project)){
         const record=records.find(r=>r.projectId===project.id&&domainRecordMatchesOccurrence(r,node.id,date)&&r.validated===true);
         const blocked=node.dependencies.some(id=>{const dep=nodes.find(n=>n.id===id);if(!dep)return true;
-          return !records.some(r=>r.nodeId===id&&r.projectId===project.id&&r.validated===true&&(domainScheduleAt(dep,date).frequency==='once'||(r.scheduledDate||r.date)===date));});
+          const depIsOnce=domainScheduleAt(dep,date).frequency==='once';
+          if(depIsOnce){
+            return !records.some(r=>r.nodeId===id&&r.projectId===project.id&&(r.validated===true||(node.nodeType==='review'&&dep.nodeType==='goal'&&r.outcome==='attempted')));
+          }
+          const depOccursOnDate=occurrenceDates(dep,project,date,date).length>0;
+          if(depOccursOnDate)return !records.some(r=>r.nodeId===id&&r.projectId===project.id&&r.validated===true&&(r.scheduledDate||r.date)===date);
+          if(domainScheduleAt(node,date).frequency==='once'){
+            return !records.some(r=>r.nodeId===id&&r.projectId===project.id&&r.validated===true&&(r.scheduledDate||r.date)<=date);
+          }
+          return !records.some(r=>r.nodeId===id&&r.projectId===project.id&&r.validated===true&&(r.scheduledDate||r.date)===date);
+        });
         result.push({id:taskInstanceId(node.id,date),nodeId:node.id,projectId:project.id,pavilionId:project.pavilion,title:node.title,date,nodeType:node.nodeType,
           status:record?'completed':blocked?'blocked':date<today?'overdue':date===today?'ready':'scheduled',recordId:record?.id||null,contract:project.pavilion==='cultivation'});
       }
