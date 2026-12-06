@@ -291,7 +291,7 @@ export default async function({evaluate}){
     const fetchRes=await window.syncFamilyMailboxInbox({reopenBounty:true,silent:true});
     const parentReply=liveState.growth.mailbox.messages.find(m=>m.remoteMessageId==='<parent-ok-1@mail>');
     const markedAchieved=window.markBountyAchievedFromMail(parentReply.id);
-    const isAchievedBeforeReceipt=emailBounty.status==='achieved'&&document.getElementById('bounty-action-reward-received-btn')?.hidden===false;
+    const isAchievedBeforeReceipt=emailBounty.status==='achieved'&&document.getElementById('bounty-action-reward-received-btn')?.hidden===false&&document.getElementById('bounty-stage4-status')?.dataset.stepState==='done'&&document.getElementById('bounty-stage5-status')?.dataset.stepState==='current'&&!(document.querySelector('#bounty-modal-backdrop .bounty-steps')?.textContent||'').includes('已兑现');
     window.openBountyRewardReceiptMail(emailBounty.id);
     const receiptSentMsg=await window.submitComposeFamilyMail();
     const receiptPayload=sentPayloads.at(-1);
@@ -308,10 +308,11 @@ export default async function({evaluate}){
     await window.syncFamilyMailboxInbox({silent:true});
     const unmetVerdict=liveState.growth.mailbox.messages.find(m=>m.remoteMessageId==='<parent-unmet-verdict@mail>');
     const markedUnmet=window.markBountyUnmetFromMail(unmetVerdict.id);
+    const unmetStepBarOk=document.getElementById('bounty-stage4-status')?.dataset.stepState==='unmet'&&(document.getElementById('bounty-stage4-status')?.textContent||'').includes('未达标');
     window.closeBountyModal();
     const noFakeAwardForUnmet=!window.ACHIEVEMENT_STATE.cultivationItems.some(a=>a.bountyId===unmetBounty.id);
 
-    out.bountyRedeemedFromParentEmail=fetchRes.ok&&fetchRes.added===1&&markedAchieved===true&&isAchievedBeforeReceipt&&receiptSentMsg?.status==='sent'&&receiptPayload?.text.includes('真实收到了奖励')&&emailBounty.status==='redeemed'&&!!emailBounty.rewardReceiptMailId&&emailBounty.verifiedByEmailId==='<parent-ok-1@mail>'&&mintedAward?.reward==='周末天文馆星空露营'&&mintedAward?.title.includes('周末天文馆星空露营')&&markedUnmet===true&&unmetBounty.status==='unmet'&&noFakeAwardForUnmet;
+    out.bountyRedeemedFromParentEmail=fetchRes.ok&&fetchRes.added===1&&markedAchieved===true&&isAchievedBeforeReceipt&&receiptSentMsg?.status==='sent'&&receiptPayload?.text.includes('真实收到了奖励')&&emailBounty.status==='redeemed'&&!!emailBounty.rewardReceiptMailId&&emailBounty.verifiedByEmailId==='<parent-ok-1@mail>'&&mintedAward?.reward==='周末天文馆星空露营'&&mintedAward?.title.includes('周末天文馆星空露营')&&markedUnmet===true&&unmetStepBarOk&&unmetBounty.status==='unmet'&&noFakeAwardForUnmet;
 
     // 23. 7yo voice/photo capture in Inquiry Pool without long typing
     window.openInquiryModal();

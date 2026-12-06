@@ -1230,7 +1230,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.0.3 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.0.4 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -3740,7 +3740,7 @@ var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-pr
       <section id="bounty-incoming-proposals" class="bounty-panel bounty-proposals" hidden></section>
       <section id="bounty-empty-email-guide" class="bounty-panel bounty-empty-guide" hidden></section>
       <section id="bounty-publish-form-box" class="bounty-panel bounty-publish" style="display:none" hidden><div class="bounty-section-heading"><h3>\u7EA6\u5B9A\u4E00\u4E2A\u65B0\u6311\u6218</h3><p>\u60AC\u8D4F\u5951\u7EA6\u7531\u5BB6\u957F\u901A\u8FC7\u90AE\u4EF6\u53D1\u5E03\u3002</p></div><label>\u6311\u6218\u4E3B\u9898<input id="bounty-new-title" maxlength="60"></label><div class="bounty-form-grid"><label>\u6210\u957F\u573A\u9986<select id="bounty-new-pavilion"><option>\u6821\u53F2\u9986 \xB7 \u5B66\u4E1A\u653B\u575A</option><option>\u6B66\u9053\u9986 \xB7 \u5174\u8DA3\u6210\u957F</option><option>\u601D\u8FA8\u9986 \xB7 \u601D\u8003\u63A2\u7D22</option><option>\u4FEE\u8EAB\u9601 \xB7 \u77E5\u884C\u5408\u4E00</option></select></label><label>\u6311\u6218\u671F\u9650\uFF08\u5929\uFF09<input id="bounty-new-days" type="number" min="1" max="366" value="7"></label></div><label>\u5171\u540C\u7EA6\u5B9A\u7684\u4F53\u9A8C\u5FC3\u613F<input id="bounty-new-reward"></label><label>\u9A8C\u6536\u6807\u51C6<textarea id="bounty-new-criteria" rows="3"></textarea></label><div class="bounty-publish-actions"><button type="button" class="bounty-primary" onclick="submitNewParentBounty()">\u53D1\u5E03\u5951\u7EA6</button></div></section>
-      <section class="bounty-panel bounty-current"><p id="bounty-modal-meta" class="bounty-muted"></p><h3 id="bounty-modal-title"></h3><p id="bounty-modal-contract-no" class="bounty-muted"></p><div id="bounty-deadline-banner"></div><div class="bounty-reward"><span>\u{1F381} \u7EA6\u5B9A\u5FC3\u613F\u5956\u52B1</span><strong id="bounty-modal-reward"></strong></div><h4>\u{1F4CB} \u9A8C\u6536\u6807\u51C6</h4><p id="bounty-modal-criteria"></p><ol class="bounty-steps"><li>\u2460 \u5BB6\u957F\u90AE\u4EF6\u53D1\u699C</li><li id="bounty-stage2-status">\u2461 \u573A\u9986\u7ACB\u9879\u89C4\u5212</li><li id="bounty-stage3-status">\u2462 \u6C47\u603B\u6210\u679C\u53D1\u90AE\u4EF6</li><li id="bounty-stage4-status">\u2463 \u5BB6\u957F\u6838\u9A8C\u5224\u5B9A</li><li id="bounty-stage5-status">\u2464 \u6536\u5956\u56DE\u4FE1\u5B8C\u7ED3</li></ol><p id="bounty-stage2-desc" class="bounty-muted"></p></section>
+      <section class="bounty-panel bounty-current"><p id="bounty-modal-meta" class="bounty-muted"></p><h3 id="bounty-modal-title"></h3><p id="bounty-modal-contract-no" class="bounty-muted"></p><div id="bounty-deadline-banner"></div><div class="bounty-reward"><span>\u{1F381} \u7EA6\u5B9A\u5FC3\u613F\u5956\u52B1</span><strong id="bounty-modal-reward"></strong></div><h4>\u{1F4CB} \u9A8C\u6536\u6807\u51C6</h4><p id="bounty-modal-criteria"></p><ol class="bounty-steps"><li id="bounty-stage1-status">\u2460 \u5BB6\u957F\u90AE\u4EF6\u53D1\u699C</li><li id="bounty-stage2-status">\u2461 \u63A5\u53D7\u5E76\u573A\u9986\u7ACB\u9879</li><li id="bounty-stage3-status">\u2462 \u6C47\u603B\u6210\u679C\u53D1\u90AE\u4EF6</li><li id="bounty-stage4-status">\u2463 \u5BB6\u957F\u6838\u9A8C\u5224\u5B9A</li><li id="bounty-stage5-status">\u2464 \u6536\u5956\u56DE\u4FE1\u5B8C\u7ED3</li></ol><p id="bounty-stage2-desc" class="bounty-muted"></p></section>
       <section id="bounty-project-guide" class="bounty-panel bounty-project-guide" hidden></section>
       <section class="bounty-panel bounty-delivery"><h3>\u{1F4F8} \u6536\u96C6\u6210\u679C\u5E76\u6C47\u603B\u53D1\u7ED9\u5BB6\u957F</h3><div id="bounty-media-controls"></div><div id="bounty-media-list" class="bounty-media-list"></div><label class="growth-field" style="margin-top:10px;">\u5199\u7ED9\u7238\u7238\u5988\u5988\u7684\u6210\u679C\u603B\u7ED3\uFF08\u4E0D\u4F1A\u6253\u5B57\u53EF\u76F4\u63A5\u5F55\u8BED\u97F3\uFF09<textarea id="bounty-child-summary-input" rows="3" placeholder="\u8BF4\u8BF4\u6211\u8FD9\u51E0\u5929\u662F\u600E\u4E48\u5B8C\u6210\u6311\u6218\u7684\uFF0C\u6709\u54EA\u4E9B\u6536\u83B7\u2026" oninput="saveBountyChildSummary(this.value)"></textarea></label><div id="bounty-period-records-preview"></div></section>
       <section class="bounty-panel bounty-verification" hidden><h3>\u{1F91D} \u5BB6\u957F\u6838\u9A8C\u8BB0\u5F55</h3><label>\u5BB6\u957F\u9A8C\u6536\u5BC4\u8BED<textarea id="bounty-parent-comment-input" rows="3"></textarea></label><label class="bounty-check"><input type="checkbox" id="domain-parent-confirm">\u5BB6\u957F\u5DF2\u6838\u9A8C</label><p id="bounty-parent-stamp" class="bounty-muted"></p></section>
@@ -20185,6 +20185,55 @@ function bootPrototypeRuntime() {
       else if (bounty.status === "redeemed")
         homeTimer.textContent = "\u{1F3C6} \u5DF2\u5B8C\u7ED3 \xB7 \u5DF2\u786E\u8BA4\u6536\u5230\u5956\u52B1";
     }
+    syncBountyStepBar(bounty);
+  }
+  function syncBountyStepBar(bounty) {
+    const setStep = (id, text, state) => {
+      const el = document.getElementById(id);
+      if (!el)
+        return;
+      el.textContent = text;
+      el.style.color = "";
+      el.dataset.stepState = state;
+    };
+    if (!bounty) {
+      setStep("bounty-stage1-status", "\u2460 \u5BB6\u957F\u90AE\u4EF6\u53D1\u699C", "current");
+      setStep("bounty-stage2-status", "\u2461 \u63A5\u53D7\u5E76\u573A\u9986\u7ACB\u9879", "pending");
+      setStep("bounty-stage3-status", "\u2462 \u6C47\u603B\u6210\u679C\u53D1\u90AE\u4EF6", "pending");
+      setStep("bounty-stage4-status", "\u2463 \u5BB6\u957F\u6838\u9A8C\u5224\u5B9A", "pending");
+      setStep("bounty-stage5-status", "\u2464 \u6536\u5956\u56DE\u4FE1\u5B8C\u7ED3", "pending");
+      return;
+    }
+    const st = bounty.status || "published";
+    const hasProject = Boolean(bounty.linkedProjectId || typeof bountyLinkedProject === "function" && bountyLinkedProject(bounty));
+    const submitted = Boolean(bounty.submittedAt);
+    setStep("bounty-stage1-status", "\u2713 \u2460 \u5BB6\u957F\u90AE\u4EF6\u53D1\u699C", "done");
+    if (st === "published") {
+      setStep("bounty-stage2-status", "\u2461 \u5F85\u63A5\u53D7\u5E76\u7ACB\u9879", "current");
+      setStep("bounty-stage3-status", "\u2462 \u6C47\u603B\u6210\u679C\u53D1\u90AE\u4EF6", "pending");
+      setStep("bounty-stage4-status", "\u2463 \u5BB6\u957F\u6838\u9A8C\u5224\u5B9A", "pending");
+      setStep("bounty-stage5-status", "\u2464 \u6536\u5956\u56DE\u4FE1\u5B8C\u7ED3", "pending");
+    } else if (st === "accepted") {
+      setStep("bounty-stage2-status", hasProject ? "\u2713 \u2461 \u5DF2\u7ACB\u9879\u89C4\u5212" : "\u2461 \u573A\u9986\u7ACB\u9879\u89C4\u5212", hasProject ? "done" : "current");
+      setStep("bounty-stage3-status", submitted ? "\u2713 \u2462 \u5DF2\u6C47\u603B\u53D1\u90AE\u4EF6" : "\u2462 \u6C47\u603B\u6210\u679C\u53D1\u90AE\u4EF6", submitted ? "done" : hasProject ? "current" : "pending");
+      setStep("bounty-stage4-status", submitted ? "\u2463 \u7B49\u5F85\u5BB6\u957F\u6838\u9A8C" : "\u2463 \u5BB6\u957F\u6838\u9A8C\u5224\u5B9A", submitted ? "current" : "pending");
+      setStep("bounty-stage5-status", "\u2464 \u6536\u5956\u56DE\u4FE1\u5B8C\u7ED3", "pending");
+    } else if (st === "achieved") {
+      setStep("bounty-stage2-status", "\u2713 \u2461 \u5DF2\u63A5\u53D7\u6311\u6218", "done");
+      setStep("bounty-stage3-status", "\u2713 \u2462 \u5DF2\u6C47\u603B\u6210\u679C", "done");
+      setStep("bounty-stage4-status", "\u2713 \u2463 \u6838\u9A8C\u5DF2\u8FBE\u6807", "done");
+      setStep("bounty-stage5-status", "\u2464 \u5F85\u6536\u5956\u56DE\u4FE1", "current");
+    } else if (st === "redeemed") {
+      setStep("bounty-stage2-status", "\u2713 \u2461 \u5DF2\u63A5\u53D7\u6311\u6218", "done");
+      setStep("bounty-stage3-status", "\u2713 \u2462 \u5DF2\u6C47\u603B\u6210\u679C", "done");
+      setStep("bounty-stage4-status", "\u2713 \u2463 \u6838\u9A8C\u5DF2\u8FBE\u6807", "done");
+      setStep("bounty-stage5-status", "\u2713 \u2464 \u5DF2\u6536\u5956\u5B8C\u7ED3", "done");
+    } else if (st === "unmet") {
+      setStep("bounty-stage2-status", "\u2713 \u2461 \u5DF2\u63A5\u53D7\u6311\u6218", "done");
+      setStep("bounty-stage3-status", "\u2713 \u2462 \u5DF2\u6C47\u603B\u6210\u679C", "done");
+      setStep("bounty-stage4-status", "\u2715 \u2463 \u6838\u9A8C\u672A\u8FBE\u6807", "unmet");
+      setStep("bounty-stage5-status", "\u2014 \u2464 \u672A\u8FBE\u6807\u7ED3\u6848", "unmet");
+    }
   }
   toggleBountyPublishForm = function() {
     showIslandToast("\u60AC\u8D4F\u5951\u7EA6\u7531\u7238\u7238\u5988\u5988\u901A\u8FC7\u90AE\u4EF6\u53D1\u5E03\uFF0C\u8BF7\u70B9\u51FB\u300C\u6536\u53D6\u5BB6\u957F\u60AC\u8D4F\u90AE\u4EF6\u300D\u67E5\u6536\u3002");
@@ -29098,6 +29147,8 @@ function bootPrototypeRuntime() {
     window2.handleBountyDialogKeydown = handleBountyDialogKeydown;
   if (typeof syncBountyDialogPresentation === "function")
     window2.syncBountyDialogPresentation = syncBountyDialogPresentation;
+  if (typeof syncBountyStepBar === "function")
+    window2.syncBountyStepBar = syncBountyStepBar;
   if (typeof domainNotePath === "function")
     window2.domainNotePath = domainNotePath;
   if (typeof canvasLocalPoint === "function")

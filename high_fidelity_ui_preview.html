@@ -13252,7 +13252,10 @@ select.island-select-native { display:none!important; }
 #bounty-modal-backdrop .bounty-reward strong { font-size:16px; }
 #bounty-modal-backdrop .bounty-panel h4 { margin:16px 0 8px; font-size:12px; }
 #bounty-modal-backdrop .bounty-steps { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:8px; margin:18px 0 8px; padding:0; }
-#bounty-modal-backdrop .bounty-steps li { margin:0; padding:10px 5px; font-size:12px; line-height:1.5; list-style:none; }
+#bounty-modal-backdrop .bounty-steps li { margin:0; padding:10px 6px; font-size:12px; line-height:1.45; list-style:none; border-radius:9px; border:1.5px solid #e8dfcd; background:#fbf8f0; color:#8f7d60; text-align:center; font-weight:600; transition:background .15s,border-color .15s,color .15s; }
+#bounty-modal-backdrop .bounty-steps li[data-step-state="done"] { background:#edf7e6; border-color:#9fc983; color:#2f6224; font-weight:800; }
+#bounty-modal-backdrop .bounty-steps li[data-step-state="current"] { background:#fff3cf; border-color:#d9932c; color:#7c430c; font-weight:850; box-shadow:0 0 0 2px #f6dc9c66; }
+#bounty-modal-backdrop .bounty-steps li[data-step-state="unmet"] { background:#fdeeee; border-color:#e39b9b; color:#9b2c2c; font-weight:800; }
 #bounty-modal-backdrop .bounty-check { flex-direction:row; align-items:flex-start; margin-top:16px; gap:9px; }
 #bounty-modal-backdrop .bounty-check input { flex:none; width:18px; height:18px; margin:1px 0 0; accent-color:#a47538; }
 #bounty-modal-backdrop .bounty-media-list { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
@@ -13659,7 +13662,7 @@ select.island-select-native { display:none!important; }
 </style>
 </head>
 <body>
-<div class="global-header product-contract-banner" data-product-contract="3">2.0.3 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
+<div class="global-header product-contract-banner" data-product-contract="3">2.0.4 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
   <!-- 顶部主控导航栏 (设备控制与主模态切换) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -16169,7 +16172,7 @@ select.island-select-native { display:none!important; }
       <section id="bounty-incoming-proposals" class="bounty-panel bounty-proposals" hidden></section>
       <section id="bounty-empty-email-guide" class="bounty-panel bounty-empty-guide" hidden></section>
       <section id="bounty-publish-form-box" class="bounty-panel bounty-publish" style="display:none" hidden><div class="bounty-section-heading"><h3>约定一个新挑战</h3><p>悬赏契约由家长通过邮件发布。</p></div><label>挑战主题<input id="bounty-new-title" maxlength="60"></label><div class="bounty-form-grid"><label>成长场馆<select id="bounty-new-pavilion"><option>校史馆 · 学业攻坚</option><option>武道馆 · 兴趣成长</option><option>思辨馆 · 思考探索</option><option>修身阁 · 知行合一</option></select></label><label>挑战期限（天）<input id="bounty-new-days" type="number" min="1" max="366" value="7"></label></div><label>共同约定的体验心愿<input id="bounty-new-reward"></label><label>验收标准<textarea id="bounty-new-criteria" rows="3"></textarea></label><div class="bounty-publish-actions"><button type="button" class="bounty-primary" onclick="submitNewParentBounty()">发布契约</button></div></section>
-      <section class="bounty-panel bounty-current"><p id="bounty-modal-meta" class="bounty-muted"></p><h3 id="bounty-modal-title"></h3><p id="bounty-modal-contract-no" class="bounty-muted"></p><div id="bounty-deadline-banner"></div><div class="bounty-reward"><span>🎁 约定心愿奖励</span><strong id="bounty-modal-reward"></strong></div><h4>📋 验收标准</h4><p id="bounty-modal-criteria"></p><ol class="bounty-steps"><li>① 家长邮件发榜</li><li id="bounty-stage2-status">② 场馆立项规划</li><li id="bounty-stage3-status">③ 汇总成果发邮件</li><li id="bounty-stage4-status">④ 家长核验判定</li><li id="bounty-stage5-status">⑤ 收奖回信完结</li></ol><p id="bounty-stage2-desc" class="bounty-muted"></p></section>
+      <section class="bounty-panel bounty-current"><p id="bounty-modal-meta" class="bounty-muted"></p><h3 id="bounty-modal-title"></h3><p id="bounty-modal-contract-no" class="bounty-muted"></p><div id="bounty-deadline-banner"></div><div class="bounty-reward"><span>🎁 约定心愿奖励</span><strong id="bounty-modal-reward"></strong></div><h4>📋 验收标准</h4><p id="bounty-modal-criteria"></p><ol class="bounty-steps"><li id="bounty-stage1-status">① 家长邮件发榜</li><li id="bounty-stage2-status">② 接受并场馆立项</li><li id="bounty-stage3-status">③ 汇总成果发邮件</li><li id="bounty-stage4-status">④ 家长核验判定</li><li id="bounty-stage5-status">⑤ 收奖回信完结</li></ol><p id="bounty-stage2-desc" class="bounty-muted"></p></section>
       <section id="bounty-project-guide" class="bounty-panel bounty-project-guide" hidden></section>
       <section class="bounty-panel bounty-delivery"><h3>📸 收集成果并汇总发给家长</h3><div id="bounty-media-controls"></div><div id="bounty-media-list" class="bounty-media-list"></div><label class="growth-field" style="margin-top:10px;">写给爸爸妈妈的成果总结（不会打字可直接录语音）<textarea id="bounty-child-summary-input" rows="3" placeholder="说说我这几天是怎么完成挑战的，有哪些收获…" oninput="saveBountyChildSummary(this.value)"></textarea></label><div id="bounty-period-records-preview"></div></section>
       <section class="bounty-panel bounty-verification" hidden><h3>🤝 家长核验记录</h3><label>家长验收寄语<textarea id="bounty-parent-comment-input" rows="3"></textarea></label><label class="bounty-check"><input type="checkbox" id="domain-parent-confirm">家长已核验</label><p id="bounty-parent-stamp" class="bounty-muted"></p></section>
@@ -31152,6 +31155,53 @@ function syncBountyDialogPresentation(){
     if(bounty.status==='achieved')homeTimer.textContent='✅ 家长核验已达标 · 收到奖励后请回信完结';
     else if(bounty.status==='unmet')homeTimer.textContent='❌ 家长核验未达标 · 已结案';
     else if(bounty.status==='redeemed')homeTimer.textContent='🏆 已完结 · 已确认收到奖励';
+  }
+  syncBountyStepBar(bounty);
+}
+function syncBountyStepBar(bounty){
+  const setStep=(id,text,state)=>{
+    const el=document.getElementById(id);if(!el)return;
+    el.textContent=text;
+    el.style.color='';
+    el.dataset.stepState=state;
+  };
+  if(!bounty){
+    setStep('bounty-stage1-status','① 家长邮件发榜','current');
+    setStep('bounty-stage2-status','② 接受并场馆立项','pending');
+    setStep('bounty-stage3-status','③ 汇总成果发邮件','pending');
+    setStep('bounty-stage4-status','④ 家长核验判定','pending');
+    setStep('bounty-stage5-status','⑤ 收奖回信完结','pending');
+    return;
+  }
+  const st=bounty.status||'published';
+  const hasProject=Boolean(bounty.linkedProjectId||(typeof bountyLinkedProject==='function'&&bountyLinkedProject(bounty)));
+  const submitted=Boolean(bounty.submittedAt);
+  setStep('bounty-stage1-status','✓ ① 家长邮件发榜','done');
+  if(st==='published'){
+    setStep('bounty-stage2-status','② 待接受并立项','current');
+    setStep('bounty-stage3-status','③ 汇总成果发邮件','pending');
+    setStep('bounty-stage4-status','④ 家长核验判定','pending');
+    setStep('bounty-stage5-status','⑤ 收奖回信完结','pending');
+  }else if(st==='accepted'){
+    setStep('bounty-stage2-status',hasProject?'✓ ② 已立项规划':'② 场馆立项规划',hasProject?'done':'current');
+    setStep('bounty-stage3-status',submitted?'✓ ③ 已汇总发邮件':'③ 汇总成果发邮件',submitted?'done':(hasProject?'current':'pending'));
+    setStep('bounty-stage4-status',submitted?'④ 等待家长核验':'④ 家长核验判定',submitted?'current':'pending');
+    setStep('bounty-stage5-status','⑤ 收奖回信完结','pending');
+  }else if(st==='achieved'){
+    setStep('bounty-stage2-status','✓ ② 已接受挑战','done');
+    setStep('bounty-stage3-status','✓ ③ 已汇总成果','done');
+    setStep('bounty-stage4-status','✓ ④ 核验已达标','done');
+    setStep('bounty-stage5-status','⑤ 待收奖回信','current');
+  }else if(st==='redeemed'){
+    setStep('bounty-stage2-status','✓ ② 已接受挑战','done');
+    setStep('bounty-stage3-status','✓ ③ 已汇总成果','done');
+    setStep('bounty-stage4-status','✓ ④ 核验已达标','done');
+    setStep('bounty-stage5-status','✓ ⑤ 已收奖完结','done');
+  }else if(st==='unmet'){
+    setStep('bounty-stage2-status','✓ ② 已接受挑战','done');
+    setStep('bounty-stage3-status','✓ ③ 已汇总成果','done');
+    setStep('bounty-stage4-status','✕ ④ 核验未达标','unmet');
+    setStep('bounty-stage5-status','— ⑤ 未达标结案','unmet');
   }
 }
 toggleBountyPublishForm=function(){

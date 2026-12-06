@@ -14986,6 +14986,53 @@ function syncBountyDialogPresentation(){
     else if(bounty.status==='unmet')homeTimer.textContent='❌ 家长核验未达标 · 已结案';
     else if(bounty.status==='redeemed')homeTimer.textContent='🏆 已完结 · 已确认收到奖励';
   }
+  syncBountyStepBar(bounty);
+}
+function syncBountyStepBar(bounty){
+  const setStep=(id,text,state)=>{
+    const el=document.getElementById(id);if(!el)return;
+    el.textContent=text;
+    el.style.color='';
+    el.dataset.stepState=state;
+  };
+  if(!bounty){
+    setStep('bounty-stage1-status','① 家长邮件发榜','current');
+    setStep('bounty-stage2-status','② 接受并场馆立项','pending');
+    setStep('bounty-stage3-status','③ 汇总成果发邮件','pending');
+    setStep('bounty-stage4-status','④ 家长核验判定','pending');
+    setStep('bounty-stage5-status','⑤ 收奖回信完结','pending');
+    return;
+  }
+  const st=bounty.status||'published';
+  const hasProject=Boolean(bounty.linkedProjectId||(typeof bountyLinkedProject==='function'&&bountyLinkedProject(bounty)));
+  const submitted=Boolean(bounty.submittedAt);
+  setStep('bounty-stage1-status','✓ ① 家长邮件发榜','done');
+  if(st==='published'){
+    setStep('bounty-stage2-status','② 待接受并立项','current');
+    setStep('bounty-stage3-status','③ 汇总成果发邮件','pending');
+    setStep('bounty-stage4-status','④ 家长核验判定','pending');
+    setStep('bounty-stage5-status','⑤ 收奖回信完结','pending');
+  }else if(st==='accepted'){
+    setStep('bounty-stage2-status',hasProject?'✓ ② 已立项规划':'② 场馆立项规划',hasProject?'done':'current');
+    setStep('bounty-stage3-status',submitted?'✓ ③ 已汇总发邮件':'③ 汇总成果发邮件',submitted?'done':(hasProject?'current':'pending'));
+    setStep('bounty-stage4-status',submitted?'④ 等待家长核验':'④ 家长核验判定',submitted?'current':'pending');
+    setStep('bounty-stage5-status','⑤ 收奖回信完结','pending');
+  }else if(st==='achieved'){
+    setStep('bounty-stage2-status','✓ ② 已接受挑战','done');
+    setStep('bounty-stage3-status','✓ ③ 已汇总成果','done');
+    setStep('bounty-stage4-status','✓ ④ 核验已达标','done');
+    setStep('bounty-stage5-status','⑤ 待收奖回信','current');
+  }else if(st==='redeemed'){
+    setStep('bounty-stage2-status','✓ ② 已接受挑战','done');
+    setStep('bounty-stage3-status','✓ ③ 已汇总成果','done');
+    setStep('bounty-stage4-status','✓ ④ 核验已达标','done');
+    setStep('bounty-stage5-status','✓ ⑤ 已收奖完结','done');
+  }else if(st==='unmet'){
+    setStep('bounty-stage2-status','✓ ② 已接受挑战','done');
+    setStep('bounty-stage3-status','✓ ③ 已汇总成果','done');
+    setStep('bounty-stage4-status','✕ ④ 核验未达标','unmet');
+    setStep('bounty-stage5-status','— ⑤ 未达标结案','unmet');
+  }
 }
 toggleBountyPublishForm=function(){
   showIslandToast('悬赏契约由爸爸妈妈通过邮件发布，请点击「收取家长悬赏邮件」查收。');
@@ -20163,6 +20210,7 @@ window.addEventListener('youth-island:domain-event',()=>{
   if (typeof invalidateBountyVerification === "function") (window as any).invalidateBountyVerification = invalidateBountyVerification;
   if (typeof handleBountyDialogKeydown === "function") (window as any).handleBountyDialogKeydown = handleBountyDialogKeydown;
   if (typeof syncBountyDialogPresentation === "function") (window as any).syncBountyDialogPresentation = syncBountyDialogPresentation;
+  if (typeof syncBountyStepBar === "function") (window as any).syncBountyStepBar = syncBountyStepBar;
   if (typeof domainNotePath === "function") (window as any).domainNotePath = domainNotePath;
   if (typeof canvasLocalPoint === "function") (window as any).canvasLocalPoint = canvasLocalPoint;
   if (typeof readPlanViewport === "function") (window as any).readPlanViewport = readPlanViewport;

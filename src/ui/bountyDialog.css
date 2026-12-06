@@ -42,7 +42,10 @@
 #bounty-modal-backdrop .bounty-reward strong { font-size:16px; }
 #bounty-modal-backdrop .bounty-panel h4 { margin:16px 0 8px; font-size:12px; }
 #bounty-modal-backdrop .bounty-steps { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:8px; margin:18px 0 8px; padding:0; }
-#bounty-modal-backdrop .bounty-steps li { margin:0; padding:10px 5px; font-size:12px; line-height:1.5; list-style:none; }
+#bounty-modal-backdrop .bounty-steps li { margin:0; padding:10px 6px; font-size:12px; line-height:1.45; list-style:none; border-radius:9px; border:1.5px solid #e8dfcd; background:#fbf8f0; color:#8f7d60; text-align:center; font-weight:600; transition:background .15s,border-color .15s,color .15s; }
+#bounty-modal-backdrop .bounty-steps li[data-step-state="done"] { background:#edf7e6; border-color:#9fc983; color:#2f6224; font-weight:800; }
+#bounty-modal-backdrop .bounty-steps li[data-step-state="current"] { background:#fff3cf; border-color:#d9932c; color:#7c430c; font-weight:850; box-shadow:0 0 0 2px #f6dc9c66; }
+#bounty-modal-backdrop .bounty-steps li[data-step-state="unmet"] { background:#fdeeee; border-color:#e39b9b; color:#9b2c2c; font-weight:800; }
 #bounty-modal-backdrop .bounty-check { flex-direction:row; align-items:flex-start; margin-top:16px; gap:9px; }
 #bounty-modal-backdrop .bounty-check input { flex:none; width:18px; height:18px; margin:1px 0 0; accent-color:#a47538; }
 #bounty-modal-backdrop .bounty-media-list { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
