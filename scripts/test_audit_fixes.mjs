@@ -438,6 +438,17 @@ export default async function({evaluate}){
     const createdEvalNode=(window.DOMAIN_STATE.nodesByProject[evalModalProj.id]||[]).find(n=>n.title==='手动新增的目标评估卡');
     out.addNodeModalIncludesEvaluateType=tabsAll.length===7&&!!evalTab&&evalTab.textContent.includes('目标评估')&&evalTabRectFull.width>0&&evalTabRectFull.height>0&&evalTabRectSimple.width>0&&evalTabRectSimple.height>0&&typesBar.scrollWidth<=typesBar.clientWidth+1&&cardTypeAttr==='evaluate'&&rowsAfterAdd===1&&rowsAfterRemove===0&&evalCreatedOk===true&&createdEvalNode?.nodeType==='evaluate'&&createdEvalNode?.cardPayload?.targetGoalId===evalModalGoal.id&&!!document.getElementById(createdEvalNode.id);
 
+    // 33. Check-in workspace header & summary layout: no text overflow, accurate badge, summary nested inside planning standard
+    window.openGoalAcceptance(createdEvalNode.id);
+    const execTopbar=document.querySelector('#exec-task-workspace > .exec-ws-topbar');
+    const execBadgeText=document.getElementById('exec-popup-badge')?.textContent||'';
+    const execTitleEl=document.getElementById('exec-popup-title');
+    const topRect=execTopbar?.getBoundingClientRect(),titleRect=execTitleEl?.getBoundingClientRect();
+    const summaryInsideStandard=!!document.querySelector('#island-execution-standard #island-project-summary-card');
+    const compactChildrenCount=Array.from(document.querySelectorAll('#exec-task-workspace .compact-execution > *')).filter(el=>!el.hidden&&el.style.display!=='none').length;
+    out.checkinHeaderAndSummaryLayoutClean=!!execTopbar&&execBadgeText.includes('目标评估')&&execTopbar.scrollWidth<=execTopbar.clientWidth+1&&execTopbar.scrollHeight<=execTopbar.clientHeight+2&&!!topRect&&!!titleRect&&titleRect.top>=topRect.top&&titleRect.bottom<=topRect.bottom&&titleRect.right<=topRect.right&&summaryInsideStandard&&compactChildrenCount===3;
+    window.closeExecCardPopupView();
+
     return out;
   })()`);
 

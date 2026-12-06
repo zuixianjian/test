@@ -11469,8 +11469,8 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root .growth-ongoing summary{ cursor:pointer; font-size:13px; padding:6px; }
 .youth-island-plugin-root #gantt-table-rows .growth-button{ min-height:32px; font-size:11px; padding:5px 8px; }
 .youth-island-plugin-root #inquiry-items-list .growth-story-card{ font-size:15px; }
-.youth-island-plugin-root .exec-project-summary-card{ background:#f8fbf2; border:1.5px solid #cbd9bc; border-radius:14px; padding:14px 16px; margin:12px 0; color:#2b4637; }
-.youth-island-plugin-root .exec-project-summary-card h4{ margin:0 0 8px; font-size:15px; color:#274838; }
+.youth-island-plugin-root .exec-project-summary-card{ background:#f8fbf2; border:1.5px solid #cbd9bc; border-radius:12px; padding:10px 12px; margin:10px 0 0; color:#2b4637; break-inside:avoid; }
+.youth-island-plugin-root .exec-project-summary-card h4{ margin:0 0 8px; font-size:14px; color:#274838; }
 .youth-island-plugin-root .exec-project-summary-card h5{ margin:10px 0 6px; font-size:14px; color:#315440; }
 .youth-island-plugin-root .exec-summary-kpis{ display:flex; flex-wrap:wrap; gap:10px; margin-bottom:10px; font-size:13px; color:#456050; }
 .youth-island-plugin-root .exec-summary-kpis span{ background:#fffdf7; border:1px solid #d7e1cb; border-radius:10px; padding:4px 10px; }
@@ -12135,8 +12135,19 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root .workbench-header .wb-title-group{ flex:1 1 auto; }
 .youth-island-plugin-root .workbench-header .wb-title-texts h2{ overflow-wrap:anywhere; }
 .youth-island-plugin-root .node-creator-header > div:first-child{ min-width:0; flex:1 1 auto; }
-.youth-island-plugin-root #exec-task-workspace{ inset:12px!important; width:calc(100% - 24px)!important; height:min(680px,calc(100% - 24px))!important; max-height:calc(100% - 24px)!important; max-width:1120px!important; margin:auto!important; border:1.5px solid #d8c6a7!important; border-radius:18px!important; background:#fffcf5!important; box-shadow:0 16px 50px #35241144,0 0 0 100vmax #30281c44!important; animation:none!important; }
-.youth-island-plugin-root #exec-task-workspace > .exec-ws-topbar{ height:56px!important; min-height:56px!important; max-height:56px!important; margin:0!important; border-radius:0!important; padding:5px 12px!important; }
+.youth-island-plugin-root #exec-task-workspace{ inset:10px!important; z-index:260!important; width:calc(100% - 20px)!important; height:calc(100% - 20px)!important; max-height:calc(100% - 20px)!important; max-width:1120px!important; margin:auto!important; border:2px solid #b98649!important; border-radius:20px!important; background:#fffcf5!important; box-shadow:0 18px 54px #35241152,0 0 0 100vmax #30281c55!important; animation:none!important; overflow:hidden!important; }
+.youth-island-plugin-root #exec-task-workspace > .exec-ws-topbar{ position:relative!important; top:auto!important; left:auto!important; right:auto!important; height:auto!important; min-height:58px!important; max-height:none!important; margin:0!important; border:0!important; border-bottom:1.5px solid #dec9a5!important; border-radius:0!important; padding:8px 14px!important; gap:10px!important; background:linear-gradient(180deg,#fffdf5,#f9efda)!important; box-shadow:none!important; }
+.youth-island-plugin-root #exec-task-workspace .exec-ws-topbar .topbar-left-zone{ display:flex!important; align-items:center!important; gap:10px!important; flex:1 1 auto!important; min-width:0!important; max-width:none!important; border-right:0!important; padding-right:0!important; }
+.youth-island-plugin-root #exec-task-workspace .exec-ws-topbar .top-tool-divider,
+.youth-island-plugin-root #exec-task-workspace .exec-ws-topbar .hud-stats-row{ display:none!important; }
+.youth-island-plugin-root #exec-task-workspace .exec-ws-topbar .hud-profile-container{ flex:1 1 auto!important; min-width:0!important; max-height:none!important; gap:8px!important; overflow:hidden!important; }
+.youth-island-plugin-root #exec-task-workspace .exec-ws-topbar .hud-avatar-box{ flex:0 0 auto!important; width:34px!important; height:34px!important; font-size:17px!important; }
+.youth-island-plugin-root #exec-task-workspace .exec-ws-topbar .hud-info-body{ flex:1 1 auto!important; min-width:0!important; display:flex!important; flex-direction:column!important; justify-content:center!important; overflow:hidden!important; }
+.youth-island-plugin-root #exec-task-workspace .exec-ws-topbar .hud-name-row{ display:flex!important; align-items:center!important; gap:8px!important; min-width:0!important; overflow:hidden!important; }
+.youth-island-plugin-root #exec-task-workspace .exec-ws-topbar .exec-ws-badge{ flex:0 0 auto!important; padding:3px 9px!important; border-radius:999px!important; font-size:11.5px!important; line-height:1.35!important; font-weight:800!important; white-space:nowrap!important; }
+.youth-island-plugin-root #exec-task-workspace .exec-ws-topbar .exec-ws-title{ display:block!important; flex:1 1 auto!important; min-width:0!important; margin:0!important; font-size:15px!important; line-height:1.35!important; font-weight:850!important; color:#432810!important; white-space:nowrap!important; overflow:hidden!important; text-overflow:ellipsis!important; }
+.youth-island-plugin-root #exec-task-workspace .exec-ws-topbar .topbar-right-zone{ flex:0 0 auto!important; display:flex!important; align-items:center!important; gap:8px!important; }
+.youth-island-plugin-root #exec-task-workspace .exec-ws-topbar .ws-nav-back-btn{ flex:0 0 auto!important; display:inline-flex!important; align-items:center!important; justify-content:center!important; gap:5px!important; white-space:nowrap!important; min-height:38px!important; height:auto!important; padding:6px 12px!important; font-size:13px!important; line-height:1.25!important; border-radius:12px!important; }
 .youth-island-plugin-root #exec-task-workspace .exec-ws-body{ min-height:0!important; }
 .youth-island-plugin-root #exec-task-workspace #exec-popup-task-view{ min-height:0!important; padding:12px!important; gap:0!important; overflow:hidden!important; background:#f7f2e8!important; }
 .youth-island-plugin-root #exec-task-workspace .compact-execution{ display:grid!important; grid-template-columns:minmax(240px,.9fr) minmax(280px,1.2fr)!important; grid-template-rows:minmax(0,1fr)!important; flex:1 1 0!important; width:100%!important; max-width:none!important; height:auto!important; min-height:0!important; margin:0!important; padding:0!important; gap:12px!important; border:0!important; box-shadow:none!important; background:transparent!important; color:#705335; box-sizing:border-box; }
@@ -12169,26 +12180,25 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root .one-screen-pagination{ display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:8px; padding-top:6px; border-top:1px solid #e9dfcf; min-width:0; }
 .youth-island-plugin-root .one-screen-pagination > span{ text-align:center; color:#725335; font-size:13px; white-space:nowrap; }
 .youth-island-plugin-root .one-screen-pagination > button{ min-height:44px; height:44px; padding:6px 14px; font-size:13px; margin:0; }
-.youth-island-plugin-root .compact-execution-tabs{ display:none; }
+.youth-island-plugin-root .compact-execution-tabs{ display:none; gap:6px; min-width:0; padding:4px; border-radius:14px; background:#efe5cf; border:1px solid #dcc8a4; box-sizing:border-box; align-items:center; }
+.youth-island-plugin-root .compact-execution-tabs button{ flex:1 1 0; min-width:0; min-height:42px!important; height:42px!important; margin:0!important; padding:4px 12px!important; border-radius:10px!important; border:1.5px solid transparent!important; background:transparent!important; color:#785b3a!important; font-size:14px!important; font-weight:750!important; box-shadow:none!important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.youth-island-plugin-root .compact-execution-tabs button[aria-pressed=true]{ background:#fffdf6!important; border-color:#c69a55!important; color:#432810!important; font-weight:850!important; box-shadow:0 2px 6px #5a382422!important; }
 .youth-island-plugin-root .compact-record-dialog .growth-sheet{ width:min(860px,100%); height:min(620px,calc(100dvh - 40px)); max-height:calc(100dvh - 40px); }
 .youth-island-plugin-root .compact-record-dialog .growth-sheet-body{ flex:1; min-height:0; overflow:hidden; padding:16px 20px; }
 .youth-island-plugin-root #task-detail-inspector-modal.compact-task-detail > div{ width:min(860px,100%)!important; max-width:860px!important; height:min(640px,calc(100dvh - 32px)); max-height:calc(100dvh - 32px)!important; animation:none!important; }
 .youth-island-plugin-root #task-detail-inspector-modal.compact-task-detail > div > div:nth-child(2){ flex:1; min-height:0; padding:14px!important; overflow:hidden!important; }
 .youth-island-plugin-root .compact-task-detail .one-screen-flow > div{ margin-bottom:12px; }
 @media(max-width:720px){
-.youth-island-plugin-root #exec-task-workspace{ inset:6px!important; width:calc(100% - 12px)!important; height:calc(100% - 12px)!important; max-height:calc(100% - 12px)!important; border-radius:12px!important; }
-.youth-island-plugin-root #exec-task-workspace > .exec-ws-topbar{ padding:4px 8px!important; gap:6px; }
+.youth-island-plugin-root #exec-task-workspace{ inset:6px!important; width:calc(100% - 12px)!important; height:calc(100% - 12px)!important; max-height:calc(100% - 12px)!important; border-radius:14px!important; }
+.youth-island-plugin-root #exec-task-workspace > .exec-ws-topbar{ padding:6px 8px!important; gap:6px!important; min-height:52px!important; }
 .youth-island-plugin-root #exec-task-workspace .exec-ws-topbar .hud-avatar-box,
-.youth-island-plugin-root #exec-task-workspace .exec-ws-topbar .exec-ws-badge,
-.youth-island-plugin-root #exec-task-workspace .exec-ws-topbar .hud-stats-row,
-.youth-island-plugin-root #exec-task-workspace .exec-ws-topbar .top-tool-divider{ display:none!important; }
-.youth-island-plugin-root #exec-task-workspace .exec-ws-topbar .topbar-left-zone{ max-width:none!important; }
+.youth-island-plugin-root #exec-task-workspace .exec-ws-topbar .exec-ws-badge{ display:none!important; }
+.youth-island-plugin-root #exec-task-workspace .exec-ws-topbar .exec-ws-title{ font-size:14px!important; }
+.youth-island-plugin-root #exec-task-workspace .exec-ws-topbar .ws-nav-back-btn{ padding:6px 9px!important; font-size:12px!important; }
 .youth-island-plugin-root #exec-task-workspace #exec-popup-task-view{ padding:8px!important; }
 .youth-island-plugin-root #exec-task-workspace .compact-execution-actions button{ flex:1 1 0; padding:8px 10px; }
-.youth-island-plugin-root #exec-task-workspace .compact-execution{ grid-template-columns:minmax(0,1fr)!important; grid-template-rows:44px minmax(0,1fr)!important; gap:8px!important; }
-.youth-island-plugin-root .compact-execution-tabs{ display:flex; gap:8px; min-width:0; }
-.youth-island-plugin-root .compact-execution-tabs button{ flex:1; min-height:44px; height:44px; padding:6px 10px; }
-.youth-island-plugin-root .compact-execution-tabs [aria-pressed=true]{ background:linear-gradient(135deg,#fff6df,#f6deb0); border-color:#b78037; }
+.youth-island-plugin-root #exec-task-workspace .compact-execution{ grid-template-columns:minmax(0,1fr)!important; grid-template-rows:52px minmax(0,1fr)!important; gap:8px!important; }
+.youth-island-plugin-root .compact-execution-tabs{ display:flex; }
 .youth-island-plugin-root #exec-task-workspace .compact-execution[data-compact-view=entry] .compact-planning-standard,
 .youth-island-plugin-root #exec-task-workspace .compact-execution[data-compact-view=standard] .island-real-execution-entry{ display:none!important; }
 .youth-island-plugin-root #exec-task-workspace :is(.compact-planning-standard,.island-real-execution-entry){ padding:10px; }
@@ -12271,9 +12281,9 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root.child-simple-mode .module-project-workspace[data-project-view=list] .gantt-timeline-col,
 .youth-island-plugin-root.child-simple-mode .module-project-workspace[data-project-view=timeline] .gantt-table-col{ display:none; }
 .youth-island-plugin-root.child-simple-mode .module-project-workspace .gantt-table-col{ flex:1; width:100%; }
-.youth-island-plugin-root.child-simple-mode #exec-task-workspace .compact-execution{ grid-template-columns:minmax(0,1fr)!important; grid-template-rows:44px minmax(0,1fr)!important; }
-.youth-island-plugin-root.child-simple-mode #exec-task-workspace .compact-execution-tabs{ display:flex; gap:8px; }
-.youth-island-plugin-root.child-simple-mode #exec-task-workspace .compact-execution-tabs button{ flex:1; }
+.youth-island-plugin-root.child-simple-mode #exec-task-workspace .compact-execution{ grid-template-columns:minmax(0,1fr)!important; grid-template-rows:54px minmax(0,1fr)!important; }
+.youth-island-plugin-root.child-simple-mode #exec-task-workspace .compact-execution-tabs{ display:flex; }
+.youth-island-plugin-root.child-simple-mode #exec-task-workspace .compact-execution-tabs button{ flex:1; min-height:44px!important; height:44px!important; }
 .youth-island-plugin-root.child-simple-mode #exec-task-workspace .compact-execution[data-compact-view=entry] .compact-planning-standard,
 .youth-island-plugin-root.child-simple-mode #exec-task-workspace .compact-execution[data-compact-view=standard] .island-real-execution-entry{ display:none!important; }
 .youth-island-plugin-root.child-simple-mode #exec-task-workspace :is(.compact-planning-standard,.island-real-execution-entry){ grid-column:1; grid-row:2; }

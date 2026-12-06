@@ -29,14 +29,14 @@ function planningWriteAllowed(){
   if(!evidenceSession)return true;
   showIslandToast('请先返回规划视图，再修改项目规划。');return false;
 }
-function executionPlanningHtml(node,bounty){
+function executionPlanningHtml(node,bounty,extraHtml=''){
   const p=node?.cardPayload||{},items=[];
   if(p.metrics?.length)items.push('<p>目标指标</p><ul>'+p.metrics.map(m=>'<li>'+escapeIslandText(m.name)+'：'+escapeIslandText(m.targetValue)+'</li>').join('')+'</ul>');
   if(p.acceptanceCriteria)items.push('<p>验收标准：'+escapeIslandText(p.acceptanceCriteria)+'</p>');
   if(p.checklist?.length)items.push('<p>规划清单</p><ul>'+p.checklist.map(c=>'<li>'+escapeIslandText(c.title)+(c.required!==false?'（必需）':'')+'</li>').join('')+'</ul>');
   if(p.improvementList?.length)items.push('<p>规划提升行动</p><ul>'+p.improvementList.map(c=>'<li>'+escapeIslandText(c.actionItem)+'</li>').join('')+'</ul>');
   if(p.customFieldsSchema?.length)items.push('<p>规划字段：'+p.customFieldsSchema.map(f=>escapeIslandText(f.label)+(f.required?'（必填）':'')).join('、')+'</p>');
-  return '<section id="island-execution-standard"><h4>规划标准 · 只读</h4><p>'+escapeIslandText(p.description||bounty?.criteria||'')+'</p>'+items.join('')+'<p>计划专注：'+Number(p.plannedMinutes||0)+' 分钟 · '+escapeIslandText(bounty?'照片或视频原件':domainEvidenceLabel(p.evidenceType||'none'))+'</p></section>';
+  return '<section id="island-execution-standard"><h4>规划标准 · 只读</h4><p>'+escapeIslandText(p.description||bounty?.criteria||'')+'</p>'+items.join('')+'<p>计划专注：'+Number(p.plannedMinutes||0)+' 分钟 · '+escapeIslandText(bounty?'照片或视频原件':domainEvidenceLabel(p.evidenceType||'none'))+'</p>'+extraHtml+'</section>';
 }
 const boundaryUpdateNode=updateDomainNode,boundaryUpdateDependencies=updateDomainDependencies,boundaryEditList=editDomainList,boundaryCreateNode=createTertiaryCustomPlanningCard;
 function planningNodeEditable(id){

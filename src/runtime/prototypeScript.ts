@@ -13761,6 +13761,15 @@ refreshBusinessMetrics=function(){const today=ensureBusinessDate(),state=getDoma
 computeCurrentFulfillmentRate=refreshBusinessMetrics;
 restoreBusinessViews=function(){bootstrapDomainState(true);const state=getDomainState();for(const project of state.projects)window.PROJECT_CANVAS_STORE[project.id].nodes=state.nodesByProject[project.id];if(state.projects.some(p=>p.id===window.currentTertiaryProjId))renderDomainCanvas(window.currentTertiaryProjId);else{document.getElementById('tertiary-canvas-world')?.querySelectorAll('.tertiary-card').forEach(c=>c.remove());window.currentTertiaryProjId=null;}refreshDomainProjections();};
 
+function syncExecPopupHeaderMeta(nodeType,title,breadcrumb){
+  const map={goal:['🎯','🎯 目标验收'],drill:['⚡','⚡ 练一练'],habit:['🌿','🌿 小习惯'],evaluate:['🏁','🏁 目标评估'],review:['📝','📝 项目复盘'],custom:['⚙️','⚙️ 自己安排'],bounty:['⚔️','⚔️ 亲子挑战']};
+  const [icon,badge]=map[nodeType]||['⚡','⚡ 打卡任务'];
+  const iconEl=document.getElementById('exec-avatar-icon'),badgeEl=document.getElementById('exec-popup-badge'),titleEl=document.getElementById('exec-popup-title'),breadEl=document.getElementById('exec-popup-breadcrumb');
+  if(iconEl)iconEl.textContent=icon;
+  if(badgeEl)badgeEl.textContent=badge;
+  if(titleEl)titleEl.textContent=title||'';
+  if(breadEl)breadEl.textContent=breadcrumb||'';
+}
 function openDomainTask(key) {
   const task=resolveDomainTask(key);if(!task){showIslandToast('找不到对应任务，请刷新任务列表');return false;}
   if(task.historical)return openDomainRecord(task.recordId);
@@ -13772,8 +13781,7 @@ function openDomainTask(key) {
   const draft=state.drafts[task.id]||{};
   evidenceSession={taskId:task.id,taskInstanceId:task.id,nodeId:task.nodeId,projectId:task.projectId,pavilionId:task.pavilionId,title:task.title,date:task.date,seconds:draft.seconds||saved?.focusSeconds||0,startedAt:0,media:[...(saved?.media||draft.media||[])],saved:!!saved,task};
   window.currentActiveExecDeckCardId='exec-sync-'+task.id;
-  document.getElementById('exec-popup-title').textContent=task.title;
-  document.getElementById('exec-popup-breadcrumb').textContent=(PAVILION_META[task.pavilionId]?.name||'悬赏')+' ❯ '+(state.projects.find(p=>p.id===task.projectId)?.title||'亲子契约')+' ❯ '+task.title;
+  syncExecPopupHeaderMeta(task.nodeType,task.title,(PAVILION_META[task.pavilionId]?.name||'悬赏')+' ❯ '+(state.projects.find(p=>p.id===task.projectId)?.title||'亲子契约')+' ❯ '+task.title);
   document.getElementById('exec-project-map-title').textContent=state.projects.find(p=>p.id===task.projectId)?.title||'亲子契约';
   document.getElementById('exec-project-map-summary').textContent='当前项目的真实节点与前置依赖';
   document.getElementById('btn-exec-popup-toggle-project').style.display=task.projectId?'inline-flex':'none';
@@ -13782,7 +13790,7 @@ function openDomainTask(key) {
 }
 openExecCardPopupView=function(type,card){const id=card?.dataset.taskInstanceId||card?.dataset.taskId||type;return openDomainTask(id);};
 openExecutionWorkspace=openDomainTask;
-function openGoalAcceptance(id){const node=getDomainNode(id);if(!node||!['goal','evaluate'].includes(node.nodeType))return;saveExecutionDraft();const scheduled=domainTasks().find(t=>t.nodeId===node.id&&['ready','overdue'].includes(t.status));if(scheduled&&node.nodeType==='evaluate')return openDomainTask(scheduled.id);const task={id:taskInstanceId(node.id,node.plannedDate||domainDate()),nodeId:node.id,projectId:node.projectId,pavilionId:node.pavilionId,nodeType:node.nodeType,date:node.plannedDate||domainDate(),title:node.title,status:'ready',acceptance:true};const draft=getDomainState().drafts[task.id]||{};switchMainSection('island');switchHomeGlobalView('exec');originalOpenExec('goal');evidenceSession={taskId:task.id,taskInstanceId:task.id,nodeId:node.id,projectId:node.projectId,pavilionId:node.pavilionId,title:node.title,date:task.date,planningNode:freezeExecutionPlanning(node,null),seconds:draft.seconds||0,startedAt:0,media:[...(draft.media||[])],saved:false,task};document.getElementById('exec-popup-title').textContent=node.title+(node.nodeType==='evaluate'?' · 目标评估':' · 成果验收');document.getElementById('exec-popup-breadcrumb').textContent=(getDomainState().projects.find(p=>p.id===node.projectId)?.title||'')+' / '+node.title;renderDomainExecution(node,null,draft);}
+function openGoalAcceptance(id){const node=getDomainNode(id);if(!node||!['goal','evaluate'].includes(node.nodeType))return;saveExecutionDraft();const scheduled=domainTasks().find(t=>t.nodeId===node.id&&['ready','overdue'].includes(t.status));if(scheduled&&node.nodeType==='evaluate')return openDomainTask(scheduled.id);const task={id:taskInstanceId(node.id,node.plannedDate||domainDate()),nodeId:node.id,projectId:node.projectId,pavilionId:node.pavilionId,nodeType:node.nodeType,date:node.plannedDate||domainDate(),title:node.title,status:'ready',acceptance:true};const draft=getDomainState().drafts[task.id]||{};switchMainSection('island');switchHomeGlobalView('exec');originalOpenExec('goal');evidenceSession={taskId:task.id,taskInstanceId:task.id,nodeId:node.id,projectId:node.projectId,pavilionId:node.pavilionId,title:node.title,date:task.date,planningNode:freezeExecutionPlanning(node,null),seconds:draft.seconds||0,startedAt:0,media:[...(draft.media||[])],saved:false,task};syncExecPopupHeaderMeta(node.nodeType,node.title,(getDomainState().projects.find(p=>p.id===node.projectId)?.title||'')+' / '+node.title);renderDomainExecution(node,null,draft);}
 function domainEvidenceLabel(type){return {none:'无需附件',text:'文字说明（至少15字）',photo:'照片原件',video:'视频原件',audio:'音频原件'}[type]||'照片或视频原件';}
 function renderProjectExecutionSummaryHtml(projectId,currentNode){
   if(!projectId||!currentNode||!['goal','evaluate','review'].includes(currentNode.nodeType))return '';
@@ -13865,7 +13873,7 @@ function renderDomainExecution(node,saved,draft={}) {
   const reviewBridgeBtn=(saved&&node?.nodeType==='review'&&node.projectId)?'<button class="ui-btn" onclick="jumpToDomainSource(\''+node.projectId+'\',\''+node.id+'\')">🧭 回脑图派生后续规划</button>':'';
   const savedUnmet=Boolean(saved&&(saved.goalAchieved===false||saved.outcome==='unmet'));
   const submitLabel=saved?(isEvaluate?(savedUnmet?'📋 已记录：目标未达成':'✓ 已记录：目标已达成'):'✓ 已记录'):(isEvaluate?'提交评估结果':'提交并校验');
-  container.innerHTML='<div class="note-card-box island-real-execution-form"><h3>'+escapeIslandText(evidenceSession.title)+'</h3>'+executionPlanningHtml(node,bounty)+projectSummaryHtml+'<section class="island-real-execution-entry" oninput="saveExecutionDraft()"><div class="domain-planning-row"><strong id="island-real-elapsed">00:00</strong><button class="ui-btn" id="island-real-timer" onclick="toggleEvidenceTimer()">▶ 开始/继续专注</button></div>'+fields+'<label>'+(node?.nodeType==='review'?'说说这次的发现（至少15字）':isEvaluate?'写一句评估说明或感受（选填）':'写一句感受或经过（选填）')+'<textarea id="island-real-reflection">'+escapeIslandText(saved?.reflection||draft.reflection||'')+'</textarea></label>'+mediaPickerControls('execution',p.evidenceType==='audio'?'audio/*':'image/*,video/*',!!saved)+'<div id="island-real-media-list"></div><div id="domain-exec-errors" role="alert"></div><button class="ui-btn primary" id="island-real-submit" onclick="submitRealExecution()">'+submitLabel+'</button>'+(isGoalEval&&!savedUnmet?'<button class="ui-btn" onclick="depositGoalToAchievement(\''+node.id+'\',event)">🏆 放进成长成果</button>':'')+evalToReviewBtn+reviewBridgeBtn+'</section></div>';
+  container.innerHTML='<div class="note-card-box island-real-execution-form"><h3>'+escapeIslandText(evidenceSession.title)+'</h3>'+executionPlanningHtml(node,bounty,projectSummaryHtml)+'<section class="island-real-execution-entry" oninput="saveExecutionDraft()"><div class="domain-planning-row"><strong id="island-real-elapsed">00:00</strong><button class="ui-btn" id="island-real-timer" onclick="toggleEvidenceTimer()">▶ 开始/继续专注</button></div>'+fields+'<label>'+(node?.nodeType==='review'?'说说这次的发现（至少15字）':isEvaluate?'写一句评估说明或感受（选填）':'写一句感受或经过（选填）')+'<textarea id="island-real-reflection">'+escapeIslandText(saved?.reflection||draft.reflection||'')+'</textarea></label>'+mediaPickerControls('execution',p.evidenceType==='audio'?'audio/*':'image/*,video/*',!!saved)+'<div id="island-real-media-list"></div><div id="domain-exec-errors" role="alert"></div><button class="ui-btn primary" id="island-real-submit" onclick="submitRealExecution()">'+submitLabel+'</button>'+(isGoalEval&&!savedUnmet?'<button class="ui-btn" onclick="depositGoalToAchievement(\''+node.id+'\',event)">🏆 放进成长成果</button>':'')+evalToReviewBtn+reviewBridgeBtn+'</section></div>';
   container.querySelectorAll('.domain-metric-confirm').forEach(el=>el.checked=!!(saved?.metricConfirmations||draft.metricConfirmations||{})[el.dataset.key]);
   container.querySelectorAll('.domain-custom-value[type=checkbox]').forEach(el=>el.checked=!!(saved?.customFieldValues||draft.customFieldValues||{})[el.dataset.key]);
   if(saved)container.querySelectorAll('input,textarea,#island-real-submit,#island-real-timer').forEach(el=>el.disabled=true);
@@ -14477,14 +14485,14 @@ function planningWriteAllowed(){
   if(!evidenceSession)return true;
   showIslandToast('请先返回规划视图，再修改项目规划。');return false;
 }
-function executionPlanningHtml(node,bounty){
+function executionPlanningHtml(node,bounty,extraHtml=''){
   const p=node?.cardPayload||{},items=[];
   if(p.metrics?.length)items.push('<p>目标指标</p><ul>'+p.metrics.map(m=>'<li>'+escapeIslandText(m.name)+'：'+escapeIslandText(m.targetValue)+'</li>').join('')+'</ul>');
   if(p.acceptanceCriteria)items.push('<p>验收标准：'+escapeIslandText(p.acceptanceCriteria)+'</p>');
   if(p.checklist?.length)items.push('<p>规划清单</p><ul>'+p.checklist.map(c=>'<li>'+escapeIslandText(c.title)+(c.required!==false?'（必需）':'')+'</li>').join('')+'</ul>');
   if(p.improvementList?.length)items.push('<p>规划提升行动</p><ul>'+p.improvementList.map(c=>'<li>'+escapeIslandText(c.actionItem)+'</li>').join('')+'</ul>');
   if(p.customFieldsSchema?.length)items.push('<p>规划字段：'+p.customFieldsSchema.map(f=>escapeIslandText(f.label)+(f.required?'（必填）':'')).join('、')+'</p>');
-  return '<section id="island-execution-standard"><h4>规划标准 · 只读</h4><p>'+escapeIslandText(p.description||bounty?.criteria||'')+'</p>'+items.join('')+'<p>计划专注：'+Number(p.plannedMinutes||0)+' 分钟 · '+escapeIslandText(bounty?'照片或视频原件':domainEvidenceLabel(p.evidenceType||'none'))+'</p></section>';
+  return '<section id="island-execution-standard"><h4>规划标准 · 只读</h4><p>'+escapeIslandText(p.description||bounty?.criteria||'')+'</p>'+items.join('')+'<p>计划专注：'+Number(p.plannedMinutes||0)+' 分钟 · '+escapeIslandText(bounty?'照片或视频原件':domainEvidenceLabel(p.evidenceType||'none'))+'</p>'+extraHtml+'</section>';
 }
 const boundaryUpdateNode=updateDomainNode,boundaryUpdateDependencies=updateDomainDependencies,boundaryEditList=editDomainList,boundaryCreateNode=createTertiaryCustomPlanningCard;
 function planningNodeEditable(id){
@@ -18956,6 +18964,7 @@ window.addEventListener('youth-island:domain-event',()=>{
   if (typeof resolveDomainTask === "function") (window as any).resolveDomainTask = resolveDomainTask;
   if (typeof taskForCalendar === "function") (window as any).taskForCalendar = taskForCalendar;
   if (typeof refreshDomainProjections === "function") (window as any).refreshDomainProjections = refreshDomainProjections;
+  if (typeof syncExecPopupHeaderMeta === "function") (window as any).syncExecPopupHeaderMeta = syncExecPopupHeaderMeta;
   if (typeof openDomainTask === "function") (window as any).openDomainTask = openDomainTask;
   if (typeof openGoalAcceptance === "function") (window as any).openGoalAcceptance = openGoalAcceptance;
   if (typeof domainEvidenceLabel === "function") (window as any).domainEvidenceLabel = domainEvidenceLabel;

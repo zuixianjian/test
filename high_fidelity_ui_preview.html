@@ -12635,8 +12635,8 @@ select.island-select-native { display:none!important; }
 .growth-ongoing summary { cursor:pointer; font-size:13px; padding:6px; }
 #gantt-table-rows .growth-button { min-height:32px; font-size:11px; padding:5px 8px; }
 #inquiry-items-list .growth-story-card { font-size:15px; }
-.exec-project-summary-card { background:#f8fbf2; border:1.5px solid #cbd9bc; border-radius:14px; padding:14px 16px; margin:12px 0; color:#2b4637; }
-.exec-project-summary-card h4 { margin:0 0 8px; font-size:15px; color:#274838; }
+.exec-project-summary-card { background:#f8fbf2; border:1.5px solid #cbd9bc; border-radius:12px; padding:10px 12px; margin:10px 0 0; color:#2b4637; break-inside:avoid; }
+.exec-project-summary-card h4 { margin:0 0 8px; font-size:14px; color:#274838; }
 .exec-project-summary-card h5 { margin:10px 0 6px; font-size:14px; color:#315440; }
 .exec-summary-kpis { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:10px; font-size:13px; color:#456050; }
 .exec-summary-kpis span { background:#fffdf7; border:1px solid #d7e1cb; border-radius:10px; padding:4px 10px; }
@@ -13211,8 +13211,18 @@ select.island-select-native { display:none!important; }
 .node-creator-header > div:first-child { min-width:0; flex:1 1 auto; }
 
 /* Bounded task workspace: title, clock and actions remain visible. */
-#exec-task-workspace { inset:12px!important; width:calc(100% - 24px)!important; height:min(680px,calc(100% - 24px))!important; max-height:calc(100% - 24px)!important; max-width:1120px!important; margin:auto!important; border:1.5px solid #d8c6a7!important; border-radius:18px!important; background:#fffcf5!important; box-shadow:0 16px 50px #35241144,0 0 0 100vmax #30281c44!important; animation:none!important; }
-#exec-task-workspace > .exec-ws-topbar { height:56px!important; min-height:56px!important; max-height:56px!important; margin:0!important; border-radius:0!important; padding:5px 12px!important; }
+#exec-task-workspace { inset:10px!important; z-index:260!important; width:calc(100% - 20px)!important; height:calc(100% - 20px)!important; max-height:calc(100% - 20px)!important; max-width:1120px!important; margin:auto!important; border:2px solid #b98649!important; border-radius:20px!important; background:#fffcf5!important; box-shadow:0 18px 54px #35241152,0 0 0 100vmax #30281c55!important; animation:none!important; overflow:hidden!important; }
+#exec-task-workspace > .exec-ws-topbar { position:relative!important; top:auto!important; left:auto!important; right:auto!important; height:auto!important; min-height:58px!important; max-height:none!important; margin:0!important; border:0!important; border-bottom:1.5px solid #dec9a5!important; border-radius:0!important; padding:8px 14px!important; gap:10px!important; background:linear-gradient(180deg,#fffdf5,#f9efda)!important; box-shadow:none!important; }
+#exec-task-workspace .exec-ws-topbar .topbar-left-zone { display:flex!important; align-items:center!important; gap:10px!important; flex:1 1 auto!important; min-width:0!important; max-width:none!important; border-right:0!important; padding-right:0!important; }
+#exec-task-workspace .exec-ws-topbar .top-tool-divider,#exec-task-workspace .exec-ws-topbar .hud-stats-row { display:none!important; }
+#exec-task-workspace .exec-ws-topbar .hud-profile-container { flex:1 1 auto!important; min-width:0!important; max-height:none!important; gap:8px!important; overflow:hidden!important; }
+#exec-task-workspace .exec-ws-topbar .hud-avatar-box { flex:0 0 auto!important; width:34px!important; height:34px!important; font-size:17px!important; }
+#exec-task-workspace .exec-ws-topbar .hud-info-body { flex:1 1 auto!important; min-width:0!important; display:flex!important; flex-direction:column!important; justify-content:center!important; overflow:hidden!important; }
+#exec-task-workspace .exec-ws-topbar .hud-name-row { display:flex!important; align-items:center!important; gap:8px!important; min-width:0!important; overflow:hidden!important; }
+#exec-task-workspace .exec-ws-topbar .exec-ws-badge { flex:0 0 auto!important; padding:3px 9px!important; border-radius:999px!important; font-size:11.5px!important; line-height:1.35!important; font-weight:800!important; white-space:nowrap!important; }
+#exec-task-workspace .exec-ws-topbar .exec-ws-title { display:block!important; flex:1 1 auto!important; min-width:0!important; margin:0!important; font-size:15px!important; line-height:1.35!important; font-weight:850!important; color:#432810!important; white-space:nowrap!important; overflow:hidden!important; text-overflow:ellipsis!important; }
+#exec-task-workspace .exec-ws-topbar .topbar-right-zone { flex:0 0 auto!important; display:flex!important; align-items:center!important; gap:8px!important; }
+#exec-task-workspace .exec-ws-topbar .ws-nav-back-btn { flex:0 0 auto!important; display:inline-flex!important; align-items:center!important; justify-content:center!important; gap:5px!important; white-space:nowrap!important; min-height:38px!important; height:auto!important; padding:6px 12px!important; font-size:13px!important; line-height:1.25!important; border-radius:12px!important; }
 #exec-task-workspace .exec-ws-body { min-height:0!important; }
 #exec-task-workspace #exec-popup-task-view { min-height:0!important; padding:12px!important; gap:0!important; overflow:hidden!important; background:#f7f2e8!important; }
 #exec-task-workspace .compact-execution { display:grid!important; grid-template-columns:minmax(240px,.9fr) minmax(280px,1.2fr)!important; grid-template-rows:minmax(0,1fr)!important; flex:1 1 0!important; width:100%!important; max-width:none!important; height:auto!important; min-height:0!important; margin:0!important; padding:0!important; gap:12px!important; border:0!important; box-shadow:none!important; background:transparent!important; color:#705335; box-sizing:border-box; }
@@ -13244,23 +13254,24 @@ select.island-select-native { display:none!important; }
 .one-screen-pagination { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:8px; padding-top:6px; border-top:1px solid #e9dfcf; min-width:0; }
 .one-screen-pagination > span { text-align:center; color:#725335; font-size:13px; white-space:nowrap; }
 .one-screen-pagination > button { min-height:44px; height:44px; padding:6px 14px; font-size:13px; margin:0; }
-.compact-execution-tabs { display:none; }
+.compact-execution-tabs { display:none; gap:6px; min-width:0; padding:4px; border-radius:14px; background:#efe5cf; border:1px solid #dcc8a4; box-sizing:border-box; align-items:center; }
+.compact-execution-tabs button { flex:1 1 0; min-width:0; min-height:42px!important; height:42px!important; margin:0!important; padding:4px 12px!important; border-radius:10px!important; border:1.5px solid transparent!important; background:transparent!important; color:#785b3a!important; font-size:14px!important; font-weight:750!important; box-shadow:none!important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.compact-execution-tabs button[aria-pressed=true] { background:#fffdf6!important; border-color:#c69a55!important; color:#432810!important; font-weight:850!important; box-shadow:0 2px 6px #5a382422!important; }
 .compact-record-dialog .growth-sheet { width:min(860px,100%); height:min(620px,calc(100dvh - 40px)); max-height:calc(100dvh - 40px); }
 .compact-record-dialog .growth-sheet-body { flex:1; min-height:0; overflow:hidden; padding:16px 20px; }
 #task-detail-inspector-modal.compact-task-detail > div { width:min(860px,100%)!important; max-width:860px!important; height:min(640px,calc(100dvh - 32px)); max-height:calc(100dvh - 32px)!important; animation:none!important; }
 #task-detail-inspector-modal.compact-task-detail > div > div:nth-child(2) { flex:1; min-height:0; padding:14px!important; overflow:hidden!important; }
 .compact-task-detail .one-screen-flow > div { margin-bottom:12px; }
 @media(max-width:720px){
-  #exec-task-workspace { inset:6px!important; width:calc(100% - 12px)!important; height:calc(100% - 12px)!important; max-height:calc(100% - 12px)!important; border-radius:12px!important; }
-  #exec-task-workspace > .exec-ws-topbar { padding:4px 8px!important; gap:6px; }
-  #exec-task-workspace .exec-ws-topbar .hud-avatar-box,#exec-task-workspace .exec-ws-topbar .exec-ws-badge,#exec-task-workspace .exec-ws-topbar .hud-stats-row,#exec-task-workspace .exec-ws-topbar .top-tool-divider { display:none!important; }
-  #exec-task-workspace .exec-ws-topbar .topbar-left-zone { max-width:none!important; }
+  #exec-task-workspace { inset:6px!important; width:calc(100% - 12px)!important; height:calc(100% - 12px)!important; max-height:calc(100% - 12px)!important; border-radius:14px!important; }
+  #exec-task-workspace > .exec-ws-topbar { padding:6px 8px!important; gap:6px!important; min-height:52px!important; }
+  #exec-task-workspace .exec-ws-topbar .hud-avatar-box,#exec-task-workspace .exec-ws-topbar .exec-ws-badge { display:none!important; }
+  #exec-task-workspace .exec-ws-topbar .exec-ws-title { font-size:14px!important; }
+  #exec-task-workspace .exec-ws-topbar .ws-nav-back-btn { padding:6px 9px!important; font-size:12px!important; }
   #exec-task-workspace #exec-popup-task-view { padding:8px!important; }
   #exec-task-workspace .compact-execution-actions button { flex:1 1 0; padding:8px 10px; }
-  #exec-task-workspace .compact-execution { grid-template-columns:minmax(0,1fr)!important; grid-template-rows:44px minmax(0,1fr)!important; gap:8px!important; }
-  .compact-execution-tabs { display:flex; gap:8px; min-width:0; }
-  .compact-execution-tabs button { flex:1; min-height:44px; height:44px; padding:6px 10px; }
-  .compact-execution-tabs [aria-pressed=true] { background:linear-gradient(135deg,#fff6df,#f6deb0); border-color:#b78037; }
+  #exec-task-workspace .compact-execution { grid-template-columns:minmax(0,1fr)!important; grid-template-rows:52px minmax(0,1fr)!important; gap:8px!important; }
+  .compact-execution-tabs { display:flex; }
   #exec-task-workspace .compact-execution[data-compact-view=entry] .compact-planning-standard,#exec-task-workspace .compact-execution[data-compact-view=standard] .island-real-execution-entry { display:none!important; }
   #exec-task-workspace :is(.compact-planning-standard,.island-real-execution-entry) { padding:10px; }
   .one-screen-pagination > button { height:44px; min-height:44px; }
@@ -13336,9 +13347,9 @@ select.island-select-native { display:none!important; }
 .child-simple-mode .module-project-workspace .project-mobile-views button { min-height:44px; }
 .child-simple-mode .module-project-workspace[data-project-view=list] .gantt-timeline-col,.child-simple-mode .module-project-workspace[data-project-view=timeline] .gantt-table-col { display:none; }
 .child-simple-mode .module-project-workspace .gantt-table-col { flex:1; width:100%; }
-.child-simple-mode #exec-task-workspace .compact-execution { grid-template-columns:minmax(0,1fr)!important; grid-template-rows:44px minmax(0,1fr)!important; }
-.child-simple-mode #exec-task-workspace .compact-execution-tabs { display:flex; gap:8px; }
-.child-simple-mode #exec-task-workspace .compact-execution-tabs button { flex:1; }
+.child-simple-mode #exec-task-workspace .compact-execution { grid-template-columns:minmax(0,1fr)!important; grid-template-rows:54px minmax(0,1fr)!important; }
+.child-simple-mode #exec-task-workspace .compact-execution-tabs { display:flex; }
+.child-simple-mode #exec-task-workspace .compact-execution-tabs button { flex:1; min-height:44px!important; height:44px!important; }
 .child-simple-mode #exec-task-workspace .compact-execution[data-compact-view=entry] .compact-planning-standard,.child-simple-mode #exec-task-workspace .compact-execution[data-compact-view=standard] .island-real-execution-entry { display:none!important; }
 .child-simple-mode #exec-task-workspace :is(.compact-planning-standard,.island-real-execution-entry) { grid-column:1; grid-row:2; }
 .child-task-save-hint { flex-basis:100%; margin:0; font-size:12px; color:#705335; line-height:1.5; }
@@ -13498,7 +13509,7 @@ select.island-select-native { display:none!important; }
 </style>
 </head>
 <body>
-<div class="global-header product-contract-banner" data-product-contract="3">1.8.2 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
+<div class="global-header product-contract-banner" data-product-contract="3">1.8.3 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
   <!-- 顶部主控导航栏 (设备控制与主模态切换) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -29757,6 +29768,15 @@ refreshBusinessMetrics=function(){const today=ensureBusinessDate(),state=getDoma
 computeCurrentFulfillmentRate=refreshBusinessMetrics;
 restoreBusinessViews=function(){bootstrapDomainState(true);const state=getDomainState();for(const project of state.projects)window.PROJECT_CANVAS_STORE[project.id].nodes=state.nodesByProject[project.id];if(state.projects.some(p=>p.id===window.currentTertiaryProjId))renderDomainCanvas(window.currentTertiaryProjId);else{document.getElementById('tertiary-canvas-world')?.querySelectorAll('.tertiary-card').forEach(c=>c.remove());window.currentTertiaryProjId=null;}refreshDomainProjections();};
 
+function syncExecPopupHeaderMeta(nodeType,title,breadcrumb){
+  const map={goal:['🎯','🎯 目标验收'],drill:['⚡','⚡ 练一练'],habit:['🌿','🌿 小习惯'],evaluate:['🏁','🏁 目标评估'],review:['📝','📝 项目复盘'],custom:['⚙️','⚙️ 自己安排'],bounty:['⚔️','⚔️ 亲子挑战']};
+  const [icon,badge]=map[nodeType]||['⚡','⚡ 打卡任务'];
+  const iconEl=document.getElementById('exec-avatar-icon'),badgeEl=document.getElementById('exec-popup-badge'),titleEl=document.getElementById('exec-popup-title'),breadEl=document.getElementById('exec-popup-breadcrumb');
+  if(iconEl)iconEl.textContent=icon;
+  if(badgeEl)badgeEl.textContent=badge;
+  if(titleEl)titleEl.textContent=title||'';
+  if(breadEl)breadEl.textContent=breadcrumb||'';
+}
 function openDomainTask(key) {
   const task=resolveDomainTask(key);if(!task){showIslandToast('找不到对应任务，请刷新任务列表');return false;}
   if(task.historical)return openDomainRecord(task.recordId);
@@ -29768,8 +29788,7 @@ function openDomainTask(key) {
   const draft=state.drafts[task.id]||{};
   evidenceSession={taskId:task.id,taskInstanceId:task.id,nodeId:task.nodeId,projectId:task.projectId,pavilionId:task.pavilionId,title:task.title,date:task.date,seconds:draft.seconds||saved?.focusSeconds||0,startedAt:0,media:[...(saved?.media||draft.media||[])],saved:!!saved,task};
   window.currentActiveExecDeckCardId='exec-sync-'+task.id;
-  document.getElementById('exec-popup-title').textContent=task.title;
-  document.getElementById('exec-popup-breadcrumb').textContent=(PAVILION_META[task.pavilionId]?.name||'悬赏')+' ❯ '+(state.projects.find(p=>p.id===task.projectId)?.title||'亲子契约')+' ❯ '+task.title;
+  syncExecPopupHeaderMeta(task.nodeType,task.title,(PAVILION_META[task.pavilionId]?.name||'悬赏')+' ❯ '+(state.projects.find(p=>p.id===task.projectId)?.title||'亲子契约')+' ❯ '+task.title);
   document.getElementById('exec-project-map-title').textContent=state.projects.find(p=>p.id===task.projectId)?.title||'亲子契约';
   document.getElementById('exec-project-map-summary').textContent='当前项目的真实节点与前置依赖';
   document.getElementById('btn-exec-popup-toggle-project').style.display=task.projectId?'inline-flex':'none';
@@ -29778,7 +29797,7 @@ function openDomainTask(key) {
 }
 openExecCardPopupView=function(type,card){const id=card?.dataset.taskInstanceId||card?.dataset.taskId||type;return openDomainTask(id);};
 openExecutionWorkspace=openDomainTask;
-function openGoalAcceptance(id){const node=getDomainNode(id);if(!node||!['goal','evaluate'].includes(node.nodeType))return;saveExecutionDraft();const scheduled=domainTasks().find(t=>t.nodeId===node.id&&['ready','overdue'].includes(t.status));if(scheduled&&node.nodeType==='evaluate')return openDomainTask(scheduled.id);const task={id:taskInstanceId(node.id,node.plannedDate||domainDate()),nodeId:node.id,projectId:node.projectId,pavilionId:node.pavilionId,nodeType:node.nodeType,date:node.plannedDate||domainDate(),title:node.title,status:'ready',acceptance:true};const draft=getDomainState().drafts[task.id]||{};switchMainSection('island');switchHomeGlobalView('exec');originalOpenExec('goal');evidenceSession={taskId:task.id,taskInstanceId:task.id,nodeId:node.id,projectId:node.projectId,pavilionId:node.pavilionId,title:node.title,date:task.date,planningNode:freezeExecutionPlanning(node,null),seconds:draft.seconds||0,startedAt:0,media:[...(draft.media||[])],saved:false,task};document.getElementById('exec-popup-title').textContent=node.title+(node.nodeType==='evaluate'?' · 目标评估':' · 成果验收');document.getElementById('exec-popup-breadcrumb').textContent=(getDomainState().projects.find(p=>p.id===node.projectId)?.title||'')+' / '+node.title;renderDomainExecution(node,null,draft);}
+function openGoalAcceptance(id){const node=getDomainNode(id);if(!node||!['goal','evaluate'].includes(node.nodeType))return;saveExecutionDraft();const scheduled=domainTasks().find(t=>t.nodeId===node.id&&['ready','overdue'].includes(t.status));if(scheduled&&node.nodeType==='evaluate')return openDomainTask(scheduled.id);const task={id:taskInstanceId(node.id,node.plannedDate||domainDate()),nodeId:node.id,projectId:node.projectId,pavilionId:node.pavilionId,nodeType:node.nodeType,date:node.plannedDate||domainDate(),title:node.title,status:'ready',acceptance:true};const draft=getDomainState().drafts[task.id]||{};switchMainSection('island');switchHomeGlobalView('exec');originalOpenExec('goal');evidenceSession={taskId:task.id,taskInstanceId:task.id,nodeId:node.id,projectId:node.projectId,pavilionId:node.pavilionId,title:node.title,date:task.date,planningNode:freezeExecutionPlanning(node,null),seconds:draft.seconds||0,startedAt:0,media:[...(draft.media||[])],saved:false,task};syncExecPopupHeaderMeta(node.nodeType,node.title,(getDomainState().projects.find(p=>p.id===node.projectId)?.title||'')+' / '+node.title);renderDomainExecution(node,null,draft);}
 function domainEvidenceLabel(type){return {none:'无需附件',text:'文字说明（至少15字）',photo:'照片原件',video:'视频原件',audio:'音频原件'}[type]||'照片或视频原件';}
 function renderProjectExecutionSummaryHtml(projectId,currentNode){
   if(!projectId||!currentNode||!['goal','evaluate','review'].includes(currentNode.nodeType))return '';
@@ -29861,7 +29880,7 @@ function renderDomainExecution(node,saved,draft={}) {
   const reviewBridgeBtn=(saved&&node?.nodeType==='review'&&node.projectId)?'<button class="ui-btn" onclick="jumpToDomainSource(\''+node.projectId+'\',\''+node.id+'\')">🧭 回脑图派生后续规划</button>':'';
   const savedUnmet=Boolean(saved&&(saved.goalAchieved===false||saved.outcome==='unmet'));
   const submitLabel=saved?(isEvaluate?(savedUnmet?'📋 已记录：目标未达成':'✓ 已记录：目标已达成'):'✓ 已记录'):(isEvaluate?'提交评估结果':'提交并校验');
-  container.innerHTML='<div class="note-card-box island-real-execution-form"><h3>'+escapeIslandText(evidenceSession.title)+'</h3>'+executionPlanningHtml(node,bounty)+projectSummaryHtml+'<section class="island-real-execution-entry" oninput="saveExecutionDraft()"><div class="domain-planning-row"><strong id="island-real-elapsed">00:00</strong><button class="ui-btn" id="island-real-timer" onclick="toggleEvidenceTimer()">▶ 开始/继续专注</button></div>'+fields+'<label>'+(node?.nodeType==='review'?'说说这次的发现（至少15字）':isEvaluate?'写一句评估说明或感受（选填）':'写一句感受或经过（选填）')+'<textarea id="island-real-reflection">'+escapeIslandText(saved?.reflection||draft.reflection||'')+'</textarea></label>'+mediaPickerControls('execution',p.evidenceType==='audio'?'audio/*':'image/*,video/*',!!saved)+'<div id="island-real-media-list"></div><div id="domain-exec-errors" role="alert"></div><button class="ui-btn primary" id="island-real-submit" onclick="submitRealExecution()">'+submitLabel+'</button>'+(isGoalEval&&!savedUnmet?'<button class="ui-btn" onclick="depositGoalToAchievement(\''+node.id+'\',event)">🏆 放进成长成果</button>':'')+evalToReviewBtn+reviewBridgeBtn+'</section></div>';
+  container.innerHTML='<div class="note-card-box island-real-execution-form"><h3>'+escapeIslandText(evidenceSession.title)+'</h3>'+executionPlanningHtml(node,bounty,projectSummaryHtml)+'<section class="island-real-execution-entry" oninput="saveExecutionDraft()"><div class="domain-planning-row"><strong id="island-real-elapsed">00:00</strong><button class="ui-btn" id="island-real-timer" onclick="toggleEvidenceTimer()">▶ 开始/继续专注</button></div>'+fields+'<label>'+(node?.nodeType==='review'?'说说这次的发现（至少15字）':isEvaluate?'写一句评估说明或感受（选填）':'写一句感受或经过（选填）')+'<textarea id="island-real-reflection">'+escapeIslandText(saved?.reflection||draft.reflection||'')+'</textarea></label>'+mediaPickerControls('execution',p.evidenceType==='audio'?'audio/*':'image/*,video/*',!!saved)+'<div id="island-real-media-list"></div><div id="domain-exec-errors" role="alert"></div><button class="ui-btn primary" id="island-real-submit" onclick="submitRealExecution()">'+submitLabel+'</button>'+(isGoalEval&&!savedUnmet?'<button class="ui-btn" onclick="depositGoalToAchievement(\''+node.id+'\',event)">🏆 放进成长成果</button>':'')+evalToReviewBtn+reviewBridgeBtn+'</section></div>';
   container.querySelectorAll('.domain-metric-confirm').forEach(el=>el.checked=!!(saved?.metricConfirmations||draft.metricConfirmations||{})[el.dataset.key]);
   container.querySelectorAll('.domain-custom-value[type=checkbox]').forEach(el=>el.checked=!!(saved?.customFieldValues||draft.customFieldValues||{})[el.dataset.key]);
   if(saved)container.querySelectorAll('input,textarea,#island-real-submit,#island-real-timer').forEach(el=>el.disabled=true);
@@ -30473,14 +30492,14 @@ function planningWriteAllowed(){
   if(!evidenceSession)return true;
   showIslandToast('请先返回规划视图，再修改项目规划。');return false;
 }
-function executionPlanningHtml(node,bounty){
+function executionPlanningHtml(node,bounty,extraHtml=''){
   const p=node?.cardPayload||{},items=[];
   if(p.metrics?.length)items.push('<p>目标指标</p><ul>'+p.metrics.map(m=>'<li>'+escapeIslandText(m.name)+'：'+escapeIslandText(m.targetValue)+'</li>').join('')+'</ul>');
   if(p.acceptanceCriteria)items.push('<p>验收标准：'+escapeIslandText(p.acceptanceCriteria)+'</p>');
   if(p.checklist?.length)items.push('<p>规划清单</p><ul>'+p.checklist.map(c=>'<li>'+escapeIslandText(c.title)+(c.required!==false?'（必需）':'')+'</li>').join('')+'</ul>');
   if(p.improvementList?.length)items.push('<p>规划提升行动</p><ul>'+p.improvementList.map(c=>'<li>'+escapeIslandText(c.actionItem)+'</li>').join('')+'</ul>');
   if(p.customFieldsSchema?.length)items.push('<p>规划字段：'+p.customFieldsSchema.map(f=>escapeIslandText(f.label)+(f.required?'（必填）':'')).join('、')+'</p>');
-  return '<section id="island-execution-standard"><h4>规划标准 · 只读</h4><p>'+escapeIslandText(p.description||bounty?.criteria||'')+'</p>'+items.join('')+'<p>计划专注：'+Number(p.plannedMinutes||0)+' 分钟 · '+escapeIslandText(bounty?'照片或视频原件':domainEvidenceLabel(p.evidenceType||'none'))+'</p></section>';
+  return '<section id="island-execution-standard"><h4>规划标准 · 只读</h4><p>'+escapeIslandText(p.description||bounty?.criteria||'')+'</p>'+items.join('')+'<p>计划专注：'+Number(p.plannedMinutes||0)+' 分钟 · '+escapeIslandText(bounty?'照片或视频原件':domainEvidenceLabel(p.evidenceType||'none'))+'</p>'+extraHtml+'</section>';
 }
 const boundaryUpdateNode=updateDomainNode,boundaryUpdateDependencies=updateDomainDependencies,boundaryEditList=editDomainList,boundaryCreateNode=createTertiaryCustomPlanningCard;
 function planningNodeEditable(id){

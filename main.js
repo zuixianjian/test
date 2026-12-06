@@ -1230,7 +1230,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.8.2 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.8.3 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -17630,6 +17630,19 @@ function bootPrototypeRuntime() {
     }
     refreshDomainProjections();
   };
+  function syncExecPopupHeaderMeta(nodeType, title, breadcrumb) {
+    const map = { goal: ["\u{1F3AF}", "\u{1F3AF} \u76EE\u6807\u9A8C\u6536"], drill: ["\u26A1", "\u26A1 \u7EC3\u4E00\u7EC3"], habit: ["\u{1F33F}", "\u{1F33F} \u5C0F\u4E60\u60EF"], evaluate: ["\u{1F3C1}", "\u{1F3C1} \u76EE\u6807\u8BC4\u4F30"], review: ["\u{1F4DD}", "\u{1F4DD} \u9879\u76EE\u590D\u76D8"], custom: ["\u2699\uFE0F", "\u2699\uFE0F \u81EA\u5DF1\u5B89\u6392"], bounty: ["\u2694\uFE0F", "\u2694\uFE0F \u4EB2\u5B50\u6311\u6218"] };
+    const [icon, badge] = map[nodeType] || ["\u26A1", "\u26A1 \u6253\u5361\u4EFB\u52A1"];
+    const iconEl = document.getElementById("exec-avatar-icon"), badgeEl = document.getElementById("exec-popup-badge"), titleEl = document.getElementById("exec-popup-title"), breadEl = document.getElementById("exec-popup-breadcrumb");
+    if (iconEl)
+      iconEl.textContent = icon;
+    if (badgeEl)
+      badgeEl.textContent = badge;
+    if (titleEl)
+      titleEl.textContent = title || "";
+    if (breadEl)
+      breadEl.textContent = breadcrumb || "";
+  }
   function openDomainTask(key) {
     const task = resolveDomainTask(key);
     if (!task) {
@@ -17650,8 +17663,7 @@ function bootPrototypeRuntime() {
     const draft = state.drafts[task.id] || {};
     evidenceSession = { taskId: task.id, taskInstanceId: task.id, nodeId: task.nodeId, projectId: task.projectId, pavilionId: task.pavilionId, title: task.title, date: task.date, seconds: draft.seconds || saved?.focusSeconds || 0, startedAt: 0, media: [...saved?.media || draft.media || []], saved: !!saved, task };
     window2.currentActiveExecDeckCardId = "exec-sync-" + task.id;
-    document.getElementById("exec-popup-title").textContent = task.title;
-    document.getElementById("exec-popup-breadcrumb").textContent = (PAVILION_META[task.pavilionId]?.name || "\u60AC\u8D4F") + " \u276F " + (state.projects.find((p) => p.id === task.projectId)?.title || "\u4EB2\u5B50\u5951\u7EA6") + " \u276F " + task.title;
+    syncExecPopupHeaderMeta(task.nodeType, task.title, (PAVILION_META[task.pavilionId]?.name || "\u60AC\u8D4F") + " \u276F " + (state.projects.find((p) => p.id === task.projectId)?.title || "\u4EB2\u5B50\u5951\u7EA6") + " \u276F " + task.title);
     document.getElementById("exec-project-map-title").textContent = state.projects.find((p) => p.id === task.projectId)?.title || "\u4EB2\u5B50\u5951\u7EA6";
     document.getElementById("exec-project-map-summary").textContent = "\u5F53\u524D\u9879\u76EE\u7684\u771F\u5B9E\u8282\u70B9\u4E0E\u524D\u7F6E\u4F9D\u8D56";
     document.getElementById("btn-exec-popup-toggle-project").style.display = task.projectId ? "inline-flex" : "none";
@@ -17678,8 +17690,7 @@ function bootPrototypeRuntime() {
     switchHomeGlobalView("exec");
     originalOpenExec("goal");
     evidenceSession = { taskId: task.id, taskInstanceId: task.id, nodeId: node.id, projectId: node.projectId, pavilionId: node.pavilionId, title: node.title, date: task.date, planningNode: freezeExecutionPlanning(node, null), seconds: draft.seconds || 0, startedAt: 0, media: [...draft.media || []], saved: false, task };
-    document.getElementById("exec-popup-title").textContent = node.title + (node.nodeType === "evaluate" ? " \xB7 \u76EE\u6807\u8BC4\u4F30" : " \xB7 \u6210\u679C\u9A8C\u6536");
-    document.getElementById("exec-popup-breadcrumb").textContent = (getDomainState().projects.find((p) => p.id === node.projectId)?.title || "") + " / " + node.title;
+    syncExecPopupHeaderMeta(node.nodeType, node.title, (getDomainState().projects.find((p) => p.id === node.projectId)?.title || "") + " / " + node.title);
     renderDomainExecution(node, null, draft);
   }
   function domainEvidenceLabel(type) {
@@ -17773,7 +17784,7 @@ function bootPrototypeRuntime() {
     const reviewBridgeBtn = saved && node?.nodeType === "review" && node.projectId ? `<button class="ui-btn" onclick="jumpToDomainSource('` + node.projectId + "','" + node.id + `')">\u{1F9ED} \u56DE\u8111\u56FE\u6D3E\u751F\u540E\u7EED\u89C4\u5212</button>` : "";
     const savedUnmet = Boolean(saved && (saved.goalAchieved === false || saved.outcome === "unmet"));
     const submitLabel = saved ? isEvaluate ? savedUnmet ? "\u{1F4CB} \u5DF2\u8BB0\u5F55\uFF1A\u76EE\u6807\u672A\u8FBE\u6210" : "\u2713 \u5DF2\u8BB0\u5F55\uFF1A\u76EE\u6807\u5DF2\u8FBE\u6210" : "\u2713 \u5DF2\u8BB0\u5F55" : isEvaluate ? "\u63D0\u4EA4\u8BC4\u4F30\u7ED3\u679C" : "\u63D0\u4EA4\u5E76\u6821\u9A8C";
-    container.innerHTML = '<div class="note-card-box island-real-execution-form"><h3>' + escapeIslandText(evidenceSession.title) + "</h3>" + executionPlanningHtml(node, bounty) + projectSummaryHtml + '<section class="island-real-execution-entry" oninput="saveExecutionDraft()"><div class="domain-planning-row"><strong id="island-real-elapsed">00:00</strong><button class="ui-btn" id="island-real-timer" onclick="toggleEvidenceTimer()">\u25B6 \u5F00\u59CB/\u7EE7\u7EED\u4E13\u6CE8</button></div>' + fields + "<label>" + (node?.nodeType === "review" ? "\u8BF4\u8BF4\u8FD9\u6B21\u7684\u53D1\u73B0\uFF08\u81F3\u5C1115\u5B57\uFF09" : isEvaluate ? "\u5199\u4E00\u53E5\u8BC4\u4F30\u8BF4\u660E\u6216\u611F\u53D7\uFF08\u9009\u586B\uFF09" : "\u5199\u4E00\u53E5\u611F\u53D7\u6216\u7ECF\u8FC7\uFF08\u9009\u586B\uFF09") + '<textarea id="island-real-reflection">' + escapeIslandText(saved?.reflection || draft.reflection || "") + "</textarea></label>" + mediaPickerControls("execution", p.evidenceType === "audio" ? "audio/*" : "image/*,video/*", !!saved) + '<div id="island-real-media-list"></div><div id="domain-exec-errors" role="alert"></div><button class="ui-btn primary" id="island-real-submit" onclick="submitRealExecution()">' + submitLabel + "</button>" + (isGoalEval && !savedUnmet ? `<button class="ui-btn" onclick="depositGoalToAchievement('` + node.id + `',event)">\u{1F3C6} \u653E\u8FDB\u6210\u957F\u6210\u679C</button>` : "") + evalToReviewBtn + reviewBridgeBtn + "</section></div>";
+    container.innerHTML = '<div class="note-card-box island-real-execution-form"><h3>' + escapeIslandText(evidenceSession.title) + "</h3>" + executionPlanningHtml(node, bounty, projectSummaryHtml) + '<section class="island-real-execution-entry" oninput="saveExecutionDraft()"><div class="domain-planning-row"><strong id="island-real-elapsed">00:00</strong><button class="ui-btn" id="island-real-timer" onclick="toggleEvidenceTimer()">\u25B6 \u5F00\u59CB/\u7EE7\u7EED\u4E13\u6CE8</button></div>' + fields + "<label>" + (node?.nodeType === "review" ? "\u8BF4\u8BF4\u8FD9\u6B21\u7684\u53D1\u73B0\uFF08\u81F3\u5C1115\u5B57\uFF09" : isEvaluate ? "\u5199\u4E00\u53E5\u8BC4\u4F30\u8BF4\u660E\u6216\u611F\u53D7\uFF08\u9009\u586B\uFF09" : "\u5199\u4E00\u53E5\u611F\u53D7\u6216\u7ECF\u8FC7\uFF08\u9009\u586B\uFF09") + '<textarea id="island-real-reflection">' + escapeIslandText(saved?.reflection || draft.reflection || "") + "</textarea></label>" + mediaPickerControls("execution", p.evidenceType === "audio" ? "audio/*" : "image/*,video/*", !!saved) + '<div id="island-real-media-list"></div><div id="domain-exec-errors" role="alert"></div><button class="ui-btn primary" id="island-real-submit" onclick="submitRealExecution()">' + submitLabel + "</button>" + (isGoalEval && !savedUnmet ? `<button class="ui-btn" onclick="depositGoalToAchievement('` + node.id + `',event)">\u{1F3C6} \u653E\u8FDB\u6210\u957F\u6210\u679C</button>` : "") + evalToReviewBtn + reviewBridgeBtn + "</section></div>";
     container.querySelectorAll(".domain-metric-confirm").forEach((el) => el.checked = !!(saved?.metricConfirmations || draft.metricConfirmations || {})[el.dataset.key]);
     container.querySelectorAll(".domain-custom-value[type=checkbox]").forEach((el) => el.checked = !!(saved?.customFieldValues || draft.customFieldValues || {})[el.dataset.key]);
     if (saved)
@@ -19352,7 +19363,7 @@ function bootPrototypeRuntime() {
     showIslandToast("\u8BF7\u5148\u8FD4\u56DE\u89C4\u5212\u89C6\u56FE\uFF0C\u518D\u4FEE\u6539\u9879\u76EE\u89C4\u5212\u3002");
     return false;
   }
-  function executionPlanningHtml(node, bounty) {
+  function executionPlanningHtml(node, bounty, extraHtml = "") {
     const p = node?.cardPayload || {}, items = [];
     if (p.metrics?.length)
       items.push("<p>\u76EE\u6807\u6307\u6807</p><ul>" + p.metrics.map((m) => "<li>" + escapeIslandText(m.name) + "\uFF1A" + escapeIslandText(m.targetValue) + "</li>").join("") + "</ul>");
@@ -19364,7 +19375,7 @@ function bootPrototypeRuntime() {
       items.push("<p>\u89C4\u5212\u63D0\u5347\u884C\u52A8</p><ul>" + p.improvementList.map((c) => "<li>" + escapeIslandText(c.actionItem) + "</li>").join("") + "</ul>");
     if (p.customFieldsSchema?.length)
       items.push("<p>\u89C4\u5212\u5B57\u6BB5\uFF1A" + p.customFieldsSchema.map((f) => escapeIslandText(f.label) + (f.required ? "\uFF08\u5FC5\u586B\uFF09" : "")).join("\u3001") + "</p>");
-    return '<section id="island-execution-standard"><h4>\u89C4\u5212\u6807\u51C6 \xB7 \u53EA\u8BFB</h4><p>' + escapeIslandText(p.description || bounty?.criteria || "") + "</p>" + items.join("") + "<p>\u8BA1\u5212\u4E13\u6CE8\uFF1A" + Number(p.plannedMinutes || 0) + " \u5206\u949F \xB7 " + escapeIslandText(bounty ? "\u7167\u7247\u6216\u89C6\u9891\u539F\u4EF6" : domainEvidenceLabel(p.evidenceType || "none")) + "</p></section>";
+    return '<section id="island-execution-standard"><h4>\u89C4\u5212\u6807\u51C6 \xB7 \u53EA\u8BFB</h4><p>' + escapeIslandText(p.description || bounty?.criteria || "") + "</p>" + items.join("") + "<p>\u8BA1\u5212\u4E13\u6CE8\uFF1A" + Number(p.plannedMinutes || 0) + " \u5206\u949F \xB7 " + escapeIslandText(bounty ? "\u7167\u7247\u6216\u89C6\u9891\u539F\u4EF6" : domainEvidenceLabel(p.evidenceType || "none")) + "</p>" + extraHtml + "</section>";
   }
   const boundaryUpdateNode = updateDomainNode, boundaryUpdateDependencies = updateDomainDependencies, boundaryEditList = editDomainList, boundaryCreateNode = createTertiaryCustomPlanningCard;
   function planningNodeEditable(id) {
@@ -27832,6 +27843,8 @@ function bootPrototypeRuntime() {
     window2.taskForCalendar = taskForCalendar;
   if (typeof refreshDomainProjections === "function")
     window2.refreshDomainProjections = refreshDomainProjections;
+  if (typeof syncExecPopupHeaderMeta === "function")
+    window2.syncExecPopupHeaderMeta = syncExecPopupHeaderMeta;
   if (typeof openDomainTask === "function")
     window2.openDomainTask = openDomainTask;
   if (typeof openGoalAcceptance === "function")
