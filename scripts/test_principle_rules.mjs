@@ -20,4 +20,10 @@ assert.equal(createPrinciplePractice(state,next.id,next.revisionId,{id:'same-req
 assert.throws(()=>createPrinciplePractice(state,next.id,next.revisionId,{id:'bad-date',title:'新的行动',date:'2026-12-01'},date),/日期/);assert.equal(state.projects.length,1);
 next.archived=true;assert.throws(()=>createPrinciplePractice(state,next.id,next.revisionId,{id:'archived',title:'不能静默派发',date},date),/收起/);
 assert.ok(growthWeekSources(state,{historyEntries:[]},date).some(e=>e.kind==='principle'&&e.id===next.id));assert.ok(historyEntries(state,{historyEntries:[]},{}).some(e=>e.kind==='principle'&&e.id===next.id));
+const classicSrc={key:'inquiry:inq-1',kind:'inquiry',id:'inq-1',date,title:'和同学吵架怎么冷静',status:'recorded'};
+const fromClassic=savePersonalPrinciple(state,{title:'生气先深呼吸',statement:'遇到不开心先深呼吸五下再说话',step:'zhengxin',classicQuote:'身有所忿懥，则不得其正。',sourceKeys:[classicSrc.key]},[classicSrc],null,date+'T14:00:00');
+assert.equal(fromClassic.formationOrigin,'classics_practice');assert.equal(fromClassic.classicQuote,'身有所忿懥，则不得其正。');
+const modSrc={key:'record:rec-1',kind:'record',id:'rec-1',date,title:'数学错题重推',topic:'study',status:'passed'};
+const fromModule=savePersonalPrinciple(state,{title:'难题先自己想透',statement:'做题卡住先画图重推，不急着翻答案',step:'gewu',sourceKeys:[modSrc.key]},[modSrc],null,date+'T15:00:00');
+assert.equal(fromModule.formationOrigin,'module_summary');assert.equal(fromModule.sourcePavilion,'study');assert.equal(fromModule.sourceRefs[0].pavilionId,'study');
 console.log('PASS: personal source identities, atomic validation, immutable understanding versions, stale guards, explicit action idempotency and shared history/week sources');

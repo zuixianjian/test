@@ -229,6 +229,16 @@ export interface DailyJournalEntry {
   contentReflection: string;
 }
 
+export interface MailRelaySettings {
+  relayBaseUrl: string;
+  relayApiToken: string;
+  childEmail: string;
+  parentEmail: string;
+  childName: string;
+  parentName: string;
+  autoSyncIntervalMinutes: number;
+}
+
 /**
  * Obsidian 插件配置项
  */
@@ -237,11 +247,23 @@ export interface YouthIslandPluginSettings {
   autoSyncVaultMarkdown: boolean;
   defaultStartupView: "exec" | "plan";
   openOnStartup: boolean;
+  mailRelay: MailRelaySettings;
 }
+
+export const DEFAULT_MAIL_RELAY_SETTINGS: MailRelaySettings = {
+  relayBaseUrl: "",
+  relayApiToken: "",
+  childEmail: "",
+  parentEmail: "",
+  childName: "小岛民",
+  parentName: "爸爸妈妈",
+  autoSyncIntervalMinutes: 0,
+};
 
 export const DEFAULT_PLUGIN_SETTINGS: YouthIslandPluginSettings = {
   vaultRootFolder: "",
   autoSyncVaultMarkdown: true,
   defaultStartupView: "exec",
   openOnStartup: true,
+  mailRelay: { ...DEFAULT_MAIL_RELAY_SETTINGS },
 };

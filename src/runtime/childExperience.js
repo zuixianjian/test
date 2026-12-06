@@ -24,8 +24,33 @@ function openChildBlockedTask(id){
   }).join('')+(dependencies.length?'':'<p>可以请大人一起看看计划安排。</p>'));return true;
 }
 function openChildMoreTools(){
-  growthDialog('child-more-tools','还想做什么？','<div class="child-tool-grid">'+growthAction('📝 写日记',"openChildTool('journal')",true)+growthAction('🌱 我的想法',"openChildTool('principles')",true)+growthAction('❓ 我有个问题',"openChildTool('question')",true)+growthAction('💰 记零用钱',"openChildTool('money')",true)+growthAction('📖 回看这一周',"openChildTool('review')",true)+'</div>'+
-    '<details class="child-optional"><summary>和大人一起设置</summary><p>安排计划、商量约定时，可以请大人一起看。</p><div class="child-tool-grid">'+growthAction('安排计划',"openChildTool('plan')",true)+growthAction('家庭约定',"openChildTool('family')",true)+growthAction('亲子挑战',"openChildTool('bounty')",true)+'</div><p>现在使用'+(isChildSimpleMode()?'简单页面，日常入口更少。':'完整工具，显示全部入口。')+'</p>'+growthAction(isChildSimpleMode()?'显示完整工具':'回到简单页面','setChildInterfaceMode('+JSON.stringify(isChildSimpleMode()?'full':'simple')+')',true)+'<p class="growth-muted">只改变页面显示，不会删除记录；这不是家长身份验证。</p></details>');
+  const simple=isChildSimpleMode();
+  const body=simple
+    ? '<div class="child-tool-grid">'
+      +growthAction('📝 写日记',"openChildTool('journal')",true)
+      +growthAction('❓ 古籍寻答',"openChildTool('question')",true)
+      +growthAction('💰 记零用钱',"openChildTool('money')",true)
+      +growthAction('📖 回看这一周',"openChildTool('review')",true)
+      +'</div>'
+      +'<details class="child-optional"><summary>和大人一起设置</summary><p>安排计划、商量约定时，可以请大人一起看。</p><div class="child-tool-grid">'
+      +growthAction('🧭 安排计划',"openChildTool('plan')",true)
+      +growthAction('🗓️ 周末15分钟共规划',"openChildTool('weekend')",true)
+      +growthAction('🤝 家庭约定',"openChildTool('family')",true)
+      +growthAction('🚩 亲子挑战',"openChildTool('bounty')",true)
+      +growthAction('⚙️ 邮件中继配置',"openChildTool('mail_settings')",true)
+      +growthAction('🔎 检索与导出记录',"openChildTool('history')",true)
+      +'</div><p>现在使用简单页面，底栏只保留常用入口；这里收纳其余功能，不与底栏重复。</p>'
+      +growthAction('显示完整工具','setChildInterfaceMode("full")',true)
+      +'<p class="growth-muted">只改变页面显示，不会删除记录；这不是家长身份验证。</p></details>'
+    : '<p class="growth-muted">完整工具栏已显示全部常用入口，这里收纳底栏以外的家庭与检索功能：</p><div class="child-tool-grid">'
+      +growthAction('🗓️ 周末15分钟共规划',"openChildTool('weekend')",true)
+      +growthAction('🤝 家庭约定',"openChildTool('family')",true)
+      +growthAction('⚙️ 邮件中继配置',"openChildTool('mail_settings')",true)
+      +growthAction('🔎 检索与导出记录',"openChildTool('history')",true)
+      +'</div>'
+      +'<div style="margin-top:12px;">'+growthAction('回到简单页面','setChildInterfaceMode("simple")',true)
+      +'<p class="growth-muted">切回简单页面后，底栏将精简为常用入口，所有记录都会保留。</p></div>';
+  growthDialog('child-more-tools',simple?'还想做什么？':'更多家庭与工具',body);
 }
 function openChildTool(key){
   closeGrowthDialog('child-more-tools');
@@ -35,9 +60,12 @@ function openChildTool(key){
     case 'question':return openInquiryModal();
     case 'money':return enterSecondaryWorkspace('treasury','specialized');
     case 'review':return openGrowthReview();
+    case 'history':return openGrowthHistory();
+    case 'weekend':return openWeekendPlanningWizard();
     case 'plan':switchMainSection('island');return switchHomeGlobalView('plan');
     case 'family':return openFamilyPactModal();
     case 'bounty':return openBountyModal();
+    case 'mail_settings':return openFamilyMailSettings();
   }
 }
 function setChildInterfaceMode(mode){

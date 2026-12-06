@@ -1,11 +1,17 @@
 // A completed exercise is an action outcome. Only the child's feedback resolves a question.
 const inquiryFeedbackNames={unresolved:'还没有变化',improved:'有一点帮助',resolved:'我觉得解决了',new_question:'有了新的问题',resting:'先放一放'};
+function renderInquiryDraftMedia(){
+  const box=document.getElementById('inquiry-draft-media-list');if(!box)return;
+  const list=window.__inquiryDraftMedia||[];
+  box.innerHTML=list.length?list.map(m=>'<span class="mail-attachment-pill">'+growthAction('📎 '+m.name,'openDomainMedia('+JSON.stringify(m.id)+')',true)+'</span>').join(''):'';
+}
 const growthOpenInquiry=openInquiryModal;
 openInquiryModal=function(){growthOpenInquiry();const modal=document.getElementById('inquiry-pool-modal');if(!modal)return;
+  window.__inquiryDraftToken=domainId('inquiry-draft');window.__inquiryDraftMedia=[];
   const heading=modal.querySelector('h2,h3,.inquiry-modal-title')||modal.querySelector('div > div > span:nth-of-type(2)')||modal.querySelector('span[style*="font-size:15px"]');
   if(heading)heading.textContent='我的问题 · 一起想想';
   const banner=modal.querySelector('div[style*="border-left:4px solid"]');
-  if(banner)banner.textContent='遇到不明白或拿不准的事，都可以先写在这里，和信任的大人一起慢慢想。';
+  if(banner)banner.textContent='遇到不明白或拿不准的事，都可以先写在这里，也可以直接录语音或拍一张照片，和爸爸妈妈一起慢慢想。';
   const submit=modal.querySelector('button[onclick*="submitNewInquiry"]');
   if(submit)submit.textContent='✨ 记下这个问题';
   const listHeading=Array.from(modal.querySelectorAll('div')).find(el=>el.children.length===0&&el.textContent.includes('问道池待化解困惑'));
@@ -16,13 +22,22 @@ openInquiryModal=function(){growthOpenInquiry();const modal=document.getElementB
   if(footerBtn){footerBtn.textContent='收起';footerBtn.className='modal-3d-btn parchment';footerBtn.removeAttribute('style');}
   const select=document.getElementById('inquiry-new-cat');if(select&&!select.querySelector('[value="观察世界"]'))for(const label of ['观察世界','辨别信息','选择与责任']){const option=document.createElement('option');option.value=label;option.textContent=label;select.appendChild(option);}
   let hint=modal.querySelector('.growth-inquiry-hint');
-  if(!hint){hint=document.createElement('p');hint.className='growth-inquiry-hint growth-muted';hint.textContent='这里是本地提问提示，不会自动替你找标准答案；可以有自己的想法，也可以暂时先放一放。';const body=modal.querySelector('#inquiry-new-text')?.closest('div[style*="padding"]')||modal.firstElementChild?.children[1];if(body)body.prepend(hint);}
+  if(!hint){hint=document.createElement('p');hint.className='growth-inquiry-hint growth-muted';hint.textContent='不会打字也没关系：可以直接录一段语音提问，或拍一张书本/题目的照片记下来。';const body=modal.querySelector('#inquiry-new-text')?.closest('div[style*="padding"]')||modal.firstElementChild?.children[1];if(body)body.prepend(hint);}
+  let mediaHost=document.getElementById('inquiry-voice-photo-box');
+  const textArea=document.getElementById('inquiry-new-text');
+  if(!mediaHost&&textArea){
+    mediaHost=document.createElement('div');mediaHost.id='inquiry-voice-photo-box';mediaHost.className='mail-compose-media';
+    textArea.insertAdjacentElement('afterend',mediaHost);
+  }
+  if(mediaHost)mediaHost.innerHTML='<h4>🎙️ 语音提问或拍照记下问题（选填）</h4>'+mediaPickerControls('inquiry','image/*,video/*,audio/*')+'<div id="inquiry-draft-media-list"></div>';
 };
 submitNewInquiry=function(){
-  const text=document.getElementById('inquiry-new-text')?.value.trim(),category=document.getElementById('inquiry-new-cat')?.value||'观察世界';if(!text){showIslandToast('写下你想问的一句话。');return false;}
+  const rawText=document.getElementById('inquiry-new-text')?.value.trim()||'',category=document.getElementById('inquiry-new-cat')?.value||'观察世界',media=[...(window.__inquiryDraftMedia||[])];
+  if(!rawText&&!media.length){showIslandToast('写下一句想问的话，或录一段语音 / 拍一张照片就可以记下啦。');return false;}
+  const text=rawText||(media.some(m=>m.type==='audio')?'🎙️ 我的语音提问':'📷 拍照记下的一个小问题');
   const guides={'同伴交往':'先分清发生了什么、自己的感受和希望守住的边界。你可以温和表达拒绝，遇到反复被侵犯或感到不安全时，请可信任的大人帮助。','情绪自控':'感受本身没有好坏。可以先休息，试着说出感受和需要，再决定要不要行动。','学业毅力':'先看看困难出在哪一步、方法是否合适，也可以请求帮助或休息。','生活自律':'看看身体、环境和已有约定，和家人商量一个愿意尝试的小改变。','观察世界':'哪些是你亲眼观察到的，哪些是猜测？还可以怎样观察或查证？','辨别信息':'谁说的？有什么依据？能找到另一个可靠来源吗？暂时不确定也可以。','选择与责任':'有哪些选择？会影响谁？你最在意什么？别人可能有怎样的需要？'};
-  const inquiry={id:domainId('inquiry'),date:domainDate(),createdAt:new Date().toISOString(),cat:category,question:text,guide:guides[category]||guides['观察世界'],classic:'',classicFull:'',converted:false,resolutionStatus:'pending',followups:[]};
-  window.INQUIRY_POOL_STATE.unshift(inquiry);document.getElementById('inquiry-new-text').value='';domainEvent('inquiry.created',inquiry.id,'记下一个想继续了解的问题');renderInquiryPoolList();return inquiry;
+  const inquiry={id:domainId('inquiry'),date:domainDate(),createdAt:new Date().toISOString(),cat:category,question:text,guide:guides[category]||guides['观察世界'],classic:'',classicFull:'',converted:false,resolutionStatus:'pending',media,followups:[]};
+  window.INQUIRY_POOL_STATE.unshift(inquiry);if(document.getElementById('inquiry-new-text'))document.getElementById('inquiry-new-text').value='';window.__inquiryDraftMedia=[];renderInquiryDraftMedia();domainEvent('inquiry.created',inquiry.id,'记下一个想继续了解的问题');renderInquiryPoolList();return inquiry;
 };
 renderInquiryPoolList=function(){
   const list=document.getElementById('inquiry-items-list');if(!list)return;
@@ -33,6 +48,9 @@ renderInquiryPoolList=function(){
     const status={pending:'还在想',practicing:'正在试一试',improved:'有一点帮助',resolved:'自己确认已解决',resting:'先放一放',unresolved:'还没有变化',new_question:'有了新的问题'}[inquiry.resolutionStatus]||'还在想';
     return '<article class="growth-story-card"><h3>'+escapeIslandText(inquiry.question)+'</h3><p>'+escapeIslandText(inquiry.guide||'和可信任的人一起想一想，允许有不同看法。')+'</p>'+(inquiry.classicFull||inquiry.classic?'<details><summary>当时保存的经典参考（可讨论）</summary><p>'+escapeIslandText(inquiry.classicFull||inquiry.classic)+'</p></details>':'')+'<p><strong>'+status+'</strong>'+(progress?' · 行动'+(progress.complete?'已完成，问题是否改善由你决定':'进行中 '+progress.progress+'%'):'')+'</p>'+
       (project?growthAction('看看关联行动','closeInquiryModal();enterTertiaryWorkspace('+JSON.stringify(project.id)+')',true):growthInput('growth-inquiry-action-'+inquiry.id,'如果愿意，我想先试……（也可不建计划）','先观察一件相关的小事')+growthAction('把这个小行动放进计划','convertInquiryToPlan('+JSON.stringify(inquiry.id)+')',true))+
+      ((inquiry.media||[]).length?'<div class="mailbox-msg-media">'+(inquiry.media||[]).map(m=>growthAction('📎 '+m.name,'openDomainMedia('+JSON.stringify(m.id)+')',true)).join('')+'</div>':'')+
+      growthAction('📜 沉淀为个人行为规范','openPrincipleFromInquiry('+JSON.stringify(inquiry.id)+')',true)+
+      growthAction('📮 寄信和爸爸妈妈一起想','closeInquiryModal();openShareItemByMail('+JSON.stringify({category:'inquiry',dialogTitle:'📮 把这个问题寄给爸爸妈妈一起想',subject:'我想请教一个问题：'+inquiry.question.slice(0,40),body:'爸爸妈妈好！我最近有一个好奇/困惑：\n'+inquiry.question+'\n\n你们是怎么想的呢？',media:inquiry.media||[]})+')',true)+
       '<details><summary>后来有变化吗？</summary><label class="growth-field">我的感受<select id="growth-inquiry-status-'+inquiry.id+'"><option value="">请选择，也可以以后再答</option>'+Object.entries(inquiryFeedbackNames).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label>'+growthInput('growth-inquiry-feedback-'+inquiry.id,'想补充的话（选填）')+growthAction('保存我的反馈','saveInquiryFeedback('+JSON.stringify(inquiry.id)+')')+'</details>'+
       (inquiry.followups||[]).map(f=>'<p class="growth-muted">'+escapeIslandText(f.date+' · '+inquiryFeedbackNames[f.status]+' '+(f.text||''))+'</p>').join('')+'</article>';
   }).join('')||'<p>好奇、困惑和暂时不知道，都可以记录在这里。</p>';
@@ -67,7 +85,7 @@ openFamilyPactModal=function(){
     const status=v.repairStatus||'planned',canClose=repairCanClose(v,state),closed=status==='confirmed';
     return '<article class="growth-story-card"><p>'+escapeIslandText(v.date||v.time?.slice(0,10)||'历史日期')+' · '+escapeIslandText(v.reason)+'</p><p>责任主体：'+escapeIslandText(clauseActorNames[v.actor]||'孩子')+' · '+(closed?'双方已确认修复':canClose?'行动已完成，等待一起回看':'还在沟通或尝试改善')+'</p>'+(v.remedyProjectId?growthAction('看看约定的改善行动','closeFamilyPactModal();enterTertiaryWorkspace('+JSON.stringify(v.remedyProjectId)+')',true):'')+(!closed?'<label><input type="checkbox" id="repair-child-'+v.id+'">孩子确认已一起回看</label><label><input type="checkbox" id="repair-guardian-'+v.id+'">家长确认已一起回看</label>'+growthInput('repair-note-'+v.id,'我们怎样修复了影响？')+growthAction('共同确认这次修复','confirmFamilyRepair('+JSON.stringify(v.id)+')',true):'<p>'+escapeIslandText(v.repairNote||'')+'</p>')+'</article>';
   }).join('');
-  modal.innerHTML='<div class="growth-sheet"><header><h2>我们的家庭约定 · '+(f.signedAt?'第'+f.version+'版':'尚未确认')+'</h2>'+growthAction('关闭','closeFamilyPactModal()',true)+'</header><div class="growth-sheet-body"><p>'+escapeIslandText((f.childName||'孩子')+' 与 '+(f.guardianNames||'家长'))+'</p><ul>'+f.clauses.map(c=>'<li>'+escapeIslandText((clauseActorNames[c.actor]||'孩子')+'：'+c.text)+'</li>').join('')+'</ul>'+growthAction('一起修改约定','openFamilyProfile()',true)+growthAction('导出约定','printFamilyPact()',true)+
+  modal.innerHTML='<div class="growth-sheet"><header><h2>我们的家庭约定 · '+(f.signedAt?'第'+f.version+'版':'尚未确认')+'</h2>'+growthAction('关闭','closeFamilyPactModal()',true)+'</header><div class="growth-sheet-body"><p>'+escapeIslandText((f.childName||'孩子')+' 与 '+(f.guardianNames||'家长'))+'</p><ul>'+f.clauses.map(c=>'<li>'+escapeIslandText((clauseActorNames[c.actor]||'孩子')+'：'+c.text)+'</li>').join('')+'</ul>'+growthAction('一起修改约定','openFamilyProfile()',true)+growthAction('📮 寄邮件协商家庭约定','closeFamilyPactModal();openShareItemByMail('+JSON.stringify({category:'family',dialogTitle:'📮 给爸爸妈妈写信协商家庭约定',subject:'想和爸爸妈妈商量我们的家庭约定（第'+(f.version||0)+'版）',body:'爸爸妈妈好！我想一起商量我们的家庭约定：\n'+(f.clauses||[]).map((c,i)=>(i+1)+'. '+(clauseActorNames[c.actor]||'孩子')+'：'+c.text).join('\n')+'\n\n我的想法是：'})+')',true)+growthAction('导出约定','printFamilyPact()',true)+
     '<details><summary>有件事没有按约定做到，想一起商量</summary><p>记录具体事实和需要修复的影响，不评价谁是“好孩子”。</p><label class="growth-field">这次涉及的约定<select id="pact-violation-clause">'+f.clauses.map(c=>'<option value="'+c.id+'">'+escapeIslandText((clauseActorNames[c.actor]||'孩子')+'：'+c.text)+'</option>').join('')+'</select></label>'+growthInput('pact-violation-reason','发生了什么？','', 'text')+growthInput('pact-remedy-action','我们商量愿意尝试的改善行动','', 'text')+growthInput('pact-remedy-days','尝试几天？（1～30天，可调整）',1,'number')+'<label><input id="pact-violation-confirm-chk" type="checkbox">双方已平静核实，并同意这个改善行动</label>'+growthAction('记录并试一试','submitPactViolationAdjudication()')+'</details><section id="pact-violation-history-list"><h3>以前的沟通与修复</h3>'+(history||'<p>还没有记录。</p>')+'</section><p class="growth-muted">这是本机共同记录，不提供家长身份认证，也不是法律签署。历史记录不会扣减今天的约定进度。</p></div></div>';
   modal.classList.add('growth-modal');modal.style.display='flex';
 };

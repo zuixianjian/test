@@ -15,13 +15,18 @@ function mediaOwner(context){
   if(context==='observation')return getDomainState().growth?.draft?.id||'';
   if(context==='achievement')return window.__accidentalUploadToken||'';
   if(context==='resource')return window.currentTertiaryProjId||'';
+  if(context==='mail')return typeof familyMailDraft!=='undefined'&&familyMailDraft?.id?familyMailDraft.id:'';
+  if(context==='inquiry')return window.__inquiryDraftToken||'';
+  if(context==='principle')return typeof principleEditorSession!=='undefined'&&principleEditorSession?(principleEditorSession.id||'new-principle'):'';
   return context;
 }
 function mediaPickerControls(context,accept='image/*,video/*',disabled=false){
   const owner=mediaOwner(context),busy=mediaJobs.has(context+':'+owner),off=disabled||busy||mediaClosing;
   const input=(source,label,types,capture='')=>'<label class="island-media-source" aria-disabled="'+off+'">'+label+'<input class="island-native-media-input" type="file" accept="'+types+'" '+(capture?'capture="'+capture+'"':'multiple')+' data-media-context="'+context+'" data-media-owner="'+escapeIslandText(owner)+'" data-media-source="'+source+'" aria-label="'+label+'" onchange="handleNativeMediaFiles(this)"'+(off?' disabled':'')+'></label>';
   const audioOnly=context==='execution'&&accept==='audio/*';
-  const sources=audioOnly?input('audio','🎵 选择录音','audio/*')+input('recording','🎙 录制音频','audio/*','user'):input('gallery','🖼 选择照片/视频',accept.replace(',audio/*',''))+input('photo','📷 拍摄照片','image/*','environment')+input('video','🎥 拍摄视频','video/*','environment')+(['execution','journal','observation','achievement'].includes(context)?input('audio','🎙 选择录音','audio/*')+(['journal','observation','achievement'].includes(context)?input('recording','🎙 录制音频','audio/*','user'):''):'');
+  const withVoice=['execution','journal','observation','achievement','mail','inquiry','principle'].includes(context);
+  const directRec=['journal','observation','achievement','mail','inquiry','principle'].includes(context);
+  const sources=audioOnly?input('audio','🎵 选择录音','audio/*')+input('recording','🎙 录制音频','audio/*','user'):input('gallery','🖼 选择照片/视频',accept.replace(',audio/*',''))+input('photo','📷 拍摄照片','image/*','environment')+input('video','🎥 拍摄视频','video/*','environment')+(withVoice?input('audio','🎙 选择录音','audio/*')+(directRec?input('recording','🎙 录制音频','audio/*','user'):''):'');
   return '<div class="island-media-picker" data-picker-context="'+context+'" aria-busy="'+busy+'">'+sources+'<span class="island-media-status" role="status">'+(busy?'正在保存原件…':audioOnly?'原件保存到当前知识库；系统不支持直接录制时，可先录音再选择文件':'原件保存到当前知识库')+'</span></div>';
 }
 function mediaFileWithType(file){
@@ -56,6 +61,9 @@ async function processNativeMediaFiles(input){
   if(context==='resource'&&window.currentTertiaryProjId!==owner)return false;
   if(context==='achievement'&&window.__accidentalUploadToken!==owner)return false;
   if(context==='observation'&&getDomainState().growth?.draft?.id!==owner)return false;
+  if(context==='mail'&&(!familyMailDraft||familyMailDraft.id!==owner))return false;
+  if(context==='inquiry'&&window.__inquiryDraftToken!==owner)return false;
+  if(context==='principle'&&(!principleEditorSession||(principleEditorSession.id||'new-principle')!==owner))return false;
   mediaJobs.add(key);refreshMediaBusy(context,owner);
   try{
     for(const original of files){
@@ -86,6 +94,19 @@ async function processNativeMediaFiles(input){
         if(window.currentTertiaryProjId!==owner)throw new Error('项目已切换，请在目标项目重新选择资料');
         if(!planningWriteAllowed())throw new Error('请返回规划视图插入资料');
         createTertiaryCustomPlanningCard({nodeType:'text',title:'资料 · '+media.name.slice(0,23),content:'![['+media.path+']]'});
+      }else if(context==='mail'){
+        if(!familyMailDraft||familyMailDraft.id!==owner)throw new Error('写信窗口已关闭，请重新选择附件');
+        familyMailDraft.media=familyMailDraft.media||[];familyMailDraft.media.push(media);
+        if(typeof renderFamilyMailDraftMedia==='function')renderFamilyMailDraftMedia();
+      }else if(context==='inquiry'){
+        if(window.__inquiryDraftToken!==owner)throw new Error('提问窗口已关闭，请重新选择附件');
+        window.__inquiryDraftMedia=[...(window.__inquiryDraftMedia||[]),media];
+        if(typeof renderInquiryDraftMedia==='function')renderInquiryDraftMedia();
+      }else if(context==='principle'){
+        if(!principleEditorSession||(principleEditorSession.id||'new-principle')!==owner)throw new Error('规范编辑窗口已关闭，请重新选择附件');
+        principleEditorSession.media=[...(principleEditorSession.media||[]),media];
+        if(typeof capturePrincipleDraft==='function')capturePrincipleDraft();
+        if(typeof renderPrincipleDraftMedia==='function')renderPrincipleDraftMedia();
       }
       notifyIslandStateChanged();
     }

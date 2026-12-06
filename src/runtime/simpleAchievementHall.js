@@ -28,10 +28,34 @@ function simpleHallEntries(){
   const matches=entries.filter(e=>(simpleHall.kind==='all'||e.kind===simpleHall.kind)&&(!query||e.searchText.toLocaleLowerCase().includes(query))),visible=new Set(matches.map(e=>e.key));
   return matches.filter(e=>!e.representedBy||!visible.has(e.representedBy)).sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.data.completedAt||b.data.createdAt||b.data.updatedAt||'').localeCompare(String(a.data.completedAt||a.data.createdAt||a.data.updatedAt||''))||a.key.localeCompare(b.key));
 }
-function simpleHallHeader(){return '<header class="portfolio-hero"><div><small>成就馆</small><h1>我的成长记录</h1><p>打卡、随记和生活中的小事，都可以在这里找到。</p></div><div class="portfolio-hero-actions">'+growthAction('＋ 记一件事',isChildSimpleMode()?"openGrowthObservation('self')":'openRegisterAccidentalAchievementModal()')+'</div></header><nav class="simple-hall-tabs" aria-label="记录范围">'+[['records','全部记录'],['collection','成果与收藏']].map(([key,label])=>'<button type="button" class="modal-3d-btn parchment" aria-pressed="'+(simpleHall.view===key)+'" onclick="setSimpleHallView(\''+key+'\')">'+label+'</button>').join('')+'</nav>';}
+function simpleHallHeader(){return '<header class="portfolio-hero"><div><small>成就馆</small><h1>我的成长记录</h1><p>打卡、随记和生活中的小事，都可以在这里找到；也能回看自己的前后变化与年度画册。</p></div><div class="portfolio-hero-actions">'+growthAction('＋ 记一件事',isChildSimpleMode()?"openGrowthObservation('self')":'openRegisterAccidentalAchievementModal()')+'</div></header><nav class="simple-hall-tabs" aria-label="记录范围">'+[['records','全部记录'],['collection','成果与收藏'],['compare','🎞️ 成长对照与年鉴']].map(([key,label])=>'<button type="button" class="modal-3d-btn parchment" aria-pressed="'+(simpleHall.view===key)+'" onclick="setSimpleHallView(\''+key+'\')">'+label+'</button>').join('')+'</nav>';}
+function renderGrowthComparisonView(){
+  const state=getDomainState(),comparisons=buildGrowthComparisons(state),year=domainDate().slice(0,4);
+  const years=[...new Set([year,...(state.records||[]).map(r=>String(r.date||'').slice(0,4)),...(growthData().principles||[]).map(p=>String(p.date||'').slice(0,4))].filter(y=>/^\d{4}$/.test(y)))].sort().reverse();
+  const cards=comparisons.map(c=>{
+    const pav=PAVILION_META[c.pavilionId]||{icon:'🧭',name:'成长项目'};
+    const side=(label,r)=>'<div class="growth-compare-side"><small>'+escapeIslandText(label+' · '+r.date)+(Number(r.focusSeconds)>0?' · ⏱ '+Math.max(1,Math.floor(r.focusSeconds/60))+'分钟':'')+'</small><p>'+escapeIslandText(r.reflection||'完成了这一次打卡记录')+'</p>'+((r.metrics||[]).length?'<p class="growth-muted">'+escapeIslandText(r.metrics.map(m=>m.name+'：'+m.actual).join('；'))+'</p>':'')+((r.media||[]).length?'<p class="growth-muted">📎 '+r.media.length+' 份原件</p>':'')+growthAction('查看当时记录','openDomainRecord('+JSON.stringify(r.id)+')',true)+'</div>';
+    return '<article class="growth-compare-card"><header><div><span class="growth-compare-badge">'+escapeIslandText(pav.icon+' '+pav.name)+'</span><h3>'+escapeIslandText(c.title)+'</h3></div><small>累计 '+c.count+' 次真实记录 · 跨越 '+c.spanDays+' 天 · 专注 '+c.totalMinutes+' 分钟</small></header><div class="growth-compare-grid">'+side('🌱 第一次',c.first)+side('🌟 最近一次',c.latest)+'</div></article>';
+  }).join('')||'<div class="portfolio-empty"><h2>等同一个项目留下 2 次以上记录，就会出现前后对照</h2><p>不用急着和别人比，只要和“以前的自己”比一比，就能看见真实的成长。</p></div>';
+  return '<section class="portfolio-hall simple-achievement-hall" id="portfolio-hall">'+simpleHallHeader()
+    +'<section class="growth-yearbook-banner"><div><h3>📖 小岛年度成长画册（10 年可读 Markdown）</h3><p>把一整年的真实打卡、前后对照、个人行为规范、生活高光照片和亲子来信汇成一本标准 Markdown 纪念册，永久保存在你的 Obsidian 仓库中。</p></div><div class="growth-yearbook-controls"><select id="yearbook-year-select">'+years.map(y=>'<option value="'+y+'">'+y+' 年</option>').join('')+'</select>'+growthAction('📥 导出年度画册到 Vault','exportGrowthYearbook()')+growthAction('📮 寄信分享给爸爸妈妈','shareGrowthYearbookByMail()',true)+'</div></section>'
+    +'<section class="growth-compare-section"><h2>🎞️ 看见自己的变化（第一次 vs 最近一次）</h2>'+cards+'</section>'
+    +'</section>';
+}
+async function exportGrowthYearbook(explicitYear=''){
+  const year=explicitYear||document.getElementById('yearbook-year-select')?.value||domainDate().slice(0,4);
+  const md=generateGrowthYearbookMarkdown(getDomainState(),window.NOTE_STATE,window.ACHIEVEMENT_STATE,year);
+  return exportDomainDocument('11_Growth_成长发现/yearbook-'+year+'.md',year+' 年度小岛成长画册',md);
+}
+function shareGrowthYearbookByMail(explicitYear=''){
+  const year=explicitYear||document.getElementById('yearbook-year-select')?.value||domainDate().slice(0,4);
+  const md=generateGrowthYearbookMarkdown(getDomainState(),window.NOTE_STATE,window.ACHIEVEMENT_STATE,year);
+  return openShareItemByMail({category:'share',dialogTitle:'📮 把 '+year+' 年小岛成长画册寄给爸爸妈妈',subject:year+' 年度小岛成长画册 · 与爸爸妈妈分享',body:md.replace(/^---[\s\S]*?---\s*/,'').slice(0,3000)});
+}
 const simpleHallLegacyRender=renderAchieveSpecializedWorkspace,simpleHallLegacyResults=renderPortfolioResults;
 renderAchieveSpecializedWorkspace=function(){
   if(!portfolioSession)simpleHallLegacyRender();
+  if(simpleHall.view==='compare')return renderGrowthComparisonView();
   if(simpleHall.view==='collection'){
     const legacy=simpleHallLegacyRender();
     const template=document.createElement('template');template.innerHTML=legacy;const hall=template.content.querySelector('#portfolio-hall');hall.classList.add('simple-achievement-hall');hall.querySelector('.portfolio-hero').outerHTML=simpleHallHeader();hall.querySelector('.portfolio-views')?.remove();
@@ -55,7 +79,7 @@ renderPortfolioResults=function(){if(simpleHall.view==='records')return renderSi
 function filterSimpleHall(){simpleHall.query=document.getElementById('simple-hall-query').value;simpleHall.kind=document.getElementById('simple-hall-kind').value;simpleHall.page=0;simpleHall.message='';renderSimpleHallRecords();}
 function resetSimpleHallFilters(){simpleHall.query='';simpleHall.kind='all';simpleHall.page=0;document.getElementById('simple-hall-query').value='';document.getElementById('simple-hall-kind').value='all';renderSimpleHallRecords();}
 function pageSimpleHall(delta){simpleHall.page+=delta;renderSimpleHallRecords();document.getElementById('simple-hall-results')?.scrollIntoView({block:'start'});}
-function setSimpleHallView(view){simpleHall.view=view==='collection'?'collection':'records';simpleHall.page=0;updateAchieveWorkspaceLiveDOM();}
+function setSimpleHallView(view){simpleHall.view=['collection','compare'].includes(view)?view:'records';simpleHall.page=0;updateAchieveWorkspaceLiveDOM();}
 function openSimpleHallRecord(key){
   const colon=key.indexOf(':'),kind=key.slice(0,colon),id=key.slice(colon+1);
   if(kind==='journal'){const entry=simpleHallEntries().find(e=>e.key===key);return entry?openGrowthJournalDate(entry.date):false;}
@@ -66,7 +90,7 @@ function resetSimpleHall(){simpleHall={view:'records',query:'',kind:'all',page:0
 const simpleHallEnter=enterSecondaryWorkspace;
 enterSecondaryWorkspace=function(id,...args){if(id==='achieve'){saveGrowthJournalDraft();resetSimpleHall();}return simpleHallEnter(id,...args);};
 const simpleHallChrome=installPortfolioChrome;
-installPortfolioChrome=function(){simpleHallChrome();if(currentWsPavilion!=='achieve')return;const label=document.querySelector('#ws-top-action-btn .a-my-island-graph-tool-label');if(label)label.textContent='记一件事';const crumb=document.getElementById('ws-crumb-view-leaf');if(crumb)crumb.textContent=simpleHall.view==='records'?'全部成长记录':'成果与收藏';};
+installPortfolioChrome=function(){simpleHallChrome();if(currentWsPavilion!=='achieve')return;const label=document.querySelector('#ws-top-action-btn .a-my-island-graph-tool-label');if(label)label.textContent='记一件事';const crumb=document.getElementById('ws-crumb-view-leaf');if(crumb)crumb.textContent=simpleHall.view==='records'?'全部成长记录':simpleHall.view==='compare'?'成长对照与年鉴':'成果与收藏';};
 const simpleHallSubmit=submitRegisterAccidentalAchievement;
 submitRegisterAccidentalAchievement=function(...args){const item=simpleHallSubmit(...args);if(item){item.createdAt=item.createdAt||new Date().toISOString();notifyIslandStateChanged();resetSimpleHall();simpleHall.message='已保存：'+item.title;const entries=simpleHallEntries(),index=entries.findIndex(e=>e.key==='highlight:'+item.id);if(index>=0)simpleHall.page=Math.floor(index/20);if(currentWsPavilion!=='achieve'){saveGrowthJournalDraft();simpleHallEnter('achieve','specialized');}else updateAchieveWorkspaceLiveDOM();requestAnimationFrame(()=>{const row=[...document.querySelectorAll('.simple-hall-record')].find(e=>e.dataset.recordKey==='highlight:'+item.id);row?.classList.add('is-new');row?.scrollIntoView({block:'nearest'});});}return item;};
 const simpleHallConfigure=configurePortfolioMetadata;

@@ -87,7 +87,7 @@ export class YouthIslandSettingTab extends PluginSettingTab {
     new Setting(containerEl)
       .setName("立即初始化并同步本地 Vault 知识库")
       .setDesc(
-        "在当前 Obsidian 仓库中创建 00_Island_Core ~ 09_Bounties_悬赏公告 十大标准目录，并将当前全量状态写入 JSON 与双链 Markdown。"
+        "在当前 Obsidian 仓库中创建 00_Island_Core ~ 10_FamilyLetters_亲子家书 标准目录，并将当前全量状态写入 JSON 与双链 Markdown。"
       )
       .addButton((btn) =>
         btn
@@ -103,6 +103,118 @@ export class YouthIslandSettingTab extends PluginSettingTab {
               new Notice("同步未完成：" + String(error instanceof Error ? error.message : error));
             }
           })
+      );
+
+    containerEl.createEl("h3", { text: "📮 亲子邮箱 · 自建中继服务器配置" });
+    containerEl.createEl("p", {
+      text: "桌面端与安卓端统一通过 HTTP/HTTPS 对接你的自建邮件中继服务器（支持真实 SMTP 发信与 IMAP 收信），所有往来家书与悬赏回执同步归档至 Vault 10_FamilyLetters_亲子家书/。未配置或网络异常时绝不假报已发送。",
+    });
+
+    const mail = this.plugin.settings.mailRelay;
+    new Setting(containerEl)
+      .setName("自建邮件中继服务地址 (Relay Base URL)")
+      .setDesc("例如：https://mail-relay.example.com （无需末尾斜杠；接口协议见 docs/MAIL_RELAY_PROTOCOL.md）")
+      .addText((text) =>
+        text
+          .setPlaceholder("https://mail-relay.example.com")
+          .setValue(mail.relayBaseUrl)
+          .onChange(async (value) => {
+            mail.relayBaseUrl = value.trim();
+            await this.plugin.saveSettings();
+          })
+      );
+
+    new Setting(containerEl)
+      .setName("中继访问令牌 (API Token)")
+      .setDesc("用于 Authorization: Bearer <token> 鉴权，保护你的家庭邮箱中继。")
+      .addText((text) => {
+        text.inputEl.type = "password";
+        text
+          .setPlaceholder("输入你的自建中继 Bearer Token")
+          .setValue(mail.relayApiToken)
+          .onChange(async (value) => {
+            mail.relayApiToken = value.trim();
+            await this.plugin.saveSettings();
+          });
+      });
+
+    new Setting(containerEl)
+      .setName("孩子电子邮箱")
+      .setDesc("作为发件人地址与收件过滤条件（例如：kid@example.com）。")
+      .addText((text) =>
+        text
+          .setPlaceholder("kid@example.com")
+          .setValue(mail.childEmail)
+          .onChange(async (value) => {
+            mail.childEmail = value.trim();
+            await this.plugin.saveSettings();
+          })
+      );
+
+    new Setting(containerEl)
+      .setName("家长电子邮箱")
+      .setDesc("接收孩子来信、悬赏交卷物证与家庭约定协商的家长邮箱。")
+      .addText((text) =>
+        text
+          .setPlaceholder("parent@example.com")
+          .setValue(mail.parentEmail)
+          .onChange(async (value) => {
+            mail.parentEmail = value.trim();
+            await this.plugin.saveSettings();
+          })
+      );
+
+    new Setting(containerEl)
+      .setName("亲子称呼（孩子 / 家长）")
+      .setDesc("展示在信封和 Markdown 家书档案中的称呼。")
+      .addText((text) =>
+        text
+          .setPlaceholder("孩子称呼，如：小岛民")
+          .setValue(mail.childName)
+          .onChange(async (value) => {
+            mail.childName = value.trim() || "小岛民";
+            await this.plugin.saveSettings();
+          })
+      )
+      .addText((text) =>
+        text
+          .setPlaceholder("家长称呼，如：爸爸妈妈")
+          .setValue(mail.parentName)
+          .onChange(async (value) => {
+            mail.parentName = value.trim() || "爸爸妈妈";
+            await this.plugin.saveSettings();
+          })
+      );
+
+    new Setting(containerEl)
+      .setName("自动拉取家长新邮件频率")
+      .setDesc("打开工作台期间按设定间隔自动检查收件箱；也可随时在亲子信箱点击「收取新邮件」。")
+      .addDropdown((dd) =>
+        dd
+          .addOption("0", "仅手动收取")
+          .addOption("5", "每 5 分钟")
+          .addOption("15", "每 15 分钟")
+          .addOption("30", "每 30 分钟")
+          .setValue(String(mail.autoSyncIntervalMinutes || 0))
+          .onChange(async (value) => {
+            mail.autoSyncIntervalMinutes = Number(value) || 0;
+            await this.plugin.saveSettings();
+          })
+      );
+
+    new Setting(containerEl)
+      .setName("测试自建邮件中继连接")
+      .setDesc("向 GET /api/health 发送实测请求，验证桌面或移动端网络与鉴权是否正常。")
+      .addButton((btn) =>
+        btn.setButtonText("🔌 测试中继连接").onClick(async () => {
+          btn.setDisabled(true);
+          try {
+            const res = await this.plugin.mailRelay.testConnection();
+            new Notice(res.ok ? `✅ 邮件中继可用：${res.detail}` : `❌ 连接失败：${res.detail}`);
+          } finally {
+            btn.setDisabled(false);
+          }
+        })
       );
   }
 }

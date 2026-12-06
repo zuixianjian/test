@@ -1,13 +1,67 @@
-.principles-workspace{max-width:1000px;margin:0 auto;padding:20px;color:#5b472e}
-.principles-page-header,.principles-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.principles-page-header h2{margin:5px 0;color:#78350f}.principles-toolbar{justify-content:flex-start;margin:16px 0}
-.principle-card,.principle-classics,.principle-source{background:linear-gradient(155deg,#fffef6,#fcf5e2);border:1.5px solid #d4c5a9;border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 2px 0 #6967441f,inset 0 1px 0 #fffffff2;overflow-wrap:anywhere}
-.principle-card h3,.principle-step-grid h3{color:#78350f;margin:8px 0}.principle-story{white-space:pre-wrap;overflow-wrap:anywhere}
-.principle-guides,.principle-step-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin:16px 0}
-.principle-guides article,.principle-step-grid article{padding:14px;border:1px solid #d4c5a9;border-radius:12px;background:#fffdf7}
-.principle-classics summary{cursor:pointer;color:#78350f;font-weight:800;min-height:32px}.principle-dialog .growth-field textarea{border-color:#d4c5a9;background:#fffdf9;color:#4e3012}.principle-dialog .growth-field select{min-height:40px}
-.principle-dialog .growth-sheet-body{overflow-y:auto}.principle-dialog button,.principles-workspace button{max-width:100%;white-space:normal;height:auto;min-height:38px}
-.principle-execution-origin,.principles-journal-link{padding:12px}.principle-source .modal-3d-btn{margin:5px 5px 0 0}
-.is-principles #ws-unified-topbar .hud-stats-row{display:none!important}
-@media(max-width:540px){.principles-workspace{padding:12px}.principle-card,.principle-classics,.principle-source{padding:14px}.principle-dialog button,.principles-workspace button{min-height:44px}.principles-page-header{align-items:flex-start}}
-@media(max-width:620px){.is-principles #ws-unified-topbar .hud-profile-container,.is-principles #ws-unified-topbar .topbar-center-zone,.is-principles #ws-unified-topbar .topbar-stat-pill,.is-principles #ws-unified-topbar .top-tool-divider{display:none!important}.is-principles #ws-unified-topbar .topbar-left-zone{flex:1;min-width:0}.is-principles #ws-unified-topbar{gap:8px!important;padding:6px 10px!important}.is-principles #ws-unified-topbar .topbar-right-zone{flex-shrink:0}}
+/* 个人行为规范 · 《终身岛民》暖纸书卷风 + 7岁友好双语排版 */
+.principles-workspace{max-width:1120px;margin:0 auto;padding:18px 20px 36px;color:var(--island-ink,#5a3824)}
+.principles-book-hero{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:18px 22px;border-radius:20px;background:linear-gradient(155deg,#fffdf2,#fff4cf);border:2px solid #b98649;box-shadow:inset 0 0 0 3px #fff9df,0 4px 0 #78542d33}
+.principles-book-hero-copy{flex:1 1 320px;min-width:0}
+.principles-book-eyebrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;font-weight:800;color:#725335}
+.principles-book-hero h2{margin:6px 0;font-size:24px;color:#5a3824;line-height:1.3}
+.principles-book-hero p{margin:0;font-size:14px;line-height:1.6;color:#725335}
+.principles-book-hero-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.principles-vermilion-seal,.principle-stamp{display:inline-flex;align-items:center;padding:3px 10px;border-radius:8px;border:1.5px solid #c9624c;background:#fff1ed;color:#9f2f1e;font-size:12px;font-weight:800;letter-spacing:.5px;white-space:nowrap}
+.principles-origin-strip{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0 10px}
+.principles-origin-chips,.principles-status-switch{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.principle-filter-chip,.principle-eight-pill{min-height:44px!important;padding:6px 14px!important;border-radius:999px!important;font-size:14px!important;font-weight:700;flex-shrink:0}
+.principle-filter-chip[aria-pressed=true],.principle-eight-pill[aria-pressed=true]{background:linear-gradient(180deg,#ffefc2,#f5d284)!important;border-color:#b77928!important;color:#4a2b13!important;box-shadow:inset 0 1px 0 #fffdf2,0 2px 0 #8a561444!important}
+.principles-eight-tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;margin-bottom:8px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.principle-pill-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#8fbd75;color:#fffdf2;font-size:12px;font-weight:800;margin-left:4px}
+.principles-eight-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.principle-chapter-card{display:flex;flex-direction:column;gap:10px;padding:16px 18px;border-radius:20px;background:var(--island-paper,#fffdf2);border:2px solid #b9864988;box-shadow:inset 0 0 0 3px #fff9df,0 4px 0 #78542d26;overflow-wrap:anywhere}
+.principle-chapter-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding-bottom:8px;border-bottom:2px dashed #b9864945}
+.principle-chapter-head h3{margin:4px 0 0;font-size:18px;color:#5a3824}
+.principle-chapter-layer{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#fff4cf;color:#7d5324;border:1px solid #d7b272}
+.principle-chapter-badge{font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;background:#eef6e6;color:#2f5525;border:1px solid #9cc286;white-space:nowrap}
+.principle-child-plain{margin:0;font-size:15px;font-weight:700;line-height:1.55;color:#5a3824}
+.principle-classic-fold{background:#fffbee;border:1px dashed #b9864973;border-radius:12px;padding:8px 12px}
+.principle-classic-fold summary{cursor:pointer;font-size:13px;font-weight:700;color:#725335;min-height:36px;display:list-item;align-content:center}
+.principle-classic-fold blockquote,.principle-inline-quote{margin:8px 0 4px;padding:8px 12px;border-left:3px solid #c9624c;background:#fff4cf;border-radius:8px;font-family:"STSong","Songti SC","SimSun",serif;font-size:14px;color:#5a3824}
+.principle-chapter-items{display:flex;flex-direction:column;gap:8px;flex:1}
+.principle-chapter-empty{margin:0;padding:10px 12px;border-radius:12px;background:#fffbee;color:#725335;font-size:13px;line-height:1.6}
+.principle-norm-item{padding:10px 12px;border-radius:14px;background:#fffbee;border:1.5px solid #d4b483;cursor:pointer;transition:transform .12s ease,border-color .12s ease}
+.principle-norm-item:hover{border-color:#b98649;transform:translateY(-1px)}
+.principle-norm-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.principle-norm-top strong{font-size:15px;color:#5a3824}
+.principle-norm-text{margin:6px 0;font-size:13.5px;line-height:1.55;color:#66462a}
+.principle-norm-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:#725335}
+.principle-origin-pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid #b9864973;background:#fff4cf;color:#5a3824}
+.principle-origin-pill.is-classics_practice{background:#fff1ed;border-color:#e09a89;color:#8c2d1d}
+.principle-origin-pill.is-module_summary{background:#ecf7e4;border-color:#9cc286;color:#2c5222}
+.principle-chapter-foot{display:flex;gap:8px;flex-wrap:wrap;padding-top:6px;border-top:1px dashed #b9864938}
+.principle-chapter-foot button{flex:1 1 110px}
+.principles-single-stage{display:flex;flex-direction:column;gap:14px}
+.principle-single-banner{padding:18px 20px;border-radius:20px;background:linear-gradient(155deg,#fffdf2,#fff4cf);border:2px solid #b98649;box-shadow:inset 0 0 0 3px #fff9df,0 4px 0 #78542d26}
+.principle-single-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.principle-single-top h3{margin:6px 0;font-size:21px;color:#5a3824}
+.principle-single-nav{display:flex;gap:8px;flex-wrap:wrap}
+.principles-toolbar{display:flex;align-items:center;justify-content:flex-start;gap:10px;flex-wrap:wrap;margin:12px 0}
+.principle-card,.principle-source{background:var(--island-paper,#fffdf2);border:1.5px solid #b9864973;border-radius:16px;padding:16px 18px;margin:0;box-shadow:inset 0 0 0 2px #fff9df,0 3px 0 #78542d26;overflow-wrap:anywhere}
+.principle-card h3,.principle-step-grid h3{color:#5a3824;margin:8px 0}
+.principle-story{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.65;color:#5a3824}
+.principle-guides,.principle-step-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin:14px 0}
+.principle-guides article,.principle-step-grid article{padding:14px;border:1.5px solid #b9864966;border-radius:14px;background:#fffdf2}
+.principles-footer-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:20px;padding-top:16px;border-top:2px dashed #b9864952}
+.principles-footer-bar button{min-height:50px!important;font-size:15px!important;font-weight:800}
+.principle-module-row span{display:flex;flex-direction:column;gap:2px}
+.principle-module-row em{font-style:normal;font-size:12px;color:#725335}
+.principle-dialog .growth-sheet-body{overflow-y:auto}
+.principle-dialog button,.principles-workspace button{max-width:100%;white-space:normal;height:auto;min-height:44px}
+.principle-execution-origin,.principles-journal-link{padding:10px 0}
+.principle-source .modal-3d-btn{margin:6px 6px 0 0}
+.is-principles #ws-unified-topbar .hud-stats-row,.is-principles #ws-top-stat-pill-box{display:none!important}
+@media(max-width:620px){
+  .principles-workspace{padding:12px}
+  .principles-book-hero{padding:14px 16px}
+  .principles-book-hero h2{font-size:20px}
+  .is-principles #ws-unified-topbar .hud-profile-container,.is-principles #ws-unified-topbar .topbar-center-zone,.is-principles #ws-unified-topbar .topbar-stat-pill,.is-principles #ws-unified-topbar .top-tool-divider{display:none!important}
+  .is-principles #ws-unified-topbar .topbar-left-zone{flex:1;min-width:0}
+  .is-principles #ws-unified-topbar{gap:8px!important;padding:6px 10px!important}
+  .is-principles #ws-unified-topbar .topbar-right-zone{flex-shrink:0}
+}

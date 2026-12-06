@@ -83,7 +83,15 @@ function saveGrowthWeekReview(){
   const data=growthData(),weekStart=growthWeekStart(),index=data.weeklyReviews.findIndex(r=>r.weekStart===weekStart),previous=data.weeklyReviews[index],sources=growthWeekSources(getDomainState(),window.NOTE_STATE,domainDate(),window.ACHIEVEMENT_STATE);
   const item={id:previous?.id||domainId('week-review'),weekStart,date:domainDate(),updatedAt:new Date().toISOString(),...values,sourceRefs:sources.map(s=>({kind:s.kind,id:s.id,date:s.date})),versions:[...(previous?.versions||[]),...(previous?[{...previous,versions:undefined}]:[])]};
   if(index>=0)data.weeklyReviews.splice(index,1,item);else data.weeklyReviews.unshift(item);
-  domainEvent('growth.week-reviewed',item.id,'留下本周自己的发现');closeGrowthDialog('growth-week-dialog');showIslandToast('这次回看已记录。');return item;
+  domainEvent('growth.week-reviewed',item.id,'留下本周自己的发现');closeGrowthDialog('growth-week-dialog');showIslandToast('这次回看已记录。');
+  growthDialog('growth-week-bridge','🌱 本周发现已存好 · 顺手沉淀一下？',
+    '<p>你刚记录了这一周的真实发现。如果有哪一条特别想记住的好做法，可以顺手收进你的《个人行为规范》，或寄一封信分享给爸爸妈妈（都可以直接跳过）。</p>'
+    +'<div class="mailbox-toolbar">'
+    +growthAction('📜 顺手收进《行为规范》','openPrincipleFromWeekReview('+JSON.stringify(item.id)+')')
+    +growthAction('📮 把本周发现寄给爸爸妈妈','closeGrowthDialog(\'growth-week-bridge\');openShareItemByMail('+JSON.stringify({category:'share',dialogTitle:'📮 把本周成长发现寄给爸爸妈妈',subject:'这一周（'+weekStart+' 起）我的成长发现',body:'爸爸妈妈好！这是我这一周的真实发现：\n\n'+[values.noticed&&'我的发现：'+values.noticed,values.changed&&'想法的变化：'+values.changed,values.next&&'接下来想试：'+values.next].filter(Boolean).join('\n')})+')',true)
+    +growthAction('不用啦，先关闭','closeGrowthDialog(\'growth-week-bridge\')',true)
+    +'</div>');
+  return item;
 }
 function setGrowthMode(mode){if(!growthModes[mode])return false;saveGrowthJournalDraft();growthData().mode=mode;notifyIslandStateChanged();refreshGrowthJournal();return true;}
 function openGrowthHistory(){
@@ -130,7 +138,9 @@ function refreshGrowthHome(){
   const host=document.getElementById('exec-subview-day');if(!host)return;
   let bar=document.getElementById('growth-home-actions');if(!bar){bar=document.createElement('section');bar.id='growth-home-actions';bar.setAttribute('aria-label','记录与回看');host.parentElement.insertBefore(bar,host);}
   const ongoing=getDomainState().bounties.filter(b=>b.status==='accepted');
-  bar.innerHTML=isChildSimpleMode()?'<p class="child-home-hint">想做什么？选一件就好。</p><div class="growth-home-main">'+growthAction('☀️ 今天要做的事','openChildToday()',true)+growthAction('✏️ 记一件事',"openGrowthObservation('self')")+growthAction('📖 我的记录','openChildRecords()',true)+(ongoing.length?growthAction('亲子挑战 · '+ongoing.length,'openGrowthChallenges()',true):'')+'</div>':'<div class="growth-home-main">'+growthAction('✏️ 记一件事',"openGrowthObservation('self')")+growthAction('📖 我的记录','openChildRecords()',true)+growthAction('🌱 回看这一周','openGrowthReview()',true)+growthAction('💬 我有个问题','openInquiryModal()',true)+(ongoing.length?growthAction('进行中的挑战 · '+ongoing.length,'openGrowthChallenges()',true):'')+'</div>';
+  bar.innerHTML=isChildSimpleMode()
+    ?'<p class="child-home-hint">今天想做什么？选一件就好。</p><div class="growth-home-main">'+growthAction('✏️ 记一件事',"openGrowthObservation('self')")+(ongoing.length?growthAction('⚔️ 亲子挑战 · '+ongoing.length,'openGrowthChallenges()',true):'')+'</div>'
+    :'<div class="growth-home-main">'+growthAction('✏️ 记一件事',"openGrowthObservation('self')")+growthAction('🌱 回看这一周','openGrowthReview()',true)+(ongoing.length?growthAction('⚔️ 进行中的挑战 · '+ongoing.length,'openGrowthChallenges()',true):'')+'</div>';
 }
 function openGrowthChallenges(){growthDialog('growth-challenges-dialog','进行中的挑战',getDomainState().bounties.filter(b=>b.status==='accepted').map(b=>'<article class="growth-story-card"><h3>'+escapeIslandText(b.title)+'</h3><p>约定到 '+escapeIslandText(b.endDate)+'</p>'+growthAction('看看或提交记录','closeGrowthDialog(\'growth-challenges-dialog\');selectDomainBounty('+JSON.stringify(b.id)+');openBountyModal()',true)+'</article>').join('')||'<p>现在没有进行中的挑战。</p>');}
 const growthHomeQueue=renderHomeExecutionQueue;
@@ -138,7 +148,7 @@ renderHomeExecutionQueue=function(...args){growthHomeQueue(...args);refreshGrowt
 const growthRestoreViews=restoreBusinessViews;
 restoreBusinessViews=function(){growthRestoreViews();const note=window.NOTE_STATE;if(!note.subjectiveSchemaVersion){note.currentMood=null;note.currentEnergy=null;note.subjectiveSchemaVersion=1;}growthData();refreshGrowthHome();};
 const growthMediaList=allDomainMedia;
-allDomainMedia=function(){const data=growthData(),note=window.NOTE_STATE;return [...growthMediaList(),...getHighlightDraftMedia(),...(data.draft?.media||[]),...data.observations.flatMap(o=>o.media||[]),...Object.values(note.historyDrafts||{}).flatMap(d=>d.media||[]),...note.historyEntries.flatMap(e=>(e.versions||[]).flatMap(v=>v.media||[]))];};
+allDomainMedia=function(){const data=growthData(),note=window.NOTE_STATE;return [...growthMediaList(),...getHighlightDraftMedia(),...(data.draft?.media||[]),...data.observations.flatMap(o=>o.media||[]),...(data.principles||[]).flatMap(p=>[...(p.media||[]),...(p.versions||[]).flatMap(v=>v.media||[])]),...(window.INQUIRY_POOL_STATE||[]).flatMap(i=>i.media||[]),...(window.__inquiryDraftMedia||[]),...Object.values(note.historyDrafts||{}).flatMap(d=>d.media||[]),...note.historyEntries.flatMap(e=>(e.versions||[]).flatMap(v=>v.media||[]))];};
 const growthInspectDate=inspectMonthDate;
 inspectMonthDate=function(...args){growthInspectDate(...args);const date=window.activeDomainInspectorDate,container=document.getElementById('domain-actual-deliveries');if(!container)return;
   const entries=currentHistoryEntries().filter(entry=>entry.date===date);

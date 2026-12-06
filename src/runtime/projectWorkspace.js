@@ -5,6 +5,7 @@ function projectRowAction(label,action,extra='',disabled=false){return '<button 
 function projectWorkspaceActions(p,s){
   const archived=s.key==='archived',stopped=['paused','ended'].includes(s.key);
   let actions=projectRowAction(s.key==='adjustment'?'调整计划':'编辑','openEditProjectModal('+JSON.stringify(p.id)+')')+projectRowAction('脑图','enterTertiaryWorkspace('+JSON.stringify(p.id)+')')+(!stopped||s.complete?projectRowAction(archived?'解除归档':'归档','toggleProjectArchive('+JSON.stringify(p.id)+')',archived?'is-wide':'',!archived&&!s.complete):'');
+  if(s.complete||archived)actions+=projectRowAction('📜 总结为规范','openPrincipleModuleFlow('+JSON.stringify(p.pavilion)+',\'\','+JSON.stringify(p.id)+')','is-wide');
   if(!archived&&!s.complete)actions+=projectRowAction(stopped?'继续探索':'暂停','setGrowthProjectStatus('+JSON.stringify(p.id)+','+JSON.stringify(stopped?'active':'paused')+')',stopped?'is-wide':'')+(s.key!=='ended'?projectRowAction('结束这次探索','openGrowthProjectEnd('+JSON.stringify(p.id)+')','is-wide is-end'):'');
   return actions;
 }
@@ -50,6 +51,10 @@ function installProjectWorkspaceControls(main){
   }
   main.querySelectorAll('.project-mobile-views button').forEach(button=>button.setAttribute('aria-selected',String(button.dataset.projectView===projectWorkspaceView)));
   const launcher=document.getElementById('batch-project-launcher');if(launcher){launcher.className='gantt-action-tool modal-3d-btn parchment';launcher.onclick=()=>openBatchProjectManager(currentWsPavilion);}
+  const actionsBar=main.querySelector('.gantt-toolbar-actions');
+  if(actionsBar&&!document.getElementById('project-induce-principle-btn')){
+    const induce=document.createElement('button');induce.type='button';induce.id='project-induce-principle-btn';induce.className='gantt-action-tool modal-3d-btn parchment';induce.textContent='📜 归纳为行为规范';induce.title='把本模块的真实经历沉淀为个人行为规范';induce.onclick=()=>openPrincipleModuleFlow(currentWsPavilion);actionsBar.appendChild(induce);
+  }
 }
 function setProjectWorkspaceView(view){
   const before=projectWorkspaceView,from=document.getElementById(before==='timeline'?'gantt-timeline-col':'gantt-table-rows'),top=from.getBoundingClientRect().top+(before==='timeline'?54:0);
@@ -76,7 +81,17 @@ toggleProjectArchive=function(id){
   const p=getDomainState().projects.find(p=>p.id===id);if(!p||!planningWriteAllowed())return false;
   const archived=p.isArchived||p.status==='archived';if(!archived&&!computeProjectProgressAndStatus(p).complete){showIslandToast('全部执行节点验收通过后才可归档；也可以暂停或结束探索。');return false;}
   p.isArchived=!archived;p.archivedAt=p.isArchived?new Date().toISOString():null;if(archived&&p.status==='archived')p.status=p.lifecycleBeforeArchive||'active';
-  refreshDomainProjections();renderGanttChart();domainEvent('project.archived',id,p.isArchived?'归档项目《'+p.title+'》':'解除项目归档《'+p.title+'》',{projectId:id});return true;
+  refreshDomainProjections();renderGanttChart();domainEvent('project.archived',id,p.isArchived?'归档项目《'+p.title+'》':'解除项目归档《'+p.title+'》',{projectId:id});
+  if(p.isArchived){
+    growthDialog('project-archive-bridge','🎉 项目《'+p.title+'》已结业归档',
+      '<p>一路坚持完成这个项目真棒！要不要顺手把这次项目里的收获沉淀成一条《个人行为规范》，或者写封信分享给爸爸妈妈？（随时可跳过）</p>'
+      +'<div class="mailbox-toolbar">'
+      +growthAction('📜 总结本项目为行为规范','closeGrowthDialog(\'project-archive-bridge\');openPrincipleModuleFlow('+JSON.stringify(p.pavilion)+',\'\','+JSON.stringify(p.id)+')')
+      +growthAction('📮 寄信告诉爸爸妈妈我完成了','closeGrowthDialog(\'project-archive-bridge\');openShareItemByMail('+JSON.stringify({category:'share',dialogTitle:'📮 把结业好消息寄给爸爸妈妈',subject:'好消息！我完成了项目《'+p.title+'》',body:'爸爸妈妈好！\n我刚把成长项目《'+p.title+'》（'+p.startDate+' ～ '+p.endDate+'）全部完成并归档啦！\n我想和你们分享这次最开心的收获：'})+')',true)
+      +growthAction('先跳过，稍后再说','closeGrowthDialog(\'project-archive-bridge\')',true)
+      +'</div>');
+  }
+  return true;
 };
 function confirmGrowthProjectEnd(id){const modal=document.getElementById('growth-project-end'),p=getDomainState().projects.find(p=>p.id===id);if(!modal||modal.dataset.projectId!==id||!p||modal.dataset.projectToken!==projectBatchToken(p)){showIslandToast('项目状态已变化，请关闭后重新确认。');return false;}return setGrowthProjectStatus(id,'ended');}
 // Reuse the existing foreground/midnight refresh, without a second timer.

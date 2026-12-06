@@ -18,9 +18,19 @@ function executionPlanningHtml(node,bounty){
   return '<section id="island-execution-standard"><h4>规划标准 · 只读</h4><p>'+escapeIslandText(p.description||bounty?.criteria||'')+'</p>'+items.join('')+'<p>计划专注：'+Number(p.plannedMinutes||0)+' 分钟 · '+escapeIslandText(bounty?'照片或视频原件':domainEvidenceLabel(p.evidenceType||'none'))+'</p></section>';
 }
 const boundaryUpdateNode=updateDomainNode,boundaryUpdateDependencies=updateDomainDependencies,boundaryEditList=editDomainList,boundaryCreateNode=createTertiaryCustomPlanningCard;
-updateDomainNode=function(...args){if(planningWriteAllowed())return boundaryUpdateNode(...args);return false;};
-updateDomainDependencies=function(...args){if(planningWriteAllowed())return boundaryUpdateDependencies(...args);return false;};
-editDomainList=function(...args){if(planningWriteAllowed())return boundaryEditList(...args);return false;};
+function planningNodeEditable(id){
+  if(!planningWriteAllowed())return false;
+  const node=getDomainNode(id);
+  if(typeof isNodeCheckinLocked==='function'&&isNodeCheckinLocked(node)){
+    showIslandToast('该节点已完成打卡，已打卡数据不可更改。');
+    if(node?.projectId&&window.currentTertiaryProjId===node.projectId)renderDomainCanvas(node.projectId);
+    return false;
+  }
+  return true;
+}
+updateDomainNode=function(id,...rest){if(planningNodeEditable(id))return boundaryUpdateNode(id,...rest);return false;};
+updateDomainDependencies=function(id,...rest){if(planningNodeEditable(id))return boundaryUpdateDependencies(id,...rest);return false;};
+editDomainList=function(id,...rest){if(planningNodeEditable(id))return boundaryEditList(id,...rest);return false;};
 createTertiaryCustomPlanningCard=function(...args){if(planningWriteAllowed())return boundaryCreateNode(...args);return null;};
 const boundaryDerive=deriveNodesFromReflectionCard;
 deriveNodesFromReflectionCard=function(id,event){

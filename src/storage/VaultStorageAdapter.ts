@@ -2,7 +2,7 @@ import { App, normalizePath, Notice } from "obsidian";
 import { YouthIslandPluginSettings } from "../types/models";
 import { globalIslandEventBus } from "../core/EventBus";
 import { localDateKey, safeFileStem, validateVaultRoot } from "../core/GrowthMetrics";
-import { executionMarkdown, familyMarkdown, isNoteDate, planningMarkdown, projectNoteRelativePath, observationMarkdown, weekReviewMarkdown, personalPrincipleMarkdown, focusSessionMarkdown } from "./MarkdownExport";
+import { executionMarkdown, familyMarkdown, familyMailThreadMarkdown, isNoteDate, planningMarkdown, projectNoteRelativePath, observationMarkdown, weekReviewMarkdown, personalPrincipleMarkdown, focusSessionMarkdown } from "./MarkdownExport";
 import { portfolioMarkdown } from "../core/portfolio.mjs";
 
 const PAVILIONS: Record<string, string> = {
@@ -390,6 +390,16 @@ export class VaultStorageAdapter {
       for (const item of growth.weeklyReviews || []) {
         const path = `11_Growth_成长发现/week-${safeFileStem(item.weekStart)}.md`;
         await this.writeText(path, weekReviewMarkdown(item)); growthNotes.push({id:item.id,kind:"week-review",path:this.resolvePath(path)});
+      }
+      const mailbox = growth.mailbox;
+      if (mailbox && Array.isArray(mailbox.threads) && mailbox.threads.length) {
+        await this.writeJson("10_FamilyLetters_亲子家书/mailbox.json", mailbox);
+        for (const thread of mailbox.threads) {
+          const threadMsgs = (mailbox.messages || []).filter((m: any) => m.threadId === thread.id);
+          const path = `10_FamilyLetters_亲子家书/thread-${safeFileStem(thread.id)}.md`;
+          await this.writeText(path, familyMailThreadMarkdown(thread, threadMsgs));
+          growthNotes.push({ id: thread.id, kind: "family-mail", path: this.resolvePath(path) });
+        }
       }
       await this.writeText("11_Growth_成长发现/index.md", "# 自己的成长发现\n\n" + growthNotes.map(item=>`- [[${item.path}]]；${item.id}`).join("\n"));
       const journals = [...written].map(date => ({ date, path: this.resolvePath(`08_Daily_每日随记/${date.slice(0, 4)}/${date}.md`), recordIds: (state.DOMAIN_STATE?.records || []).filter((record: any) => record.date === date).map((record: any) => record.id), focusIds: focusSessions.filter((item: any) => item.date === date).map((item: any) => item.id), observationIds: (growth.observations || []).filter((item: any) => item.date === date).map((item: any) => item.id) }));

@@ -99,6 +99,166 @@ export default async function({evaluate}){
     await window.__auditStorage.hydrateRuntimeFromVault();
     out.noDuplicateLegacyProject=window.GANTT_PROJECTS.filter(p=>p.id==='proj-no-pav').length===1;
 
+    // 11. Personal Behavior Code (个人行为规范) always visible in Simple mode & labeled 行为规范
+    const treeBtn=document.getElementById('launcher-btn-tree');
+    out.behaviorCodeVisibleInSimple=!!treeBtn&&getComputedStyle(treeBtn).display!=='none'&&treeBtn.textContent.includes('行为规范');
+
+    // 12. Entering tree renders 8-chapter storybook layout with child-friendly explanations & collapsible quotes
+    window.enterSecondaryWorkspace('tree','specialized');
+    const chapterCards=document.querySelectorAll('#principles-workspace .principle-chapter-card');
+    const classicFolds=document.querySelectorAll('#principles-workspace .principle-classic-fold');
+    const footerText=document.querySelector('#principles-workspace .principles-footer-bar')?.textContent||'';
+    out.behaviorCodeEightChapters=chapterCards.length===8&&classicFolds.length>=8&&footerText.includes('家庭约定')&&footerText.includes('三纲八目');
+
+    // 13. Single-chapter view switches cleanly with Prev/Next navigation
+    window.setPrincipleStepFilter('gewu');
+    const singleBanner=document.querySelector('.principle-single-banner')?.textContent||'';
+    out.behaviorCodeSingleChapter=singleBanner.includes('格物')&&singleBanner.includes('全景');
+    window.setPrincipleStepFilter('all');
+
+    // 14. Source 1: Classics Inquiry + Practice -> Personal Behavior Code
+    window.INQUIRY_POOL_STATE.unshift({id:'inq-test-1',date:today,cat:'情绪自控',question:'遇到不会的题想发脾气怎么办？',classic:'《大学》：有所忿懥，则不得其正。',classicFull:'《大学》：身有所忿懥，则不得其正。',guide:'先深呼吸三次，等心情平静后再拆步骤。',resolutionStatus:'resolved'});
+    window.openPrincipleFromInquiry('inq-test-1');
+    document.getElementById('principle-title').value='生气前先深呼吸三次';
+    document.getElementById('principle-statement').value='遇到难题想发脾气时，先停下来深呼吸三次，心情平静了再把题目拆成小步来做。';
+    const classicNorm=window.submitPersonalPrinciple();
+    out.classicFlowSavesOrigin=!!classicNorm&&classicNorm.formationOrigin==='classics_practice'&&classicNorm.sourceRefs.some(r=>r.kind==='inquiry'&&r.id==='inq-test-1')&&classicNorm.classicQuote.includes('忿懥');
+    const openedInquiry=window.openManagedHistoryItem('inquiry:inq-test-1');
+    out.classicSourceLinkOpensInquiry=openedInquiry===true&&getComputedStyle(document.getElementById('inquiry-pool-modal')).display!=='none';
+    window.closeInquiryModal();
+
+    // 15. Source 2: 4 Planning Modules Real Experience -> Inductive Behavior Code
+    s.records.push({id:'rec-study-1',projectId:proj.id,nodeId:'txt-1',pavilionId:'study',title:'把错题抄进错题本',date:today,validated:true,outcome:'completed',reflection:'把错因写出来后，第二次就没再错了'});
+    window.openPrincipleModuleFlow('study');
+    window.togglePrincipleModulePick('record:rec-study-1',true);
+    window.submitPrincipleModuleSelection();
+    document.getElementById('principle-title').value='错题要写清错因再重做一遍';
+    document.getElementById('principle-statement').value='每次在校史馆发现错题，都要先写出为什么错，隔一天再独立重做一遍。';
+    const moduleNorm=window.submitPersonalPrinciple();
+    window.closeGrowthDialog('principle-detail');
+    const treeText=document.getElementById('principles-workspace')?.textContent||'';
+    out.moduleFlowSavesOrigin=!!moduleNorm&&moduleNorm.formationOrigin==='module_summary'&&moduleNorm.sourcePavilion==='study'&&moduleNorm.sourceRefs.some(r=>r.kind==='record'&&r.id==='rec-study-1')&&treeText.includes('校史馆归纳');
+
+    // 16. Great Learning bilingual guide modal opens cleanly
+    window.openPrincipleClassicsGuide();
+    const guideText=document.getElementById('principle-classics-guide')?.textContent||'';
+    out.classicsGuideOpens=guideText.includes('三纲领')&&guideText.includes('格物')&&guideText.includes('平天下');
+    window.closeGrowthDialog('principle-classics-guide');
+
+    // 17. Vault Markdown export includes formation_origin & persists cleanly across hydrate
+    await window.__auditStorage.syncRuntimeToVault();
+    const principleMdFiles=[...window.__auditFiles.entries()].filter(([k])=>k.includes('个人行为规范')&&k.endsWith('.md')).map(([,v])=>String(v));
+    out.principleMarkdownHasOrigin=principleMdFiles.some(t=>t.includes('formation_origin: "classics_practice"'))&&principleMdFiles.some(t=>t.includes('formation_origin: "module_summary"'));
+    await window.__auditStorage.hydrateRuntimeFromVault();
+    const restoredPrinciples=window.getDomainState().growth.principles;
+    out.principlesPersistAfterHydrate=restoredPrinciples.some(p=>p.id===classicNorm.id&&p.formationOrigin==='classics_practice')&&restoredPrinciples.some(p=>p.id===moduleNorm.id&&p.formationOrigin==='module_summary'&&p.sourcePavilion==='study');
+
+    // 18. Home quick actions & More menu have zero duplicate buttons with bottom launcher
+    window.switchMainSection('island');window.switchHomeGlobalView('exec');window.refreshGrowthHome();
+    const homeActionText=document.getElementById('growth-home-actions')?.textContent||'';
+    window.openChildMoreTools();
+    const simpleMoreText=document.getElementById('child-more-tools')?.textContent||'';
+    window.closeGrowthDialog('child-more-tools');
+    out.homeSimpleNoDuplicates=!homeActionText.includes('今天要做的事')&&!homeActionText.includes('我的记录')&&homeActionText.includes('记一件事')&&!simpleMoreText.includes('个人行为规范')&&simpleMoreText.includes('写日记');
+
+    // 19. Mindmap batch-schedule button uses uniform icon+label style & project checked-in records panel works
+    const mindProj={id:'proj-mindmap-lock',title:'脑图打卡锁定测试',pavilion:'study',category:'学业攻坚',startDate:today,endDate:window.domainShift(today,3),completedDays:[],isArchived:false};
+    const onceNode=window.domainNode({id:'node-once-lock',nodeType:'drill',title:'完成十道口算题',plannedDate:today,frequency:'once',isCheckinNode:true,duration:10,evidenceType:'none',description:'独立完成十道口算'},mindProj);
+    const liveState=window.getDomainState();
+    liveState.projects.push(mindProj);liveState.nodesByProject[mindProj.id]=[onceNode];window.PROJECT_CANVAS_STORE[mindProj.id]={nodes:[onceNode],edges:[]};
+    const lockTask=window.domainTasks().find(t=>t.nodeId===onceNode.id);
+    window.triggerGlobalCheckinClosedLoop({taskInstanceId:lockTask.id,focusSeconds:600,reflection:'十分钟全部做对并核对完啦',media:[]});
+    window.enterTertiaryWorkspace(mindProj.id);
+    const batchBtn=document.getElementById('batch-schedule-launcher');
+    const recordsBtn=document.getElementById('project-records-launcher');
+    out.mindmapBatchBtnUniform=!!batchBtn?.querySelector('.a-my-island-graph-tool-icon')&&!!batchBtn?.querySelector('.a-my-island-graph-tool-label')&&!!recordsBtn?.querySelector('.a-my-island-graph-tool-icon')&&recordsBtn.textContent.includes('已打卡(1)');
+
+    // 20. Whole-project checked-in records modal shows read-only records
+    window.openProjectCheckinRecords();
+    const recModalText=document.getElementById('project-checkin-records-dialog')?.textContent||'';
+    out.mindmapProjectRecordsVisible=recModalText.includes('已打卡数据永久锁定')&&recModalText.includes('完成十道口算题')&&recModalText.includes('十分钟全部做对');
+    window.closeGrowthDialog('project-checkin-records-dialog');
+
+    // 21. Checked-in node card displays read-only ledger, disables inputs, and rejects mutation
+    const card=document.getElementById(onceNode.id);
+    const titleInput=card?.querySelector('[data-node-field="title"]');
+    const beforeTitle=onceNode.title;
+    const mutated=window.updateDomainNode(onceNode.id,'title','企图篡改已打卡节点');
+    out.mindmapCheckedInLocked=!!card?.classList.contains('is-checkin-locked')&&!!card?.querySelector('.node-checkin-ledger')&&titleInput?.disabled===true&&mutated===false&&onceNode.title===beforeTitle;
+
+    // 22. Family Mailbox launcher entry, in-plugin relay settings dialog & Bounty Contract Email Interaction Loop
+    const sentPayloads=[];
+    const mockInboxQueue=[];
+    const mockRelayCfg={configured:false,relayBaseUrl:'',hasToken:false,childEmail:'',parentEmail:'',childName:'小岛民',parentName:'爸爸妈妈',autoSyncIntervalMinutes:0};
+    window.__islandMailRelay={
+      getConfig:()=>({...mockRelayCfg}),
+      saveConfig:async(patch)=>{Object.assign(mockRelayCfg,{relayBaseUrl:patch.relayBaseUrl||'',hasToken:!!patch.relayApiToken||mockRelayCfg.hasToken,childEmail:patch.childEmail||'',parentEmail:patch.parentEmail||'',childName:patch.childName||'小岛民',parentName:patch.parentName||'爸爸妈妈',autoSyncIntervalMinutes:Number(patch.autoSyncIntervalMinutes||0),configured:Boolean(patch.relayBaseUrl&&patch.childEmail&&patch.parentEmail)});return {...mockRelayCfg};},
+      testConnection:async()=>({ok:true,detail:'v1.0.0 ready'}),
+      send:async(payload)=>{sentPayloads.push(payload);return {ok:true,remoteMessageId:'<sent-'+sentPayloads.length+'@relay>',sentAt:new Date().toISOString()};},
+      fetchInbox:async()=>({ok:true,messages:[...mockInboxQueue],fetchedAt:new Date().toISOString()})
+    };
+    window.installFamilyMailboxEntry();
+    const mailBtn=document.getElementById('launcher-btn-mailbox');
+    out.mailboxVisibleInSimple=!!mailBtn&&getComputedStyle(mailBtn).display!=='none';
+
+    // Configure self-hosted relay directly inside the plugin UI modal & test connection
+    window.openFamilyMailSettings();
+    document.getElementById('mail-cfg-url').value='https://relay.test';
+    document.getElementById('mail-cfg-token').value='secret-token';
+    document.getElementById('mail-cfg-child-email').value='kid@test.local';
+    document.getElementById('mail-cfg-parent-email').value='parent@test.local';
+    const relayTested=await window.testFamilyMailSettingsForm();
+    window.closeGrowthDialog('family-mail-settings-dialog');
+    out.inPluginRelaySettingsWorks=relayTested===true&&mockRelayCfg.configured===true&&mockRelayCfg.relayBaseUrl==='https://relay.test';
+
+    const bountyImg=await window.__saveIslandAttachment(new File(['evidence-bytes'],'bounty-proof.jpg',{type:'image/jpeg'}));
+    const emailBounty={id:'bounty-email-1',title:'连续七天自己整理书包',criteria:'每天睡前拍照留痕',reward:'周末天文馆露营',pavilionId:'cultivation',pavilionLabel:'修身阁',status:'accepted',createdDate:today,acceptedDate:today,endDate:window.domainShift(today,6),evidence:[{id:'ev-mail-1',name:'bounty-proof.jpg',path:bountyImg.path,type:'image',mime:'image/jpeg',size:14}]};
+    liveState.bounties.unshift(emailBounty);
+    window.selectDomainBounty(emailBounty.id);window.openBountyModal();
+    window.openBountySubmissionMail();
+    const sentMsg=await window.submitComposeFamilyMail();
+    out.bountyEmailSentWithAttachment=sentMsg?.status==='sent'&&sentPayloads.length===1&&sentPayloads[0].subject.includes('[YI-BOUNTY:bounty-email-1]')&&sentPayloads[0].attachments?.length===1&&!!sentPayloads[0].attachments[0].contentBase64;
+
+    // Parent replies via email -> child fetches -> adopts parent reply to redeem bounty
+    mockInboxQueue.push({remoteMessageId:'<parent-ok-1@mail>',inReplyTo:sentMsg.remoteMessageId,from:'parent@test.local',to:'kid@test.local',senderName:'爸爸',subject:'Re: 悬赏交卷 [YI-BOUNTY:bounty-email-1]',text:'爸爸收到照片啦，书包整理得超级整齐，周末天文馆走起！',receivedAt:new Date().toISOString()});
+    const fetchRes=await window.syncFamilyMailboxInbox({reopenBounty:true,silent:true});
+    const parentReply=liveState.growth.mailbox.messages.find(m=>m.remoteMessageId==='<parent-ok-1@mail>');
+    const redeemedByMail=window.adoptParentReplyForBounty(parentReply.id);
+    window.closeBountyModal();
+    out.bountyRedeemedFromParentEmail=fetchRes.ok&&fetchRes.added===1&&redeemedByMail!==false&&emailBounty.status==='redeemed'&&emailBounty.verifiedByEmailId==='<parent-ok-1@mail>'&&emailBounty.parentComment.includes('超级整齐');
+
+    // 23. 7yo voice/photo capture in Inquiry Pool without long typing
+    window.openInquiryModal();
+    const voiceMedia=await window.__saveIslandAttachment(new File(['voice-bytes'],'question.m4a',{type:'audio/mp4'}));
+    window.__inquiryDraftMedia=[{id:'inq-aud-1',name:'question.m4a',path:voiceMedia.path,type:'audio',mime:'audio/mp4',size:11}];
+    document.getElementById('inquiry-new-text').value='';
+    const voiceInquiry=window.submitNewInquiry();
+    window.closeInquiryModal();
+    out.inquiryAcceptsVoiceWithoutText=!!voiceInquiry&&voiceInquiry.media?.length===1;
+
+    // 24. Achievement Hall Growth Comparisons & Annual Yearbook Markdown export
+    liveState.records.push({id:'rec-cmp-2',projectId:mindProj.id,nodeId:onceNode.id,pavilionId:'study',title:'第二次口算复测',date:window.domainShift(today,0),validated:true,focusSeconds:300,reflection:'第二次只用了五分钟全对！'});
+    window.enterSecondaryWorkspace('achieve','specialized');
+    window.setSimpleHallView('compare');
+    const hallText=document.getElementById('portfolio-hall')?.textContent||'';
+    window.__exportedDocs=[];
+    window.__exportIslandDocument=async(p,c)=>{window.__exportedDocs.push({p,c});return p;};
+    await window.exportGrowthYearbook(today.slice(0,4));
+    out.growthCompareAndYearbookWork=hallText.includes('看见自己的变化')&&hallText.includes('脑图打卡锁定测试')&&window.__exportedDocs.some(d=>d.p.includes('yearbook-')&&d.c.includes('年度小岛成长画册'));
+
+    // 25. Weekend 15-minute parent-child co-planning wizard creates focused next-week item
+    window.openWeekendPlanningWizard();
+    window.setWeekendWizardStep(2);
+    document.querySelector('#weekend-draft-rows [data-wk="title"]').value='每天跳绳五分钟';
+    const wkCreated=window.commitWeekendPlanningItems();
+    window.closeGrowthDialog('weekend-planning-wizard');
+    out.weekendWizardCreatesPlan=Array.isArray(wkCreated)&&wkCreated.length===1&&liveState.projects.some(p=>p.title==='每天跳绳五分钟');
+
+    // 26. Vault sync exports 10_FamilyLetters_亲子家书 Markdown
+    await window.__auditStorage.syncRuntimeToVault();
+    const letterFiles=[...window.__auditFiles.keys()].filter(k=>k.includes('10_FamilyLetters_亲子家书')&&k.endsWith('.md'));
+    out.familyMailExportsMarkdown=letterFiles.length>=1;
+
     return out;
   })()`);
 

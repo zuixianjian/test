@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import { composeMailMessage, markMailSendResult, ingestRemoteInboxMessages, parseBountyProposalFromMail } from '../src/core/mail.mjs';
+import { buildGrowthComparisons, generateGrowthYearbookMarkdown, normalizeGrowthState } from '../src/core/growth.mjs';
+import { savePersonalPrinciple } from '../src/core/principles.mjs';
+
+const state = {
+  projects: [{ id: 'p-1', title: '口算十日突破', pavilion: 'study', startDate: '2026-12-01', endDate: '2026-12-10' }],
+  records: [
+    { id: 'r-1', projectId: 'p-1', nodeId: 'n-1', pavilionId: 'study', title: '第一次口算', date: '2026-12-01', validated: true, focusSeconds: 600, reflection: '错了5道，继续练' },
+    { id: 'r-2', projectId: 'p-1', nodeId: 'n-1', pavilionId: 'study', title: '第十次口算', date: '2026-12-05', validated: true, focusSeconds: 480, reflection: '全对啦，速度快多了' }
+  ],
+  growth: normalizeGrowthState({})
+};
+
+// 1. Compose + honest failure + retry success
+const { thread, message } = composeMailMessage(state, {
+  category: 'bounty',
+  bountyId: 'bounty-42',
+  action: 'submit',
+  from: 'kid@example.com',
+  to: 'parent@example.com',
+  subject: '悬赏交卷：口算全对',
+  body: '爸爸妈妈请看我的练习照片！'
+}, '2026-12-05T10:00:00.000Z');
+assert.equal(message.status, 'queued');
+assert.ok(message.subject.includes('[YI-BOUNTY:bounty-42]'));
+
+markMailSendResult(state, message.id, { ok: false, error: 'HTTP 503 Relay Offline' });
+assert.equal(message.status, 'failed');
+assert.ok(message.errorMessage.includes('503'));
+
+markMailSendResult(state, message.id, { ok: true, remoteMessageId: '<msg-42@relay>', sentAt: '2026-12-05T10:05:00.000Z' });
+assert.equal(message.status, 'sent');
+assert.equal(message.remoteMessageId, '<msg-42@relay>');
+
+// 2. Idempotent remote inbox ingestion & thread correlation + new bounty proposal parsing
+const incoming = [
+  { remoteMessageId: '<parent-reply-42@mail>', inReplyTo: '<msg-42@relay>', from: 'parent@example.com', to: 'kid@example.com', senderName: '爸爸', subject: 'Re: 悬赏交卷 [YI-BOUNTY:bounty-42]', text: '非常棒，周末露营安排！', receivedAt: '2026-12-05T11:00:00.000Z' },
+  { remoteMessageId: '<parent-new-bounty@mail>', from: 'parent@example.com', to: 'kid@example.com', senderName: '妈妈', subject: '悬赏：连续7天自己整理书包', text: '验收标准：每天睡前拍照\n心愿奖励：去海洋馆\n期限：7天', receivedAt: '2026-12-05T12:00:00.000Z' }
+];
+const added1 = ingestRemoteInboxMessages(state, incoming, '2026-12-05T12:05:00.000Z');
+const added2 = ingestRemoteInboxMessages(state, incoming, '2026-12-05T12:06:00.000Z');
+assert.equal(added1.length, 2);
+assert.equal(added2.length, 0);
+assert.equal(added1[0].threadId, thread.id);
+assert.equal(added1[1].isNewBountyProposal, true);
+const parsed = parseBountyProposalFromMail(added1[1]);
+assert.equal(parsed.title, '连续7天自己整理书包');
+assert.equal(parsed.reward, '去海洋馆');
+assert.equal(parsed.days, 7);
+
+// 3. Voice/photo-backed personal principle without long typing
+const voiceNorm = savePersonalPrinciple(state, {
+  title: '语音录下的小规则',
+  statement: '',
+  step: 'xiushen',
+  media: [{ id: 'aud-1', name: 'rule.m4a', path: 'attachments/rule.m4a', type: 'audio' }]
+}, []);
+assert.equal(voiceNorm.media.length, 1);
+assert.ok(voiceNorm.statement.length > 0);
+
+// 4. Growth comparisons & 10-year readable annual yearbook Markdown
+const comparisons = buildGrowthComparisons(state);
+assert.equal(comparisons.length, 1);
+assert.equal(comparisons[0].first.id, 'r-1');
+assert.equal(comparisons[0].latest.id, 'r-2');
+assert.equal(comparisons[0].spanDays, 4);
+
+const yearbook = generateGrowthYearbookMarkdown(state, {}, {}, '2026');
+assert.ok(yearbook.includes('2026 年度小岛成长画册'));
+assert.ok(yearbook.includes('口算十日突破'));
+assert.ok(yearbook.includes('语音录下的小规则'));
+assert.ok(yearbook.includes('非常棒，周末露营安排'));
+
+console.log('PASS: mail relay state machine, bounty email parsing, voice-backed principles, growth comparisons and annual yearbook');

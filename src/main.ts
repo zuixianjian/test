@@ -1,9 +1,11 @@
 import { Notice, Plugin, WorkspaceLeaf } from "obsidian";
 import {
+  DEFAULT_MAIL_RELAY_SETTINGS,
   DEFAULT_PLUGIN_SETTINGS,
   YouthIslandPluginSettings,
 } from "./types/models";
 import { VaultStorageAdapter } from "./storage/VaultStorageAdapter";
+import { MailRelayClient } from "./mail/MailRelayClient";
 import {
   VIEW_TYPE_YOUTH_ISLAND,
   YouthIslandView,
@@ -14,11 +16,45 @@ import { validateVaultRoot } from "./core/GrowthMetrics";
 export default class YouthGrowthIslandPlugin extends Plugin {
   public settings: YouthIslandPluginSettings = DEFAULT_PLUGIN_SETTINGS;
   public vaultStorage!: VaultStorageAdapter;
+  public mailRelay!: MailRelayClient;
 
   public async onload(): Promise<void> {
     await this.loadSettings();
 
     this.vaultStorage = new VaultStorageAdapter(this.app, () => this.settings);
+    this.mailRelay = new MailRelayClient(() => this.settings.mailRelay);
+    (window as any).__islandMailRelay = {
+      getConfig: () => this.mailRelay.getPublicConfig(),
+      saveConfig: async (patch: any = {}) => {
+        const current = this.settings.mailRelay || { ...DEFAULT_MAIL_RELAY_SETTINGS };
+        const nextUrl = String(patch.relayBaseUrl ?? current.relayBaseUrl ?? "").trim().replace(/\/+$/, "");
+        if (nextUrl && !/^https?:\/\//i.test(nextUrl)) {
+          throw new Error("自建中继服务地址须以 http:// 或 https:// 开头。");
+        }
+        const nextToken = patch.clearToken ? "" : (typeof patch.relayApiToken === "string" && patch.relayApiToken.trim() ? patch.relayApiToken.trim() : current.relayApiToken);
+        this.settings.mailRelay = {
+          relayBaseUrl: nextUrl,
+          relayApiToken: nextToken,
+          childEmail: String(patch.childEmail ?? current.childEmail ?? "").trim(),
+          parentEmail: String(patch.parentEmail ?? current.parentEmail ?? "").trim(),
+          childName: String(patch.childName ?? current.childName ?? "小岛民").trim() || "小岛民",
+          parentName: String(patch.parentName ?? current.parentName ?? "爸爸妈妈").trim() || "爸爸妈妈",
+          autoSyncIntervalMinutes: Math.max(0, Number(patch.autoSyncIntervalMinutes ?? current.autoSyncIntervalMinutes ?? 0) || 0),
+        };
+        await this.saveSettings();
+        return this.mailRelay.getPublicConfig();
+      },
+      testConnection: () => this.mailRelay.testConnection(),
+      send: (payload: any) => this.mailRelay.send(payload),
+      fetchInbox: (since?: string) => this.mailRelay.fetchInbox(since),
+      openSettings: () => {
+        try {
+          const setting = (this.app as any).setting;
+          setting?.open?.();
+          setting?.openTabById?.(this.manifest.id);
+        } catch {}
+      },
+    };
     (window as any).__saveIslandAttachment = (file: File) => this.vaultStorage.saveAttachment(file);
     (window as any).__islandAttachmentUrl = (path: string) => this.vaultStorage.attachmentUrl(path);
     (window as any).__exportIslandDocument = (path: string, content: string) => this.vaultStorage.exportDocument(path, content);
@@ -27,6 +63,7 @@ export default class YouthGrowthIslandPlugin extends Plugin {
     (window as any).__readIslandAttachment = (path: string) => this.vaultStorage.readAttachment(path);
     (window as any).__exportIslandArchive = (path: string, bytes: Uint8Array) => this.vaultStorage.exportArchive(path, bytes);
     this.register(() => {
+      delete (window as any).__islandMailRelay;
       delete (window as any).__saveIslandAttachment;
       delete (window as any).__islandAttachmentUrl;
       delete (window as any).__exportIslandDocument;
@@ -191,10 +228,18 @@ export default class YouthGrowthIslandPlugin extends Plugin {
   }
 
   public async loadSettings(): Promise<void> {
+    const raw = (await this.loadData()) || {};
     this.settings = Object.assign(
       {},
       DEFAULT_PLUGIN_SETTINGS,
-      await this.loadData()
+      raw,
+      {
+        mailRelay: Object.assign(
+          {},
+          DEFAULT_MAIL_RELAY_SETTINGS,
+          raw.mailRelay || {}
+        ),
+      }
     );
   }
 

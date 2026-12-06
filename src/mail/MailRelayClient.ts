@@ -1,0 +1,151 @@
+import { requestUrl } from "obsidian";
+import type { MailRelaySettings } from "../types/models";
+
+export interface RelayAttachmentPayload {
+  id: string;
+  name: string;
+  mime: string;
+  size: number;
+  contentBase64?: string;
+}
+
+export interface RelaySendPayload {
+  messageId: string;
+  threadId: string;
+  inReplyTo?: string;
+  from: string;
+  to: string;
+  subject: string;
+  text: string;
+  html?: string;
+  category?: string;
+  metadata?: Record<string, any>;
+  attachments?: RelayAttachmentPayload[];
+}
+
+export interface RelaySendResponse {
+  ok: boolean;
+  remoteMessageId?: string;
+  sentAt?: string;
+  error?: string;
+}
+
+export interface RelayInboxResponse {
+  ok: boolean;
+  messages: any[];
+  fetchedAt: string;
+  error?: string;
+}
+
+export class MailRelayClient {
+  constructor(private readonly getSettings: () => MailRelaySettings | undefined) {}
+
+  public getPublicConfig() {
+    const cfg = this.getSettings();
+    const baseUrl = String(cfg?.relayBaseUrl || "").trim().replace(/\/+$/, "");
+    const childEmail = String(cfg?.childEmail || "").trim();
+    const parentEmail = String(cfg?.parentEmail || "").trim();
+    return {
+      configured: Boolean(baseUrl && childEmail && parentEmail),
+      relayBaseUrl: baseUrl,
+      hasToken: Boolean(String(cfg?.relayApiToken || "").trim()),
+      childEmail,
+      parentEmail,
+      childName: String(cfg?.childName || "小岛民").trim() || "小岛民",
+      parentName: String(cfg?.parentName || "爸爸妈妈").trim() || "爸爸妈妈",
+      autoSyncIntervalMinutes: Number(cfg?.autoSyncIntervalMinutes || 0),
+    };
+  }
+
+  private headers(): Record<string, string> {
+    const token = String(this.getSettings()?.relayApiToken || "").trim();
+    return {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    };
+  }
+
+  private baseUrl(): string {
+    const url = String(this.getSettings()?.relayBaseUrl || "").trim().replace(/\/+$/, "");
+    if (!url) throw new Error("尚未在插件设置中配置自建邮件中继服务器地址。");
+    if (!/^https?:\/\//i.test(url)) throw new Error("中继服务器地址须以 http:// 或 https:// 开头。");
+    return url;
+  }
+
+  public async testConnection(): Promise<{ ok: boolean; detail: string; serverVersion?: string }> {
+    try {
+      const url = `${this.baseUrl()}/api/health`;
+      const res = await requestUrl({ url, method: "GET", headers: this.headers(), throw: false });
+      if (res.status < 200 || res.status >= 300) {
+        return { ok: false, detail: `中继返回状态码 HTTP ${res.status}` };
+      }
+      const data = res.json || {};
+      if (data.ok === false) return { ok: false, detail: String(data.error || "中继健康检查返回失败") };
+      return {
+        ok: true,
+        detail: `连接成功${data.serverVersion ? `（v${data.serverVersion}）` : ""}`,
+        serverVersion: data.serverVersion,
+      };
+    } catch (error) {
+      return { ok: false, detail: error instanceof Error ? error.message : String(error) };
+    }
+  }
+
+  public async send(payload: RelaySendPayload): Promise<RelaySendResponse> {
+    try {
+      const url = `${this.baseUrl()}/api/mail/send`;
+      const res = await requestUrl({
+        url,
+        method: "POST",
+        headers: this.headers(),
+        body: JSON.stringify(payload),
+        throw: false,
+      });
+      if (res.status < 200 || res.status >= 300) {
+        const errBody = (() => { try { return res.json?.error || res.text; } catch { return res.text; } })();
+        return { ok: false, error: `HTTP ${res.status}${errBody ? `: ${String(errBody).slice(0, 160)}` : ""}` };
+      }
+      const data = res.json || {};
+      if (!data.ok) return { ok: false, error: String(data.error || "中继服务器拒绝发送") };
+      return {
+        ok: true,
+        remoteMessageId: String(data.remoteMessageId || data.messageId || payload.messageId),
+        sentAt: String(data.sentAt || new Date().toISOString()),
+      };
+    } catch (error) {
+      return { ok: false, error: error instanceof Error ? error.message : String(error) };
+    }
+  }
+
+  public async fetchInbox(since = ""): Promise<RelayInboxResponse> {
+    const fetchedAt = new Date().toISOString();
+    try {
+      const cfg = this.getPublicConfig();
+      const params = new URLSearchParams();
+      if (since) params.set("since", since);
+      if (cfg.childEmail) params.set("to", cfg.childEmail);
+      if (cfg.parentEmail) params.set("from", cfg.parentEmail);
+      const url = `${this.baseUrl()}/api/mail/inbox${params.toString() ? `?${params.toString()}` : ""}`;
+      const res = await requestUrl({ url, method: "GET", headers: this.headers(), throw: false });
+      if (res.status < 200 || res.status >= 300) {
+        return { ok: false, messages: [], fetchedAt, error: `拉取收件箱失败：HTTP ${res.status}` };
+      }
+      const data = res.json || {};
+      if (data.ok === false) {
+        return { ok: false, messages: [], fetchedAt, error: String(data.error || "中继返回拉取失败") };
+      }
+      return {
+        ok: true,
+        messages: Array.isArray(data.messages) ? data.messages : [],
+        fetchedAt,
+      };
+    } catch (error) {
+      return {
+        ok: false,
+        messages: [],
+        fetchedAt,
+        error: error instanceof Error ? error.message : String(error),
+      };
+    }
+  }
+}

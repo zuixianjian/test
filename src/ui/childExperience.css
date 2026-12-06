@@ -1,5 +1,5 @@
 /* Keep paper materials; simplify choices without changing data or task rules. */
-.child-simple-mode #home-island-launcher :is(.a-my-island-plugin-launcher-separator,#launcher-view-plan,#launcher-btn-treasury,#launcher-btn-tree,#launcher-btn-note,#launcher-btn-inquiry,#launcher-btn-bounty,#launcher-btn-settings,#launcher-btn-bg,#launcher-btn-char,#launcher-btn-env) { display:none!important; }
+.child-simple-mode #home-island-launcher :is(.a-my-island-plugin-launcher-separator,#launcher-view-plan,#launcher-btn-treasury,#launcher-btn-note,#launcher-btn-inquiry,#launcher-btn-bounty,#launcher-btn-settings,#launcher-btn-bg,#launcher-btn-char,#launcher-btn-env) { display:none!important; }
 .child-simple-mode :is(#island-goal-cards-dock,.hud-stat-item.rate) { display:none!important; }
 .child-simple-mode #home-island-launcher { gap:12px; }
 .child-simple-mode #home-island-launcher .a-my-island-plugin-launcher-label { font-size:13px; }

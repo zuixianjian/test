@@ -11117,6 +11117,36 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root .domain-node-card.is-minimized .node-card-kicker{ justify-content:flex-end; margin-bottom:0; }
 .youth-island-plugin-root .domain-node-card.is-minimized .node-card-title-row{ margin-top:-22px; padding-right:30px; }
 .youth-island-plugin-root .domain-node-card.is-minimized .work-node-title{ max-width:none; font-size:13px!important; }
+.youth-island-plugin-root .domain-node-card.is-checkin-locked{ border-color:#8fbd75!important; box-shadow:0 5px 18px #3c6b311c,0 0 0 1.5px #cfe5bd!important; }
+.youth-island-plugin-root .domain-node-card.is-checkin-locked .node-card-status{ color:#3d6b2d; font-weight:800; }
+.youth-island-plugin-root .domain-node-card.is-checkin-locked input:disabled,
+.youth-island-plugin-root .domain-node-card.is-checkin-locked select:disabled,
+.youth-island-plugin-root .domain-node-card.is-checkin-locked textarea:disabled{ background:#f6f3ea!important; color:#776b59!important; cursor:not-allowed; opacity:.88; }
+.youth-island-plugin-root .domain-node-card .node-title-locked{ display:inline-grid; place-items:center; width:23px; height:23px; border-radius:6px; background:#eff7e6; border:1px solid #b9d7a3; font-size:12px; flex:none; }
+.youth-island-plugin-root .domain-node-card .node-checkin-ledger{ background:#f5faee; border-color:#bfd9ab; }
+.youth-island-plugin-root .domain-node-card .node-checkin-ledger .node-section-heading{ color:#365e27; }
+.youth-island-plugin-root .domain-node-card .node-checkin-count{ font-size:10px; font-weight:800; padding:1px 6px; border-radius:999px; background:#e3f1d5; color:#365e27; }
+.youth-island-plugin-root .domain-node-card .node-checkin-lock-mini{ font-size:10px; font-weight:750; color:#4f6b41; background:#e9f4df; border:1px solid #c3dbae; padding:2px 6px; border-radius:6px; white-space:nowrap; }
+.youth-island-plugin-root .domain-node-card .node-checkin-row{ display:flex; flex-direction:column; align-items:stretch; gap:3px; width:100%; margin:4px 0 0; padding:7px 8px; border:1px solid #cde2bc; border-radius:8px; background:#fffef7; color:#4a3d2b; text-align:left; cursor:pointer; box-shadow:none!important; min-height:0!important; }
+.youth-island-plugin-root .domain-node-card .node-checkin-row:hover{ border-color:#8fbd75; background:#f8fcf2; }
+.youth-island-plugin-root .domain-node-card .node-checkin-row-top{ display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:11px; }
+.youth-island-plugin-root .domain-node-card .node-checkin-tag{ padding:1px 6px; border-radius:999px; font-size:9.5px; font-weight:800; }
+.youth-island-plugin-root .domain-node-card .node-checkin-tag.is-passed{ background:#e3f2d7; color:#346024; }
+.youth-island-plugin-root .domain-node-card .node-checkin-tag.is-attempt{ background:#fff3d6; color:#945b13; }
+.youth-island-plugin-root .domain-node-card .node-checkin-row-meta{ font-size:10.5px; color:#6c5e4b; line-height:1.45; overflow-wrap:anywhere; }
+.youth-island-plugin-root .domain-node-card .node-checkin-more{ width:100%; margin-top:6px; padding:5px 8px; border:1px dashed #a9cb91; border-radius:7px; background:#fffef8; color:#365e27; font-size:10.5px; font-weight:750; cursor:pointer; box-shadow:none!important; }
+.youth-island-plugin-root .domain-node-card .node-lock-notice{ margin:0; padding:6px 8px; border-radius:7px; background:#f1f7e9; border:1px solid #c7dfb3; color:#3d632c; font-size:10.5px; line-height:1.5; }
+.youth-island-plugin-root .project-checkin-lock-banner{ display:flex; flex-direction:column; gap:4px; padding:12px 14px; border-radius:14px; border:1.5px solid #bfd9ab; background:#f4faec; color:#355927; margin-bottom:12px; font-size:13px; }
+.youth-island-plugin-root .project-checkin-filters{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+.youth-island-plugin-root .project-checkin-filters button[aria-pressed="true"]{ background:linear-gradient(180deg,#a3cc84,#7ea862)!important; border-color:#688f4e!important; color:#fffdf2!important; }
+.youth-island-plugin-root .project-checkin-record-list{ display:flex; flex-direction:column; gap:10px; }
+.youth-island-plugin-root .project-checkin-record-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:4px; }
+.youth-island-plugin-root .node-checkin-lock-badge{ display:inline-flex; align-items:center; padding:2px 8px; border-radius:999px; border:1px solid #b6d3a0; background:#eef7e5; color:#345c26; font-size:11px; font-weight:800; white-space:nowrap; }
+.youth-island-plugin-root .project-checkin-reflection{ margin:6px 0; white-space:pre-wrap; line-height:1.65; color:#4f3825; }
+.youth-island-plugin-root .project-checkin-metrics{ margin:6px 0; padding-left:18px; color:#5a4632; font-size:13px; line-height:1.6; }
+.youth-island-plugin-root .project-checkin-media,
+.youth-island-plugin-root .project-checkin-actions{ display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.youth-island-plugin-root #project-records-launcher{ flex-shrink:0; }
 .youth-island-plugin-root .home-execution-summary{ position:absolute; top:3px; left:50%; transform:translateX(-50%); z-index:25; max-width:94%; padding:5px 12px; border:1px solid #d6c5a5; border-radius:12px; background:#fffaf0ed; color:#725b3e; font-size:11px; font-weight:700; white-space:nowrap; pointer-events:none; }
 .youth-island-plugin-root .home-execution-card .home-task-origin{ color:#8a7963; font-size:11px; }
 .youth-island-plugin-root .home-execution-card .home-task-blocked{ padding:10px; border:1px solid #efcf9a; border-radius:9px; background:#fff4dd; color:#966222; font-size:12px; overflow-wrap:anywhere; }
@@ -11661,47 +11691,168 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root .module-manager-tabs .module-manager-tab{min-width:88px}
 .youth-island-plugin-root .module-delete-actions{gap:12px}
 .youth-island-plugin-root .module-management-dialog .wb-title-texts h2{font-size:15px}}
-.youth-island-plugin-root .principles-workspace{max-width:1000px;margin:0 auto;padding:20px;color:#5b472e}
-.youth-island-plugin-root .principles-page-header,
-.youth-island-plugin-root .principles-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.youth-island-plugin-root .principles-page-header h2{margin:5px 0;color:#78350f}
-.youth-island-plugin-root .principles-toolbar{justify-content:flex-start;margin:16px 0}
+.youth-island-plugin-root .principles-workspace{max-width:1120px;margin:0 auto;padding:18px 20px 36px;color:var(--island-ink,#5a3824)}
+.youth-island-plugin-root .principles-book-hero{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:18px 22px;border-radius:20px;background:linear-gradient(155deg,#fffdf2,#fff4cf);border:2px solid #b98649;box-shadow:inset 0 0 0 3px #fff9df,0 4px 0 #78542d33}
+.youth-island-plugin-root .principles-book-hero-copy{flex:1 1 320px;min-width:0}
+.youth-island-plugin-root .principles-book-eyebrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;font-weight:800;color:#725335}
+.youth-island-plugin-root .principles-book-hero h2{margin:6px 0;font-size:24px;color:#5a3824;line-height:1.3}
+.youth-island-plugin-root .principles-book-hero p{margin:0;font-size:14px;line-height:1.6;color:#725335}
+.youth-island-plugin-root .principles-book-hero-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.youth-island-plugin-root .principles-vermilion-seal,
+.youth-island-plugin-root .principle-stamp{display:inline-flex;align-items:center;padding:3px 10px;border-radius:8px;border:1.5px solid #c9624c;background:#fff1ed;color:#9f2f1e;font-size:12px;font-weight:800;letter-spacing:.5px;white-space:nowrap}
+.youth-island-plugin-root .principles-origin-strip{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0 10px}
+.youth-island-plugin-root .principles-origin-chips,
+.youth-island-plugin-root .principles-status-switch{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.youth-island-plugin-root .principle-filter-chip,
+.youth-island-plugin-root .principle-eight-pill{min-height:44px!important;padding:6px 14px!important;border-radius:999px!important;font-size:14px!important;font-weight:700;flex-shrink:0}
+.youth-island-plugin-root .principle-filter-chip[aria-pressed=true],
+.youth-island-plugin-root .principle-eight-pill[aria-pressed=true]{background:linear-gradient(180deg,#ffefc2,#f5d284)!important;border-color:#b77928!important;color:#4a2b13!important;box-shadow:inset 0 1px 0 #fffdf2,0 2px 0 #8a561444!important}
+.youth-island-plugin-root .principles-eight-tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;margin-bottom:8px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.youth-island-plugin-root .principle-pill-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#8fbd75;color:#fffdf2;font-size:12px;font-weight:800;margin-left:4px}
+.youth-island-plugin-root .principles-eight-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.youth-island-plugin-root .principle-chapter-card{display:flex;flex-direction:column;gap:10px;padding:16px 18px;border-radius:20px;background:var(--island-paper,#fffdf2);border:2px solid #b9864988;box-shadow:inset 0 0 0 3px #fff9df,0 4px 0 #78542d26;overflow-wrap:anywhere}
+.youth-island-plugin-root .principle-chapter-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding-bottom:8px;border-bottom:2px dashed #b9864945}
+.youth-island-plugin-root .principle-chapter-head h3{margin:4px 0 0;font-size:18px;color:#5a3824}
+.youth-island-plugin-root .principle-chapter-layer{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#fff4cf;color:#7d5324;border:1px solid #d7b272}
+.youth-island-plugin-root .principle-chapter-badge{font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;background:#eef6e6;color:#2f5525;border:1px solid #9cc286;white-space:nowrap}
+.youth-island-plugin-root .principle-child-plain{margin:0;font-size:15px;font-weight:700;line-height:1.55;color:#5a3824}
+.youth-island-plugin-root .principle-classic-fold{background:#fffbee;border:1px dashed #b9864973;border-radius:12px;padding:8px 12px}
+.youth-island-plugin-root .principle-classic-fold summary{cursor:pointer;font-size:13px;font-weight:700;color:#725335;min-height:36px;display:list-item;align-content:center}
+.youth-island-plugin-root .principle-classic-fold blockquote,
+.youth-island-plugin-root .principle-inline-quote{margin:8px 0 4px;padding:8px 12px;border-left:3px solid #c9624c;background:#fff4cf;border-radius:8px;font-family:"STSong","Songti SC","SimSun",serif;font-size:14px;color:#5a3824}
+.youth-island-plugin-root .principle-chapter-items{display:flex;flex-direction:column;gap:8px;flex:1}
+.youth-island-plugin-root .principle-chapter-empty{margin:0;padding:10px 12px;border-radius:12px;background:#fffbee;color:#725335;font-size:13px;line-height:1.6}
+.youth-island-plugin-root .principle-norm-item{padding:10px 12px;border-radius:14px;background:#fffbee;border:1.5px solid #d4b483;cursor:pointer;transition:transform .12s ease,border-color .12s ease}
+.youth-island-plugin-root .principle-norm-item:hover{border-color:#b98649;transform:translateY(-1px)}
+.youth-island-plugin-root .principle-norm-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.youth-island-plugin-root .principle-norm-top strong{font-size:15px;color:#5a3824}
+.youth-island-plugin-root .principle-norm-text{margin:6px 0;font-size:13.5px;line-height:1.55;color:#66462a}
+.youth-island-plugin-root .principle-norm-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:#725335}
+.youth-island-plugin-root .principle-origin-pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid #b9864973;background:#fff4cf;color:#5a3824}
+.youth-island-plugin-root .principle-origin-pill.is-classics_practice{background:#fff1ed;border-color:#e09a89;color:#8c2d1d}
+.youth-island-plugin-root .principle-origin-pill.is-module_summary{background:#ecf7e4;border-color:#9cc286;color:#2c5222}
+.youth-island-plugin-root .principle-chapter-foot{display:flex;gap:8px;flex-wrap:wrap;padding-top:6px;border-top:1px dashed #b9864938}
+.youth-island-plugin-root .principle-chapter-foot button{flex:1 1 110px}
+.youth-island-plugin-root .principles-single-stage{display:flex;flex-direction:column;gap:14px}
+.youth-island-plugin-root .principle-single-banner{padding:18px 20px;border-radius:20px;background:linear-gradient(155deg,#fffdf2,#fff4cf);border:2px solid #b98649;box-shadow:inset 0 0 0 3px #fff9df,0 4px 0 #78542d26}
+.youth-island-plugin-root .principle-single-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.youth-island-plugin-root .principle-single-top h3{margin:6px 0;font-size:21px;color:#5a3824}
+.youth-island-plugin-root .principle-single-nav{display:flex;gap:8px;flex-wrap:wrap}
+.youth-island-plugin-root .principles-toolbar{display:flex;align-items:center;justify-content:flex-start;gap:10px;flex-wrap:wrap;margin:12px 0}
 .youth-island-plugin-root .principle-card,
-.youth-island-plugin-root .principle-classics,
-.youth-island-plugin-root .principle-source{background:linear-gradient(155deg,#fffef6,#fcf5e2);border:1.5px solid #d4c5a9;border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 2px 0 #6967441f,inset 0 1px 0 #fffffff2;overflow-wrap:anywhere}
+.youth-island-plugin-root .principle-source{background:var(--island-paper,#fffdf2);border:1.5px solid #b9864973;border-radius:16px;padding:16px 18px;margin:0;box-shadow:inset 0 0 0 2px #fff9df,0 3px 0 #78542d26;overflow-wrap:anywhere}
 .youth-island-plugin-root .principle-card h3,
-.youth-island-plugin-root .principle-step-grid h3{color:#78350f;margin:8px 0}
-.youth-island-plugin-root .principle-story{white-space:pre-wrap;overflow-wrap:anywhere}
+.youth-island-plugin-root .principle-step-grid h3{color:#5a3824;margin:8px 0}
+.youth-island-plugin-root .principle-story{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.65;color:#5a3824}
 .youth-island-plugin-root .principle-guides,
-.youth-island-plugin-root .principle-step-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin:16px 0}
+.youth-island-plugin-root .principle-step-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin:14px 0}
 .youth-island-plugin-root .principle-guides article,
-.youth-island-plugin-root .principle-step-grid article{padding:14px;border:1px solid #d4c5a9;border-radius:12px;background:#fffdf7}
-.youth-island-plugin-root .principle-classics summary{cursor:pointer;color:#78350f;font-weight:800;min-height:32px}
-.youth-island-plugin-root .principle-dialog .growth-field textarea{border-color:#d4c5a9;background:#fffdf9;color:#4e3012}
-.youth-island-plugin-root .principle-dialog .growth-field select{min-height:40px}
+.youth-island-plugin-root .principle-step-grid article{padding:14px;border:1.5px solid #b9864966;border-radius:14px;background:#fffdf2}
+.youth-island-plugin-root .principles-footer-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:20px;padding-top:16px;border-top:2px dashed #b9864952}
+.youth-island-plugin-root .principles-footer-bar button{min-height:50px!important;font-size:15px!important;font-weight:800}
+.youth-island-plugin-root .principle-module-row span{display:flex;flex-direction:column;gap:2px}
+.youth-island-plugin-root .principle-module-row em{font-style:normal;font-size:12px;color:#725335}
 .youth-island-plugin-root .principle-dialog .growth-sheet-body{overflow-y:auto}
 .youth-island-plugin-root .principle-dialog button,
-.youth-island-plugin-root .principles-workspace button{max-width:100%;white-space:normal;height:auto;min-height:38px}
+.youth-island-plugin-root .principles-workspace button{max-width:100%;white-space:normal;height:auto;min-height:44px}
 .youth-island-plugin-root .principle-execution-origin,
-.youth-island-plugin-root .principles-journal-link{padding:12px}
-.youth-island-plugin-root .principle-source .modal-3d-btn{margin:5px 5px 0 0}
-.youth-island-plugin-root .is-principles #ws-unified-topbar .hud-stats-row{display:none!important}
-@media(max-width:540px){
-.youth-island-plugin-root .principles-workspace{padding:12px}
-.youth-island-plugin-root .principle-card,
-.youth-island-plugin-root .principle-classics,
-.youth-island-plugin-root .principle-source{padding:14px}
-.youth-island-plugin-root .principle-dialog button,
-.youth-island-plugin-root .principles-workspace button{min-height:44px}
-.youth-island-plugin-root .principles-page-header{align-items:flex-start}}
+.youth-island-plugin-root .principles-journal-link{padding:10px 0}
+.youth-island-plugin-root .principle-source .modal-3d-btn{margin:6px 6px 0 0}
+.youth-island-plugin-root .is-principles #ws-unified-topbar .hud-stats-row,
+.youth-island-plugin-root .is-principles #ws-top-stat-pill-box{display:none!important}
 @media(max-width:620px){
+.youth-island-plugin-root .principles-workspace{padding:12px}
+.youth-island-plugin-root .principles-book-hero{padding:14px 16px}
+.youth-island-plugin-root .principles-book-hero h2{font-size:20px}
 .youth-island-plugin-root .is-principles #ws-unified-topbar .hud-profile-container,
 .youth-island-plugin-root .is-principles #ws-unified-topbar .topbar-center-zone,
 .youth-island-plugin-root .is-principles #ws-unified-topbar .topbar-stat-pill,
 .youth-island-plugin-root .is-principles #ws-unified-topbar .top-tool-divider{display:none!important}
 .youth-island-plugin-root .is-principles #ws-unified-topbar .topbar-left-zone{flex:1;min-width:0}
 .youth-island-plugin-root .is-principles #ws-unified-topbar{gap:8px!important;padding:6px 10px!important}
-.youth-island-plugin-root .is-principles #ws-unified-topbar .topbar-right-zone{flex-shrink:0}}
+.youth-island-plugin-root .is-principles #ws-unified-topbar .topbar-right-zone{flex-shrink:0}
+}
+.youth-island-plugin-root #launcher-btn-mailbox{ position: relative; }
+.youth-island-plugin-root .mailbox-unread-badge{
+  position: absolute; top: 3px; right: 3px; min-width: 18px; height: 18px; padding: 0 5px;
+  border-radius: 999px; background: #e05d44; color: #fffdf2; border: 1.5px solid #fffdf2;
+  font-size: 10px; font-weight: 900; line-height: 15px; text-align: center; box-sizing: border-box;
+}
+.youth-island-plugin-root .mail-relay-pill{
+  margin: 0 0 10px; padding: 9px 12px; border-radius: 12px; font-size: 12.5px; line-height: 1.5;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+}
+.youth-island-plugin-root .mail-relay-pill.is-ready{ background: #eff7e6; border: 1.5px solid #b8d59f; color: #345c26; }
+.youth-island-plugin-root .mail-relay-pill.is-warn{ background: #fff6e0; border: 1.5px solid #e6c57a; color: #7a4b10; }
+.youth-island-plugin-root .mailbox-toolbar,
+.youth-island-plugin-root .mailbox-filter-tabs,
+.youth-island-plugin-root .mail-compose-actions,
+.youth-island-plugin-root .mailbox-detail-actions,
+.youth-island-plugin-root .mailbox-msg-actions,
+.youth-island-plugin-root .bounty-mail-actions{
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px;
+}
+.youth-island-plugin-root .mailbox-filter-tabs button[aria-pressed="true"]{
+  background: linear-gradient(180deg, #a3cc84, #7ea862) !important; border-color: #688f4e !important; color: #fffdf2 !important;
+}
+.youth-island-plugin-root .mailbox-split{ display: grid; grid-template-columns: minmax(210px, 0.9fr) minmax(0, 1.5fr); gap: 12px; align-items: start; }
+.youth-island-plugin-root .mailbox-thread-list{ display: flex; flex-direction: column; gap: 8px; max-height: 56vh; overflow-y: auto; padding-right: 4px; }
+.youth-island-plugin-root .mailbox-thread-item{
+  width: 100%; text-align: left; padding: 10px 12px; border-radius: 14px; cursor: pointer;
+  border: 1.5px solid #dfcfa9; background: #fffdf5; color: #5a3824; min-height: 52px; box-shadow: none !important;
+}
+.youth-island-plugin-root .mailbox-thread-item.is-active{ background: #f4faec; border-color: #8fbd75; box-shadow: 0 0 0 2px #d7ebc6 !important; }
+.youth-island-plugin-root .mailbox-thread-top{ display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 800; font-size: 13px; }
+.youth-island-plugin-root .mailbox-thread-unread{ background: #e05d44; color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 999px; flex: none; }
+.youth-island-plugin-root .mailbox-detail-pane{ border: 1.5px solid #e3d5b8; border-radius: 16px; background: #fffcf3; padding: 14px; min-height: 220px; }
+.youth-island-plugin-root .mailbox-detail-head{ display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1.5px dashed #dfcfa9; }
+.youth-island-plugin-root .mailbox-detail-head h3{ margin: 0 0 4px; font-size: 16px; color: #5a3824; }
+.youth-island-plugin-root .mailbox-msg-card{ border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; border: 1.5px solid #e2d4b5; background: #fffef9; }
+.youth-island-plugin-root .mailbox-msg-card.is-inbound{ background: #f6fbf0; border-color: #bad7a0; }
+.youth-island-plugin-root .mailbox-msg-head{ display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; font-size: 13px; color: #5a3824; }
+.youth-island-plugin-root .mailbox-status-pill{ font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #f4ebd4; color: #6c4924; }
+.youth-island-plugin-root .mailbox-status-pill.is-sent,
+.youth-island-plugin-root .mailbox-status-pill.is-received{ background: #e6f4da; color: #335c24; }
+.youth-island-plugin-root .mailbox-status-pill.is-failed{ background: #fdebe7; color: #a93221; }
+.youth-island-plugin-root .mailbox-msg-body{ margin: 8px 0; white-space: pre-wrap; line-height: 1.68; font-size: 14px; color: #4f3520; }
+.youth-island-plugin-root .mailbox-msg-media{ display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.youth-island-plugin-root .mail-compose-media{ margin: 10px 0; padding: 10px 12px; border-radius: 12px; border: 1.5px dashed #d8c69d; background: #fffdf5; }
+.youth-island-plugin-root .mail-compose-media h4{ margin: 0 0 8px; font-size: 13px; color: #5a3824; }
+.youth-island-plugin-root .mail-attachment-pill{ display: inline-flex; align-items: center; gap: 4px; margin: 4px 6px 0 0; }
+.youth-island-plugin-root .mail-attachment-remove{ min-width: 28px !important; min-height: 28px !important; padding: 0 6px !important; border-radius: 999px; border: 1px solid #d9b8a8; background: #fff0ec; color: #a33824; cursor: pointer; }
+.youth-island-plugin-root .bounty-mail-panel{ margin: 12px 0; padding: 14px; border-radius: 16px; border: 1.5px solid #d7c7a1; background: #fffdf3; }
+.youth-island-plugin-root .bounty-mail-head{ display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.youth-island-plugin-root .bounty-mail-head h4{ margin: 0 0 3px; font-size: 14.5px; color: #5a3824; }
+.youth-island-plugin-root .bounty-mail-list{ display: flex; flex-direction: column; gap: 8px; }
+.youth-island-plugin-root .bounty-mail-item{ padding: 10px 12px; border-radius: 12px; border: 1px solid #e2d4b4; background: #fffef9; }
+.youth-island-plugin-root .bounty-mail-item.is-inbound{ border-color: #b7d69c; background: #f4faec; }
+.youth-island-plugin-root .bounty-mail-item p{ margin: 6px 0; font-size: 13px; color: #5a4028; line-height: 1.55; }
+.youth-island-plugin-root .growth-yearbook-banner{ display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; padding: 16px 18px; margin: 12px 0; border-radius: 18px; border: 1.5px solid #d7c7a0; background: linear-gradient(135deg, #fffdf2, #f5f9ec); box-shadow: inset 0 0 0 3px #fff9df; }
+.youth-island-plugin-root .growth-yearbook-banner h3{ margin: 0 0 4px; color: #5a3824; font-size: 16px; }
+.youth-island-plugin-root .growth-yearbook-banner p{ margin: 0; color: #6e5235; font-size: 13px; line-height: 1.55; max-width: 620px; }
+.youth-island-plugin-root .growth-yearbook-controls{ display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.youth-island-plugin-root .growth-yearbook-controls select{ min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1.5px solid #cfb88f; background: #fffdf5; color: #5a3824; font-weight: 700; }
+.youth-island-plugin-root .growth-compare-section h2{ margin: 14px 0 10px; font-size: 17px; color: #5a3824; }
+.youth-island-plugin-root .growth-compare-card{ padding: 14px 16px; margin-bottom: 12px; border-radius: 16px; border: 1.5px solid #ddcca6; background: #fffdf4; box-shadow: inset 0 0 0 3px #fff9df; }
+.youth-island-plugin-root .growth-compare-card header{ display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1.5px dashed #dfcfa9; }
+.youth-island-plugin-root .growth-compare-card h3{ margin: 4px 0 0; font-size: 15.5px; color: #5a3824; }
+.youth-island-plugin-root .growth-compare-badge{ display: inline-flex; padding: 2px 8px; border-radius: 999px; background: #eff7e6; border: 1px solid #bfd9ab; color: #365e27; font-size: 11px; font-weight: 800; }
+.youth-island-plugin-root .growth-compare-grid{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.youth-island-plugin-root .growth-compare-side{ padding: 10px 12px; border-radius: 12px; border: 1px solid #e3d6b8; background: #fffef9; display: flex; flex-direction: column; gap: 6px; }
+.youth-island-plugin-root .growth-compare-side p{ margin: 0; font-size: 13px; line-height: 1.55; color: #4f3520; }
+.youth-island-plugin-root .weekend-stepper{ display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.youth-island-plugin-root .weekend-stepper button[aria-pressed="true"]{ background: linear-gradient(180deg, #a3cc84, #7ea862) !important; border-color: #688f4e !important; color: #fffdf2 !important; }
+.youth-island-plugin-root .weekend-step-card{ padding: 14px 16px; border-radius: 16px; border: 1.5px solid #ddcca6; background: #fffdf4; }
+.youth-island-plugin-root .weekend-step-card h3{ margin: 0 0 10px; color: #5a3824; font-size: 16px; }
+.youth-island-plugin-root .weekend-kpi-grid{ display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.youth-island-plugin-root .weekend-kpi-grid > div{ padding: 10px; border-radius: 12px; border: 1px solid #dfcfa9; background: #fffef8; text-align: center; display: flex; flex-direction: column; gap: 3px; }
+.youth-island-plugin-root .weekend-kpi-grid strong{ font-size: 22px; color: #5a3824; }
+.youth-island-plugin-root .weekend-kpi-grid span{ font-size: 11.5px; color: #785b3a; }
+.youth-island-plugin-root .weekend-draft-row{ padding: 10px 12px; margin-bottom: 10px; border-radius: 12px; border: 1.5px dashed #d7c49b; background: #fffef9; }
+@media (max-width: 760px) {
+.youth-island-plugin-root .mailbox-split,
+.youth-island-plugin-root .growth-compare-grid{ grid-template-columns: minmax(0, 1fr); }
+.youth-island-plugin-root .weekend-kpi-grid{ grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .youth-island-plugin-root,
 .youth-island-plugin-root{
   --workbench-button-paper:linear-gradient(135deg,#fffdf9 0%,#fef3c7 100%);
@@ -12054,7 +12205,7 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root #quick-focus-dialog .growth-sheet-body{padding:8px 14px}
 .youth-island-plugin-root .independent-focus-clock{font-size:32px;padding:4px 0}
 .youth-island-plugin-root .independent-focus-actions{margin:6px 0}}
-.youth-island-plugin-root.child-simple-mode #home-island-launcher :is(.a-my-island-plugin-launcher-separator,#launcher-view-plan,#launcher-btn-treasury,#launcher-btn-tree,#launcher-btn-note,#launcher-btn-inquiry,#launcher-btn-bounty,#launcher-btn-settings,#launcher-btn-bg,#launcher-btn-char,#launcher-btn-env){ display:none!important; }
+.youth-island-plugin-root.child-simple-mode #home-island-launcher :is(.a-my-island-plugin-launcher-separator,#launcher-view-plan,#launcher-btn-treasury,#launcher-btn-note,#launcher-btn-inquiry,#launcher-btn-bounty,#launcher-btn-settings,#launcher-btn-bg,#launcher-btn-char,#launcher-btn-env){ display:none!important; }
 .youth-island-plugin-root.child-simple-mode :is(#island-goal-cards-dock,.hud-stat-item.rate){ display:none!important; }
 .youth-island-plugin-root.child-simple-mode #home-island-launcher{ gap:12px; }
 .youth-island-plugin-root.child-simple-mode #home-island-launcher .a-my-island-plugin-launcher-label{ font-size:13px; }

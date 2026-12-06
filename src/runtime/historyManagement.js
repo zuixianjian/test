@@ -1,6 +1,6 @@
 // Search, scoped selection and portable exports for factual history.
 let historyManagementSession=null;
-const historyKindNames={focus:'专注记录',observation:'观察与发现',record:'执行与尝试',journal:'每日随记',week:'每周回看',principle:'我的原则',highlight:'生活收藏',achievement:'成果档案',collection:'从记录收藏'};
+const historyKindNames={focus:'专注记录',observation:'观察与发现',record:'执行与尝试',journal:'每日随记',week:'每周回看',principle:'个人行为规范',highlight:'生活收藏',achievement:'成果档案',collection:'从记录收藏',inquiry:'古籍寻答'};
 const historyStatusNames={passed:'已验收通过',attempted:'真实尝试',legacy:'历史未核验',draft:'草稿',recorded:'已记录'};
 function currentHistoryEntries(){return historyEntries(getDomainState(),window.NOTE_STATE,window.ACHIEVEMENT_STATE);}
 openGrowthHistory=function(){
@@ -42,6 +42,13 @@ function clearHistorySelection(){historyManagementSession?.selected.clear();upda
 function enterHistorySelection(){if(!historyManagementSession)return;historyManagementSession.selecting=true;renderManagedHistoryRows();}
 function exitHistorySelection(){if(!historyManagementSession)return;historyManagementSession.selected.clear();historyManagementSession.selecting=false;renderManagedHistoryRows();}
 function openManagedHistoryItem(key){
+  if(String(key||'').startsWith('inquiry:')){
+    const id=key.slice(8),item=(window.INQUIRY_POOL_STATE||[]).find(i=>i.id===id);
+    if(!item){showIslandToast('没有找到这条古籍寻答记录。');return false;}
+    closeGrowthDialog('growth-history-dialog');closeGrowthDialog('principle-detail');
+    if(typeof openInquiryModal==='function')openInquiryModal();
+    return true;
+  }
   const entry=currentHistoryEntries().find(e=>e.key===key);if(!entry)return false;
   if(entry.kind==='focus')return openIndependentFocusRecord(entry.id);
   if(entry.kind==='collection')return openPortfolioItem(entry.key);
