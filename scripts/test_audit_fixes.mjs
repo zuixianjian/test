@@ -133,7 +133,9 @@ export default async function({evaluate}){
     const blockedBeforePractice=window.promotePersonalPrincipleToFormal(moduleNorm.id)===false;
     // Arrange & complete real practice verification -> promote to formal directory
     window.openPrincipleAction(moduleNorm.id);
-    document.getElementById('principle-action-title').value='用错因法重做三道错题';
+    const actionTitleEl=document.getElementById('principle-action-title');
+    const actionTitleUniqueInput=actionTitleEl?.tagName==='INPUT'&&document.querySelectorAll('#principle-action-title').length===1;
+    actionTitleEl.value='用错因法重做三道错题';
     document.getElementById('principle-action-date').value=today;
     const practiceRef=window.submitPrincipleAction();
     window.closeGrowthDialog('principle-detail');
@@ -143,7 +145,7 @@ export default async function({evaluate}){
     window.closeExecCardPopupView();
     const promotedNorm=window.promotePersonalPrincipleToFormal(moduleNorm.id);
     window.closeGrowthDialog('principle-detail');
-    out.reviewCardToProbationAndFormalWorks=reviewCardHasPrincipleBtn&&!!moduleNorm&&moduleNorm.formationOrigin==='module_summary'&&moduleNorm.sourcePavilion==='study'&&blockedBeforePractice&&!!promotedNorm&&promotedNorm.stage==='formal'&&promotedNorm.verifiedRecordIds.length>=1;
+    out.reviewCardToProbationAndFormalWorks=reviewCardHasPrincipleBtn&&actionTitleUniqueInput&&!!moduleNorm&&moduleNorm.formationOrigin==='module_summary'&&moduleNorm.sourcePavilion==='study'&&blockedBeforePractice&&!!promotedNorm&&promotedNorm.stage==='formal'&&promotedNorm.verifiedRecordIds.length>=1;
 
     // 15. Source 2: Parent email agreement -> 家风传递 -> enters Probation (考察期)
     window.ingestRemoteInboxMessages(s,[{remoteMessageId:'<parent-jiafeng-e2e@mail>',from:'dad@test.local',to:'kid@test.local',senderName:'爸爸',subject:'家风：答应家人的事一定做到',text:'内容：答应爸爸妈妈和同学的事认真做到，遇到困难提前说。\\n原因：诚实守信是我们家最重要的家风。',receivedAt:new Date().toISOString()}]);

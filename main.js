@@ -1230,7 +1230,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.8.4 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.8.5 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -25509,8 +25509,16 @@ function bootPrototypeRuntime() {
     if (!item || item.archived)
       return false;
     principleActionSession = { id, revisionId: item.revisionId, requestId: domainId2("principle-practice") };
-    principleDialog("principle-action", principleStage(item) === "probation" ? "\u{1F9EA} \u5B89\u6392\u8003\u5BDF\u671F\u5B9E\u8DF5\u9A8C\u8BC1" : "\u5B89\u6392\u4E00\u6B21\u5B9E\u8DF5\u5C0F\u884C\u52A8", "<p>\u6765\u81EA\u884C\u4E3A\u89C4\u8303\uFF1A" + escapeIslandText(item.title) + "</p><p>\u4F1A\u653E\u8FDB\u201C\u4FEE\u8EAB\u9601\u201D\u8BA1\u5212\u91CC\uFF1B\u5728\u9996\u9875\u5B8C\u6210\u8FD9\u6B21\u771F\u5B9E\u5B9E\u8DF5\u6253\u5361\u540E\uFF0C\u5373\u53EF\u56DE\u5230\u89C4\u8303\u8BE6\u60C5\u9875\u901A\u8FC7\u9A8C\u8BC1\u8F6C\u5165\u6B63\u5F0F\u76EE\u5F55\u3002</p>" + growthInput("principle-action-title", "\u6211\u51C6\u5907\u600E\u4E48\u5B9E\u8DF5\u9A8C\u8BC1\u8FD9\u6761\u89C4\u8303\uFF1F", "", "text") + growthInput("principle-action-date", "\u51C6\u5907\u54EA\u4E00\u5929\u5B9E\u8DF5\uFF1F", domainDate2(), "date") + '<p id="principle-action-error" role="alert"></p>' + principleButton("\u653E\u5165\u4FEE\u8EAB\u9601\u8BA1\u5212", "submitPrincipleAction()", false));
-    document.getElementById("principle-action-date").min = domainDate2();
+    principleDialog("principle-action-dialog", principleStage(item) === "probation" ? "\u{1F9EA} \u5B89\u6392\u8003\u5BDF\u671F\u5B9E\u8DF5\u9A8C\u8BC1" : "\u5B89\u6392\u4E00\u6B21\u5B9E\u8DF5\u5C0F\u884C\u52A8", "<p>\u6765\u81EA\u884C\u4E3A\u89C4\u8303\uFF1A" + escapeIslandText(item.title) + "</p><p>\u4F1A\u653E\u8FDB\u201C\u4FEE\u8EAB\u9601\u201D\u8BA1\u5212\u91CC\uFF1B\u5728\u9996\u9875\u5B8C\u6210\u8FD9\u6B21\u771F\u5B9E\u5B9E\u8DF5\u6253\u5361\u540E\uFF0C\u5373\u53EF\u56DE\u5230\u89C4\u8303\u8BE6\u60C5\u9875\u901A\u8FC7\u9A8C\u8BC1\u8F6C\u5165\u6B63\u5F0F\u76EE\u5F55\u3002</p>" + growthInput("principle-action-title", "\u6211\u51C6\u5907\u600E\u4E48\u5B9E\u8DF5\u9A8C\u8BC1\u8FD9\u6761\u89C4\u8303\uFF1F\uFF082\uFF5E30\u5B57\uFF09", "", "text") + growthInput("principle-action-date", "\u51C6\u5907\u54EA\u4E00\u5929\u5B9E\u8DF5\uFF1F", domainDate2(), "date") + '<p id="principle-action-error" class="batch-error" role="alert"></p>' + principleButton("\u653E\u5165\u4FEE\u8EAB\u9601\u8BA1\u5212", "submitPrincipleAction()", false));
+    const titleInput = document.getElementById("principle-action-title");
+    if (titleInput) {
+      titleInput.maxLength = 30;
+      titleInput.placeholder = "\u4F8B\u5982\uFF1A\u4ECA\u5929\u6309\u7EA6\u5B9A\u5148\u6574\u7406\u4E66\u5305\u518D\u73A9\uFF082\uFF5E30\u5B57\uFF09";
+      titleInput.focus();
+    }
+    const dateInput = document.getElementById("principle-action-date");
+    if (dateInput)
+      dateInput.min = domainDate2();
     return true;
   }
   function submitPrincipleAction() {
@@ -25519,22 +25527,27 @@ function bootPrototypeRuntime() {
     const s = principleActionSession;
     let result;
     try {
-      result = createPrinciplePractice(getDomainState(), s.id, s.revisionId, { id: s.requestId, title: document.getElementById("principle-action-title").value, date: document.getElementById("principle-action-date").value });
+      result = createPrinciplePractice(getDomainState(), s.id, s.revisionId, { id: s.requestId, title: document.getElementById("principle-action-title")?.value || "", date: document.getElementById("principle-action-date")?.value || "" });
     } catch (error) {
-      document.getElementById("principle-action-error").textContent = error.message;
+      const errEl = document.getElementById("principle-action-error");
+      if (errEl)
+        errEl.textContent = error.message;
+      showIslandToast(error.message);
       return false;
     }
     if (result.created) {
       window2.PROJECT_CANVAS_STORE[result.project.id] = { nodes: [result.node], edges: [], cardsHtml: "" };
       domainEvent("principle.practice-planned", s.id, "\u4E3A\u884C\u4E3A\u89C4\u8303\u5B89\u6392\u8003\u5BDF\u5B9E\u8DF5\u884C\u52A8", { projectId: result.project.id, nodeId: result.node.id, principleId: s.id });
     }
-    closeGrowthDialog("principle-action");
+    closeGrowthDialog("principle-action-dialog");
     principleActionSession = null;
     refreshDomainProjections();
     renderGanttChart();
+    refreshPrincipleList();
     if (typeof updatePavilionBadges === "function")
       updatePavilionBadges();
     openPersonalPrinciple(s.id);
+    showIslandToast("\u2705 \u5DF2\u653E\u5165\u4FEE\u8EAB\u9601\u8BA1\u5212\uFF01\u53EF\u5728\u9996\u9875\u5B8C\u6210\u8FD9\u6B21\u8003\u5BDF\u5B9E\u8DF5\u6253\u5361\u3002");
     return result.reference;
   }
   function openPrincipleActionHistory(id, requestId) {
