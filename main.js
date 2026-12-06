@@ -1241,7 +1241,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.7.6 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.7.7 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -14926,8 +14926,36 @@ function bootPrototypeRuntime() {
     const matches = Object.keys(metadata).filter((id) => metadata[id].hasGantt && !metadata[id].isDeleted && metadata[id].cat === project.category);
     return matches.length === 1 && matches[0] === moduleId;
   }
+  function projectMindmapPlanSpan(project, nodes = []) {
+    const active = (nodes || []).filter((n) => n && n.status !== "archived" && n.nodeType !== "text");
+    const dates = [];
+    for (const node of active) {
+      if (node.isCheckinNode) {
+        const occ = occurrenceDates(node, project);
+        if (occ.length) {
+          dates.push(occ[0], occ[occ.length - 1]);
+          continue;
+        }
+      }
+      if (domainValidDate2(node.plannedDate))
+        dates.push(node.plannedDate);
+      const deadline = String(node.cardPayload?.targetDeadline || "").slice(0, 10);
+      if (node.nodeType === "goal" && domainValidDate2(deadline))
+        dates.push(deadline);
+    }
+    const validDates = dates.filter(domainValidDate2).sort();
+    if (validDates.length) {
+      const startDate2 = validDates[0], endDate2 = validDates[validDates.length - 1];
+      const days2 = Math.max(1, Math.round((Date.parse(endDate2 + "T12:00:00Z") - Date.parse(startDate2 + "T12:00:00Z")) / 864e5) + 1);
+      return { startDate: startDate2, endDate: endDate2, days: days2, fromMindmap: true };
+    }
+    const startDate = domainValidDate2(project?.startDate) ? project.startDate : "";
+    const endDate = domainValidDate2(project?.endDate) ? project.endDate : "";
+    const days = startDate && endDate && endDate >= startDate ? Math.round((Date.parse(endDate + "T12:00:00Z") - Date.parse(startDate + "T12:00:00Z")) / 864e5) + 1 : 0;
+    return { startDate, endDate, days, fromMindmap: false };
+  }
   function projectState(project, nodes = [], records = [], today = domainDate2()) {
-    const result = projectProgress(project, nodes, records), required = nodes.filter((n) => n.isCheckinNode && n.status !== "archived");
+    const result = projectProgress(project, nodes, records), span = projectMindmapPlanSpan(project, nodes), required = nodes.filter((n) => n.isCheckinNode && n.status !== "archived");
     const facts = records.filter((r) => r.projectId === project.id && (r.validated === true || r.outcome === "attempted"));
     let key, reason;
     if (project.isArchived || project.status === "archived") {
@@ -14961,7 +14989,7 @@ function bootPrototypeRuntime() {
       key = "exec";
       reason = "\u5DF2\u6709\u771F\u5B9E\u6267\u884C\u6216\u5C1D\u8BD5\uFF0C\u8FD8\u6709\u8BA1\u5212\u5B9E\u4F8B\u5C1A\u672A\u5B8C\u6210\u3002";
     }
-    return { ...result, key, status: projectStateLabels[key], reason, hasStarted: !!facts.length };
+    return { ...result, planStartDate: span.startDate, planEndDate: span.endDate, planDays: span.days, planFromMindmap: span.fromMindmap, key, status: projectStateLabels[key], reason, hasStarted: !!facts.length };
   }
   function projectLifecycleError(project, next, summary) {
     if (!project || !["active", "paused", "ended"].includes(next))
@@ -14979,10 +15007,18 @@ function bootPrototypeRuntime() {
       return "\u8BF7\u5148\u7EE7\u7EED\u63A2\u7D22\uFF0C\u518D\u51B3\u5B9A\u662F\u5426\u6682\u505C\u3002";
     return "";
   }
-  function projectTimelineRange(projects, records = [], today = domainDate2()) {
+  function projectTimelineRange(projects, records = [], today = domainDate2(), nodesByProject = null) {
     let start = today, end = today;
     const ids = new Set(projects.map((p) => p.id));
-    for (const date of [...projects.flatMap((p) => [p.startDate, p.endDate]), ...records.filter((r) => ids.has(r.projectId)).flatMap((r) => [r.date, projectRecordPlanDate(r)])])
+    const projectDates = projects.flatMap((p) => {
+      if (nodesByProject) {
+        const span = projectMindmapPlanSpan(p, nodesByProject[p.id] || []);
+        if (span.startDate && span.endDate)
+          return [span.startDate, span.endDate];
+      }
+      return [p.startDate, p.endDate];
+    });
+    for (const date of [...projectDates, ...records.filter((r) => ids.has(r.projectId)).flatMap((r) => [r.date, projectRecordPlanDate(r)])])
       if (domainValidDate2(date)) {
         if (date < start)
           start = date;
@@ -15005,7 +15041,8 @@ function bootPrototypeRuntime() {
   }
   function projectTimelineCells(project, nodes, records, range) {
     const facts = records.filter((r) => r.projectId === project.id), valid = new Set(facts.filter((r) => r.validated === true).map((r) => r.nodeId + "|" + (r.taskInstanceId || taskInstanceId(r.nodeId, r.scheduledDate || r.date))));
-    const cells = range.buckets.map((bucket) => ({ ...bucket, planned: 0, completed: 0, recordIds: [], actual: 0, inside: bucket.end >= project.startDate && bucket.start <= project.endDate }));
+    const span = projectMindmapPlanSpan(project, nodes), spanStart = span.startDate || project.startDate, spanEnd = span.endDate || project.endDate;
+    const cells = range.buckets.map((bucket) => ({ ...bucket, planned: 0, completed: 0, recordIds: [], actual: 0, inside: Boolean(spanStart && spanEnd && bucket.end >= spanStart && bucket.start <= spanEnd) }));
     const index = (date) => {
       let left = 0, right = cells.length - 1;
       while (left <= right) {
@@ -25662,9 +25699,10 @@ function bootPrototypeRuntime() {
     table.innerHTML = projects.map((p) => {
       const s = summary.get(p.id);
       const actions = isChildSimpleMode() ? projectRowAction("\u6253\u5F00\u8BA1\u5212", "enterTertiaryWorkspace(" + JSON.stringify(p.id) + ")", "project-row-primary") + projectRowAction("\u66F4\u591A\u64CD\u4F5C", "openChildProjectActions(" + JSON.stringify(p.id) + ")") : projectWorkspaceActions(p, s);
-      return '<article class="gantt-project-row" data-project-id="' + escapeIslandText(p.id) + '" data-project-state="' + s.key + '"><div class="project-row-title"><strong>' + escapeIslandText(p.title) + '</strong><p title="' + escapeIslandText(p.desc || p.description || "") + '">' + escapeIslandText(p.desc || p.description || "\u5C1A\u672A\u586B\u5199\u8BF4\u660E") + '</p></div><div class="project-row-dates"><time>' + escapeIslandText(p.startDate || "\u672A\u8BBE\u7F6E") + "</time><span>\u81F3 " + escapeIslandText(p.endDate || "\u672A\u8BBE\u7F6E") + "</span><strong>\u9A8C\u6536 " + s.progress + "%</strong><small>" + s.completedNodesCount + "/" + s.totalNodesCount + " \u6267\u884C\u8282\u70B9<br>" + s.completedInstances + "/" + s.totalInstances + ' \u8BA1\u5212\u5B9E\u4F8B</small></div><div class="project-row-status"><span class="project-state-pill state-' + s.key + '">' + s.status + "</span><small>" + escapeIslandText(s.reason) + '</small></div><div class="project-row-actions">' + actions + "</div></article>";
+      const cycleHtml = s.planFromMindmap ? "<time>" + escapeIslandText(s.planStartDate) + "</time><span>\u81F3 " + escapeIslandText(s.planEndDate) + "\uFF08\u5171 " + s.planDays + " \u5929 \xB7 \u8111\u56FE\u6392\u671F\uFF09</span>" : "<time>\u5F85\u8111\u56FE\u6392\u671F</time><span>" + (p.startDate && p.endDate ? "\u9879\u76EE\u8303\u56F4 " + escapeIslandText(p.startDate + " \uFF5E " + p.endDate) : "\u8BF7\u8FDB\u5165\u8111\u56FE\u6DFB\u52A0\u89C4\u5212\u8282\u70B9") + "</span>";
+      return '<article class="gantt-project-row" data-project-id="' + escapeIslandText(p.id) + '" data-project-state="' + s.key + '"><div class="project-row-title"><strong>' + escapeIslandText(p.title) + '</strong><p title="' + escapeIslandText(p.desc || p.description || "") + '">' + escapeIslandText(p.desc || p.description || "\u5C1A\u672A\u586B\u5199\u8BF4\u660E") + '</p></div><div class="project-row-dates">' + cycleHtml + "<strong>\u9A8C\u6536 " + s.progress + "%</strong><small>" + s.completedNodesCount + "/" + s.totalNodesCount + " \u8111\u56FE\u6267\u884C\u8282\u70B9<br>" + s.completedInstances + "/" + s.totalInstances + ' \u8BA1\u5212\u5B9E\u4F8B</small></div><div class="project-row-status"><span class="project-state-pill state-' + s.key + '">' + s.status + "</span><small>" + escapeIslandText(s.reason) + '</small></div><div class="project-row-actions">' + actions + "</div></article>";
     }).join("") || '<p class="project-list-empty">' + (all.length ? "\u5F53\u524D\u72B6\u6001\u6CA1\u6709\u9879\u76EE\uFF0C\u53EF\u9009\u62E9\u201C\u5168\u90E8\u201D\u67E5\u770B\u3002" : "\u8FD9\u4E2A\u6A21\u5757\u8FD8\u6CA1\u6709\u9879\u76EE\uFF0C\u53EF\u4EE5\u4ECE\u4E0A\u65B9\u65B0\u589E\u4E00\u4E2A\u63A2\u7D22\u8BA1\u5212\u3002") + "</p>";
-    const range = projectWorkspaceRange = projectTimelineRange(projects, state.records, domainDate2()), width = range.buckets.length * 38;
+    const range = projectWorkspaceRange = projectTimelineRange(projects, state.records, domainDate2(), state.nodesByProject), width = range.buckets.length * 38;
     main.style.setProperty("--project-timeline-width", width + "px");
     window2.domainGanttRangeStart = range.start;
     header.innerHTML = '<div class="project-timeline-name project-timeline-name-header">\u9879\u76EE</div><div class="gantt-month-row">' + escapeIslandText(range.start + " \uFF5E " + range.end + " \xB7 \u6BCF\u683C\u4E00" + range.unitLabel) + '</div><div class="gantt-day-row">' + range.buckets.map((b) => '<div class="gantt-day-cell' + (b.today ? " is-today" : "") + '" title="' + b.start + " \uFF5E " + b.end + '">' + b.label + "</div>").join("") + "</div>";
@@ -27483,6 +27521,8 @@ function bootPrototypeRuntime() {
     window2.projectStateKey = projectStateKey;
   if (typeof projectBelongsToModule === "function")
     window2.projectBelongsToModule = projectBelongsToModule;
+  if (typeof projectMindmapPlanSpan === "function")
+    window2.projectMindmapPlanSpan = projectMindmapPlanSpan;
   if (typeof projectState === "function")
     window2.projectState = projectState;
   if (typeof projectLifecycleError === "function")

@@ -8,8 +8,31 @@ export function projectBelongsToModule(project,moduleId,metadata={}){
   const matches=Object.keys(metadata).filter(id=>metadata[id].hasGantt&&!metadata[id].isDeleted&&metadata[id].cat===project.category);
   return matches.length===1&&matches[0]===moduleId;
 }
+export function projectMindmapPlanSpan(project,nodes=[]){
+  const active=(nodes||[]).filter(n=>n&&n.status!=='archived'&&n.nodeType!=='text');
+  const dates=[];
+  for(const node of active){
+    if(node.isCheckinNode){
+      const occ=occurrenceDates(node,project);
+      if(occ.length){dates.push(occ[0],occ[occ.length-1]);continue;}
+    }
+    if(domainValidDate(node.plannedDate))dates.push(node.plannedDate);
+    const deadline=String(node.cardPayload?.targetDeadline||'').slice(0,10);
+    if(node.nodeType==='goal'&&domainValidDate(deadline))dates.push(deadline);
+  }
+  const validDates=dates.filter(domainValidDate).sort();
+  if(validDates.length){
+    const startDate=validDates[0],endDate=validDates[validDates.length-1];
+    const days=Math.max(1,Math.round((Date.parse(endDate+'T12:00:00Z')-Date.parse(startDate+'T12:00:00Z'))/86400000)+1);
+    return {startDate,endDate,days,fromMindmap:true};
+  }
+  const startDate=domainValidDate(project?.startDate)?project.startDate:'';
+  const endDate=domainValidDate(project?.endDate)?project.endDate:'';
+  const days=startDate&&endDate&&endDate>=startDate?Math.round((Date.parse(endDate+'T12:00:00Z')-Date.parse(startDate+'T12:00:00Z'))/86400000)+1:0;
+  return {startDate,endDate,days,fromMindmap:false};
+}
 export function projectState(project,nodes=[],records=[],today=domainDate()){
-  const result=projectProgress(project,nodes,records),required=nodes.filter(n=>n.isCheckinNode&&n.status!=='archived');
+  const result=projectProgress(project,nodes,records),span=projectMindmapPlanSpan(project,nodes),required=nodes.filter(n=>n.isCheckinNode&&n.status!=='archived');
   const facts=records.filter(r=>r.projectId===project.id&&(r.validated===true||r.outcome==='attempted'));
   let key,reason;
   if(project.isArchived||project.status==='archived'){key='archived';reason='规划已收起，原始记录仍可回看。';}
@@ -22,7 +45,7 @@ export function projectState(project,nodes=[],records=[],today=domainDate()){
   else if(today>project.endDate){key='adjustment';reason='计划周期已结束且尚未完成，请调整计划，或结束这次探索。';}
   else if(today<project.startDate||!facts.length){key='pending';reason=today<project.startDate?'已安排计划，等待开始。':'已有执行计划，还没有保存真实执行或尝试。';}
   else {key='exec';reason='已有真实执行或尝试，还有计划实例尚未完成。';}
-  return {...result,key,status:projectStateLabels[key],reason,hasStarted:!!facts.length};
+  return {...result,planStartDate:span.startDate,planEndDate:span.endDate,planDays:span.days,planFromMindmap:span.fromMindmap,key,status:projectStateLabels[key],reason,hasStarted:!!facts.length};
 }
 export function projectLifecycleError(project,next,summary){
   if(!project||!['active','paused','ended'].includes(next))return '项目或操作无效。';
@@ -35,10 +58,17 @@ export function projectLifecycleError(project,next,summary){
   return '';
 }
 /** Cover the whole period; long ranges change scale instead of truncating dates. */
-export function projectTimelineRange(projects,records=[],today=domainDate()){
+export function projectTimelineRange(projects,records=[],today=domainDate(),nodesByProject=null){
   let start=today,end=today;
   const ids=new Set(projects.map(p=>p.id));
-  for(const date of [...projects.flatMap(p=>[p.startDate,p.endDate]),...records.filter(r=>ids.has(r.projectId)).flatMap(r=>[r.date,projectRecordPlanDate(r)])])if(domainValidDate(date)){if(date<start)start=date;if(date>end)end=date;}
+  const projectDates=projects.flatMap(p=>{
+    if(nodesByProject){
+      const span=projectMindmapPlanSpan(p,nodesByProject[p.id]||[]);
+      if(span.startDate&&span.endDate)return [span.startDate,span.endDate];
+    }
+    return [p.startDate,p.endDate];
+  });
+  for(const date of [...projectDates,...records.filter(r=>ids.has(r.projectId)).flatMap(r=>[r.date,projectRecordPlanDate(r)])])if(domainValidDate(date)){if(date<start)start=date;if(date>end)end=date;}
   const days=Math.round((Date.parse(end+'T12:00:00Z')-Date.parse(start+'T12:00:00Z'))/86400000)+1;
   const unit=days<=180?'day':days<=732?'week':days<=3660?'month':'year',buckets=[];
   let cursor=start;
@@ -52,7 +82,8 @@ export function projectTimelineRange(projects,records=[],today=domainDate()){
 }
 export function projectTimelineCells(project,nodes,records,range){
   const facts=records.filter(r=>r.projectId===project.id),valid=new Set(facts.filter(r=>r.validated===true).map(r=>r.nodeId+'|'+(r.taskInstanceId||taskInstanceId(r.nodeId,r.scheduledDate||r.date))));
-  const cells=range.buckets.map(bucket=>({...bucket,planned:0,completed:0,recordIds:[],actual:0,inside:bucket.end>=project.startDate&&bucket.start<=project.endDate}));
+  const span=projectMindmapPlanSpan(project,nodes),spanStart=span.startDate||project.startDate,spanEnd=span.endDate||project.endDate;
+  const cells=range.buckets.map(bucket=>({...bucket,planned:0,completed:0,recordIds:[],actual:0,inside:Boolean(spanStart&&spanEnd&&bucket.end>=spanStart&&bucket.start<=spanEnd)}));
   const index=date=>{let left=0,right=cells.length-1;while(left<=right){const middle=(left+right)>>1,c=cells[middle];if(date<c.start)right=middle-1;else if(date>c.end)left=middle+1;else return middle;}return -1;};
   for(const node of nodes.filter(n=>n.isCheckinNode&&n.status!=='archived'))for(const date of occurrenceDates(node,project)){const i=index(date);if(i>=0){cells[i].planned++;if(valid.has(node.id+'|'+taskInstanceId(node.id,date)))cells[i].completed++;}}
   for(const record of facts){

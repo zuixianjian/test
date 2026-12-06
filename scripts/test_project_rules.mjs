@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {domainNode} from '../src/core/domain.mjs';
-import {projectState,projectStateKey,projectBelongsToModule,projectLifecycleError,projectTimelineRange,projectTimelineCells,projectRecordPlanDate} from '../src/core/projects.mjs';
+import {projectState,projectStateKey,projectBelongsToModule,projectLifecycleError,projectTimelineRange,projectTimelineCells,projectRecordPlanDate,projectMindmapPlanSpan} from '../src/core/projects.mjs';
 const p={id:'project',pavilion:'study',startDate:'2026-12-01',endDate:'2026-12-04'},node=domainNode({id:'task',nodeType:'drill',plannedDate:p.startDate,duration:0,evidenceType:'none'},p),today='2026-12-02';
 const status=(project=p,nodes=[node],records=[])=>projectState(project,nodes,records,today);
 assert.equal(status().key,'pending');
@@ -38,4 +38,15 @@ const long=projectTimelineRange([{...p,startDate:'2000-01-01',endDate:'2030-12-3
 const month=projectTimelineRange([{...p,startDate:'2024-01-01',endDate:'2028-02-29'}],[],today);assert.equal(month.unit,'month');assert.equal(month.buckets.at(-1).end,'2028-02-29');
 const extended=projectTimelineRange([p],[{...fact,date:'2026-12-08',scheduledDate:'2026-11-20',taskInstanceId:'task@2026-11-20'}],today);assert.equal(extended.start,'2026-11-20');assert.equal(extended.end,'2026-12-08');
 const ceiling=projectTimelineRange([{...p,endDate:'9999-12-31'}],[],today);assert.equal(ceiling.buckets.at(-1).end,'9999-12-31');
-console.log('PASS: module identity isolation, complete project states, lifecycle guards, partial and late execution, and full-range timeline scales');
+// Mindmap-driven cycle & progress calculation
+const wideProj={id:'wide',pavilion:'study',startDate:'2026-12-01',endDate:'2026-12-31'};
+const n1=domainNode({id:'n1',nodeType:'drill',plannedDate:'2026-12-03',frequency:'once',duration:0,evidenceType:'none'},wideProj);
+const n2=domainNode({id:'n2',nodeType:'review',plannedDate:'2026-12-10',frequency:'once',evidenceType:'none'},wideProj);
+const nText=domainNode({id:'nt',nodeType:'text',plannedDate:'2026-12-28'},wideProj);
+const span=projectMindmapPlanSpan(wideProj,[n1,n2,nText]);
+assert.equal(span.fromMindmap,true);assert.equal(span.startDate,'2026-12-03');assert.equal(span.endDate,'2026-12-10');assert.equal(span.days,8);
+const emptySpan=projectMindmapPlanSpan(wideProj,[nText]);
+assert.equal(emptySpan.fromMindmap,false);
+const halfDone=projectState(wideProj,[n1,n2,nText],[{id:'r-n1',projectId:wideProj.id,nodeId:n1.id,taskInstanceId:n1.id+'@2026-12-03',scheduledDate:'2026-12-03',date:'2026-12-03',validated:true}],'2026-12-04');
+assert.equal(halfDone.planStartDate,'2026-12-03');assert.equal(halfDone.planEndDate,'2026-12-10');assert.equal(halfDone.planDays,8);assert.equal(halfDone.progress,50);assert.equal(halfDone.completedNodesCount,1);assert.equal(halfDone.totalNodesCount,2);
+console.log('PASS: module identity isolation, complete project states, lifecycle guards, partial and late execution, mindmap-driven cycle/progress and full-range timeline scales');

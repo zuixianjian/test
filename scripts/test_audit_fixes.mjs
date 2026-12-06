@@ -371,6 +371,18 @@ export default async function({evaluate}){
     const derivedCount=window.deriveNodesFromReflectionCard(lcCreated.reviewNode.id);
     out.mindmapFourStepLifecycleComplete=!!lcBtn&&lcBtn.classList.contains('a-my-island-graph-tool')&&!!lcCreated?.dailyNode&&!!lcCreated?.goalNode&&!!lcCreated?.reviewNode&&goalCardHasJudgeBtn&&!!dailySaved&&goalSummaryText.includes('今日跳绳个数：95')&&!!goalAttempt&&hasReviewJumpAfterAttempt&&reviewUnlockedAfterAttempt&&reviewSummaryText.includes('目标判定结果')&&reviewSummaryText.includes('实测未达标')&&!!reviewSaved&&reviewCardText.includes('每天加练三组手腕匀速摇绳')&&derivedCount===1;
 
+    // 30. Project list cycle & progress derive from mindmap planning nodes (not static project start/end dates)
+    const spanProj={id:'proj-mindmap-span',title:'脑图周期进度同步测试',pavilion:'cognition',category:'逻辑思辨',startDate:window.domainShift(today,-10),endDate:window.domainShift(today,20),completedDays:[]};
+    const spanN1=window.domainNode({id:'span-n1',nodeType:'drill',title:'脑图起点练习',plannedDate:today,frequency:'once',isCheckinNode:true,duration:0,evidenceType:'none'},spanProj);
+    const spanN2=window.domainNode({id:'span-n2',nodeType:'review',title:'脑图终点复盘',plannedDate:window.domainShift(today,4),frequency:'once',isCheckinNode:true,evidenceType:'none'},spanProj);
+    liveState.projects.push(spanProj);
+    liveState.nodesByProject[spanProj.id]=[spanN1,spanN2];
+    window.PROJECT_CANVAS_STORE[spanProj.id]={nodes:[spanN1,spanN2],edges:[]};
+    liveState.records.push({id:'rec-span-1',projectId:spanProj.id,nodeId:spanN1.id,taskInstanceId:spanN1.id+'@'+today,scheduledDate:today,date:today,validated:true,outcome:'passed',focusSeconds:120,reflection:'完成起点练习'});
+    window.enterSecondaryWorkspace('cognition','gantt');
+    const spanRowText=document.querySelector('#gantt-table-rows [data-project-id="proj-mindmap-span"] .project-row-dates')?.textContent||'';
+    out.projectListUsesMindmapCycleAndProgress=spanRowText.includes(today)&&spanRowText.includes(window.domainShift(today,4))&&spanRowText.includes('共 5 天')&&spanRowText.includes('验收 50%')&&spanRowText.includes('1/2 脑图执行节点')&&!spanRowText.includes(window.domainShift(today,20));
+
     return out;
   })()`);
 
