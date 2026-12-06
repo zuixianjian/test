@@ -10,7 +10,7 @@ renderBountyModalAndBillboard=function(){
   if(bountyDialogLastId&&bountyDialogLastId!==id)bountyGuardianDrafts.set(bountyDialogLastId,{comment:comment?.value||'',confirmed:confirmation?.checked||false});
   bountyDialogRender();const b=window.BOUNTY_STATE,modal=document.getElementById('bounty-modal-backdrop');if(!modal)return;
   const cur=modal.querySelector('.bounty-current'),del=modal.querySelector('.bounty-delivery'),ver=modal.querySelector('.bounty-verification');
-  if(cur)cur.hidden=!b;if(del)del.hidden=!b||b.status==='published';if(ver)ver.hidden=true;
+  if(cur)cur.hidden=!b;if(del)del.hidden=true;if(ver)ver.hidden=true;
   if(b){
     const set=(id,prop,val)=>{const el=document.getElementById(id);if(el)el[prop]=val;};
     set('bounty-modal-criteria','textContent',b.criteria);
@@ -51,7 +51,7 @@ function syncBountyDialogPresentation(){
   const cur=modal.querySelector('.bounty-current'),del=modal.querySelector('.bounty-delivery'),ver=modal.querySelector('.bounty-verification'),projGuide=document.getElementById('bounty-project-guide');
   if(cur)cur.hidden=!bounty;
   if(projGuide)projGuide.hidden=!bounty||bounty.status==='published';
-  if(del)del.hidden=!bounty||bounty.status!=='accepted';
+  if(del)del.hidden=true;
   if(ver)ver.hidden=true;
   const acceptBtn=document.getElementById('bounty-action-accept-btn');if(acceptBtn)acceptBtn.hidden=bounty?.status!=='published';
   const submitMailBtn=document.getElementById('bounty-action-submit-mail-btn');if(submitMailBtn)submitMailBtn.hidden=bounty?.status!=='accepted';

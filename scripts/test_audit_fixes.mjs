@@ -259,7 +259,7 @@ export default async function({evaluate}){
     const emailBounty=window.adoptBountyProposalFromMail(proposalMsg.id);
     window.acceptBountyAndComposeMail();
     await window.submitComposeFamilyMail();
-    const guideVisibleAfterAccept=document.getElementById('bounty-project-guide')?.hidden===false&&(document.getElementById('bounty-project-guide')?.textContent||'').includes('修身阁');
+    const guideVisibleAfterAccept=document.getElementById('bounty-project-guide')?.hidden===false&&(document.getElementById('bounty-project-guide')?.textContent||'').includes('修身阁')&&document.querySelector('#bounty-modal-backdrop .bounty-delivery')?.hidden===true&&!(document.getElementById('bounty-modal-backdrop')?.textContent||'').includes('领取奖励并沉淀到成就馆');
     // Guide child to create linked project in target pavilion & plan tasks
     const bountyProj=window.createProjectForBounty(emailBounty.id,false);
     const mindmapHasBountyShortcut=document.getElementById('project-bounty-launcher')?.hidden===false;
@@ -628,7 +628,7 @@ export default async function({evaluate}){
     const mbThreadStyle=mbFirstThread?getComputedStyle(mbFirstThread):null;
     const mbTopRect=mbFirstThread?.querySelector('.mailbox-thread-top')?.getBoundingClientRect();
     const mbSmallRect=mbFirstThread?.querySelector('small')?.getBoundingClientRect();
-    const mailboxLayoutClean=!!mbSheetRect&&mbSheetRect.width>=900&&!!mbFirstThread&&mbThreadStyle?.flexDirection==='column'&&mbFirstThread.scrollWidth<=mbFirstThread.clientWidth+2&&!!mbTopRect&&!!mbSmallRect&&mbSmallRect.top>=mbTopRect.bottom-1;
+    const mailboxLayoutClean=!!mbSheetRect&&mbSheetRect.width>=900&&!!mbFirstThread&&mbThreadStyle?.flexDirection==='column'&&mbFirstThread.scrollWidth<=mbFirstThread.clientWidth+2&&!!mbTopRect&&!!mbSmallRect&&mbSmallRect.top>=mbTopRect.bottom-1&&!(document.getElementById('family-mailbox-dialog')?.textContent||'').includes('采纳这封家长来信寄语')&&!(document.getElementById('family-mailbox-dialog')?.textContent||'').includes('采纳家长核验');
     window.openParentMailFormatGuide();
     const composeGuideBody=document.getElementById('family-mail-body')?.value||'';
     window.closeGrowthDialog('family-mail-compose');

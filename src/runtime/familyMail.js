@@ -428,7 +428,6 @@ function renderFamilyMailboxBody() {
       + '</div></header>'
       + msgs.map(m => {
         const st = mailStatusMeta[m.status] || { icon: '✉️', label: m.status };
-        const canAdoptBounty = m.direction === 'inbound' && linkedBounty && linkedBounty.status === 'accepted';
         const canCreateBounty = m.direction === 'inbound' && m.isNewBountyProposal && !m.adoptedForBountyId;
         const canAdoptPrinciple = m.direction === 'inbound' && m.isPrincipleProposal && !m.adoptedForPrincipleId;
         return '<article class="mailbox-msg-card is-' + escapeIslandText(m.direction) + '">'
@@ -439,9 +438,6 @@ function renderFamilyMailboxBody() {
           + ((m.media || []).length ? '<div class="mailbox-msg-media">' + m.media.map(f => growthAction('📎 ' + f.name, 'openDomainMedia(' + JSON.stringify(f.id) + ')', true)).join('') + '</div>' : '')
           + '<div class="mailbox-msg-actions">'
           + (['queued', 'failed'].includes(m.status) ? growthAction('🔄 经中继发送 / 重试', 'dispatchLocalMailMessage(' + JSON.stringify(m.id) + ')') : '')
-          + (canAdoptBounty ? (parseBountyDecisionFromMail(m, linkedBounty.reward).decision === 'needs_work'
-            ? growthAction('❌ 采纳家长核验 · 标记为未达标', 'markBountyUnmetFromMail(' + JSON.stringify(m.id) + ')', true)
-            : growthAction('✅ 采纳家长核验 · 标记为已达标', 'markBountyAchievedFromMail(' + JSON.stringify(m.id) + ')')) : '')
           + (canCreateBounty ? growthAction('⚔️ 收到悬赏来信 · 生成契约并揭榜', 'adoptBountyProposalFromMail(' + JSON.stringify(m.id) + ')') : '')
           + (canAdoptPrinciple ? growthAction('🤝 同意规范约定 · 收进考察期', 'adoptPrincipleProposalFromMail(' + JSON.stringify(m.id) + ')') : '')
           + '</div></article>';
@@ -896,7 +892,7 @@ function renderBountyMailPanel() {
         : '🏁 目标评估：⏳ 待评估';
       projGuide.innerHTML = '<h3>🧭 关联场馆项目与执行情况</h3>'
         + '<p><strong>' + escapeIslandText((PAVILION_META[p.pavilion]?.icon || '🧭') + ' ' + pavName + ' · 《' + p.title + '》') + '</strong>（' + escapeIslandText(p.startDate + ' ～ ' + p.endDate) + '）</p>'
-        + '<p class="growth-muted">节点验收进度：<strong>' + (prog?.progress ?? 0) + '%</strong>（' + (prog?.completedNodesCount ?? 0) + '/' + (prog?.totalNodesCount ?? 0) + ' 节点） · 执行记录 <strong>' + report.records.length + '</strong> 条 · ' + evalBadge + '</p>'
+        + '<p class="growth-muted">节点验收进度：<strong>' + (prog?.progress ?? 0) + '%</strong>（' + (prog?.completedNodesCount ?? 0) + '/' + (prog?.totalNodesCount ?? 0) + ' 节点） · 执行记录 <strong>' + report.records.length + '</strong> 条（累计专注 ' + report.totalMinutes + ' 分钟，物证 ' + report.media.length + ' 份） · ' + evalBadge + '</p>'
         + '<div class="mailbox-toolbar">'
         + growthAction('🗺️ 打开项目脑图继续规划/查看', 'closeBountyModal();enterTertiaryWorkspace(' + JSON.stringify(p.id) + ')', b.status !== 'accepted')
         + '</div>';
