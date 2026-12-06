@@ -1230,7 +1230,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.9.2 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.9.3 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -25258,8 +25258,30 @@ function bootPrototypeRuntime() {
       return pill(key, s.icon + " " + s.order + "." + s.name, count);
     }).join("");
   }
-  function principleCardCompactHtml(p) {
-    return '<article class="principle-norm-item" onclick="openPersonalPrinciple(' + escapeIslandText(JSON.stringify(p.id)) + ')"><div class="principle-norm-top"><strong>' + escapeIslandText(p.title) + "</strong>" + principleStageBadgeHtml(p) + '</div><p class="principle-norm-text">' + escapeIslandText(p.statement.slice(0, 90)) + (p.statement.length > 90 ? "\u2026" : "") + '</p><div class="principle-norm-meta">' + principleOriginBadgeHtml(p) + "<span>" + escapeIslandText(p.date) + "</span><span>" + p.sourceRefs.length + " \u6761\u7ECF\u5386 \xB7 " + p.actionRefs.length + " \u6B21\u8003\u5BDF\u5B9E\u8DF5</span></div></article>";
+  function principleChineseOrdinal(n) {
+    const digits = ["\u96F6", "\u4E00", "\u4E8C", "\u4E09", "\u56DB", "\u4E94", "\u516D", "\u4E03", "\u516B", "\u4E5D"];
+    if (!Number.isFinite(n) || n <= 0)
+      return String(n);
+    if (n < 10)
+      return digits[n];
+    if (n < 20)
+      return "\u5341" + (n === 10 ? "" : digits[n % 10]);
+    if (n < 100)
+      return digits[Math.floor(n / 10)] + "\u5341" + (n % 10 ? digits[n % 10] : "");
+    return String(n);
+  }
+  function principleClassicalPassageHtml(stepItems, emptyText, large = false) {
+    if (!stepItems.length)
+      return '<div class="principle-classical-scroll is-empty' + (large ? " is-folio" : "") + '"><p class="principle-chapter-empty">' + escapeIslandText(emptyText) + "</p></div>";
+    const entries = stepItems.map((p, idx) => {
+      const cleanTitle = String(p.title || "").trim();
+      const hasStop = /[。！？；.!?]$/.test(cleanTitle);
+      const isProbation = !p.archived && principleStage(p) === "probation";
+      const practiceCount = isProbation ? principlePracticeRecords(getDomainState(), p).length : 0;
+      const seal = isProbation ? practiceCount > 0 ? '<em class="principle-classic-seal is-ready">\u53EF\u8F6C\u6B63</em>' : '<em class="principle-classic-seal">\u8003\u5BDF</em>' : p.archived ? '<em class="principle-classic-seal is-archived">\u5DF2\u6536\u8D77</em>' : "";
+      return '<span role="button" tabindex="0" class="principle-classic-entry" data-principle-id="' + escapeIslandText(p.id) + '" onclick="openPersonalPrinciple(' + escapeIslandText(JSON.stringify(p.id)) + `)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" title="\u70B9\u51FB\u67E5\u770B\u300A` + escapeIslandText(cleanTitle) + '\u300B\u8BE6\u7EC6\u5185\u5BB9"><span class="principle-classic-num">' + principleChineseOrdinal(idx + 1) + '\u3001</span><span class="principle-classic-title">' + escapeIslandText(cleanTitle) + "</span>" + (hasStop ? "" : '<span class="principle-classic-punct">\u3002</span>') + seal + "</span>";
+    }).join('<span class="principle-classic-sep" aria-hidden="true">\u3000</span>');
+    return '<div class="principle-classical-scroll' + (large ? " is-folio" : "") + '"><div class="principle-classical-passage" role="list">' + entries + "</div></div>";
   }
   function refreshPrincipleList() {
     const list = document.getElementById("principle-list");
@@ -25278,21 +25300,18 @@ function bootPrototypeRuntime() {
         pagesEl.innerHTML = "";
       list.innerHTML = stageHint + '<div class="principles-eight-grid">' + principleStepKeys.map((key) => {
         const s2 = principleSteps[key], stepItems2 = items.filter((p) => p.step === key);
-        return '<section class="principle-chapter-card" data-step="' + key + '"><header class="principle-chapter-head">  <div><span class="principle-chapter-layer">' + escapeIslandText(s2.layer) + "</span><h3>" + s2.icon + " \u7B2C" + s2.order + "\u76EE \xB7 " + escapeIslandText(s2.name) + '</h3></div>  <span class="principle-chapter-badge">' + (stepItems2.length ? stepItems2.length + " \u6761\u89C4\u8303" : "\u5F85\u6C89\u6DC0") + '</span></header><p class="principle-child-plain">' + escapeIslandText(s2.childPlain) + '</p><details class="principle-classic-fold"><summary>\u{1F4DC} \u8BFB\u4E00\u53E5\u5BFC\u8BFB\u539F\u8BDD</summary><blockquote>\u201C' + escapeIslandText(s2.classicQuote) + '\u201D</blockquote><p class="growth-muted">\u751F\u6D3B\u5C0F\u4F8B\u5B50\uFF1A' + escapeIslandText(s2.lifeExample) + '</p></details><div class="principle-chapter-items">' + (stepItems2.length ? stepItems2.slice(0, 3).map(principleCardCompactHtml).join("") + (stepItems2.length > 3 ? '<p class="growth-muted">\u8FD8\u6709 ' + (stepItems2.length - 3) + " \u6761\uFF0C\u70B9\u4E0B\u65B9\u201C\u770B\u8FD9\u4E00\u76EE\u201D\u67E5\u770B\u5168\u90E8\u3002</p>" : "") : '<p class="principle-chapter-empty">' + (principleListView === "formal" ? "\u8FD8\u6CA1\u6709\u901A\u8FC7\u5B9E\u8DF5\u9A8C\u8BC1\u5E76\u6536\u5165\u201C" + escapeIslandText(s2.name) + "\u201D\u7684\u6B63\u5F0F\u89C4\u8303\u3002" : "\u201C" + escapeIslandText(s2.name) + "\u201D\u5F53\u524D\u6CA1\u6709\u8BE5\u72B6\u6001\u4E0B\u7684\u8BB0\u5F55\u3002") + "</p>") + '</div><footer class="principle-chapter-foot">' + principleButton("\u{1F4D6} \u770B\u8FD9\u4E00\u76EE", "setPrincipleStepFilter(" + JSON.stringify(key) + ")", true) + "</footer></section>";
+        const emptyMsg = principleListView === "formal" ? "\u6B64\u7BC7\u865A\u5E2D\u5F85\u64B0\uFF0C\u5F85\u5B9E\u8DF5\u9A8C\u8BC1\u540E\u6536\u5F55\u5165\u5377\u3002" : "\u6B64\u7BC7\u5F53\u524D\u6682\u65E0\u8BE5\u72B6\u6001\u4E0B\u7684\u884C\u4E3A\u89C4\u8303\u3002";
+        return '<section class="principle-chapter-card" data-step="' + key + '"><header class="principle-chapter-head">  <div><span class="principle-chapter-layer">' + escapeIslandText(s2.layer) + "</span><h3>" + s2.icon + " \u7B2C" + s2.order + "\u76EE \xB7 " + escapeIslandText(s2.name) + '</h3></div>  <span class="principle-chapter-badge">' + (stepItems2.length ? "\u5171 " + stepItems2.length + " \u5219" : "\u5F85\u64B0") + '</span></header><p class="principle-child-plain">' + escapeIslandText(s2.childPlain) + '</p><details class="principle-classic-fold"><summary>\u{1F4DC} \u8BFB\u4E00\u53E5\u5BFC\u8BFB\u539F\u8BDD</summary><blockquote>\u201C' + escapeIslandText(s2.classicQuote) + '\u201D</blockquote><p class="growth-muted">\u751F\u6D3B\u5C0F\u4F8B\u5B50\uFF1A' + escapeIslandText(s2.lifeExample) + '</p></details><div class="principle-chapter-items">' + principleClassicalPassageHtml(stepItems2, emptyMsg, false) + '</div><footer class="principle-chapter-foot">' + (stepItems2.length ? '<span class="principle-click-tip">\u70B9\u51FB\u6587\u4E2D\u89C4\u8303\u53EF\u67E5\u770B\u8BE6\u60C5</span>' : "") + principleButton("\u{1F4D6} \u5C55\u9605\u672C\u7BC7", "setPrincipleStepFilter(" + JSON.stringify(key) + ")", true) + "</footer></section>";
       }).join("") + "</div>";
       return;
     }
     const s = principleSteps[principleStepFilter], stepIdx = principleStepKeys.indexOf(principleStepFilter), totalSteps = principleStepKeys.length;
     const prevKey = principleStepKeys[(stepIdx + totalSteps - 1) % totalSteps], nextKey = principleStepKeys[(stepIdx + 1) % totalSteps];
     const stepItems = items.filter((p) => p.step === principleStepFilter);
-    const pages = Math.max(1, Math.ceil(stepItems.length / 8));
-    principleListPage = Math.max(0, Math.min(principleListPage, pages - 1));
-    list.innerHTML = stageHint + '<div class="principles-single-stage"><section class="principle-single-banner">  <div class="principle-single-top">    <div><span class="principle-chapter-layer">' + escapeIslandText(s.layer) + " \xB7 \u7B2C" + s.order + "\u76EE</span><h3>" + s.icon + " " + escapeIslandText(s.name) + " \xB7 " + escapeIslandText(s.label) + '</h3><p class="principle-child-plain">' + escapeIslandText(s.childPlain) + '</p></div>    <div class="principle-single-nav">' + principleButton("\u25C0\uFE0F " + principleSteps[prevKey].name, "setPrincipleStepFilter(" + JSON.stringify(prevKey) + ")", true) + principleButton("\u{1F4DC} \u5168\u666F", "setPrincipleStepFilter('all')", true) + principleButton(principleSteps[nextKey].name + " \u25B6\uFE0F", "setPrincipleStepFilter(" + JSON.stringify(nextKey) + ")", true) + '</div>  </div>  <details class="principle-classic-fold"><summary>\u{1F4DC} \u5BFC\u8BFB\u539F\u8BDD\u4E0E\u751F\u6D3B\u5C0F\u4F8B\u5B50</summary><blockquote>\u201C' + escapeIslandText(s.classicQuote) + "\u201D</blockquote><p>\u751F\u6D3B\u5C0F\u4F8B\u5B50\uFF1A" + escapeIslandText(s.lifeExample) + "</p></details></section>" + (stepItems.length ? stepItems.slice(principleListPage * 8, (principleListPage + 1) * 8).map((p) => {
-      const practiceCount = principlePracticeRecords(getDomainState(), p).length, isProbation = !p.archived && principleStage(p) === "probation";
-      return '<article class="principle-card"><div class="principle-norm-top"><div class="principle-norm-meta">' + principleOriginBadgeHtml(p) + "<small>" + escapeIslandText(p.date) + "</small></div>" + principleStageBadgeHtml(p) + "</div><h3>" + escapeIslandText(p.title) + '</h3><p class="principle-story">' + escapeIslandText(p.statement) + "</p>" + (p.classicQuote ? '<blockquote class="principle-inline-quote">\u{1F4DC} ' + escapeIslandText(p.classicQuote) + "</blockquote>" : "") + '<p class="growth-muted">' + p.sourceRefs.length + " \u6761\u5173\u8054\u7ECF\u5386 \xB7 " + p.actionRefs.length + " \u6B21\u5B89\u6392\u5B9E\u8DF5 \xB7 " + practiceCount + ' \u6B21\u5DF2\u9A8C\u8BC1\u6253\u5361</p><div class="principles-toolbar">' + principleButton("\u8BE6\u9605\u4E0E\u56DE\u770B", "openPersonalPrinciple(" + JSON.stringify(p.id) + ")", true) + (!p.archived ? principleButton(isProbation ? "\u{1F9EA} \u5B89\u6392\u8003\u5BDF\u5B9E\u8DF5" : "\u5B89\u6392\u5DE9\u56FA\u5B9E\u8DF5", "openPrincipleAction(" + JSON.stringify(p.id) + ")", true) : "") + (isProbation && practiceCount > 0 ? principleButton("\u2705 \u901A\u8FC7\u5B9E\u8DF5\u9A8C\u8BC1 \xB7 \u8F6C\u5165\u6B63\u5F0F\u76EE\u5F55", "promotePersonalPrincipleToFormal(" + JSON.stringify(p.id) + ")", false) : "") + "</div></article>";
-    }).join("") : '<div class="note-card-box principle-empty-stage"><p>' + (principleListView === "formal" ? "\u8FD9\u4E00\u76EE\u8FD8\u6CA1\u6709\u901A\u8FC7\u5B9E\u8DF5\u9A8C\u8BC1\u7684\u6B63\u5F0F\u89C4\u8303\u3002\u8BF7\u5148\u4ECE\u89C4\u5212\u6A21\u5757\u7684\u590D\u76D8\u5361\u7247\u6C89\u6DC0\uFF0C\u6216\u63A5\u6536\u5BB6\u957F\u90AE\u4EF6\u7EA6\u5B9A\u8FDB\u5165\u8003\u5BDF\u671F\uFF0C\u5B8C\u6210\u5B9E\u8DF5\u9A8C\u8BC1\u540E\u5373\u53EF\u8F6C\u5165\u6B63\u5F0F\u76EE\u5F55\u3002" : "\u8FD9\u4E00\u76EE\u5F53\u524D\u6CA1\u6709\u8BE5\u72B6\u6001\u4E0B\u7684\u884C\u4E3A\u89C4\u8303\u3002") + "</p></div>") + "</div>";
+    const emptySingle = principleListView === "formal" ? "\u8FD9\u4E00\u76EE\u8FD8\u6CA1\u6709\u901A\u8FC7\u5B9E\u8DF5\u9A8C\u8BC1\u7684\u6B63\u5F0F\u89C4\u8303\u3002\u8BF7\u5148\u4ECE\u89C4\u5212\u6A21\u5757\u7684\u590D\u76D8\u5361\u7247\u6C89\u6DC0\uFF0C\u6216\u63A5\u6536\u5BB6\u957F\u90AE\u4EF6\u7EA6\u5B9A\u8FDB\u5165\u8003\u5BDF\u671F\uFF0C\u5B8C\u6210\u5B9E\u8DF5\u9A8C\u8BC1\u540E\u5373\u53EF\u6536\u5F55\u5165\u5377\u3002" : "\u8FD9\u4E00\u76EE\u5F53\u524D\u6CA1\u6709\u8BE5\u72B6\u6001\u4E0B\u7684\u884C\u4E3A\u89C4\u8303\u3002";
+    list.innerHTML = stageHint + '<div class="principles-single-stage"><section class="principle-single-banner">  <div class="principle-single-top">    <div><span class="principle-chapter-layer">' + escapeIslandText(s.layer) + " \xB7 \u7B2C" + s.order + "\u76EE</span><h3>" + s.icon + " " + escapeIslandText(s.name) + " \xB7 " + escapeIslandText(s.label) + '</h3><p class="principle-child-plain">' + escapeIslandText(s.childPlain) + '</p></div>    <div class="principle-single-nav">' + principleButton("\u25C0\uFE0F " + principleSteps[prevKey].name, "setPrincipleStepFilter(" + JSON.stringify(prevKey) + ")", true) + principleButton("\u{1F4DC} \u5168\u666F", "setPrincipleStepFilter('all')", true) + principleButton(principleSteps[nextKey].name + " \u25B6\uFE0F", "setPrincipleStepFilter(" + JSON.stringify(nextKey) + ")", true) + '</div>  </div>  <details class="principle-classic-fold"><summary>\u{1F4DC} \u5BFC\u8BFB\u539F\u8BDD\u4E0E\u751F\u6D3B\u5C0F\u4F8B\u5B50</summary><blockquote>\u201C' + escapeIslandText(s.classicQuote) + "\u201D</blockquote><p>\u751F\u6D3B\u5C0F\u4F8B\u5B50\uFF1A" + escapeIslandText(s.lifeExample) + '</p></details></section><article class="principle-folio-sheet">  <header class="principle-folio-header"><span class="principle-folio-title">\u300A' + escapeIslandText(s.name) + '\u7BC7\u300B</span><span class="principle-chapter-badge">' + (stepItems.length ? "\u5171 " + stepItems.length + " \u5219" : "\u865A\u5E2D\u5F85\u64B0") + "</span></header>" + principleClassicalPassageHtml(stepItems, emptySingle, true) + (stepItems.length ? '<p class="principle-folio-hint">\u{1F4A1} \u70B9\u51FB\u7BC7\u4E2D\u4EFB\u610F\u4E00\u6761\u884C\u4E3A\u89C4\u8303\u6587\u5B57\uFF0C\u5373\u53EF\u5F39\u51FA\u8BE5\u89C4\u8303\u7684\u5B8C\u6574\u8BF4\u660E\u3001\u51FA\u5904\u3001\u5B9E\u8DF5\u8BB0\u5F55\u4E0E\u64CD\u4F5C\u3002</p>' : "") + "</article></div>";
     if (pagesEl)
-      pagesEl.innerHTML = pages > 1 ? principleButton("\u4E0A\u4E00\u9875", "setPrinciplePage(-1)") + "<span>\u7B2C " + (principleListPage + 1) + " / " + pages + " \u9875</span>" + principleButton("\u4E0B\u4E00\u9875", "setPrinciplePage(1)") : "";
+      pagesEl.innerHTML = "";
   }
   function openPrincipleClassicsGuide() {
     principleDialog(
@@ -28853,8 +28872,10 @@ function bootPrototypeRuntime() {
     window2.principleRenderOriginStrip = principleRenderOriginStrip;
   if (typeof principleRenderEightTabs === "function")
     window2.principleRenderEightTabs = principleRenderEightTabs;
-  if (typeof principleCardCompactHtml === "function")
-    window2.principleCardCompactHtml = principleCardCompactHtml;
+  if (typeof principleChineseOrdinal === "function")
+    window2.principleChineseOrdinal = principleChineseOrdinal;
+  if (typeof principleClassicalPassageHtml === "function")
+    window2.principleClassicalPassageHtml = principleClassicalPassageHtml;
   if (typeof refreshPrincipleList === "function")
     window2.refreshPrincipleList = refreshPrincipleList;
   if (typeof openPrincipleClassicsGuide === "function")

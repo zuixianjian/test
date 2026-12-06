@@ -17448,12 +17448,31 @@ function principleRenderEightTabs(items){
   }).join('');
 }
 
-function principleCardCompactHtml(p){
-  return '<article class="principle-norm-item" onclick="openPersonalPrinciple('+escapeIslandText(JSON.stringify(p.id))+')">'
-    +'<div class="principle-norm-top"><strong>'+escapeIslandText(p.title)+'</strong>'+principleStageBadgeHtml(p)+'</div>'
-    +'<p class="principle-norm-text">'+escapeIslandText(p.statement.slice(0,90))+(p.statement.length>90?'…':'')+'</p>'
-    +'<div class="principle-norm-meta">'+principleOriginBadgeHtml(p)+'<span>'+escapeIslandText(p.date)+'</span><span>'+p.sourceRefs.length+' 条经历 · '+p.actionRefs.length+' 次考察实践</span></div>'
-    +'</article>';
+function principleChineseOrdinal(n){
+  const digits=['零','一','二','三','四','五','六','七','八','九'];
+  if(!Number.isFinite(n)||n<=0)return String(n);
+  if(n<10)return digits[n];
+  if(n<20)return '十'+(n===10?'':digits[n%10]);
+  if(n<100)return digits[Math.floor(n/10)]+'十'+(n%10?digits[n%10]:'');
+  return String(n);
+}
+
+function principleClassicalPassageHtml(stepItems,emptyText,large=false){
+  if(!stepItems.length)return '<div class="principle-classical-scroll is-empty'+(large?' is-folio':'')+'"><p class="principle-chapter-empty">'+escapeIslandText(emptyText)+'</p></div>';
+  const entries=stepItems.map((p,idx)=>{
+    const cleanTitle=String(p.title||'').trim();
+    const hasStop=/[。！？；.!?]$/.test(cleanTitle);
+    const isProbation=!p.archived&&principleStage(p)==='probation';
+    const practiceCount=isProbation?principlePracticeRecords(getDomainState(),p).length:0;
+    const seal=isProbation?(practiceCount>0?'<em class="principle-classic-seal is-ready">可转正</em>':'<em class="principle-classic-seal">考察</em>'):(p.archived?'<em class="principle-classic-seal is-archived">已收起</em>':'');
+    return '<span role="button" tabindex="0" class="principle-classic-entry" data-principle-id="'+escapeIslandText(p.id)+'" onclick="openPersonalPrinciple('+escapeIslandText(JSON.stringify(p.id))+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}" title="点击查看《'+escapeIslandText(cleanTitle)+'》详细内容">'
+      +'<span class="principle-classic-num">'+principleChineseOrdinal(idx+1)+'、</span>'
+      +'<span class="principle-classic-title">'+escapeIslandText(cleanTitle)+'</span>'
+      +(hasStop?'':'<span class="principle-classic-punct">。</span>')
+      +seal
+      +'</span>';
+  }).join('<span class="principle-classic-sep" aria-hidden="true">　</span>');
+  return '<div class="principle-classical-scroll'+(large?' is-folio':'')+'"><div class="principle-classical-passage" role="list">'+entries+'</div></div>';
 }
 
 function refreshPrincipleList(){
@@ -17473,18 +17492,20 @@ function refreshPrincipleList(){
     if(pagesEl)pagesEl.innerHTML='';
     list.innerHTML=stageHint+'<div class="principles-eight-grid">'+principleStepKeys.map(key=>{
       const s=principleSteps[key],stepItems=items.filter(p=>p.step===key);
+      const emptyMsg=principleListView==='formal'?'此篇虚席待撰，待实践验证后收录入卷。':'此篇当前暂无该状态下的行为规范。';
       return '<section class="principle-chapter-card" data-step="'+key+'">'
         +'<header class="principle-chapter-head">'
         +'  <div><span class="principle-chapter-layer">'+escapeIslandText(s.layer)+'</span><h3>'+s.icon+' 第'+s.order+'目 · '+escapeIslandText(s.name)+'</h3></div>'
-        +'  <span class="principle-chapter-badge">'+(stepItems.length?stepItems.length+' 条规范':'待沉淀')+'</span>'
+        +'  <span class="principle-chapter-badge">'+(stepItems.length?'共 '+stepItems.length+' 则':'待撰')+'</span>'
         +'</header>'
         +'<p class="principle-child-plain">'+escapeIslandText(s.childPlain)+'</p>'
         +'<details class="principle-classic-fold"><summary>📜 读一句导读原话</summary><blockquote>“'+escapeIslandText(s.classicQuote)+'”</blockquote><p class="growth-muted">生活小例子：'+escapeIslandText(s.lifeExample)+'</p></details>'
         +'<div class="principle-chapter-items">'
-        +  (stepItems.length?stepItems.slice(0,3).map(principleCardCompactHtml).join('')+(stepItems.length>3?'<p class="growth-muted">还有 '+(stepItems.length-3)+' 条，点下方“看这一目”查看全部。</p>':''):'<p class="principle-chapter-empty">'+(principleListView==='formal'?'还没有通过实践验证并收入“'+escapeIslandText(s.name)+'”的正式规范。':'“'+escapeIslandText(s.name)+'”当前没有该状态下的记录。')+'</p>')
+        +  principleClassicalPassageHtml(stepItems,emptyMsg,false)
         +'</div>'
         +'<footer class="principle-chapter-foot">'
-        +  principleButton('📖 看这一目','setPrincipleStepFilter('+JSON.stringify(key)+')',true)
+        +  (stepItems.length?'<span class="principle-click-tip">点击文中规范可查看详情</span>':'')
+        +  principleButton('📖 展阅本篇','setPrincipleStepFilter('+JSON.stringify(key)+')',true)
         +'</footer>'
         +'</section>';
     }).join('')+'</div>';
@@ -17494,7 +17515,7 @@ function refreshPrincipleList(){
   const s=principleSteps[principleStepFilter],stepIdx=principleStepKeys.indexOf(principleStepFilter),totalSteps=principleStepKeys.length;
   const prevKey=principleStepKeys[(stepIdx+totalSteps-1)%totalSteps],nextKey=principleStepKeys[(stepIdx+1)%totalSteps];
   const stepItems=items.filter(p=>p.step===principleStepFilter);
-  const pages=Math.max(1,Math.ceil(stepItems.length/8));principleListPage=Math.max(0,Math.min(principleListPage,pages-1));
+  const emptySingle=principleListView==='formal'?'这一目还没有通过实践验证的正式规范。请先从规划模块的复盘卡片沉淀，或接收家长邮件约定进入考察期，完成实践验证后即可收录入卷。':'这一目当前没有该状态下的行为规范。';
   list.innerHTML=stageHint+'<div class="principles-single-stage">'
     +'<section class="principle-single-banner">'
     +'  <div class="principle-single-top">'
@@ -17503,24 +17524,13 @@ function refreshPrincipleList(){
     +'  </div>'
     +'  <details class="principle-classic-fold"><summary>📜 导读原话与生活小例子</summary><blockquote>“'+escapeIslandText(s.classicQuote)+'”</blockquote><p>生活小例子：'+escapeIslandText(s.lifeExample)+'</p></details>'
     +'</section>'
-    +(stepItems.length?stepItems.slice(principleListPage*8,(principleListPage+1)*8).map(p=>{
-      const practiceCount=principlePracticeRecords(getDomainState(),p).length,isProbation=!p.archived&&principleStage(p)==='probation';
-      return '<article class="principle-card">'
-        +'<div class="principle-norm-top"><div class="principle-norm-meta">'+principleOriginBadgeHtml(p)+'<small>'+escapeIslandText(p.date)+'</small></div>'+principleStageBadgeHtml(p)+'</div>'
-        +'<h3>'+escapeIslandText(p.title)+'</h3>'
-        +'<p class="principle-story">'+escapeIslandText(p.statement)+'</p>'
-        +(p.classicQuote?'<blockquote class="principle-inline-quote">📜 '+escapeIslandText(p.classicQuote)+'</blockquote>':'')
-        +'<p class="growth-muted">'+p.sourceRefs.length+' 条关联经历 · '+p.actionRefs.length+' 次安排实践 · '+practiceCount+' 次已验证打卡</p>'
-        +'<div class="principles-toolbar">'
-        +  principleButton('详阅与回看','openPersonalPrinciple('+JSON.stringify(p.id)+')',true)
-        +  (!p.archived?principleButton(isProbation?'🧪 安排考察实践':'安排巩固实践','openPrincipleAction('+JSON.stringify(p.id)+')',true):'')
-        +  (isProbation&&practiceCount>0?principleButton('✅ 通过实践验证 · 转入正式目录','promotePersonalPrincipleToFormal('+JSON.stringify(p.id)+')',false):'')
-        +'</div>'
-        +'</article>';
-    }).join('')
-      :'<div class="note-card-box principle-empty-stage"><p>'+(principleListView==='formal'?'这一目还没有通过实践验证的正式规范。请先从规划模块的复盘卡片沉淀，或接收家长邮件约定进入考察期，完成实践验证后即可转入正式目录。':'这一目当前没有该状态下的行为规范。')+'</p></div>')
+    +'<article class="principle-folio-sheet">'
+    +'  <header class="principle-folio-header"><span class="principle-folio-title">《'+escapeIslandText(s.name)+'篇》</span><span class="principle-chapter-badge">'+(stepItems.length?'共 '+stepItems.length+' 则':'虚席待撰')+'</span></header>'
+    +   principleClassicalPassageHtml(stepItems,emptySingle,true)
+    +(stepItems.length?'<p class="principle-folio-hint">💡 点击篇中任意一条行为规范文字，即可弹出该规范的完整说明、出处、实践记录与操作。</p>':'')
+    +'</article>'
     +'</div>';
-  if(pagesEl)pagesEl.innerHTML=pages>1?(principleButton('上一页','setPrinciplePage(-1)')+'<span>第 '+(principleListPage+1)+' / '+pages+' 页</span>'+principleButton('下一页','setPrinciplePage(1)')):'';
+  if(pagesEl)pagesEl.innerHTML='';
 }
 
 function openPrincipleClassicsGuide(){
@@ -19648,7 +19658,8 @@ window.addEventListener('youth-island:domain-event',()=>{
   if (typeof principleRenderStageBar === "function") (window as any).principleRenderStageBar = principleRenderStageBar;
   if (typeof principleRenderOriginStrip === "function") (window as any).principleRenderOriginStrip = principleRenderOriginStrip;
   if (typeof principleRenderEightTabs === "function") (window as any).principleRenderEightTabs = principleRenderEightTabs;
-  if (typeof principleCardCompactHtml === "function") (window as any).principleCardCompactHtml = principleCardCompactHtml;
+  if (typeof principleChineseOrdinal === "function") (window as any).principleChineseOrdinal = principleChineseOrdinal;
+  if (typeof principleClassicalPassageHtml === "function") (window as any).principleClassicalPassageHtml = principleClassicalPassageHtml;
   if (typeof refreshPrincipleList === "function") (window as any).refreshPrincipleList = refreshPrincipleList;
   if (typeof openPrincipleClassicsGuide === "function") (window as any).openPrincipleClassicsGuide = openPrincipleClassicsGuide;
   if (typeof openPrincipleFromReviewNode === "function") (window as any).openPrincipleFromReviewNode = openPrincipleFromReviewNode;

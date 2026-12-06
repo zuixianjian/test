@@ -11759,18 +11759,35 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root .principle-classic-fold blockquote,
 .youth-island-plugin-root .principle-inline-quote{margin:8px 0 4px;padding:8px 12px;border-left:3px solid #c9624c;background:#fff4cf;border-radius:8px;font-family:"STSong","Songti SC","SimSun",serif;font-size:14px;color:#5a3824}
 .youth-island-plugin-root .principle-chapter-items{display:flex;flex-direction:column;gap:8px;flex:1}
-.youth-island-plugin-root .principle-chapter-empty{margin:0;padding:10px 12px;border-radius:12px;background:#fffbee;color:#725335;font-size:13px;line-height:1.6}
-.youth-island-plugin-root .principle-norm-item{padding:10px 12px;border-radius:14px;background:#fffbee;border:1.5px solid #d4b483;cursor:pointer;transition:transform .12s ease,border-color .12s ease}
-.youth-island-plugin-root .principle-norm-item:hover{border-color:#b98649;transform:translateY(-1px)}
-.youth-island-plugin-root .principle-norm-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.youth-island-plugin-root .principle-norm-top strong{font-size:15px;color:#5a3824}
-.youth-island-plugin-root .principle-norm-text{margin:6px 0;font-size:13.5px;line-height:1.55;color:#66462a}
-.youth-island-plugin-root .principle-norm-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:#725335}
+.youth-island-plugin-root .principle-chapter-empty{margin:0;padding:8px 6px;color:#8e7250;font-family:"Kaiti SC","STKaiti","KaiTi","STSong","Songti SC","SimSun",serif;font-size:14.5px;line-height:1.9;text-align:center}
+.youth-island-plugin-root .principle-classical-scroll{position:relative;flex:1;padding:14px 16px;border-radius:14px;border:1.5px solid #d2b27c;background:linear-gradient(180deg,#fffef6 0%,#fcf4de 100%);box-shadow:inset 0 0 0 3px #fffaf0,inset 0 0 0 4px #e5cfa480;max-height:260px;overflow-y:auto;scrollbar-width:thin}
+.youth-island-plugin-root .principle-classical-scroll.is-empty{display:flex;align-items:center;justify-content:center;min-height:84px;background:#fffcf2}
+.youth-island-plugin-root .principle-classical-scroll.is-folio{max-height:none;padding:24px 28px;border-width:2px}
+.youth-island-plugin-root .principle-classical-passage{font-family:"Kaiti SC","STKaiti","KaiTi","STSong","Songti SC","SimSun",serif;font-size:16.5px;line-height:2.2;letter-spacing:.06em;color:#3d2614;text-indent:2em;text-align:justify;word-break:break-word}
+.youth-island-plugin-root .principle-classical-scroll.is-folio .principle-classical-passage{font-size:19px;line-height:2.45;letter-spacing:.08em}
+.youth-island-plugin-root .principle-classic-entry{display:inline;padding:2px 3px;border-bottom:1.5px dotted #c9995a;border-radius:4px;color:#3d2614;cursor:pointer;transition:background .14s ease,color .14s ease,border-color .14s ease}
+.youth-island-plugin-root .principle-classic-entry:hover,
+.youth-island-plugin-root .principle-classic-entry:focus-visible{background:#ffefc4;color:#8e2514;border-bottom:1.5px solid #c9624c;outline:none}
+.youth-island-plugin-root .principle-classic-num{color:#b33b24;font-weight:700}
+.youth-island-plugin-root .principle-classic-punct{color:#a46d3d}
+.youth-island-plugin-root .principle-classic-sep{user-select:none}
+.youth-island-plugin-root .principle-classic-seal{display:inline-block;margin-left:4px;padding:0 5px;border-radius:4px;border:1px solid #d4922a;background:#fff4d1;color:#8c5406;font-style:normal;font-family:system-ui,sans-serif;font-size:10.5px;line-height:1.5;vertical-align:middle;letter-spacing:0}
+.youth-island-plugin-root .principle-classic-seal.is-ready{border-color:#6e9e56;background:#e8f6df;color:#28551d;font-weight:700}
+.youth-island-plugin-root .principle-classic-seal.is-archived{border-color:#a5a092;background:#f0eee7;color:#666052}
+.youth-island-plugin-root .principle-click-tip{font-size:11.5px;color:#91744e;align-self:center;margin-right:auto}
+.youth-island-plugin-root .principle-folio-sheet{padding:20px 22px;border-radius:20px;background:var(--island-paper,#fffdf2);border:2px solid #b9864999;box-shadow:inset 0 0 0 3px #fff9df,0 4px 0 #78542d26;display:flex;flex-direction:column;gap:14px}
+.youth-island-plugin-root .principle-folio-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:2px dashed #b9864945}
+.youth-island-plugin-root .principle-folio-title{font-family:"Kaiti SC","STKaiti","KaiTi","STSong","Songti SC","SimSun",serif;font-size:22px;font-weight:800;color:#683318;letter-spacing:.12em}
+.youth-island-plugin-root .principle-folio-hint{margin:0;font-size:12.5px;color:#8a6c45;text-align:center}
 .youth-island-plugin-root .principle-origin-pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid #b9864973;background:#fff4cf;color:#5a3824}
 .youth-island-plugin-root .principle-origin-pill.is-classics_practice{background:#fff1ed;border-color:#e09a89;color:#8c2d1d}
 .youth-island-plugin-root .principle-origin-pill.is-module_summary{background:#ecf7e4;border-color:#9cc286;color:#2c5222}
-.youth-island-plugin-root .principle-chapter-foot{display:flex;gap:8px;flex-wrap:wrap;padding-top:6px;border-top:1px dashed #b9864938}
-.youth-island-plugin-root .principle-chapter-foot button{flex:1 1 110px}
+.youth-island-plugin-root .principle-origin-pill.is-parent_email{background:#eef4ff;border-color:#93b4e8;color:#1f4884}
+.youth-island-plugin-root .principle-norm-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.youth-island-plugin-root .principle-norm-text{margin:6px 0;font-size:13.5px;line-height:1.55;color:#66462a}
+.youth-island-plugin-root .principle-norm-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:#725335}
+.youth-island-plugin-root .principle-chapter-foot{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding-top:6px;border-top:1px dashed #b9864938}
+.youth-island-plugin-root .principle-chapter-foot button{flex:0 0 auto;min-width:110px}
 .youth-island-plugin-root .principles-single-stage{display:flex;flex-direction:column;gap:14px}
 .youth-island-plugin-root .principle-single-banner{padding:18px 20px;border-radius:20px;background:linear-gradient(155deg,#fffdf2,#fff4cf);border:2px solid #b98649;box-shadow:inset 0 0 0 3px #fff9df,0 4px 0 #78542d26}
 .youth-island-plugin-root .principle-single-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}

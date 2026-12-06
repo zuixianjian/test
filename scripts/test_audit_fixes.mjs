@@ -505,6 +505,23 @@ export default async function({evaluate}){
     const noDailyRecordsInHall=hallEntries.every(e=>e.kind==='achievement'||e.kind==='highlight')&&!achHallText.includes('每日起跑加速练习')&&!achHallText.includes('第一次阶段测试评估');
     out.achievementHallOnlyShowsTrueAchievementsAndAutoPrecipitatesMetGoal=afterDailyCount===achCountBefore&&afterUnmetCount===achCountBefore&&notAutoDumpedBeforeClick&&unmetCardHasNoDeposit&&metCardHasDepositLabel&&depositedOk&&!!metAward&&metAward.projectType==='dojo'&&metAward.metrics?.[0]?.actual==='15.4'&&!!manualCreated&&manualCreated.projectType==='study'&&noDailyRecordsInHall&&achHallText.includes('百米跑进16秒')&&achHallText.includes('年级数学趣味赛一等奖')&&!achHallText.includes('成长对照与年鉴');
 
+    // 36. Behavior Code classical prose display: dimension cards render norm titles as clickable classical entries; clicking opens full detail dialog
+    const gData=window.DOMAIN_STATE.growth;
+    gData.principles.push(
+      {id:'cls-p1',revisionId:'r1',step:'gewu',stage:'formal',formationOrigin:'module_summary',sourcePavilion:'study',title:'错题要写清错因再重做一遍',statement:'每次遇到错题先写出为什么错，隔一天再独立重做一遍。',reason:'查漏补缺',question:'',date:today,sourceRefs:[],actionRefs:[],versions:[],archived:false,updatedAt:new Date().toISOString()},
+      {id:'cls-p2',revisionId:'r2',step:'gewu',stage:'formal',formationOrigin:'module_summary',sourcePavilion:'study',title:'先读清题目再落笔作答',statement:'读题两遍圈出关键词再动笔。',reason:'减少粗心',question:'',date:today,sourceRefs:[],actionRefs:[],versions:[],archived:false,updatedAt:new Date().toISOString()}
+    );
+    window.enterSecondaryWorkspace('tree','specialized');
+    window.setPrincipleView('formal');
+    window.setPrincipleStepFilter('all');
+    const classicalEntries=document.querySelectorAll('#principles-workspace .principle-chapter-card[data-step="gewu"] .principle-classic-entry');
+    const chapterScroll=document.querySelector('#principles-workspace .principle-chapter-card[data-step="gewu"] .principle-classical-scroll');
+    const noBulkySubCardsInChapter=!document.querySelector('#principles-workspace .principle-chapter-card .principle-norm-item');
+    classicalEntries[0]?.click();
+    const detailModalOpen=!!document.getElementById('principle-detail')&&(document.getElementById('principle-detail').textContent||'').includes('错题要写清错因再重做一遍')&&(document.getElementById('principle-detail').textContent||'').includes('隔一天再独立重做一遍');
+    window.closeGrowthDialog('principle-detail');
+    out.behaviorCodeClassicalTextScrollAndDetailPopup=classicalEntries.length===2&&!!chapterScroll&&noBulkySubCardsInChapter&&classicalEntries[0].textContent.includes('一、')&&classicalEntries[1].textContent.includes('二、')&&detailModalOpen;
+
     return out;
   })()`);
 

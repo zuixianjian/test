@@ -12842,18 +12842,35 @@ select.island-select-native { display:none!important; }
 .principle-classic-fold summary{cursor:pointer;font-size:13px;font-weight:700;color:#725335;min-height:36px;display:list-item;align-content:center}
 .principle-classic-fold blockquote,.principle-inline-quote{margin:8px 0 4px;padding:8px 12px;border-left:3px solid #c9624c;background:#fff4cf;border-radius:8px;font-family:"STSong","Songti SC","SimSun",serif;font-size:14px;color:#5a3824}
 .principle-chapter-items{display:flex;flex-direction:column;gap:8px;flex:1}
-.principle-chapter-empty{margin:0;padding:10px 12px;border-radius:12px;background:#fffbee;color:#725335;font-size:13px;line-height:1.6}
-.principle-norm-item{padding:10px 12px;border-radius:14px;background:#fffbee;border:1.5px solid #d4b483;cursor:pointer;transition:transform .12s ease,border-color .12s ease}
-.principle-norm-item:hover{border-color:#b98649;transform:translateY(-1px)}
-.principle-norm-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.principle-norm-top strong{font-size:15px;color:#5a3824}
-.principle-norm-text{margin:6px 0;font-size:13.5px;line-height:1.55;color:#66462a}
-.principle-norm-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:#725335}
+.principle-chapter-empty{margin:0;padding:8px 6px;color:#8e7250;font-family:"Kaiti SC","STKaiti","KaiTi","STSong","Songti SC","SimSun",serif;font-size:14.5px;line-height:1.9;text-align:center}
+/* Classical Chinese manuscript scroll display inside each dimension card */
+.principle-classical-scroll{position:relative;flex:1;padding:14px 16px;border-radius:14px;border:1.5px solid #d2b27c;background:linear-gradient(180deg,#fffef6 0%,#fcf4de 100%);box-shadow:inset 0 0 0 3px #fffaf0,inset 0 0 0 4px #e5cfa480;max-height:260px;overflow-y:auto;scrollbar-width:thin}
+.principle-classical-scroll.is-empty{display:flex;align-items:center;justify-content:center;min-height:84px;background:#fffcf2}
+.principle-classical-scroll.is-folio{max-height:none;padding:24px 28px;border-width:2px}
+.principle-classical-passage{font-family:"Kaiti SC","STKaiti","KaiTi","STSong","Songti SC","SimSun",serif;font-size:16.5px;line-height:2.2;letter-spacing:.06em;color:#3d2614;text-indent:2em;text-align:justify;word-break:break-word}
+.principle-classical-scroll.is-folio .principle-classical-passage{font-size:19px;line-height:2.45;letter-spacing:.08em}
+.principle-classic-entry{display:inline;padding:2px 3px;border-bottom:1.5px dotted #c9995a;border-radius:4px;color:#3d2614;cursor:pointer;transition:background .14s ease,color .14s ease,border-color .14s ease}
+.principle-classic-entry:hover,.principle-classic-entry:focus-visible{background:#ffefc4;color:#8e2514;border-bottom:1.5px solid #c9624c;outline:none}
+.principle-classic-num{color:#b33b24;font-weight:700}
+.principle-classic-punct{color:#a46d3d}
+.principle-classic-sep{user-select:none}
+.principle-classic-seal{display:inline-block;margin-left:4px;padding:0 5px;border-radius:4px;border:1px solid #d4922a;background:#fff4d1;color:#8c5406;font-style:normal;font-family:system-ui,sans-serif;font-size:10.5px;line-height:1.5;vertical-align:middle;letter-spacing:0}
+.principle-classic-seal.is-ready{border-color:#6e9e56;background:#e8f6df;color:#28551d;font-weight:700}
+.principle-classic-seal.is-archived{border-color:#a5a092;background:#f0eee7;color:#666052}
+.principle-click-tip{font-size:11.5px;color:#91744e;align-self:center;margin-right:auto}
+.principle-folio-sheet{padding:20px 22px;border-radius:20px;background:var(--island-paper,#fffdf2);border:2px solid #b9864999;box-shadow:inset 0 0 0 3px #fff9df,0 4px 0 #78542d26;display:flex;flex-direction:column;gap:14px}
+.principle-folio-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:2px dashed #b9864945}
+.principle-folio-title{font-family:"Kaiti SC","STKaiti","KaiTi","STSong","Songti SC","SimSun",serif;font-size:22px;font-weight:800;color:#683318;letter-spacing:.12em}
+.principle-folio-hint{margin:0;font-size:12.5px;color:#8a6c45;text-align:center}
 .principle-origin-pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid #b9864973;background:#fff4cf;color:#5a3824}
 .principle-origin-pill.is-classics_practice{background:#fff1ed;border-color:#e09a89;color:#8c2d1d}
 .principle-origin-pill.is-module_summary{background:#ecf7e4;border-color:#9cc286;color:#2c5222}
-.principle-chapter-foot{display:flex;gap:8px;flex-wrap:wrap;padding-top:6px;border-top:1px dashed #b9864938}
-.principle-chapter-foot button{flex:1 1 110px}
+.principle-origin-pill.is-parent_email{background:#eef4ff;border-color:#93b4e8;color:#1f4884}
+.principle-norm-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.principle-norm-text{margin:6px 0;font-size:13.5px;line-height:1.55;color:#66462a}
+.principle-norm-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:#725335}
+.principle-chapter-foot{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding-top:6px;border-top:1px dashed #b9864938}
+.principle-chapter-foot button{flex:0 0 auto;min-width:110px}
 .principles-single-stage{display:flex;flex-direction:column;gap:14px}
 .principle-single-banner{padding:18px 20px;border-radius:20px;background:linear-gradient(155deg,#fffdf2,#fff4cf);border:2px solid #b98649;box-shadow:inset 0 0 0 3px #fff9df,0 4px 0 #78542d26}
 .principle-single-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
@@ -13552,7 +13569,7 @@ select.island-select-native { display:none!important; }
 </style>
 </head>
 <body>
-<div class="global-header product-contract-banner" data-product-contract="3">1.9.2 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
+<div class="global-header product-contract-banner" data-product-contract="3">1.9.3 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
   <!-- 顶部主控导航栏 (设备控制与主模态切换) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -33507,12 +33524,31 @@ function principleRenderEightTabs(items){
   }).join('');
 }
 
-function principleCardCompactHtml(p){
-  return '<article class="principle-norm-item" onclick="openPersonalPrinciple('+escapeIslandText(JSON.stringify(p.id))+')">'
-    +'<div class="principle-norm-top"><strong>'+escapeIslandText(p.title)+'</strong>'+principleStageBadgeHtml(p)+'</div>'
-    +'<p class="principle-norm-text">'+escapeIslandText(p.statement.slice(0,90))+(p.statement.length>90?'…':'')+'</p>'
-    +'<div class="principle-norm-meta">'+principleOriginBadgeHtml(p)+'<span>'+escapeIslandText(p.date)+'</span><span>'+p.sourceRefs.length+' 条经历 · '+p.actionRefs.length+' 次考察实践</span></div>'
-    +'</article>';
+function principleChineseOrdinal(n){
+  const digits=['零','一','二','三','四','五','六','七','八','九'];
+  if(!Number.isFinite(n)||n<=0)return String(n);
+  if(n<10)return digits[n];
+  if(n<20)return '十'+(n===10?'':digits[n%10]);
+  if(n<100)return digits[Math.floor(n/10)]+'十'+(n%10?digits[n%10]:'');
+  return String(n);
+}
+
+function principleClassicalPassageHtml(stepItems,emptyText,large=false){
+  if(!stepItems.length)return '<div class="principle-classical-scroll is-empty'+(large?' is-folio':'')+'"><p class="principle-chapter-empty">'+escapeIslandText(emptyText)+'</p></div>';
+  const entries=stepItems.map((p,idx)=>{
+    const cleanTitle=String(p.title||'').trim();
+    const hasStop=/[。！？；.!?]$/.test(cleanTitle);
+    const isProbation=!p.archived&&principleStage(p)==='probation';
+    const practiceCount=isProbation?principlePracticeRecords(getDomainState(),p).length:0;
+    const seal=isProbation?(practiceCount>0?'<em class="principle-classic-seal is-ready">可转正</em>':'<em class="principle-classic-seal">考察</em>'):(p.archived?'<em class="principle-classic-seal is-archived">已收起</em>':'');
+    return '<span role="button" tabindex="0" class="principle-classic-entry" data-principle-id="'+escapeIslandText(p.id)+'" onclick="openPersonalPrinciple('+escapeIslandText(JSON.stringify(p.id))+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}" title="点击查看《'+escapeIslandText(cleanTitle)+'》详细内容">'
+      +'<span class="principle-classic-num">'+principleChineseOrdinal(idx+1)+'、</span>'
+      +'<span class="principle-classic-title">'+escapeIslandText(cleanTitle)+'</span>'
+      +(hasStop?'':'<span class="principle-classic-punct">。</span>')
+      +seal
+      +'</span>';
+  }).join('<span class="principle-classic-sep" aria-hidden="true">　</span>');
+  return '<div class="principle-classical-scroll'+(large?' is-folio':'')+'"><div class="principle-classical-passage" role="list">'+entries+'</div></div>';
 }
 
 function refreshPrincipleList(){
@@ -33532,18 +33568,20 @@ function refreshPrincipleList(){
     if(pagesEl)pagesEl.innerHTML='';
     list.innerHTML=stageHint+'<div class="principles-eight-grid">'+principleStepKeys.map(key=>{
       const s=principleSteps[key],stepItems=items.filter(p=>p.step===key);
+      const emptyMsg=principleListView==='formal'?'此篇虚席待撰，待实践验证后收录入卷。':'此篇当前暂无该状态下的行为规范。';
       return '<section class="principle-chapter-card" data-step="'+key+'">'
         +'<header class="principle-chapter-head">'
         +'  <div><span class="principle-chapter-layer">'+escapeIslandText(s.layer)+'</span><h3>'+s.icon+' 第'+s.order+'目 · '+escapeIslandText(s.name)+'</h3></div>'
-        +'  <span class="principle-chapter-badge">'+(stepItems.length?stepItems.length+' 条规范':'待沉淀')+'</span>'
+        +'  <span class="principle-chapter-badge">'+(stepItems.length?'共 '+stepItems.length+' 则':'待撰')+'</span>'
         +'</header>'
         +'<p class="principle-child-plain">'+escapeIslandText(s.childPlain)+'</p>'
         +'<details class="principle-classic-fold"><summary>📜 读一句导读原话</summary><blockquote>“'+escapeIslandText(s.classicQuote)+'”</blockquote><p class="growth-muted">生活小例子：'+escapeIslandText(s.lifeExample)+'</p></details>'
         +'<div class="principle-chapter-items">'
-        +  (stepItems.length?stepItems.slice(0,3).map(principleCardCompactHtml).join('')+(stepItems.length>3?'<p class="growth-muted">还有 '+(stepItems.length-3)+' 条，点下方“看这一目”查看全部。</p>':''):'<p class="principle-chapter-empty">'+(principleListView==='formal'?'还没有通过实践验证并收入“'+escapeIslandText(s.name)+'”的正式规范。':'“'+escapeIslandText(s.name)+'”当前没有该状态下的记录。')+'</p>')
+        +  principleClassicalPassageHtml(stepItems,emptyMsg,false)
         +'</div>'
         +'<footer class="principle-chapter-foot">'
-        +  principleButton('📖 看这一目','setPrincipleStepFilter('+JSON.stringify(key)+')',true)
+        +  (stepItems.length?'<span class="principle-click-tip">点击文中规范可查看详情</span>':'')
+        +  principleButton('📖 展阅本篇','setPrincipleStepFilter('+JSON.stringify(key)+')',true)
         +'</footer>'
         +'</section>';
     }).join('')+'</div>';
@@ -33553,7 +33591,7 @@ function refreshPrincipleList(){
   const s=principleSteps[principleStepFilter],stepIdx=principleStepKeys.indexOf(principleStepFilter),totalSteps=principleStepKeys.length;
   const prevKey=principleStepKeys[(stepIdx+totalSteps-1)%totalSteps],nextKey=principleStepKeys[(stepIdx+1)%totalSteps];
   const stepItems=items.filter(p=>p.step===principleStepFilter);
-  const pages=Math.max(1,Math.ceil(stepItems.length/8));principleListPage=Math.max(0,Math.min(principleListPage,pages-1));
+  const emptySingle=principleListView==='formal'?'这一目还没有通过实践验证的正式规范。请先从规划模块的复盘卡片沉淀，或接收家长邮件约定进入考察期，完成实践验证后即可收录入卷。':'这一目当前没有该状态下的行为规范。';
   list.innerHTML=stageHint+'<div class="principles-single-stage">'
     +'<section class="principle-single-banner">'
     +'  <div class="principle-single-top">'
@@ -33562,24 +33600,13 @@ function refreshPrincipleList(){
     +'  </div>'
     +'  <details class="principle-classic-fold"><summary>📜 导读原话与生活小例子</summary><blockquote>“'+escapeIslandText(s.classicQuote)+'”</blockquote><p>生活小例子：'+escapeIslandText(s.lifeExample)+'</p></details>'
     +'</section>'
-    +(stepItems.length?stepItems.slice(principleListPage*8,(principleListPage+1)*8).map(p=>{
-      const practiceCount=principlePracticeRecords(getDomainState(),p).length,isProbation=!p.archived&&principleStage(p)==='probation';
-      return '<article class="principle-card">'
-        +'<div class="principle-norm-top"><div class="principle-norm-meta">'+principleOriginBadgeHtml(p)+'<small>'+escapeIslandText(p.date)+'</small></div>'+principleStageBadgeHtml(p)+'</div>'
-        +'<h3>'+escapeIslandText(p.title)+'</h3>'
-        +'<p class="principle-story">'+escapeIslandText(p.statement)+'</p>'
-        +(p.classicQuote?'<blockquote class="principle-inline-quote">📜 '+escapeIslandText(p.classicQuote)+'</blockquote>':'')
-        +'<p class="growth-muted">'+p.sourceRefs.length+' 条关联经历 · '+p.actionRefs.length+' 次安排实践 · '+practiceCount+' 次已验证打卡</p>'
-        +'<div class="principles-toolbar">'
-        +  principleButton('详阅与回看','openPersonalPrinciple('+JSON.stringify(p.id)+')',true)
-        +  (!p.archived?principleButton(isProbation?'🧪 安排考察实践':'安排巩固实践','openPrincipleAction('+JSON.stringify(p.id)+')',true):'')
-        +  (isProbation&&practiceCount>0?principleButton('✅ 通过实践验证 · 转入正式目录','promotePersonalPrincipleToFormal('+JSON.stringify(p.id)+')',false):'')
-        +'</div>'
-        +'</article>';
-    }).join('')
-      :'<div class="note-card-box principle-empty-stage"><p>'+(principleListView==='formal'?'这一目还没有通过实践验证的正式规范。请先从规划模块的复盘卡片沉淀，或接收家长邮件约定进入考察期，完成实践验证后即可转入正式目录。':'这一目当前没有该状态下的行为规范。')+'</p></div>')
+    +'<article class="principle-folio-sheet">'
+    +'  <header class="principle-folio-header"><span class="principle-folio-title">《'+escapeIslandText(s.name)+'篇》</span><span class="principle-chapter-badge">'+(stepItems.length?'共 '+stepItems.length+' 则':'虚席待撰')+'</span></header>'
+    +   principleClassicalPassageHtml(stepItems,emptySingle,true)
+    +(stepItems.length?'<p class="principle-folio-hint">💡 点击篇中任意一条行为规范文字，即可弹出该规范的完整说明、出处、实践记录与操作。</p>':'')
+    +'</article>'
     +'</div>';
-  if(pagesEl)pagesEl.innerHTML=pages>1?(principleButton('上一页','setPrinciplePage(-1)')+'<span>第 '+(principleListPage+1)+' / '+pages+' 页</span>'+principleButton('下一页','setPrinciplePage(1)')):'';
+  if(pagesEl)pagesEl.innerHTML='';
 }
 
 function openPrincipleClassicsGuide(){
