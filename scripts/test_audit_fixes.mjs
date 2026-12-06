@@ -111,12 +111,15 @@ export default async function({evaluate}){
     const treeHeroText=document.querySelector('#principles-workspace .principles-book-hero')?.textContent||'';
     const treeTopActionHidden=document.getElementById('ws-top-action-btn')?.hidden===true;
     const noInModuleAddButtons=!treeHeroText.includes('古籍寻答')&&!document.querySelector('#principles-workspace [onclick*="openPrincipleEditor"]')&&!document.querySelector('#principles-workspace [onclick*="openPrincipleClassicFlow"]')&&treeTopActionHidden;
-    out.behaviorCodeNineCategoriesAndNoAddBtn=chapterCards.length===9&&!!document.querySelector('#principles-workspace .principle-chapter-card[data-step="jiafeng"]')&&classicFolds.length>=9&&footerText.includes('家庭约定')&&footerText.includes('家风导读')&&noInModuleAddButtons;
+    const jiafengCard=document.querySelector('#principles-workspace .principle-chapter-card[data-step="jiafeng"]');
+    const noDuplicateFamilyFooter=!document.querySelector('#principles-workspace .principles-footer-bar [onclick*="openFamilyPactModal"]');
+    out.behaviorCodeNineCategoriesAndNoAddBtn=chapterCards.length===9&&!!jiafengCard&&(jiafengCard.textContent||'').includes('家风与家庭约定')&&!!jiafengCard.querySelector('[onclick*="openFamilyProfile"]')&&classicFolds.length>=9&&noDuplicateFamilyFooter&&footerText.includes('家风导读')&&noInModuleAddButtons;
 
-    // 13. Single-chapter view switches cleanly with Prev/Next navigation (including 家风传递)
+    // 13. Single-chapter view switches cleanly with Prev/Next navigation (including unified 家风与家庭约定)
     window.setPrincipleStepFilter('jiafeng');
     const singleBanner=document.querySelector('.principle-single-banner')?.textContent||'';
-    out.behaviorCodeSingleChapter=singleBanner.includes('家风传递')&&singleBanner.includes('全景');
+    const singleUnifiedBar=document.querySelector('.principle-family-unified-bar')?.textContent||'';
+    out.behaviorCodeSingleChapter=singleBanner.includes('家风与家庭约定')&&singleBanner.includes('全景')&&singleUnifiedBar.includes('共同商定')&&singleUnifiedBar.includes('沟通与共同修复');
     window.setPrincipleStepFilter('all');
 
     // 14. Source 1: Planning view review card -> "📜 沉淀到行为规范" -> enters Probation (考察期), blocked from formal until practice verified
@@ -163,10 +166,10 @@ export default async function({evaluate}){
     out.classicsGuideOpens=guideText.includes('三纲领')&&guideText.includes('格物')&&guideText.includes('家风传递')&&guideNoCreate;
     window.closeGrowthDialog('principle-classics-guide');
 
-    // 17. Vault Markdown export includes stage, formation_origin & 家风传递, and persists cleanly across hydrate
+    // 17. Vault Markdown export includes stage, formation_origin & 家风与家庭约定, and persists cleanly across hydrate
     await window.__auditStorage.syncRuntimeToVault();
     const principleMdFiles=[...window.__auditFiles.entries()].filter(([k])=>k.includes('个人行为规范')&&k.endsWith('.md')).map(([,v])=>String(v));
-    out.principleMarkdownHasOrigin=principleMdFiles.some(t=>t.includes('formation_origin: "parent_email"')&&t.includes('stage: "probation"')&&t.includes('家风传递'))&&principleMdFiles.some(t=>t.includes('formation_origin: "module_summary"')&&t.includes('stage: "formal"'));
+    out.principleMarkdownHasOrigin=principleMdFiles.some(t=>t.includes('formation_origin: "parent_email"')&&t.includes('stage: "probation"')&&t.includes('家风与家庭约定'))&&principleMdFiles.some(t=>t.includes('formation_origin: "module_summary"')&&t.includes('stage: "formal"'));
     await window.__auditStorage.hydrateRuntimeFromVault();
     const restoredPrinciples=window.getDomainState().growth.principles;
     out.principlesPersistAfterHydrate=restoredPrinciples.some(p=>p.id===parentNorm.id&&p.formationOrigin==='parent_email'&&p.step==='jiafeng'&&p.stage==='probation')&&restoredPrinciples.some(p=>p.id===moduleNorm.id&&p.formationOrigin==='module_summary'&&p.stage==='formal');
@@ -521,6 +524,28 @@ export default async function({evaluate}){
     const detailModalOpen=!!document.getElementById('principle-detail')&&(document.getElementById('principle-detail').textContent||'').includes('错题要写清错因再重做一遍')&&(document.getElementById('principle-detail').textContent||'').includes('隔一天再独立重做一遍');
     window.closeGrowthDialog('principle-detail');
     out.behaviorCodeClassicalTextScrollAndDetailPopup=classicalEntries.length===2&&!!chapterScroll&&noBulkySubCardsInChapter&&classicalEntries[0].textContent.includes('一、')&&classicalEntries[1].textContent.includes('二、')&&detailModalOpen;
+
+    // 37. Family Pact merged into Behavior Code Jiafeng dimension: clauses sync into classical scroll, detail supports joint repair, tool shortcut routes to jiafeng
+    window.openFamilyProfile();
+    document.getElementById('domain-child').value='齐天';
+    document.getElementById('domain-guardians').value='爸爸妈妈';
+    document.getElementById('domain-clauses').value='孩子：按时完成作业再看动画\\n家长：先听完孩子说话不打断';
+    document.getElementById('domain-family-signed').checked=true;
+    window.saveFamilyProfile();
+    window.closeFamilyPactModal();
+    window.openChildTool('family');
+    const jiafengEntries=Array.from(document.querySelectorAll('#principles-workspace .principle-classic-entry'));
+    const childClauseEntry=jiafengEntries.find(el=>el.textContent.includes('按时完成作业'));
+    const parentClauseEntry=jiafengEntries.find(el=>el.textContent.includes('先听完孩子说话'));
+    childClauseEntry?.click();
+    const detailHasRepair=!!document.getElementById('principle-repair-reason');
+    document.getElementById('principle-repair-reason').value='今天多看了十分钟动画';
+    document.getElementById('principle-repair-action').value='明天提前定好闹钟收尾';
+    document.getElementById('principle-repair-days').value='3';
+    document.getElementById('principle-repair-confirm').checked=true;
+    const repairCreated=window.submitPrincipleRepair(childClauseEntry.dataset.principleId);
+    window.closeGrowthDialog('principle-detail');
+    out.familyPactMergedIntoJiafengWorks=!!childClauseEntry&&!!parentClauseEntry&&detailHasRepair&&!!repairCreated&&window.DOMAIN_STATE.projects.some(p=>p.id===repairCreated.remedyProjectId&&p.pavilion==='cultivation');
 
     return out;
   })()`);

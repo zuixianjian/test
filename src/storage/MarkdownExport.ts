@@ -4,7 +4,7 @@ const names: Record<string, string> = { goal: "目标", drill: "实训", habit: 
 const frequencies: Record<string, string> = { once: "一次", daily: "每日", weekdays: "工作日", weekly: "每周" };
 
 export function personalPrincipleMarkdown(item: any): string {
-  const stages: Record<string,string> = {gewu:"格物",zhizhi:"致知",chengyi:"诚意",zhengxin:"正心",xiushen:"修身",qijia:"齐家",zhiguo:"治国",pingtianxia:"平天下",jiafeng:"家风传递"};
+  const stages: Record<string,string> = {gewu:"格物",zhizhi:"致知",chengyi:"诚意",zhengxin:"正心",xiushen:"修身",qijia:"齐家",zhiguo:"治国",pingtianxia:"平天下",jiafeng:"家风与家庭约定"};
   const origins: Record<string,string> = {module_summary:"规划模块沉淀",parent_email:"家长邮件约定",classics_practice:"古籍寻答与实践（历史）",daily_reflection:"日常感悟（历史）"};
   const stageKey = item.stage === "formal" ? "formal" : "probation";
   const stageText = item.archived ? "已收起" : stageKey === "formal" ? "正式行为规范（已实践验证）" : "考察期（待实践验证）";
@@ -43,7 +43,7 @@ export function executionMarkdown(record: any): string {
 }
 export function familyMarkdown(family: any, repairs: any[] = []): string {
   const f = family || {};
-  return `---\ntype: family-pact\ngenerated_by: youth-holistic-growth-island\nversion: ${f.version || 0}\nsigned_at: ${JSON.stringify(f.signedAt || null)}\n---\n\n# 亲子共同公约\n\n${f.signedAt ? `孩子：${f.childName}\n监护人：${f.guardianNames}\n签署时间：${f.signedAt}\n版本：${f.version}\n\n${lines(f.clauses, c => `- ${{child:"孩子",guardian:"家长",together:"一起"}[c.actor as string] || "孩子"}：${c.text}（条款ID: ${c.id}）`)}` : "尚未共同签署。经典参考和个人手写笔记不代表家庭已同意的条款。"}\n\n## 沟通与修复\n${lines(repairs, r => `- ${r.date}：${r.reason}；约定版本 ${r.familyVersion}；改善项目ID ${r.remedyProjectId}；${r.repairStatus === "confirmed" ? "双方确认修复" : "尚待共同回看"}；${r.repairNote || ""}`)}\n\n本文件由家庭档案导出；修改条款请回插件共同确认并签署新版本。\n`;
+  return `---\ntype: family-pact\ngenerated_by: youth-holistic-growth-island\nversion: ${f.version || 0}\nsigned_at: ${JSON.stringify(f.signedAt || null)}\n---\n\n# 🏮 家风与家庭共同约定\n\n${f.signedAt ? `孩子：${f.childName}\n监护人：${f.guardianNames}\n签署时间：${f.signedAt}\n版本：${f.version}\n\n${lines(f.clauses, c => `- ${{child:"孩子",guardian:"家长",together:"一起"}[c.actor as string] || "孩子"}：${c.text}（条款ID: ${c.id}）`)}` : "尚未共同签署。经典参考和个人手写笔记不代表家庭已同意的条款。"}\n\n## 沟通与修复\n${lines(repairs, r => `- ${r.date}：${r.reason}；约定版本 ${r.familyVersion}；改善项目ID ${r.remedyProjectId}；${r.repairStatus === "confirmed" ? "双方确认修复" : "尚待共同回看"}；${r.repairNote || ""}`)}\n\n本文件由家庭档案导出；修改条款请回插件共同确认并签署新版本。\n`;
 }
 export function observationMarkdown(item: any): string {
   const fields: Record<string,string> = {feeling:"当时的感受",interpretation:"当时的理解",sourceKind:"信息来源",evidence:"依据",alternative:"其他解释",choice:"选择与影响",action:"想尝试的行动"};

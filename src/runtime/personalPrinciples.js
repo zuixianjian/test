@@ -89,7 +89,6 @@ renderTreeSpecializedWorkspace=function(){
     +'  3. <strong>考察期 → 正式目录</strong>：在考察期规范详情页点击「🧪 安排考察实践」并完成至少 1 次真实实践打卡后，点「✅ 通过实践验证 · 转入正式目录」即可收入正式行为规范目录。</p>'
     +'</details>'
     +'<footer class="principles-footer-bar">'
-    +   principleButton('📜 我们的家庭约定与共同修复','openFamilyPactModal()',true)
     +   principleButton('🔍 《大学》三纲八目与家风导读','openPrincipleClassicsGuide()',true)
     +'</footer>'
     +'</section>';
@@ -173,8 +172,74 @@ function principleClassicalPassageHtml(stepItems,emptyText,large=false){
   return '<div class="principle-classical-scroll'+(large?' is-folio':'')+'"><div class="principle-classical-passage" role="list">'+entries+'</div></div>';
 }
 
+function syncFamilyClausesIntoJiafeng(){
+  const state=getDomainState(),family=state?.family,data=growthData();
+  if(!family||!family.signedAt||!Array.isArray(family.clauses)||!family.clauses.length)return false;
+  const actorMap={child:'孩子',guardian:'家长',together:'一起'};
+  const activeClauseIds=new Set();
+  const signedDate=domainValidDate((family.signedAt||'').slice(0,10))?(family.signedAt||'').slice(0,10):domainDate();
+  let changed=false;
+  for(const clause of family.clauses){
+    if(!clause||!clause.id||!String(clause.text||'').trim())continue;
+    activeClauseIds.add(clause.id);
+    const actor=clause.actor||'child',actorLabel=actorMap[actor]||'孩子',cleanText=String(clause.text).trim();
+    const title=(actorLabel+'：'+cleanText).slice(0,30);
+    const statement=actorLabel+'共同约定：'+cleanText;
+    const reason=(family.childName||'孩子')+'与'+(family.guardianNames||'家长')+'共同商定（第'+(family.version||1)+'版）';
+    const existing=data.principles.find(p=>p.familyClauseId===clause.id);
+    if(existing){
+      if(existing.title!==title||existing.statement!==statement||existing.familyActor!==actor||existing.archived){
+        existing.title=title;existing.statement=statement;existing.reason=reason;existing.familyActor=actor;existing.familyVersion=family.version||1;existing.archived=false;existing.updatedAt=family.signedAt||new Date().toISOString();changed=true;
+      }
+    }else{
+      data.principles.push({
+        id:domainId('principle'),revisionId:domainId('principle-rev'),step:'jiafeng',stage:'formal',
+        formationOrigin:'parent_email',sourcePavilion:'',familyClauseId:clause.id,familyActor:actor,familyVersion:family.version||1,
+        title,statement,reason,question:'',date:signedDate,verifiedAt:family.signedAt||new Date().toISOString(),verifiedRecordIds:[],
+        sourceRefs:[],actionRefs:[],versions:[],archived:false,createdAt:family.signedAt||new Date().toISOString(),updatedAt:family.signedAt||new Date().toISOString()
+      });
+      changed=true;
+    }
+  }
+  for(const p of data.principles){
+    if(p.familyClauseId&&!activeClauseIds.has(p.familyClauseId)&&!p.archived){p.archived=true;changed=true;}
+  }
+  return changed;
+}
+
+function openJiafengMailNegotiation(){
+  const state=getDomainState(),f=state.family||{};
+  const jiafengItems=(growthData().principles||[]).filter(p=>!p.archived&&p.step==='jiafeng');
+  const lines=jiafengItems.length
+    ? jiafengItems.map((p,i)=>(i+1)+'. '+p.title+(p.statement&&p.statement!==p.title?' — '+p.statement:''))
+    : (f.clauses||[]).map((c,i)=>(i+1)+'. '+({child:'孩子',guardian:'家长',together:'一起'}[c.actor]||'孩子')+'：'+c.text);
+  return openShareItemByMail({
+    category:'family',
+    dialogTitle:'📮 给爸爸妈妈写信商量家风与家庭约定',
+    subject:'想和爸爸妈妈商量我们的家风与家庭约定',
+    body:'爸爸妈妈好！我想一起商量我们的家风与家庭约定：\n'+(lines.join('\n')||'（目前还没有约定条款）')+'\n\n我的想法是：'
+  });
+}
+
+function principleJiafengUnifiedBarHtml(){
+  const f=getDomainState().family||{};
+  const repairs=(window.USER_PROFILE_STATE?.violationRecords||[]).length;
+  const metaText=f.signedAt
+    ? escapeIslandText((f.childName||'孩子')+' 与 '+(f.guardianNames||'家长')+' · 已共同确认第 '+(f.version||1)+' 版'+(repairs?' · '+repairs+' 次沟通修复记录':''))
+    : '可通过家长邮件约定或现场一起商定家庭条款，共同遵守、共同修复。';
+  return '<section class="principle-family-unified-bar">'
+    +'<div class="principle-family-unified-info"><strong>🏮 家庭约定与家风共守</strong><span>'+metaText+'</span></div>'
+    +'<div class="principles-toolbar">'
+    +principleButton('✍️ 共同商定 / 修订条款','openFamilyProfile()',false)
+    +principleButton('🤝 沟通与共同修复'+(repairs?' ('+repairs+')':''),'openFamilyPactModal()',true)
+    +principleButton('📮 寄信商量','openJiafengMailNegotiation()',true)
+    +(f.signedAt?principleButton('📥 导出约定','printFamilyPact()',true):'')
+    +'</div></section>';
+}
+
 function refreshPrincipleList(){
   const list=document.getElementById('principle-list');if(!list)return;
+  syncFamilyClausesIntoJiafeng();
   principleRenderIncomingProposals();
   principleRenderStageBar();
   const items=principleFilteredItems();
@@ -190,7 +255,7 @@ function refreshPrincipleList(){
     if(pagesEl)pagesEl.innerHTML='';
     list.innerHTML=stageHint+'<div class="principles-eight-grid">'+principleStepKeys.map(key=>{
       const s=principleSteps[key],stepItems=items.filter(p=>p.step===key);
-      const emptyMsg=principleListView==='formal'?'此篇虚席待撰，待实践验证后收录入卷。':'此篇当前暂无该状态下的行为规范。';
+      const emptyMsg=key==='jiafeng'?'还没有家风或家庭约定，可收取家长邮件约定或点下方「共同商定约定」。':principleListView==='formal'?'此篇虚席待撰，待实践验证后收录入卷。':'此篇当前暂无该状态下的行为规范。';
       return '<section class="principle-chapter-card" data-step="'+key+'">'
         +'<header class="principle-chapter-head">'
         +'  <div><span class="principle-chapter-layer">'+escapeIslandText(s.layer)+'</span><h3>'+s.icon+' 第'+s.order+'目 · '+escapeIslandText(s.name)+'</h3></div>'
@@ -203,6 +268,7 @@ function refreshPrincipleList(){
         +'</div>'
         +'<footer class="principle-chapter-foot">'
         +  (stepItems.length?'<span class="principle-click-tip">点击文中规范可查看详情</span>':'')
+        +  (key==='jiafeng'?principleButton('✍️ 共同商定约定','openFamilyProfile()',true):'')
         +  principleButton('📖 展阅本篇','setPrincipleStepFilter('+JSON.stringify(key)+')',true)
         +'</footer>'
         +'</section>';
@@ -213,7 +279,7 @@ function refreshPrincipleList(){
   const s=principleSteps[principleStepFilter],stepIdx=principleStepKeys.indexOf(principleStepFilter),totalSteps=principleStepKeys.length;
   const prevKey=principleStepKeys[(stepIdx+totalSteps-1)%totalSteps],nextKey=principleStepKeys[(stepIdx+1)%totalSteps];
   const stepItems=items.filter(p=>p.step===principleStepFilter);
-  const emptySingle=principleListView==='formal'?'这一目还没有通过实践验证的正式规范。请先从规划模块的复盘卡片沉淀，或接收家长邮件约定进入考察期，完成实践验证后即可收录入卷。':'这一目当前没有该状态下的行为规范。';
+  const emptySingle=principleStepFilter==='jiafeng'?'还没有家风或家庭约定条款：可以点击上方「✍️ 共同商定 / 修订条款」与家人一起商定，或通过亲子邮箱接收家长发来的「家风：」约定邮件。':principleListView==='formal'?'这一目还没有通过实践验证的正式规范。请先从规划模块的复盘卡片沉淀，或接收家长邮件约定进入考察期，完成实践验证后即可收录入卷。':'这一目当前没有该状态下的行为规范。';
   list.innerHTML=stageHint+'<div class="principles-single-stage">'
     +'<section class="principle-single-banner">'
     +'  <div class="principle-single-top">'
@@ -222,10 +288,11 @@ function refreshPrincipleList(){
     +'  </div>'
     +'  <details class="principle-classic-fold"><summary>📜 导读原话与生活小例子</summary><blockquote>“'+escapeIslandText(s.classicQuote)+'”</blockquote><p>生活小例子：'+escapeIslandText(s.lifeExample)+'</p></details>'
     +'</section>'
+    +(principleStepFilter==='jiafeng'?principleJiafengUnifiedBarHtml():'')
     +'<article class="principle-folio-sheet">'
     +'  <header class="principle-folio-header"><span class="principle-folio-title">《'+escapeIslandText(s.name)+'篇》</span><span class="principle-chapter-badge">'+(stepItems.length?'共 '+stepItems.length+' 则':'虚席待撰')+'</span></header>'
     +   principleClassicalPassageHtml(stepItems,emptySingle,true)
-    +(stepItems.length?'<p class="principle-folio-hint">💡 点击篇中任意一条行为规范文字，即可弹出该规范的完整说明、出处、实践记录与操作。</p>':'')
+    +(stepItems.length?'<p class="principle-folio-hint">💡 点击篇中任意一条行为规范文字，即可弹出该规范的完整说明、出处、实践记录与'+(principleStepFilter==='jiafeng'?'共同修复':'操作')+'。</p>':'')
     +'</article>'
     +'</div>';
   if(pagesEl)pagesEl.innerHTML='';
@@ -491,6 +558,45 @@ function submitPersonalPrinciple(){
   return item;
 }
 
+function submitPrincipleRepair(principleId){
+  const item=principleItem(principleId);if(!item)return false;
+  const state=getDomainState(),reason=document.getElementById('principle-repair-reason')?.value.trim()||'',action=document.getElementById('principle-repair-action')?.value.trim()||'',days=Number(document.getElementById('principle-repair-days')?.value??1);
+  if(!reason||!action||!Number.isInteger(days)||days<1||days>30||!document.getElementById('principle-repair-confirm')?.checked){showIslandToast('请共同填写具体事实、改善行动、1～30天安排并勾选双方同意。');return false;}
+  const actor=item.familyActor||'together',actorLabel=({child:'孩子',guardian:'家长',together:'一起'})[actor]||'一起';
+  const id=domainId('repair'),project={id:domainId('project'),title:('一起改善 · '+action).slice(0,30),pavilion:'cultivation',category:'修身立宪',desc:reason,startDate:domainDate(),endDate:domainShift(domainDate(),days-1),completedDays:[],isArchived:false,sourceViolationId:id,sourcePrincipleId:item.id};
+  const node=domainNode({title:action.slice(0,30),nodeType:'habit',frequency:days===1?'once':'daily',evidenceType:'none',description:'家风与家庭约定共同修复（责任主体：'+actorLabel+'）。'+reason,checklistItems:[action]},project);
+  state.projects.push(project);state.nodesByProject[project.id]=[node];window.PROJECT_CANVAS_STORE[project.id]={nodes:[node],edges:[],cardsHtml:''};
+  const record={id,date:domainDate(),time:new Date().toISOString(),principleId:item.id,clauseId:item.familyClauseId||item.id,clause:item.title,actor,reason,familyVersion:state.family?.version||item.familyVersion||1,remedyProjectId:project.id,repairStatus:'planned'};
+  window.USER_PROFILE_STATE.violationRecords=window.USER_PROFILE_STATE.violationRecords||[];
+  window.USER_PROFILE_STATE.violationRecords.unshift(record);window.USER_PROFILE_STATE.violationCount=window.USER_PROFILE_STATE.violationRecords.length;
+  domainEvent('family.repair-planned',id,'为家风与家庭约定《'+item.title+'》安排共同修复行动',{projectId:project.id,principleId:item.id});
+  refreshDomainProjections();if(typeof updatePavilionBadges==='function')updatePavilionBadges();
+  openPersonalPrinciple(principleId);
+  showIslandToast('🤝 已将改善行动放入修身阁，完成后双方一起回看确认修复！');
+  return record;
+}
+
+function principleRepairSectionHtml(item){
+  if(!item||item.step!=='jiafeng'||item.archived)return '';
+  const state=getDomainState(),repairs=(window.USER_PROFILE_STATE?.violationRecords||[]).filter(v=>v.principleId===item.id||(item.familyClauseId&&v.clauseId===item.familyClauseId));
+  const actorNames={child:'孩子',guardian:'家长',together:'一起'};
+  const listHtml=repairs.map(v=>{
+    const closed=v.repairStatus==='confirmed',canClose=repairCanClose(v,state);
+    return '<article class="principle-source"><p><strong>'+escapeIslandText(v.date||v.time?.slice(0,10)||'历史日期')+'</strong> · '+escapeIslandText(v.reason)+'</p><p class="growth-muted">责任主体：'+escapeIslandText(actorNames[v.actor]||'一起')+' · '+(closed?'✓ 双方已确认修复':canClose?'行动已完成，等待一起回看':'还在沟通或尝试改善')+'</p>'
+      +(v.remedyProjectId?principleButton('看看修身阁改善行动','closeGrowthDialog(\'principle-detail\');enterTertiaryWorkspace('+JSON.stringify(v.remedyProjectId)+')',true):'')
+      +(!closed?'<label><input type="checkbox" id="repair-child-'+v.id+'"> 孩子确认已一起回看</label><label><input type="checkbox" id="repair-guardian-'+v.id+'"> 家长确认已一起回看</label>'+growthInput('repair-note-'+v.id,'我们怎样修复了影响？','', 'text')+principleButton('共同确认这次修复','confirmFamilyRepair('+JSON.stringify(v.id)+')',true):'<p>'+escapeIslandText(v.repairNote||'')+'</p>')+'</article>';
+  }).join('');
+  return '<details class="principle-classic-fold" style="margin:12px 0;"><summary>🤝 未按这条家风/约定做到？发起共同修复'+(repairs.length?'（已有 '+repairs.length+' 条记录）':'')+'</summary>'
+    +'<p class="growth-muted">只记录具体事实和需要修复的影响，不扣分、不评判，商量一个 1～30 天的小改善行动放到修身阁试一试。</p>'
+    +growthInput('principle-repair-reason','发生了什么？','','text')
+    +growthInput('principle-repair-action','我们商量愿意尝试的改善行动','','text')
+    +growthInput('principle-repair-days','尝试几天？（1～30天）',1,'number')
+    +'<label style="display:flex;align-items:center;gap:6px;margin:8px 0;"><input id="principle-repair-confirm" type="checkbox">双方已平静核实，并同意这个改善行动</label>'
+    +principleButton('记录并放入修身阁试一试','submitPrincipleRepair('+JSON.stringify(item.id)+')',false)
+    +(listHtml?'<div style="margin-top:10px;">'+listHtml+'</div>':'')
+    +'</details>';
+}
+
 function openPersonalPrinciple(id,revisionId=''){
   const item=principleItem(id);if(!item){showIslandToast('没有找到这条个人行为规范。');return false;}
   const value=revisionId&&revisionId!==item.revisionId?item.versions.find(v=>v.revisionId===revisionId):item;
@@ -509,7 +615,7 @@ function openPersonalPrinciple(id,revisionId=''){
     }else{
       probationPanel='<section class="principle-probation-box is-formal">'
         +'<h4>📜 已收入正式行为规范目录</h4>'
-        +'<p>已通过 <strong>'+Math.max(practiceRecs.length,(item.verifiedRecordIds||[]).length)+'</strong> 次真实实践验证'+(item.verifiedAt?'（转正时间：'+escapeIslandText(item.verifiedAt.slice(0,10))+'）':'')+'。</p>'
+        +'<p>'+(item.familyClauseId?'已由孩子与家长共同商定确认（第 '+(item.familyVersion||1)+' 版）':'已通过 <strong>'+Math.max(practiceRecs.length,(item.verifiedRecordIds||[]).length)+'</strong> 次真实实践验证')+(item.verifiedAt?'（确认日期：'+escapeIslandText(item.verifiedAt.slice(0,10))+'）':'')+'。</p>'
         +'</section>';
     }
   }
@@ -524,14 +630,15 @@ function openPersonalPrinciple(id,revisionId=''){
     +(value.reason?'<h3>为什么这样定</h3><p class="principle-story">'+escapeIslandText(value.reason)+'</p>':'')
     +(value.question?'<h3>还想继续了解</h3><p>'+escapeIslandText(value.question)+'</p>':'')
     +probationPanel
+    +(!old?principleRepairSectionHtml(item):'')
     +'<div class="principles-toolbar">'
     +  (old?principleButton('看看现在的规范','openPersonalPrinciple('+JSON.stringify(id)+')')
-        :principleButton('回看并修订','openPrincipleEditor('+JSON.stringify(id)+')')
+        :(item.familyClauseId?principleButton('✍️ 共同修订家庭约定','closeGrowthDialog(\'principle-detail\');openFamilyProfile()'):principleButton('回看并修订','openPrincipleEditor('+JSON.stringify(id)+')'))
         +(!item.archived&&stage==='formal'?principleButton('安排巩固实践','openPrincipleAction('+JSON.stringify(id)+')'):'')
-        +principleButton('📮 寄信告知爸爸妈妈','closeGrowthDialog(\'principle-detail\');openShareItemByMail('+JSON.stringify({category:'principle',dialogTitle:'📮 把这条行为规范寄给爸爸妈妈',subject:'行为规范进展汇报：《'+value.title+'》（'+(stage==='formal'?'已转入正式目录':'考察期实践中')+'）',body:'爸爸妈妈好！\n关于我们在「'+s.name+'」下确立的个人行为规范《'+value.title+'》（当前状态：'+(stage==='formal'?'正式行为规范 · 已通过实践验证':'考察期 · 正在实践验证中')+'）：\n\n'+value.statement+'\n\n写信和你们分享我的进展！',media:value.media||[]})+')',true)
+        +principleButton('📮 寄信告知爸爸妈妈','closeGrowthDialog(\'principle-detail\');openShareItemByMail('+JSON.stringify({category:value.step==='jiafeng'?'family':'principle',dialogTitle:'📮 把这条行为规范寄给爸爸妈妈',subject:'行为规范进展汇报：《'+value.title+'》（'+(stage==='formal'?'已转入正式目录':'考察期实践中')+'）',body:'爸爸妈妈好！\n关于我们在「'+s.name+'」下确立的个人行为规范《'+value.title+'》（当前状态：'+(stage==='formal'?'正式行为规范':'考察期 · 正在实践验证中')+'）：\n\n'+value.statement+'\n\n写信和你们分享我的进展！',media:value.media||[]})+')',true)
         +principleButton(item.archived?'恢复这条规范':'先收起来','archivePersonalPrinciple('+JSON.stringify(id)+','+!item.archived+')'))
     +'</div>'
-    +'<h3>沉淀来源</h3>'+((value.sourceRefs||[]).map(principleReferenceHtml).join('')||(item.sourceMailFrom?'<p class="growth-muted">来自家长邮件约定（'+escapeIslandText(item.sourceMailFrom)+'）。</p>':'<p class="growth-muted">来自规划模块沉淀。</p>'))
+    +'<h3>沉淀来源</h3>'+((value.sourceRefs||[]).map(principleReferenceHtml).join('')||(item.familyClauseId?'<p class="growth-muted">来自孩子与家长共同确认的家庭约定条款。</p>':item.sourceMailFrom?'<p class="growth-muted">来自家长邮件约定（'+escapeIslandText(item.sourceMailFrom)+'）。</p>':'<p class="growth-muted">来自规划模块沉淀。</p>'))
     +'<h3>考察与实践记录</h3>'+((item.actionRefs||[]).filter(r=>!old||r.principleRevisionId===revisionId).map(r=>principleButton('查看实践与原始记录','openPrincipleActionHistory('+JSON.stringify(id)+','+JSON.stringify(r.requestId)+')')).join('')||'<p class="growth-muted">还没有安排考察实践行动。点击上方「🧪 安排考察实践」去试一次吧。</p>')
     +(!old&&item.versions.length?'<details><summary>之前的修订版本 · '+item.versions.length+' 版</summary>'+item.versions.map(v=>principleButton(v.date+' · '+v.title,'openPersonalPrinciple('+JSON.stringify(id)+','+JSON.stringify(v.revisionId)+')')).join('')+'</details>':''));
   return true;

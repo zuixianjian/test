@@ -11,7 +11,7 @@ export const principleGuides=[
 ];
 export const principleOriginMeta={
   module_summary:{icon:'🧭',label:'规划模块沉淀',short:'规划沉淀',desc:'从规划视图中的项目复盘、执行记录与成果中归纳沉淀'},
-  parent_email:{icon:'📮',label:'家长邮件约定',short:'家长邮件',desc:'家长通过邮件发来行为规范约定或家风传递，与孩子达成共识后进入考察期'}
+  parent_email:{icon:'📮',label:'家风与家庭约定',short:'家庭约定',desc:'家长邮件发来的家风约定，或孩子与家长共同商定确认的家庭约定条款'}
 };
 export const principleStageMeta={
   probation:{icon:'🔍',label:'考察期',desc:'初次进入行为规范，需完成至少 1 次真实实践打卡验证后才可转入正式目录'},
@@ -26,7 +26,7 @@ export const principleSteps={
   qijia:{order:6,icon:'🏡',layer:'外王之成',name:'齐家',label:'与家人商量，彼此负责',childPlain:'爱护家人，好好说话并分担小家务',prompt:'我和家人分别需要什么，愿意承担什么？',classicQuote:'身修而后家齐。',lifeExample:'对爸爸妈妈礼貌说话，主动帮忙摆碗筷或收玩具。'},
   zhiguo:{order:7,icon:'🏛️',layer:'外王之成',name:'治国',label:'参与班级和集体事务',childPlain:'在班里守规则，和同学友好商量合作',prompt:'共同的事情怎样商量，怎样照顾不同需要？',classicQuote:'一家仁，一国兴仁；一家让，一国兴让。',lifeExample:'排队不插队，小组合作时认真听同学的想法。'},
   pingtianxia:{order:8,icon:'🌏',layer:'外王之成',name:'平天下',label:'关心更广的世界',childPlain:'爱护动植物和环境，关心身边的大世界',prompt:'这件事与他人、环境和公共生活有什么关系？',classicQuote:'老吾老以及人之老，幼吾幼以及人之幼。',lifeExample:'珍惜粮食和水，爱护小动物，不乱扔垃圾。'},
-  jiafeng:{order:9,icon:'🏮',layer:'家风传承',name:'家风传递',label:'承接父母叮嘱与好家风',childPlain:'听懂爸爸妈妈传下来的好家风，在生活里试着做到',prompt:'父母和我约定了什么家风？我准备怎样在日常中践行？',classicQuote:'积善之家，必有余庆。',lifeExample:'诚实守信、尊老爱幼、勤俭惜物、答应家人的事认真做到。'}
+  jiafeng:{order:9,icon:'🏮',layer:'家风与家庭约定',name:'家风与家庭约定',label:'家风传承 · 共同约定',childPlain:'家里的好规矩与共同约定，孩子和家长一起商量、一起遵守、一起修复',prompt:'父母和我约定了什么家风或家庭规则？各自承担什么责任？',classicQuote:'积善之家，必有余庆。',lifeExample:'诚实守信、先听完彼此的想法、发生分歧先深呼吸再讨论、答应的事认真做到。'}
 };
 export function principleStage(item){
   return item?.stage==='formal'?'formal':'probation';

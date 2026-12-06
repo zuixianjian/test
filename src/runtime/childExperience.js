@@ -35,7 +35,7 @@ function openChildMoreTools(){
       +'<details class="child-optional"><summary>和大人一起设置</summary><p>安排计划、商量约定时，可以请大人一起看。</p><div class="child-tool-grid">'
       +growthAction('🧭 安排计划',"openChildTool('plan')",true)
       +growthAction('🗓️ 周末15分钟共规划',"openChildTool('weekend')",true)
-      +growthAction('🤝 家庭约定',"openChildTool('family')",true)
+      +growthAction('🏮 家风与家庭约定',"openChildTool('family')",true)
       +growthAction('🚩 亲子挑战',"openChildTool('bounty')",true)
       +growthAction('🖼️ 背景设置',"openChildTool('bg')",true)
       +growthAction('⚙️ 邮件中继配置',"openChildTool('mail_settings')",true)
@@ -45,7 +45,7 @@ function openChildMoreTools(){
       +'<p class="growth-muted">只改变页面显示，不会删除记录；这不是家长身份验证。</p></details>'
     : '<p class="growth-muted">完整工具栏已显示全部常用入口，这里收纳底栏以外的家庭与检索功能：</p><div class="child-tool-grid">'
       +growthAction('🗓️ 周末15分钟共规划',"openChildTool('weekend')",true)
-      +growthAction('🤝 家庭约定',"openChildTool('family')",true)
+      +growthAction('🏮 家风与家庭约定',"openChildTool('family')",true)
       +growthAction('⚙️ 邮件中继配置',"openChildTool('mail_settings')",true)
       +growthAction('🔎 检索与邮件分享',"openChildTool('history')",true)
       +'</div>'
@@ -65,7 +65,7 @@ function openChildTool(key){
     case 'weekend':return openWeekendPlanningWizard();
     case 'bg':return openOriginalSettingsPanel('bg');
     case 'plan':switchMainSection('island');return switchHomeGlobalView('plan');
-    case 'family':return openFamilyPactModal();
+    case 'family':enterSecondaryWorkspace('tree','specialized');return typeof setPrincipleStepFilter==='function'?setPrincipleStepFilter('jiafeng'):openFamilyPactModal();
     case 'bounty':return openBountyModal();
     case 'mail_settings':return openFamilyMailSettings();
   }

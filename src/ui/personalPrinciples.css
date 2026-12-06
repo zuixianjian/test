@@ -57,6 +57,10 @@
 .principle-folio-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:2px dashed #b9864945}
 .principle-folio-title{font-family:"Kaiti SC","STKaiti","KaiTi","STSong","Songti SC","SimSun",serif;font-size:22px;font-weight:800;color:#683318;letter-spacing:.12em}
 .principle-folio-hint{margin:0;font-size:12.5px;color:#8a6c45;text-align:center}
+.principle-family-unified-bar{padding:14px 18px;border-radius:18px;background:linear-gradient(155deg,#fff9e6,#fffdf5);border:1.5px solid #d5ae68;display:flex;flex-direction:column;gap:8px}
+.principle-family-unified-info{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.principle-family-unified-info strong{font-size:15px;color:#6b3b12}
+.principle-family-unified-info span{font-size:12.5px;color:#85663e}
 .principle-origin-pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid #b9864973;background:#fff4cf;color:#5a3824}
 .principle-origin-pill.is-classics_practice{background:#fff1ed;border-color:#e09a89;color:#8c2d1d}
 .principle-origin-pill.is-module_summary{background:#ecf7e4;border-color:#9cc286;color:#2c5222}
