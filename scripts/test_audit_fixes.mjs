@@ -593,7 +593,7 @@ export default async function({evaluate}){
     const composeGuideBody=document.getElementById('family-mail-body')?.value||'';
     window.closeGrowthDialog('family-mail-compose');
     window.closeGrowthDialog('family-mailbox-dialog');
-    out.parentMailFormatGuideSendsAllTemplates=settingsHasGuideBtn&&!!guideSentMsg&&guideSentMsg.status==='sent'&&guidePayload?.to==='parent@test.local'&&guidePayload?.subject.includes('家长邮件交互格式手册')&&guidePayload?.text.includes('家风：')&&guidePayload?.text.includes('悬赏：')&&guidePayload?.text.includes('验收标准：')&&guidePayload?.text.includes('奖励：')&&mailboxHasGuideBtn&&composeGuideBody.includes('家庭约定：')&&composeGuideBody.includes('未完成');
+    out.parentMailFormatGuideSendsAllTemplates=settingsHasGuideBtn&&!!guideSentMsg&&guideSentMsg.status==='sent'&&guidePayload?.to==='parent@test.local'&&guidePayload?.subject.includes('家长邮件交互格式手册')&&!guidePayload?.subject.includes('[YI-THREAD:')&&!guidePayload?.subject.includes('[YI-ACTION:')&&guidePayload?.text.includes('家风：')&&guidePayload?.text.includes('悬赏：')&&guidePayload?.text.includes('验收标准：')&&guidePayload?.text.includes('奖励：')&&mailboxHasGuideBtn&&composeGuideBody.includes('家庭约定：')&&composeGuideBody.includes('未完成');
 
     return out;
   })()`);

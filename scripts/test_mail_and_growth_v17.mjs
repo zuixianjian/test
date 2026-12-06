@@ -24,6 +24,22 @@ const { thread, message } = composeMailMessage(state, {
 }, '2026-12-05T10:00:00.000Z');
 assert.equal(message.status, 'queued');
 assert.ok(message.subject.includes('[YI-BOUNTY:bounty-42]'));
+assert.ok(!message.subject.includes('[YI-THREAD:') && !message.subject.includes('[YI-ACTION:'));
+
+// 1b. Non-bounty email has completely clean subject (no [YI-THREAD:...] / [YI-ACTION:...]) and correlates replies by Re: subject even without In-Reply-To
+const shareOut = composeMailMessage(state, {
+  category: 'share',
+  action: 'format_guide',
+  from: 'kid@example.com',
+  to: 'parent@example.com',
+  subject: '今天学会的新本领',
+  body: '爸爸妈妈看我写的笔记！'
+}, '2026-12-05T10:02:00.000Z');
+assert.equal(shareOut.message.subject, '今天学会的新本领');
+const shareReply = ingestRemoteInboxMessages(state, [
+  { remoteMessageId: '<parent-share-reply@mail>', from: 'parent@example.com', to: 'kid@example.com', senderName: '妈妈', subject: 'Re: 今天学会的新本领', text: '真棒！', receivedAt: '2026-12-05T10:03:00.000Z' }
+], '2026-12-05T10:04:00.000Z');
+assert.equal(shareReply[0].threadId, shareOut.thread.id);
 
 markMailSendResult(state, message.id, { ok: false, error: 'HTTP 503 Relay Offline' });
 assert.equal(message.status, 'failed');

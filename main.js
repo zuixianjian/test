@@ -1230,7 +1230,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.9.7 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.9.8 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -15130,15 +15130,11 @@ function bootPrototypeRuntime() {
       isPrincipleProposal
     };
   }
-  function buildTaggedMailSubject(subject, { bountyId = "", threadId = "", action = "" } = {}) {
+  function buildTaggedMailSubject(subject, { bountyId = "" } = {}) {
     const clean = String(subject || "").trim();
     const tags = [];
     if (bountyId && !clean.includes("[YI-BOUNTY:"))
       tags.push(`[YI-BOUNTY:${bountyId}]`);
-    if (threadId && !clean.includes("[YI-THREAD:"))
-      tags.push(`[YI-THREAD:${threadId}]`);
-    if (action && !clean.includes("[YI-ACTION:"))
-      tags.push(`[YI-ACTION:${action}]`);
     return tags.length ? `${clean} ${tags.join(" ")}` : clean;
   }
   function ensureMailboxOnState(state) {
@@ -15260,6 +15256,12 @@ function bootPrototypeRuntime() {
           thread = box.threads.find((t) => t.id === parentMsg.threadId);
       }
       const displaySubject = rawSubject.replace(/\s*\[YI-[A-Z]+:[^\]]+\]/gi, "").trim() || rawSubject;
+      if (!thread && /^\s*(?:Re|Fwd|回复|答复)\s*[:：]/i.test(displaySubject)) {
+        const normalizedBase = displaySubject.replace(/^(?:\s*(?:Re|Fwd|回复|答复)\s*[:：]\s*)+/i, "").trim();
+        if (normalizedBase) {
+          thread = box.threads.find((t) => String(t.subject || "").replace(/^(?:\s*(?:Re|Fwd|回复|答复)\s*[:：]\s*)+/i, "").trim() === normalizedBase) || null;
+        }
+      }
       const category = Object.prototype.hasOwnProperty.call(mailCategoryMeta, raw.category) ? raw.category : tags.bountyId || tags.isNewBountyProposal ? "bounty" : tags.principleId || tags.isPrincipleProposal ? "principle" : "share";
       const receivedAt = String(raw.receivedAt || raw.date || at);
       const validDate = /^\d{4}-\d{2}-\d{2}/.test(receivedAt) ? receivedAt.slice(0, 10) : domainDate2(new Date(at));
@@ -15468,13 +15470,13 @@ function bootPrototypeRuntime() {
       "\u4E09\u3001\u{1F48C} \u65E5\u5E38\u4EB2\u5B50\u5BB6\u4E66\u4E0E\u56DE\u590D\u5B69\u5B50\u7684\u5206\u4EAB",
       "========================================",
       "- \u5199\u65E5\u5E38\u5BB6\u4E66\uFF1A\u76F4\u63A5\u7ED9\u5B69\u5B50\u90AE\u7BB1\u53D1\u4FE1\uFF0C\u4E0D\u52A0\u4E0A\u8FF0\u7279\u6B8A\u524D\u7F00\u5373\u53EF\uFF0C\u5B69\u5B50\u5728\u300C\u{1F4EE} \u4EB2\u5B50\u4FE1\u7BB1\u300D\u67E5\u6536\u9605\u8BFB\u3002",
-      "- \u56DE\u590D\u5B69\u5B50\u5206\u4EAB\uFF1A\u5B69\u5B50\u628A\u6210\u957F\u8BB0\u5F55\u3001\u884C\u4E3A\u89C4\u8303\u8FDB\u5C55\u6216\u9879\u76EE\u7ED3\u4E1A\u559C\u8BAF\u53D1\u7ED9\u60A8\u65F6\uFF0C\u76F4\u63A5\u70B9\u300C\u56DE\u590D\u300D\u5373\u53EF\u81EA\u52A8\u5F52\u5165\u540C\u4E00\u5BF9\u8BDD\uFF08\u8BF7\u4FDD\u7559\u539F\u4E3B\u9898\u4E2D\u7684 [YI-THREAD:...] \u6807\u8BC6\uFF09\u3002",
+      "- \u56DE\u590D\u5B69\u5B50\u5206\u4EAB\uFF1A\u5B69\u5B50\u628A\u6210\u957F\u8BB0\u5F55\u3001\u884C\u4E3A\u89C4\u8303\u8FDB\u5C55\u6216\u9879\u76EE\u7ED3\u4E1A\u559C\u8BAF\u53D1\u7ED9\u60A8\u65F6\uFF0C\u76F4\u63A5\u70B9\u300C\u56DE\u590D\u300D\u5373\u53EF\u81EA\u52A8\u5F52\u5165\u540C\u4E00\u5BF9\u8BDD\u3002",
       "",
       "========================================",
       "\u{1F4CC} \u4F7F\u7528\u5C0F\u8D34\u58EB",
       "========================================",
       `1. \u8BF7\u52A1\u5FC5\u4F7F\u7528\u7ED1\u5B9A\u5BB6\u957F\u90AE\u7BB1\uFF08${parentEmail}\uFF09\u53D1\u4FE1\u81F3\uFF08${childEmail}\uFF09\uFF0C\u4E2D\u7EE7\u670D\u52A1\u624D\u80FD\u51C6\u786E\u8BC6\u522B\u6536\u53D6\u3002`,
-      "2. \u56DE\u590D\u60AC\u8D4F\u6216\u5206\u4EAB\u90AE\u4EF6\u65F6\uFF0C\u8BF7\u4E0D\u8981\u5220\u6389\u4E3B\u9898\u672B\u5C3E\u7684 [YI-BOUNTY:...] / [YI-THREAD:...] \u6807\u7B7E\u3002",
+      "2. \u56DE\u590D\u60AC\u8D4F\u4EA4\u5377\u90AE\u4EF6\u65F6\uFF0C\u8BF7\u4E0D\u8981\u5220\u6389\u4E3B\u9898\u672B\u5C3E\u7684 [YI-BOUNTY:...] \u6807\u7B7E\uFF1B\u666E\u901A\u5BB6\u4E66\u76F4\u63A5\u56DE\u590D\u5373\u53EF\u3002",
       "3. \u90AE\u4EF6\u4E2D\u9644\u5E26\u7684\u7167\u7247\u3001\u8BED\u97F3\u6216\u9F13\u52B1\u6587\u5B57\uFF0C\u5B69\u5B50\u5747\u53EF\u5728\u5E73\u677F\u7AEF\u76F4\u63A5\u67E5\u770B\u3002"
     ].join("\n");
     return { subject, body, category: "share" };
@@ -29885,13 +29887,13 @@ function buildParentMailFormatGuide(cfg = {}) {
     "\u4E09\u3001\u{1F48C} \u65E5\u5E38\u4EB2\u5B50\u5BB6\u4E66\u4E0E\u56DE\u590D\u5B69\u5B50\u7684\u5206\u4EAB",
     "========================================",
     "- \u5199\u65E5\u5E38\u5BB6\u4E66\uFF1A\u76F4\u63A5\u7ED9\u5B69\u5B50\u90AE\u7BB1\u53D1\u4FE1\uFF0C\u4E0D\u52A0\u4E0A\u8FF0\u7279\u6B8A\u524D\u7F00\u5373\u53EF\uFF0C\u5B69\u5B50\u5728\u300C\u{1F4EE} \u4EB2\u5B50\u4FE1\u7BB1\u300D\u67E5\u6536\u9605\u8BFB\u3002",
-    "- \u56DE\u590D\u5B69\u5B50\u5206\u4EAB\uFF1A\u5B69\u5B50\u628A\u6210\u957F\u8BB0\u5F55\u3001\u884C\u4E3A\u89C4\u8303\u8FDB\u5C55\u6216\u9879\u76EE\u7ED3\u4E1A\u559C\u8BAF\u53D1\u7ED9\u60A8\u65F6\uFF0C\u76F4\u63A5\u70B9\u300C\u56DE\u590D\u300D\u5373\u53EF\u81EA\u52A8\u5F52\u5165\u540C\u4E00\u5BF9\u8BDD\uFF08\u8BF7\u4FDD\u7559\u539F\u4E3B\u9898\u4E2D\u7684 [YI-THREAD:...] \u6807\u8BC6\uFF09\u3002",
+    "- \u56DE\u590D\u5B69\u5B50\u5206\u4EAB\uFF1A\u5B69\u5B50\u628A\u6210\u957F\u8BB0\u5F55\u3001\u884C\u4E3A\u89C4\u8303\u8FDB\u5C55\u6216\u9879\u76EE\u7ED3\u4E1A\u559C\u8BAF\u53D1\u7ED9\u60A8\u65F6\uFF0C\u76F4\u63A5\u70B9\u300C\u56DE\u590D\u300D\u5373\u53EF\u81EA\u52A8\u5F52\u5165\u540C\u4E00\u5BF9\u8BDD\u3002",
     "",
     "========================================",
     "\u{1F4CC} \u4F7F\u7528\u5C0F\u8D34\u58EB",
     "========================================",
     `1. \u8BF7\u52A1\u5FC5\u4F7F\u7528\u7ED1\u5B9A\u5BB6\u957F\u90AE\u7BB1\uFF08${parentEmail}\uFF09\u53D1\u4FE1\u81F3\uFF08${childEmail}\uFF09\uFF0C\u4E2D\u7EE7\u670D\u52A1\u624D\u80FD\u51C6\u786E\u8BC6\u522B\u6536\u53D6\u3002`,
-    "2. \u56DE\u590D\u60AC\u8D4F\u6216\u5206\u4EAB\u90AE\u4EF6\u65F6\uFF0C\u8BF7\u4E0D\u8981\u5220\u6389\u4E3B\u9898\u672B\u5C3E\u7684 [YI-BOUNTY:...] / [YI-THREAD:...] \u6807\u7B7E\u3002",
+    "2. \u56DE\u590D\u60AC\u8D4F\u4EA4\u5377\u90AE\u4EF6\u65F6\uFF0C\u8BF7\u4E0D\u8981\u5220\u6389\u4E3B\u9898\u672B\u5C3E\u7684 [YI-BOUNTY:...] \u6807\u7B7E\uFF1B\u666E\u901A\u5BB6\u4E66\u76F4\u63A5\u56DE\u590D\u5373\u53EF\u3002",
     "3. \u90AE\u4EF6\u4E2D\u9644\u5E26\u7684\u7167\u7247\u3001\u8BED\u97F3\u6216\u9F13\u52B1\u6587\u5B57\uFF0C\u5B69\u5B50\u5747\u53EF\u5728\u5E73\u677F\u7AEF\u76F4\u63A5\u67E5\u770B\u3002"
   ].join("\n");
   return { subject, body, category: "share" };

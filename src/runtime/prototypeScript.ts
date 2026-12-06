@@ -12249,12 +12249,10 @@ function extractMailTags(subject = '', metadata = {}) {
   };
 }
 
-function buildTaggedMailSubject(subject, { bountyId = '', threadId = '', action = '' } = {}) {
+function buildTaggedMailSubject(subject, { bountyId = '' } = {}) {
   const clean = String(subject || '').trim();
   const tags = [];
   if (bountyId && !clean.includes('[YI-BOUNTY:')) tags.push(`[YI-BOUNTY:${bountyId}]`);
-  if (threadId && !clean.includes('[YI-THREAD:')) tags.push(`[YI-THREAD:${threadId}]`);
-  if (action && !clean.includes('[YI-ACTION:')) tags.push(`[YI-ACTION:${action}]`);
   return tags.length ? `${clean} ${tags.join(' ')}` : clean;
 }
 
@@ -12368,6 +12366,12 @@ function ingestRemoteInboxMessages(state, remoteMessages = [], at = new Date().t
       if (parentMsg) thread = box.threads.find(t => t.id === parentMsg.threadId);
     }
     const displaySubject = rawSubject.replace(/\s*\[YI-[A-Z]+:[^\]]+\]/gi, '').trim() || rawSubject;
+    if (!thread && /^\s*(?:Re|Fwd|回复|答复)\s*[:：]/i.test(displaySubject)) {
+      const normalizedBase = displaySubject.replace(/^(?:\s*(?:Re|Fwd|回复|答复)\s*[:：]\s*)+/i, '').trim();
+      if (normalizedBase) {
+        thread = box.threads.find(t => String(t.subject || '').replace(/^(?:\s*(?:Re|Fwd|回复|答复)\s*[:：]\s*)+/i, '').trim() === normalizedBase) || null;
+      }
+    }
     const category = Object.prototype.hasOwnProperty.call(mailCategoryMeta, raw.category)
       ? raw.category
       : (tags.bountyId || tags.isNewBountyProposal ? 'bounty' : (tags.principleId || tags.isPrincipleProposal ? 'principle' : 'share'));
@@ -12569,13 +12573,13 @@ function buildParentMailFormatGuide(cfg = {}) {
     '三、💌 日常亲子家书与回复孩子的分享',
     '========================================',
     '- 写日常家书：直接给孩子邮箱发信，不加上述特殊前缀即可，孩子在「📮 亲子信箱」查收阅读。',
-    '- 回复孩子分享：孩子把成长记录、行为规范进展或项目结业喜讯发给您时，直接点「回复」即可自动归入同一对话（请保留原主题中的 [YI-THREAD:...] 标识）。',
+    '- 回复孩子分享：孩子把成长记录、行为规范进展或项目结业喜讯发给您时，直接点「回复」即可自动归入同一对话。',
     '',
     '========================================',
     '📌 使用小贴士',
     '========================================',
     `1. 请务必使用绑定家长邮箱（${parentEmail}）发信至（${childEmail}），中继服务才能准确识别收取。`,
-    '2. 回复悬赏或分享邮件时，请不要删掉主题末尾的 [YI-BOUNTY:...] / [YI-THREAD:...] 标签。',
+    '2. 回复悬赏交卷邮件时，请不要删掉主题末尾的 [YI-BOUNTY:...] 标签；普通家书直接回复即可。',
     '3. 邮件中附带的照片、语音或鼓励文字，孩子均可在平板端直接查看。'
   ].join('\n');
   return { subject, body, category: 'share' };
