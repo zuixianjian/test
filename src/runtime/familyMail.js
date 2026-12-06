@@ -199,6 +199,9 @@ async function dispatchLocalMailMessage(localMessageId) {
         linkedBounty.submittedMailId = msg.remoteMessageId || msg.id;
       }
     }
+    if (msg.bountyId && msg.action === 'reward_received') {
+      finalizeBountyRewardReceived(msg.bountyId, msg);
+    }
     domainEvent('mail.sent', msg.id, '寄出一封亲子邮件《' + msg.displaySubject + '》', { threadId: msg.threadId, bountyId: msg.bountyId || null });
     showIslandToast('📮 邮件已通过自建中继真实发出！');
   } else {
@@ -436,7 +439,9 @@ function renderFamilyMailboxBody() {
           + ((m.media || []).length ? '<div class="mailbox-msg-media">' + m.media.map(f => growthAction('📎 ' + f.name, 'openDomainMedia(' + JSON.stringify(f.id) + ')', true)).join('') + '</div>' : '')
           + '<div class="mailbox-msg-actions">'
           + (['queued', 'failed'].includes(m.status) ? growthAction('🔄 经中继发送 / 重试', 'dispatchLocalMailMessage(' + JSON.stringify(m.id) + ')') : '')
-          + (canAdoptBounty ? growthAction('📜 采纳这封家长来信寄语并核准悬赏', 'adoptParentReplyForBounty(' + JSON.stringify(m.id) + ')') : '')
+          + (canAdoptBounty ? (parseBountyDecisionFromMail(m, linkedBounty.reward).decision === 'needs_work'
+            ? growthAction('❌ 采纳家长核验 · 标记为未达标', 'markBountyUnmetFromMail(' + JSON.stringify(m.id) + ')', true)
+            : growthAction('✅ 采纳家长核验 · 标记为已达标', 'markBountyAchievedFromMail(' + JSON.stringify(m.id) + ')')) : '')
           + (canCreateBounty ? growthAction('⚔️ 收到悬赏来信 · 生成契约并揭榜', 'adoptBountyProposalFromMail(' + JSON.stringify(m.id) + ')') : '')
           + (canAdoptPrinciple ? growthAction('🤝 同意规范约定 · 收进考察期', 'adoptPrincipleProposalFromMail(' + JSON.stringify(m.id) + ')') : '')
           + '</div></article>';
@@ -455,20 +460,123 @@ function renderFamilyMailboxBody() {
     + '<div class="mailbox-split"><aside class="mailbox-thread-list">' + threadListHtml + '</aside><section class="mailbox-detail-pane">' + detailHtml + '</section></div>';
 }
 
-// === Bounty Contract Email Interaction Loop (Parent Email Publish -> Child Accept -> Due Summary Email -> Parent Email Award -> Achievement Hall) ===
+// === Bounty Contract Closed Loop: Publish -> Accept & Create/Link Pavilion Project -> Execute & Evaluate -> Submit Project Report -> Parent Verify (Achieved / Unmet) -> Reward Received Receipt Mail -> Complete ===
 function saveBountyChildSummary(value) {
   const b = window.BOUNTY_STATE;
   if (!b || b.status !== 'accepted') return;
   b.childSummary = String(value || '');
   notifyIslandStateChanged();
 }
+function bountyLinkedProject(bounty) {
+  if (!bounty) return null;
+  const projects = getDomainState().projects || [];
+  return (bounty.linkedProjectId && projects.find(p => p.id === bounty.linkedProjectId && !p.moduleRemoved))
+    || projects.find(p => p.sourceBountyId === bounty.id && !p.moduleRemoved)
+    || null;
+}
+function createProjectForBounty(bountyId, openWizard = true) {
+  const state = getDomainState();
+  const b = (state.bounties || []).find(x => x.id === bountyId) || window.BOUNTY_STATE;
+  if (!b) { showIslandToast('找不到对应的悬赏契约。'); return false; }
+  if (b.status === 'published') {
+    selectDomainBounty(b.id);
+    if (typeof acceptParentBounty === 'function') acceptParentBounty();
+  }
+  const existing = bountyLinkedProject(b);
+  if (existing) {
+    closeBountyModal();
+    enterTertiaryWorkspace(existing.id);
+    return existing;
+  }
+  const pavId = b.pavilionId || 'cultivation';
+  const pavMeta = PAVILION_META[pavId] || { name: b.pavilionLabel || '修身阁', cat: '修身立宪' };
+  const start = b.acceptedDate || domainDate();
+  const end = b.endDate && b.endDate >= start ? b.endDate : domainShift(start, Math.max(0, (Number(b.days) || 7) - 1));
+  const project = {
+    id: domainId('project'),
+    title: String(b.title || '悬赏挑战项目').slice(0, 30),
+    desc: '【悬赏契约项目】\n验收标准：' + (b.criteria || '') + '\n约定心愿：' + (b.reward || '共同约定'),
+    pavilion: pavId,
+    category: pavMeta.cat || pavMeta.name || '修身立宪',
+    startDate: start,
+    endDate: end,
+    status: 'active',
+    completedDays: [],
+    isArchived: false,
+    sourceBountyId: b.id,
+    createdAt: new Date().toISOString()
+  };
+  state.projects.push(project);
+  state.nodesByProject[project.id] = [];
+  window.PROJECT_CANVAS_STORE[project.id] = { nodes: [], edges: [], cardsHtml: '' };
+  b.linkedProjectId = project.id;
+  b.linkedProjectTitle = project.title;
+  domainEvent('bounty.project-created', b.id, '为悬赏契约《' + b.title + '》在' + pavMeta.name + '创建项目并进入脑图规划', { bountyId: b.id, projectId: project.id });
+  refreshDomainProjections();
+  if (typeof renderGanttChart === 'function') renderGanttChart();
+  if (typeof updatePavilionBadges === 'function') updatePavilionBadges();
+  closeBountyModal();
+  enterTertiaryWorkspace(project.id);
+  if (openWizard && typeof openProjectLifecycleWizard === 'function') {
+    openProjectLifecycleWizard();
+    const goalTitleEl = document.getElementById('lc-goal-title');
+    const criteriaEl = document.getElementById('lc-goal-criteria');
+    if (goalTitleEl) goalTitleEl.value = ('悬赏目标 · ' + b.title).slice(0, 28);
+    if (criteriaEl) criteriaEl.value = b.criteria || '';
+  }
+  showIslandToast('🚀 已在「' + pavMeta.name + '」创建悬赏项目，快规划你的目标与任务吧！完成后可点顶部「🏅 悬赏汇总」发给家长。');
+  return project;
+}
+function linkProjectToBounty(bountyId, projectId) {
+  const state = getDomainState();
+  const b = (state.bounties || []).find(x => x.id === bountyId) || window.BOUNTY_STATE;
+  const pid = projectId || document.getElementById('bounty-link-project-select')?.value || '';
+  const proj = (state.projects || []).find(p => p.id === pid && !p.moduleRemoved);
+  if (!b || !proj) { showIslandToast('请先选择一个有效项目。'); return false; }
+  b.linkedProjectId = proj.id;
+  b.linkedProjectTitle = proj.title;
+  proj.sourceBountyId = b.id;
+  domainEvent('bounty.project-linked', b.id, '悬赏契约《' + b.title + '》已关联项目《' + proj.title + '》', { bountyId: b.id, projectId: proj.id });
+  notifyIslandStateChanged();
+  renderBountyModalAndBillboard();
+  showIslandToast('🔗 已关联项目《' + proj.title + '》，项目结束后可一键汇总执行记录与目标达成情况！');
+  return proj;
+}
 function bountyPeriodRecords(bounty) {
   if (!bounty) return [];
+  const state = getDomainState();
+  const linked = bountyLinkedProject(bounty);
+  if (linked) {
+    return (state.records || []).filter(r => r && r.projectId === linked.id && !r.bountyId);
+  }
   const start = bounty.acceptedDate || bounty.createdDate || domainDate();
   const end = bounty.endDate || domainDate();
-  const all = (getDomainState().records || []).filter(r => r && r.date >= start && r.date <= (domainDate() > end ? domainDate() : end) && !r.bountyId);
+  const all = (state.records || []).filter(r => r && r.date >= start && r.date <= (domainDate() > end ? domainDate() : end) && !r.bountyId);
   const matching = bounty.pavilionId ? all.filter(r => r.pavilionId === bounty.pavilionId) : all;
   return matching.length ? matching : all;
+}
+function bountyProjectExecutionReport(bounty) {
+  const state = getDomainState();
+  const project = bountyLinkedProject(bounty);
+  const progress = project && typeof computeProjectProgressAndStatus === 'function' ? computeProjectProgressAndStatus(project) : null;
+  const records = bountyPeriodRecords(bounty);
+  const nodes = project ? (state.nodesByProject?.[project.id] || []) : [];
+  const evalNodes = nodes.filter(n => n && (n.nodeType === 'evaluate' || n.nodeType === 'goal'));
+  const evalRecords = records.filter(r => r.validated === true && (r.sourceSnapshot?.nodeType === 'evaluate' || evalNodes.some(n => n.id === r.nodeId && n.nodeType === 'evaluate') || typeof r.goalAchieved === 'boolean'));
+  const reviewRecords = records.filter(r => r.validated === true && (r.sourceSnapshot?.nodeType === 'review' || nodes.some(n => n.id === r.nodeId && n.nodeType === 'review')));
+  const latestEval = evalRecords.length ? evalRecords[evalRecords.length - 1] : null;
+  const goalOutcome = latestEval ? (latestEval.goalAchieved === true ? 'achieved' : 'unmet') : 'pending';
+  const totalMinutes = Math.floor(records.reduce((s, r) => s + (Number(r.focusSeconds) || 0), 0) / 60);
+  const passedCount = records.filter(r => r.validated === true).length;
+  const seenPaths = new Set();
+  const media = [];
+  for (const m of [...(bounty?.evidence || []), ...records.flatMap(r => r.media || [])]) {
+    if (!m || !m.path || seenPaths.has(m.path)) continue;
+    seenPaths.add(m.path);
+    media.push(m);
+  }
+  const projectEnded = !!(project && (project.isArchived || project.status === 'ended' || progress?.complete || domainDate() > (project.endDate || '')));
+  return { project, progress, records, evalNodes, evalRecords, latestEval, goalOutcome, reviewRecords, totalMinutes, passedCount, media, projectEnded };
 }
 function submitBountySummaryEmail() {
   return openBountySubmissionMail();
@@ -476,43 +584,57 @@ function submitBountySummaryEmail() {
 function openBountySubmissionMail() {
   const b = window.BOUNTY_STATE;
   if (!b) return false;
-  const media = Array.isArray(b.evidence) ? b.evidence : [];
+  const report = bountyProjectExecutionReport(b);
   const summary = String(b.childSummary || document.getElementById('bounty-child-summary-input')?.value || '').trim();
-  const periodRecs = bountyPeriodRecords(b);
-  if (!media.length && !summary && !periodRecs.length) {
-    showIslandToast('请先上传挑战实测照片/视频/语音，或写几句成果总结，再汇总发给家长哦！');
+  if (!report.media.length && !summary && !report.records.length) {
+    showIslandToast('请先在关联项目中完成任务打卡，或上传实测物证、写几句成果总结，再汇总发给家长哦！');
     return false;
   }
-  const totalMin = Math.floor(periodRecs.reduce((s, r) => s + (Number(r.focusSeconds) || 0), 0) / 60);
-  const passedCount = periodRecs.filter(r => r.validated).length;
-  const recLines = periodRecs.slice(-10).map(r => '- ' + r.date + ' ' + r.title + (r.validated ? '（已达标）' : '（真实尝试）') + (r.reflection ? '：' + String(r.reflection).slice(0, 60) : ''));
+  const pavName = (PAVILION_META[b.pavilionId]?.name) || b.pavilionLabel || '修身阁';
+  const goalLines = [];
+  if (report.evalRecords.length) {
+    for (const er of report.evalRecords) {
+      const tag = er.goalAchieved === true ? '✅ 已达标' : '❌ 未达标';
+      const metricSummary = (er.metrics || []).map(m => `${m.name}：实测 ${m.actual || '未填'} / 目标 ${m.targetValue || m.target || ''}${m.passed ? '（✓）' : '（未达）'}`).join('；');
+      goalLines.push(`- ${er.date}《${er.title || '目标评估'}》：${tag}${metricSummary ? '（' + metricSummary + '）' : ''}${er.reflection ? ' — ' + String(er.reflection).slice(0, 80) : ''}`);
+    }
+  } else if (report.project) {
+    goalLines.push('- 关联项目尚未提交目标评估节点记录（请参考下方执行记录核验）');
+  }
+  const recLines = report.records.slice(-15).map(r => '- ' + r.date + ' ' + r.title + (r.validated ? '（已验收' + (r.focusSeconds ? ' · ' + Math.round(r.focusSeconds / 60) + '分钟' : '') + '）' : '（真实尝试）') + (r.reflection ? '：' + String(r.reflection).slice(0, 70) : ''));
   const today = domainDate();
-  const isDue = today >= (b.endDate || today);
+  const isDue = today >= (b.endDate || today) || report.projectEnded;
   const existingThread = familyMailboxState().threads.find(t => t.bountyId === b.id);
   const bodyLines = [
     '爸爸妈妈好！',
-    (isDue ? '契约时间已到（' + (b.acceptedDate || b.createdDate) + ' ～ ' + b.endDate + '），我把这次悬赏挑战的全部成果汇总发给你们验收：' : '我完成了这次悬赏挑战《' + b.title + '》（原定到期 ' + b.endDate + '），提前把成果汇总发给你们验收：'),
+    (report.project
+      ? `我已完成悬赏关联项目《${report.project.title}》（${pavName}），现把全部项目执行记录与目标达成情况汇总发给你们核验：`
+      : (isDue ? '契约时间已到（' + (b.acceptedDate || b.createdDate) + ' ～ ' + b.endDate + '），我把这次悬赏挑战的全部成果汇总发给你们核验：' : '我完成了这次悬赏挑战《' + b.title + '》（原定到期 ' + b.endDate + '），把成果汇总发给你们核验：')),
     '',
-    '【契约信息】',
-    '- 挑战主题：' + b.title,
+    '【契约与关联项目】',
+    '- 悬赏主题：' + b.title,
+    '- 所属场馆：' + pavName,
+    ...(report.project ? ['- 关联项目：《' + report.project.title + '》（节点验收 ' + (report.progress?.progress ?? 0) + '% · ' + (report.progress?.completedNodesCount ?? 0) + '/' + (report.progress?.totalNodesCount ?? 0) + ' 节点）'] : []),
     '- 验收标准：' + b.criteria,
     '- 约定心愿奖励：' + (b.reward || '共同约定'),
-    '- 上传物证附件：' + media.length + ' 份',
-    '- 期间相关打卡：' + periodRecs.length + ' 次（达标 ' + passedCount + ' 次，累计专注 ' + totalMin + ' 分钟）',
+    '- 汇总执行记录：' + report.records.length + ' 条（达标 ' + report.passedCount + ' 条，累计专注 ' + report.totalMinutes + ' 分钟，附带物证 ' + report.media.length + ' 份）',
+    ...(goalLines.length ? ['', '【目标达成情况】', ...goalLines] : []),
     ...(summary ? ['', '【我的成果总结】', summary] : []),
-    ...(recLines.length ? ['', '【期间真实打卡记录】', ...recLines] : []),
+    ...(recLines.length ? ['', '【项目执行记录明细】', ...recLines] : []),
     '',
-    '请爸爸妈妈审阅后直接回复这封邮件确认是否完成并发放奖励（如确认通过，回复鼓励寄语即可；若需指定奖励名称可写“奖励：xxx”；若还需努力可写“未完成”并说明建议）。'
+    '请爸爸妈妈审阅后直接回复这封邮件（请保留主题中的 [YI-BOUNTY:...] 标识）：',
+    '1. 若核验已达标：回复鼓励寄语（可写一行“奖励：xxx”明确奖励），我会把悬赏标记为「已达标」，等真实收到奖励后再发信确认「奖励已收到」完结本次契约；',
+    '2. 若核验未达标：在回复中注明“未达标”及原因，本次悬赏将直接标记为「未达标」结案。'
   ];
   return openComposeFamilyMail({
-    dialogTitle: '📮 汇总悬赏成果发送到家长邮箱 · ' + b.title,
+    dialogTitle: '📮 汇总项目成果发送到家长邮箱 · ' + b.title,
     category: 'bounty',
     bountyId: b.id,
     threadId: existingThread?.id || '',
     action: 'submit',
     subject: '悬赏成果汇总请核验：' + b.title,
     body: bodyLines.join('\n'),
-    media: [...media]
+    media: [...report.media]
   });
 }
 function acceptBountyAndComposeMail() {
@@ -522,6 +644,7 @@ function acceptBountyAndComposeMail() {
     if (typeof acceptParentBounty === 'function') acceptParentBounty();
     else if (typeof acceptBountyDemo === 'function') acceptBountyDemo();
   }
+  const pavName = (PAVILION_META[b.pavilionId]?.name) || b.pavilionLabel || '修身阁';
   const existingThread = familyMailboxState().threads.find(t => t.bountyId === b.id);
   return openComposeFamilyMail({
     dialogTitle: '📮 回信告知爸爸妈妈我已接受挑战 · ' + b.title,
@@ -530,52 +653,164 @@ function acceptBountyAndComposeMail() {
     threadId: existingThread?.id || '',
     action: 'accept',
     subject: '我已接受悬赏挑战：' + b.title,
-    body: '爸爸妈妈好！\n我已经在平板上接受了这次悬赏挑战《' + b.title + '》（验收标准：' + b.criteria + '；约定心愿：' + (b.reward || '共同约定') + '；到期日：' + b.endDate + '）。\n挑战期间我会认真留痕，到期后把全部成果汇总发邮件给你们验收！'
+    body: '爸爸妈妈好！\n我已经在平板上接受了这次悬赏挑战《' + b.title + '》（验收标准：' + b.criteria + '；约定心愿：' + (b.reward || '共同约定') + '；到期日：' + b.endDate + '）。\n接下来我会在「' + pavName + '」创建项目并规划具体任务，项目结束后把执行记录和目标达成情况汇总发邮件给你们核验！'
   });
 }
-function claimBountyRewardFromMail(messageId) {
-  return adoptParentReplyForBounty(messageId);
-}
-function adoptParentReplyForBounty(messageId) {
+function markBountyAchievedFromMail(messageId) {
   const state = getDomainState(), box = familyMailboxState(), msg = box.messages.find(m => m.id === messageId);
   if (!msg) return false;
   const bounty = state.bounties.find(b => b.id === msg.bountyId) || window.BOUNTY_STATE;
   if (!bounty) { showIslandToast('没有找到对应的悬赏契约。'); return false; }
-  if (bounty.status !== 'accepted') { showIslandToast('这条悬赏契约当前不在待发奖状态。'); return false; }
+  if (bounty.status !== 'accepted') { showIslandToast('这条悬赏契约当前不在待家长核验状态。'); return false; }
   const parsed = parseBountyDecisionFromMail(msg, bounty.reward);
   if (parsed.decision === 'needs_work') {
-    showIslandToast('家长回信提示还需要再努力一下，先补充新成果再重新发邮件验收吧！');
+    showIslandToast('这封家长核验邮件判定为未达标，请点击「标记为未达标」。');
     return false;
   }
-  if (!(bounty.evidence || []).length) { showIslandToast('请先在契约中附带至少一份实测成果物证，再领取奖励沉淀到成就馆。'); return false; }
+  bounty.status = 'achieved';
+  bounty.verifiedByEmailId = msg.remoteMessageId || msg.id;
+  bounty.verifiedByEmailFrom = msg.from || msg.senderName || '';
+  bounty.parentComment = parsed.comment;
+  bounty.awardedReward = parsed.awardedReward;
+  bounty.reward = parsed.awardedReward;
+  bounty.verifiedAt = new Date().toISOString();
+  bounty.verifiedDate = domainDate();
+  bounty.verifiedBy = (msg.senderName || '家长') + (msg.from ? '（' + msg.from + '）' : '');
+  msg.read = true;
+  msg.adoptedForBountyId = bounty.id;
+  domainEvent('bounty.achieved', bounty.id, '家长邮件核验通过，悬赏契约《' + bounty.title + '》标记为已达标', { bountyId: bounty.id, mailId: msg.id });
   closeGrowthDialog('family-mailbox-dialog');
   selectDomainBounty(bounty.id);
   openBountyModal();
-  const commentEl = document.getElementById('bounty-parent-comment-input');
-  const confirmEl = document.getElementById('domain-parent-confirm');
-  if (commentEl) commentEl.value = parsed.comment.slice(0, 300);
-  if (confirmEl) confirmEl.checked = true;
+  refreshDomainProjections();
+  notifyIslandStateChanged();
+  showIslandToast('✅ 已将《' + bounty.title + '》标记为「已达标」！真实收到奖励后请发信告知家长以完结契约。');
+  return true;
+}
+function markBountyUnmetFromMail(messageId) {
+  const state = getDomainState(), box = familyMailboxState(), msg = box.messages.find(m => m.id === messageId);
+  if (!msg) return false;
+  const bounty = state.bounties.find(b => b.id === msg.bountyId) || window.BOUNTY_STATE;
+  if (!bounty) { showIslandToast('没有找到对应的悬赏契约。'); return false; }
+  if (bounty.status !== 'accepted') { showIslandToast('这条悬赏契约当前不在待家长核验状态。'); return false; }
+  const parsed = parseBountyDecisionFromMail(msg, bounty.reward);
+  bounty.status = 'unmet';
   bounty.verifiedByEmailId = msg.remoteMessageId || msg.id;
   bounty.verifiedByEmailFrom = msg.from || msg.senderName || '';
-  bounty.awardedReward = parsed.awardedReward;
-  bounty.reward = parsed.awardedReward;
+  bounty.parentComment = parsed.comment;
+  bounty.verifiedAt = new Date().toISOString();
+  bounty.verifiedDate = domainDate();
+  bounty.verifiedBy = (msg.senderName || '家长') + (msg.from ? '（' + msg.from + '）' : '');
   msg.read = true;
   msg.adoptedForBountyId = bounty.id;
-  const done = completeBountyDemo();
-  if (done) {
-    const award = (window.ACHIEVEMENT_STATE?.cultivationItems || []).find(a => a.id === bounty.achievementId || a.bountyId === bounty.id);
-    if (award) {
-      award.title = '🎁 ' + parsed.awardedReward + ' · ' + bounty.title;
-      award.reward = parsed.awardedReward;
-      award.verifiedByEmailId = bounty.verifiedByEmailId;
-      award.verifiedByEmailFrom = bounty.verifiedByEmailFrom;
-      award.issuer = (msg.senderName || '家长') + '（邮件核准发奖：' + (msg.from || '家长邮箱') + '）';
-      award.desc = '【家长邮件发奖】' + parsed.awardedReward + '\n【家长鼓励寄语】' + parsed.comment;
-      notifyIslandStateChanged();
-    }
-    showIslandToast('🎉 奖励《' + parsed.awardedReward + '》已通过家长邮件发放并沉淀到成就馆！');
+  domainEvent('bounty.unmet', bounty.id, '家长邮件核验未达标，悬赏契约《' + bounty.title + '》标记为未达标', { bountyId: bounty.id, mailId: msg.id });
+  closeGrowthDialog('family-mailbox-dialog');
+  selectDomainBounty(bounty.id);
+  openBountyModal();
+  refreshDomainProjections();
+  notifyIslandStateChanged();
+  showIslandToast('已将悬赏契约《' + bounty.title + '》标记为「未达标」结案，复盘经验后下次再战！');
+  return true;
+}
+function openBountyRewardReceiptMail(bountyId = '') {
+  const state = getDomainState();
+  const b = (bountyId ? state.bounties.find(x => x.id === bountyId) : null) || window.BOUNTY_STATE;
+  if (!b) return false;
+  if (b.status !== 'achieved') { showIslandToast('只有「已达标」的悬赏契约才能发送奖励签收确认邮件。'); return false; }
+  const rewardLabel = b.awardedReward || b.reward || '约定奖励';
+  const existingThread = familyMailboxState().threads.find(t => t.bountyId === b.id);
+  const lastInbound = (familyMailboxState().messages || []).filter(m => m.bountyId === b.id && m.direction === 'inbound').at(-1);
+  return openComposeFamilyMail({
+    dialogTitle: '🎁 确认真实收到奖励 · 发信告知爸爸妈妈',
+    category: 'bounty',
+    bountyId: b.id,
+    threadId: existingThread?.id || '',
+    inReplyTo: lastInbound?.remoteMessageId || '',
+    action: 'reward_received',
+    subject: '奖励已收到 · 谢谢爸爸妈妈：' + b.title,
+    body: '爸爸妈妈好！\n\n悬赏契约《' + b.title + '》核验达标后，我已经真实收到了奖励「' + rewardLabel + '」，非常开心，谢谢爸爸妈妈！\n本次悬赏契约到此圆满完成啦！'
+  });
+}
+function finalizeBountyRewardReceived(bountyId, sentMsg = null) {
+  const state = getDomainState();
+  const bounty = (state.bounties || []).find(b => b.id === bountyId);
+  if (!bounty || !['achieved', 'redeemed'].includes(bounty.status)) return false;
+  if (bounty.status === 'redeemed' && bounty.rewardReceivedAt) return true;
+  const now = sentMsg?.sentAt || new Date().toISOString();
+  const rewardLabel = bounty.awardedReward || bounty.reward || '约定奖励';
+  const report = bountyProjectExecutionReport(bounty);
+  bounty.status = 'redeemed';
+  bounty.rewardReceivedAt = now;
+  bounty.rewardReceiptMailId = sentMsg?.remoteMessageId || sentMsg?.id || '';
+  bounty.verifiedAt = bounty.verifiedAt || now;
+  bounty.verifiedDate = bounty.verifiedDate || domainDate();
+  const existingRec = (state.records || []).find(r => r.bountyId === bounty.id && r.validated === true);
+  let recId = existingRec?.id || '';
+  if (!existingRec) {
+    recId = domainId('record');
+    state.records.push({
+      id: recId,
+      taskInstanceId: 'bounty-' + bounty.id + '@' + (bounty.acceptedDate || bounty.createdDate || domainDate()),
+      taskId: bounty.id,
+      nodeId: null,
+      projectId: bounty.linkedProjectId || null,
+      pavilionId: bounty.pavilionId || 'cultivation',
+      bountyId: bounty.id,
+      scheduledDate: bounty.endDate,
+      completedAt: now,
+      date: domainDate(),
+      title: bounty.title,
+      media: report.media,
+      focusSeconds: 0,
+      validated: true,
+      kind: 'bounty',
+      reflection: bounty.parentComment || ('已收到奖励：' + rewardLabel)
+    });
   }
-  return done;
+  const existingAward = (window.ACHIEVEMENT_STATE?.cultivationItems || []).find(a => a.bountyId === bounty.id || a.id === bounty.achievementId);
+  if (!existingAward) {
+    const award = {
+      id: domainId('achievement'),
+      bountyId: bounty.id,
+      sourceRecordId: recId,
+      sourceProjectId: bounty.linkedProjectId || '',
+      title: '🎁 ' + rewardLabel + ' · ' + bounty.title,
+      reward: rewardLabel,
+      date: domainDate(),
+      projectType: bounty.pavilionId || 'cultivation',
+      projectName: bounty.linkedProjectTitle || bounty.title,
+      projectTypeLabel: (PAVILION_META[bounty.pavilionId]?.name) || bounty.pavilionLabel || '修身阁',
+      metrics: [{ name: '悬赏验收与收奖闭环', target: bounty.criteria, actual: '家长核验达标 · 已确认收到奖励：' + rewardLabel }],
+      media: report.media,
+      proof: report.media.map(m => m.path).join('\n'),
+      verifiedByEmailId: bounty.verifiedByEmailId || '',
+      verifiedByEmailFrom: bounty.verifiedByEmailFrom || '',
+      rewardReceiptMailId: bounty.rewardReceiptMailId,
+      issuer: bounty.verifiedBy || '家长邮件核验发奖',
+      desc: '【悬赏契约完结·奖励已收到】' + rewardLabel + (bounty.parentComment ? '\n【家长核验寄语】' + bounty.parentComment : '')
+    };
+    window.ACHIEVEMENT_STATE.cultivationItems.push(award);
+    bounty.achievementId = award.id;
+  }
+  if (typeof syncDomainMilestones === 'function') syncDomainMilestones();
+  domainEvent('bounty.redeemed', bounty.id, '孩子已发信确认收到奖励，悬赏契约《' + bounty.title + '》圆满完结', { bountyId: bounty.id, achievementId: bounty.achievementId || null });
+  refreshDomainProjections();
+  if (typeof recalcAndRenderGlobalHUD === 'function') recalcAndRenderGlobalHUD();
+  renderBountyModalAndBillboard();
+  notifyIslandStateChanged();
+  showIslandToast('🏆 已向家长发送「奖励已收到」回信，《' + bounty.title + '》圆满完结并沉淀到成就馆！');
+  return true;
+}
+function claimBountyRewardFromMail(messageId) {
+  return markBountyAchievedFromMail(messageId);
+}
+function adoptParentReplyForBounty(messageId) {
+  const box = familyMailboxState(), msg = box.messages.find(m => m.id === messageId);
+  if (!msg) return false;
+  const bounty = getDomainState().bounties.find(b => b.id === msg.bountyId) || window.BOUNTY_STATE;
+  const parsed = parseBountyDecisionFromMail(msg, bounty?.reward || '');
+  if (parsed.decision === 'needs_work') return markBountyUnmetFromMail(messageId);
+  return markBountyAchievedFromMail(messageId);
 }
 function adoptBountyProposalFromMail(messageId) {
   const state = getDomainState(), box = familyMailboxState(), msg = box.messages.find(m => m.id === messageId);
@@ -647,30 +882,71 @@ function renderBountyMailPanel() {
       : '';
   }
 
+  // 2b. Linked Pavilion Project Guide & Progress Card
+  const projGuide = document.getElementById('bounty-project-guide');
+  const report = b ? bountyProjectExecutionReport(b) : null;
+  if (b && projGuide && b.status !== 'published') {
+    projGuide.hidden = false;
+    const pavId = b.pavilionId || 'cultivation';
+    const pavName = (PAVILION_META[pavId]?.name) || b.pavilionLabel || '修身阁';
+    if (report.project) {
+      const p = report.project, prog = report.progress;
+      const evalBadge = report.goalOutcome === 'achieved' ? '🏁 目标评估：✅ 已达标'
+        : report.goalOutcome === 'unmet' ? '🏁 目标评估：❌ 未达标'
+        : '🏁 目标评估：⏳ 待评估';
+      projGuide.innerHTML = '<h3>🧭 关联场馆项目与执行情况</h3>'
+        + '<p><strong>' + escapeIslandText((PAVILION_META[p.pavilion]?.icon || '🧭') + ' ' + pavName + ' · 《' + p.title + '》') + '</strong>（' + escapeIslandText(p.startDate + ' ～ ' + p.endDate) + '）</p>'
+        + '<p class="growth-muted">节点验收进度：<strong>' + (prog?.progress ?? 0) + '%</strong>（' + (prog?.completedNodesCount ?? 0) + '/' + (prog?.totalNodesCount ?? 0) + ' 节点） · 执行记录 <strong>' + report.records.length + '</strong> 条 · ' + evalBadge + '</p>'
+        + '<div class="mailbox-toolbar">'
+        + growthAction('🗺️ 打开项目脑图继续规划/查看', 'closeBountyModal();enterTertiaryWorkspace(' + JSON.stringify(p.id) + ')', b.status !== 'accepted')
+        + '</div>';
+    } else if (b.status === 'accepted') {
+      const candidates = (getDomainState().projects || []).filter(p => !p.moduleRemoved && !p.isArchived && p.pavilion === pavId);
+      projGuide.innerHTML = '<h3>🧭 下一步：在「' + escapeIslandText(pavName) + '」创建项目并规划任务</h3>'
+        + '<p class="growth-muted">接受悬赏后，请先在对应的成长场馆建立项目并规划目标、日常任务与目标评估；项目结束后回到这里即可一键把执行记录与目标达成情况汇总发给家长！</p>'
+        + '<div class="mailbox-toolbar">'
+        + growthAction('🚀 在「' + pavName + '」一键创建悬赏项目并规划', 'createProjectForBounty(' + JSON.stringify(b.id) + ')')
+        + growthAction('🧭 前往「' + pavName + '」手动新建项目', 'closeBountyModal();enterSecondaryWorkspace(' + JSON.stringify(pavId) + ',\'gantt\')', true)
+        + '</div>'
+        + (candidates.length
+          ? '<div class="bounty-project-link-row"><select id="bounty-link-project-select">' + candidates.map(p => '<option value="' + escapeIslandText(p.id) + '">' + escapeIslandText(p.title + '（' + p.startDate + ' ～ ' + p.endDate + '）') + '</option>').join('') + '</select>' + growthAction('🔗 关联此项目', 'linkProjectToBounty(' + JSON.stringify(b.id) + ')', true) + '</div>'
+          : '');
+    } else {
+      projGuide.hidden = true;
+    }
+  } else if (projGuide) {
+    projGuide.hidden = true;
+    projGuide.innerHTML = '';
+  }
+
   // 3. Deadline banner & period check-in records preview
   const deadlineEl = document.getElementById('bounty-deadline-banner');
   const periodEl = document.getElementById('bounty-period-records-preview');
   if (b && deadlineEl) {
     const today = domainDate(), leftDays = diffGanttDays(today, b.endDate || today);
     if (b.status === 'redeemed') {
-      deadlineEl.innerHTML = '<div class="mail-relay-pill is-ready">🏆 爸爸妈妈已确认完成并发放奖励：<strong>' + escapeIslandText(b.awardedReward || b.reward) + '</strong>（已沉淀到成就馆）</div>';
+      deadlineEl.innerHTML = '<div class="mail-relay-pill is-ready">🏆 悬赏契约已圆满完结 · 已确认收到奖励：<strong>' + escapeIslandText(b.awardedReward || b.reward) + '</strong>（已沉淀到成就馆）</div>';
+    } else if (b.status === 'achieved') {
+      deadlineEl.innerHTML = '<div class="mail-relay-pill is-ready">✅ 家长核验已达标！约定奖励：<strong>' + escapeIslandText(b.awardedReward || b.reward) + '</strong> · 真实收到奖励后请点击下方按钮回信告知家长以完结契约。</div>';
+    } else if (b.status === 'unmet') {
+      deadlineEl.innerHTML = '<div class="mail-relay-pill is-warn">❌ 本次悬赏经家长核验标记为「未达标」已结案。</div>';
     } else if (b.status === 'accepted' && b.submittedAt) {
-      deadlineEl.innerHTML = '<div class="mail-relay-pill is-ready">📨 成果汇总邮件已发出（' + escapeIslandText(b.submittedAt.slice(0, 16).replace('T', ' ')) + '），请等待爸爸妈妈回信确认并发放奖励！</div>';
-    } else if (b.status === 'accepted' && leftDays <= 0) {
-      deadlineEl.innerHTML = '<div class="mail-relay-pill is-due">⏰ 契约时间到啦！快把这期间的照片、总结和打卡成果一键汇总发送到家长邮箱吧！</div>';
+      deadlineEl.innerHTML = '<div class="mail-relay-pill is-ready">📨 项目执行记录与目标达成汇总邮件已发出（' + escapeIslandText(b.submittedAt.slice(0, 16).replace('T', ' ')) + '），等待爸爸妈妈回信核验！</div>';
+    } else if (b.status === 'accepted' && (leftDays <= 0 || report?.projectEnded)) {
+      deadlineEl.innerHTML = '<div class="mail-relay-pill is-due">⏰ 关联项目已结束或契约到期啦！点击下方「📮 汇总成果发给家长」即可把执行记录与目标达成情况发给家长核验。</div>';
     } else if (b.status === 'accepted') {
-      deadlineEl.innerHTML = '<div class="mail-relay-pill is-warn">⏳ 挑战进行中 · 距离契约到期（' + escapeIslandText(b.endDate) + '）还有 ' + leftDays + ' 天（提前完成也可以汇总发送）</div>';
+      deadlineEl.innerHTML = '<div class="mail-relay-pill is-warn">⏳ 挑战进行中 · 距离契约到期（' + escapeIslandText(b.endDate) + '）还有 ' + leftDays + ' 天（项目完成后即可汇总成果发给家长）</div>';
     } else {
-      deadlineEl.innerHTML = '<div class="mail-relay-pill is-warn">📩 这是爸爸妈妈发来的悬赏契约，点下方「接受挑战并回信」就开始计时！</div>';
+      deadlineEl.innerHTML = '<div class="mail-relay-pill is-warn">📩 这是爸爸妈妈发来的悬赏契约，点下方「接受挑战并回信」后即可在对应场馆建项目规划！</div>';
     }
   } else if (deadlineEl) { deadlineEl.innerHTML = ''; }
 
-  if (b && periodEl && b.status !== 'published') {
-    const recs = bountyPeriodRecords(b), totalMin = Math.floor(recs.reduce((s, r) => s + (Number(r.focusSeconds) || 0), 0) / 60);
-    periodEl.innerHTML = '<p class="growth-muted">📊 契约期间自动汇总到的相关打卡记录：<strong>' + recs.length + ' 条</strong>（累计专注 ' + totalMin + ' 分钟），点击「汇总成果发给家长」会自动写入成果汇总邮件。</p>';
+  if (b && periodEl && b.status === 'accepted' && report) {
+    const goalText = report.goalOutcome === 'achieved' ? '目标评估已达标' : report.goalOutcome === 'unmet' ? '目标评估未达标' : '尚未提交目标评估';
+    periodEl.innerHTML = '<p class="growth-muted">📊 将自动汇总发送：' + (report.project ? '项目《' + escapeIslandText(report.project.title) + '》执行记录 ' : '契约期间相关打卡 ') + '<strong>' + report.records.length + ' 条</strong>（累计专注 ' + report.totalMinutes + ' 分钟，物证 ' + report.media.length + ' 份，' + goalText + '）。</p>';
   } else if (periodEl) { periodEl.innerHTML = ''; }
 
-  // 4. Parent-Child Email Thread & Parent Reward Decision Panel
+  // 4. Parent-Child Email Thread & Parent Verification Decision Panel
   let panel = document.getElementById('bounty-mail-panel');
   if (!panel) {
     panel = document.createElement('section');
@@ -689,11 +965,15 @@ function renderBountyMailPanel() {
 
   let decisionCardHtml = '';
   if (b.status === 'redeemed') {
-    decisionCardHtml = '<div class="bounty-award-box is-claimed"><h4>🏆 家长邮件奖励已沉淀到成就馆</h4><p>发放奖励：<strong>' + escapeIslandText(b.awardedReward || b.reward) + '</strong></p><p>家长寄语：' + escapeIslandText(b.parentComment || '已核准通过') + '</p>' + (b.verifiedByEmailId ? '<small class="growth-muted">邮件凭证 ID：' + escapeIslandText(b.verifiedByEmailId) + '</small>' : '') + '<div class="mailbox-toolbar" style="margin-top:8px;">' + growthAction('🏆 去成就馆看看这份奖励', 'closeBountyModal();enterSecondaryWorkspace(\'achieve\',\'specialized\')') + '</div></div>';
+    decisionCardHtml = '<div class="bounty-award-box is-claimed"><h4>🏆 悬赏契约已圆满完结 · 奖励已签收并沉淀到成就馆</h4><p>真实收到奖励：<strong>' + escapeIslandText(b.awardedReward || b.reward) + '</strong></p><p>家长核验寄语：' + escapeIslandText(b.parentComment || '已核验达标') + '</p>' + (b.rewardReceiptMailId ? '<small class="growth-muted">收奖回信凭证：' + escapeIslandText(b.rewardReceiptMailId) + '</small>' : '') + '<div class="mailbox-toolbar" style="margin-top:8px;">' + growthAction('🏆 去成就馆看看这份荣誉', 'closeBountyModal();enterSecondaryWorkspace(\'achieve\',\'specialized\')') + '</div></div>';
+  } else if (b.status === 'achieved') {
+    decisionCardHtml = '<div class="bounty-award-box is-ready"><h4>✅ 家长核验已达标 · 等待真实发放奖励后回信签收</h4><p>约定/核准奖励：<strong>' + escapeIslandText(b.awardedReward || b.reward) + '</strong></p><p>家长核验寄语：' + escapeIslandText(b.parentComment || '核验已达标') + '</p><p class="growth-muted">请等爸爸妈妈在现实中把奖励真实兑现给你后，点击下方按钮发邮件告知家长「奖励已收到」，本次悬赏流程即圆满完结。</p><div class="mailbox-toolbar" style="margin-top:8px;">' + growthAction('🎁 奖励已收到 · 发邮件告知家长并完结', 'openBountyRewardReceiptMail(' + JSON.stringify(b.id) + ')') + '</div></div>';
+  } else if (b.status === 'unmet') {
+    decisionCardHtml = '<div class="bounty-award-box is-unmet"><h4>❌ 悬赏契约已标记为「未达标」结案</h4><p>家长核验意见：' + escapeIslandText(b.parentComment || '本次核验未达标') + '</p><p class="growth-muted">诚实记录未达标也是成长的一部分，复盘总结经验后，欢迎下次重新向家长挑战！</p></div>';
   } else if (b.status === 'accepted' && latestReply && latestDecision?.decision === 'approved') {
-    decisionCardHtml = '<div class="bounty-award-box is-ready"><h4>🎉 爸爸妈妈回信确认你完成了挑战，并发放了奖励！</h4><p>发放奖励：<strong>' + escapeIslandText(latestDecision.awardedReward) + '</strong></p><p>家长回信：' + escapeIslandText(latestDecision.comment) + '</p><small class="growth-muted">发件家长：' + escapeIslandText(latestReply.senderName || '家长') + (latestReply.from ? '（' + escapeIslandText(latestReply.from) + '）' : '') + ' · ' + escapeIslandText(latestReply.date) + '</small><div class="mailbox-toolbar" style="margin-top:8px;">' + growthAction('🏆 领取奖励并沉淀到成就馆', 'claimBountyRewardFromMail(' + JSON.stringify(latestReply.id) + ')') + '</div></div>';
+    decisionCardHtml = '<div class="bounty-award-box is-ready"><h4>🎉 收到爸爸妈妈的核验邮件：已达标！</h4><p>核准奖励：<strong>' + escapeIslandText(latestDecision.awardedReward) + '</strong></p><p>家长回信：' + escapeIslandText(latestDecision.comment) + '</p><small class="growth-muted">发件家长：' + escapeIslandText(latestReply.senderName || '家长') + (latestReply.from ? '（' + escapeIslandText(latestReply.from) + '）' : '') + ' · ' + escapeIslandText(latestReply.date) + '</small><div class="mailbox-toolbar" style="margin-top:8px;">' + growthAction('✅ 确认核验结果 · 标记为已达标', 'markBountyAchievedFromMail(' + JSON.stringify(latestReply.id) + ')') + '</div></div>';
   } else if (b.status === 'accepted' && latestReply && latestDecision?.decision === 'needs_work') {
-    decisionCardHtml = '<div class="bounty-award-box is-feedback"><h4>💬 爸爸妈妈的邮件反馈：再加把劲就能拿奖！</h4><p>' + escapeIslandText(latestDecision.comment) + '</p><p class="growth-muted">补充新成果照片或总结后，可以再次点击「汇总成果发给家长」申请核验。</p></div>';
+    decisionCardHtml = '<div class="bounty-award-box is-unmet"><h4>📋 收到爸爸妈妈的核验邮件：未达标</h4><p>家长回信：' + escapeIslandText(latestDecision.comment) + '</p><p class="growth-muted">确认后将把本次悬赏契约标记为「未达标」结案。</p><div class="mailbox-toolbar" style="margin-top:8px;">' + growthAction('❌ 确认核验结果 · 标记为未达标', 'markBountyUnmetFromMail(' + JSON.stringify(latestReply.id) + ')') + '</div></div>';
   }
 
   panel.innerHTML = '<div class="bounty-mail-head"><div><h4>📮 悬赏契约 · 亲子往来邮件（' + msgs.length + ' 封）</h4><small>' + (cfg.configured ? '自建中继：' + escapeIslandText(cfg.childEmail) + ' ⇄ ' + escapeIslandText(cfg.parentEmail) : '请先点上方「配置中继邮箱」填写自建中继与双方邮箱') + '</small></div>'

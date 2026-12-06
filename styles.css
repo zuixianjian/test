@@ -12082,10 +12082,16 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root #bounty-modal-backdrop .bounty-dialog-toolbar{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 24px; background:#fffdf7; border-bottom:1px solid #ece0cd; }
 .youth-island-plugin-root #bounty-modal-backdrop #bounty-modal-status-badge{ display:inline-flex; align-items:center; min-height:28px; height:auto; padding:3px 10px; border:1px solid #e3cfaa; border-radius:8px; background:#f6efdf!important; color:#82623b!important; font-size:11px; font-weight:750; white-space:normal; line-height:1.5; }
 .youth-island-plugin-root #bounty-modal-backdrop[data-bounty-state=accepted]:not([data-composing=true]) #bounty-modal-status-badge{ background:#fff0ca!important; color:#995f1f!important; }
+.youth-island-plugin-root #bounty-modal-backdrop[data-bounty-state=achieved]:not([data-composing=true]) #bounty-modal-status-badge{ background:#e3f6ed!important; color:#1f6f4a!important; border-color:#8ed4b2; }
 .youth-island-plugin-root #bounty-modal-backdrop[data-bounty-state=redeemed]:not([data-composing=true]) #bounty-modal-status-badge{ background:#edf3e5!important; color:#527043!important; border-color:#c8d8b7; }
+.youth-island-plugin-root #bounty-modal-backdrop[data-bounty-state=unmet]:not([data-composing=true]) #bounty-modal-status-badge{ background:#fdeeee!important; color:#9b2c2c!important; border-color:#eab5b5; }
 .youth-island-plugin-root #bounty-modal-backdrop #bounty-modal-body{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-content:start; align-items:start; gap:16px; flex:1 1 auto; min-height:0; width:100%; padding:20px 24px; overflow-x:hidden; overflow-y:auto; background:#f7f2e9; box-sizing:border-box; overscroll-behavior:contain; }
 .youth-island-plugin-root #bounty-modal-backdrop .bounty-panel{ display:block; min-width:0; width:100%; padding:20px; margin:0; border:1px solid #e4d7bf; border-radius:14px; background:#fffefa; box-sizing:border-box; }
-.youth-island-plugin-root #bounty-modal-backdrop :is(.bounty-publish,.bounty-current,.bounty-history){ grid-column:1/-1; }
+.youth-island-plugin-root #bounty-modal-backdrop :is(.bounty-publish,.bounty-current,.bounty-project-guide,.bounty-delivery,.bounty-mail-panel,.bounty-history){ grid-column:1/-1; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-project-guide{ background:linear-gradient(155deg,#fffbf0,#fffdf8); border-color:#dfc088; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-project-link-row{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:10px; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-project-link-row select{ flex:1 1 200px; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-award-box.is-unmet{ background:#fff5f5; border-color:#e8b4b4; color:#7c2626; }
 .youth-island-plugin-root #bounty-modal-backdrop #bounty-publish-form-box{ flex-direction:column; align-items:stretch; gap:16px; }
 .youth-island-plugin-root #bounty-modal-backdrop :is(.bounty-panel,.bounty-history) h3{ margin:0 0 12px; font-size:15px; line-height:1.5; color:#76512a; font-weight:800; }
 .youth-island-plugin-root #bounty-modal-backdrop .bounty-section-heading h3{ margin:0; font-size:17px; }
@@ -12103,7 +12109,7 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root #bounty-modal-backdrop .bounty-reward{ margin:16px 0; padding:14px 16px; border-radius:10px; background:#fff5de; border-color:#e9d29f; }
 .youth-island-plugin-root #bounty-modal-backdrop .bounty-reward strong{ font-size:16px; }
 .youth-island-plugin-root #bounty-modal-backdrop .bounty-panel h4{ margin:16px 0 8px; font-size:12px; }
-.youth-island-plugin-root #bounty-modal-backdrop .bounty-steps{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:18px 0 8px; padding:0; }
+.youth-island-plugin-root #bounty-modal-backdrop .bounty-steps{ display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:8px; margin:18px 0 8px; padding:0; }
 .youth-island-plugin-root #bounty-modal-backdrop .bounty-steps li{ margin:0; padding:10px 5px; font-size:12px; line-height:1.5; list-style:none; }
 .youth-island-plugin-root #bounty-modal-backdrop .bounty-check{ flex-direction:row; align-items:flex-start; margin-top:16px; gap:9px; }
 .youth-island-plugin-root #bounty-modal-backdrop .bounty-check input{ flex:none; width:18px; height:18px; margin:1px 0 0; accent-color:#a47538; }

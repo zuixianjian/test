@@ -165,6 +165,24 @@ function installManagementEntrypoints(){
     const anchor=document.getElementById('project-records-launcher')||document.getElementById('batch-schedule-launcher');
     toolbar.insertBefore(btn,anchor?anchor.nextSibling:toolbar.children[1]);
   }
+  if(toolbar){
+    let bBtn=document.getElementById('project-bounty-launcher');
+    if(!bBtn){
+      bBtn=document.createElement('button');
+      bBtn.type='button';bBtn.id='project-bounty-launcher';
+      bBtn.className='exec-subview-tab a-my-island-graph-tool';
+      bBtn.innerHTML='<span class="a-my-island-graph-tool-icon">🏅</span><span class="a-my-island-graph-tool-label">悬赏汇总</span>';
+      const anchor=document.getElementById('project-lifecycle-launcher')||document.getElementById('project-records-launcher');
+      toolbar.insertBefore(bBtn,anchor?anchor.nextSibling:toolbar.children[1]);
+    }
+    const curProj=getDomainState().projects.find(p=>p.id===window.currentTertiaryProjId);
+    const linkedBounty=curProj?(getDomainState().bounties||[]).find(b=>b.id===curProj.sourceBountyId||b.linkedProjectId===curProj.id):null;
+    bBtn.hidden=!linkedBounty;
+    if(linkedBounty){
+      bBtn.title='返回关联悬赏《'+linkedBounty.title+'》汇总成果发给家长';
+      bBtn.onclick=()=>{selectDomainBounty(linkedBounty.id);openBountyModal();};
+    }
+  }
   updateProjectRecordsLauncherBadge();
   const actions=document.querySelector('.gantt-toolbar-actions');if(actions&&!document.getElementById('batch-project-launcher')){const button=document.createElement('button');button.type='button';button.id='batch-project-launcher';button.className='gantt-action-tool modal-3d-btn parchment';button.textContent='批量暂停／恢复';button.onclick=()=>openBatchProjectManager(currentWsPavilion);actions.appendChild(button);}
 }
