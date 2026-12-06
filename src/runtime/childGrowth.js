@@ -108,7 +108,7 @@ function openDomainRecord(id){
   const actual=[...(record.metrics||[]).map(m=>m.name+'：目标 '+m.targetValue+'，实际 '+m.actual+(m.passed?'（通过）':'（未达标）')),
     ...Object.entries(record.checklistResults||{}).map(([key,value])=>(p.checklist?.find(c=>c.id===key)?.title||key)+'：'+(value?'已尝试完成':'还未完成')),
     ...Object.entries(record.customFieldValues||{}).map(([key,value])=>(p.customFieldsSchema?.find(f=>f.key===key)?.label||key)+'：'+value),...(record.improvementList||[]).map(a=>'下一步：'+a.actionItem)];
-  growthDialog('growth-record-dialog',record.title||'当时的记录','<p>'+escapeIslandText(record.date)+' · '+(record.validated?'✓ 已做好':record.outcome==='attempted'?'留下了一次尝试（还没全部完成）':'以前的记录')+'</p><p class="growth-muted">计划日：'+escapeIslandText(record.scheduledDate||record.date)+' · 来自：'+escapeIslandText(record.sourceProjectSnapshot?.title||getDomainState().projects.find(p=>p.id===record.projectId)?.title||'以前的计划')+'</p><p class="growth-story">'+escapeIslandText(record.reflection||'')+'</p><p>专注时间：'+Math.floor((record.focusSeconds||0)/60)+' 分钟</p><ul>'+actual.map(s=>'<li>'+escapeIslandText(s)+'</li>').join('')+'</ul>'+(record.assessmentErrors?.length?'<p>当时还差一点：'+escapeIslandText(record.assessmentErrors.join('；'))+'</p>':'')+(record.media||[]).map(m=>growthAction(m.name,'openDomainMedia('+JSON.stringify(m.id)+')',true)).join('')+(isChildSimpleMode()?'':'<details><summary>查看当时的规划标准与来源</summary><p>记录ID：'+escapeIslandText(record.id)+'</p><p>任务实例：'+escapeIslandText(record.taskInstanceId||'历史未记录')+'</p><pre>'+escapeIslandText(snapshot?JSON.stringify(snapshot,null,2):'当时没有完整标准快照，未补造内容。')+'</pre></details>'));return true;
+  growthDialog('growth-record-dialog',record.title||'当时的记录','<p>'+escapeIslandText(record.date)+' · '+(record.validated?(record.goalAchieved===false||record.outcome==='unmet'?'📋 目标评估完成 · 结果：目标未达成':'✓ 已做好'):record.outcome==='attempted'?'留下了一次尝试（还没全部完成）':'以前的记录')+'</p><p class="growth-muted">计划日：'+escapeIslandText(record.scheduledDate||record.date)+' · 来自：'+escapeIslandText(record.sourceProjectSnapshot?.title||getDomainState().projects.find(p=>p.id===record.projectId)?.title||'以前的计划')+'</p><p class="growth-story">'+escapeIslandText(record.reflection||'')+'</p><p>专注时间：'+Math.floor((record.focusSeconds||0)/60)+' 分钟</p><ul>'+actual.map(s=>'<li>'+escapeIslandText(s)+'</li>').join('')+'</ul>'+(record.assessmentErrors?.length?'<p>当时还差一点：'+escapeIslandText(record.assessmentErrors.join('；'))+'</p>':'')+(record.media||[]).map(m=>growthAction(m.name,'openDomainMedia('+JSON.stringify(m.id)+')',true)).join('')+(isChildSimpleMode()?'':'<details><summary>查看当时的规划标准与来源</summary><p>记录ID：'+escapeIslandText(record.id)+'</p><p>任务实例：'+escapeIslandText(record.taskInstanceId||'历史未记录')+'</p><pre>'+escapeIslandText(snapshot?JSON.stringify(snapshot,null,2):'当时没有完整标准快照，未补造内容。')+'</pre></details>'));return true;
 }
 function saveExecutionAttempt(){
   const session=evidenceSession;if(!session||session.saved)return false;
@@ -133,8 +133,9 @@ function refreshGrowthAttemptHistory(){
 }
 const growthRenderExecution=renderDomainExecution;
 renderDomainExecution=function(...args){growthRenderExecution(...args);const saved=args[1],entry=document.querySelector('.island-real-execution-entry');if(!entry)return;
-  const submit=document.getElementById('island-real-submit');if(submit&&!saved)submit.textContent='检查是否达标并完成';
-  if(!saved&&evidenceSession?.nodeId){submit?.insertAdjacentHTML('beforebegin',growthAction('保存这次尝试','saveExecutionAttempt()',true)+'<p class="growth-muted">还没达标也值得记录。保存尝试不会变成已完成或成果。</p>');}
+  const isEval=evidenceSession?.planningNode?.nodeType==='evaluate';
+  const submit=document.getElementById('island-real-submit');if(submit&&!saved)submit.textContent=isEval?'提交评估结果':'检查是否达标并完成';
+  if(!saved&&evidenceSession?.nodeId){submit?.insertAdjacentHTML('beforebegin',growthAction(isEval?'暂存阶段实测':'保存这次尝试','saveExecutionAttempt()',true)+'<p class="growth-muted">'+(isEval?'目标评估会如实记录「达成」或「未达成」，提交后自动解锁项目复盘。':'还没达标也值得记录。保存尝试不会变成已完成或成果。')+'</p>');}
   entry.insertAdjacentHTML('beforeend','<div id="growth-attempt-history"></div>');refreshGrowthAttemptHistory();
 };
 function refreshGrowthHome(){

@@ -43,7 +43,8 @@ export interface CheckinRecord {
   improvementList?: DomainWorkNode["cardPayload"]["improvementList"];
   sourceSnapshot?: Pick<DomainWorkNode, "title" | "nodeType" | "projectId" | "cardPayload">;
   legacyUnverified?: boolean;
-  outcome?: "passed" | "attempted";
+  outcome?: "passed" | "attempted" | "unmet";
+  goalAchieved?: boolean;
   assessmentErrors?: string[];
   submissionSignature?: string;
   sourceProjectSnapshot?: {id: string; title: string; pavilionId: string};

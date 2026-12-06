@@ -110,7 +110,7 @@ function openProjectCheckinRecords(filterNodeId='',filterStatus='all'){
   const cards=shown.map(r=>{
     const nodeExists=!!getDomainNode(r.nodeId),lines=projectRecordSummaryLines(r);
     return '<article class="growth-story-card project-checkin-record-card">'
-      +'<div class="project-checkin-record-head"><strong>'+escapeIslandText(r.title||'打卡记录')+'</strong><span class="node-checkin-lock-badge">'+(r.validated?'🔒 已打卡通过 · 不可更改':'🔒 真实尝试 · 不可更改')+'</span></div>'
+      +'<div class="project-checkin-record-head"><strong>'+escapeIslandText(r.title||'打卡记录')+'</strong><span class="node-checkin-lock-badge">'+(r.validated?(r.goalAchieved===false||r.outcome==='unmet'?'🔒 评估结论：目标未达成 · 不可更改':'🔒 已打卡通过 · 不可更改'):'🔒 真实尝试 · 不可更改')+'</span></div>'
       +'<p class="growth-muted">打卡日期：'+escapeIslandText(r.date)+(r.scheduledDate&&r.scheduledDate!==r.date?' · 原计划日：'+escapeIslandText(r.scheduledDate):'')+(nodeExists?'':' · 原规划节点已移除（打卡留痕永久保留）')+'</p>'
       +(r.reflection?'<p class="project-checkin-reflection">'+escapeIslandText(r.reflection)+'</p>':'')
       +(lines.length?'<ul class="project-checkin-metrics">'+lines.map(l=>'<li>'+escapeIslandText(l)+'</li>').join('')+'</ul>':'')

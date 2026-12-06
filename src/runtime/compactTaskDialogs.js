@@ -28,20 +28,23 @@ function installCompactExecution(){
   for(const [key,label]of [['entry','我来做'],['standard','要做什么']]){const button=document.createElement('button');button.type='button';button.className='modal-3d-btn parchment';button.textContent=label;button.setAttribute('aria-pressed',String(key==='entry'));button.onclick=()=>{form.dataset.compactView=key;tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));compactExecutionPages.forEach(p=>p.refresh());};tabs.appendChild(button);}
   form.prepend(tabs);
   const timer=entry.querySelector('.domain-planning-row'),actions=document.createElement('div'),body=document.createElement('div');actions.className='compact-execution-actions';actions.setAttribute('role','group');actions.setAttribute('aria-label','打卡操作');body.className='compact-execution-fields';
+  const isEvaluate=evidenceSession?.planningNode?.nodeType==='evaluate';
+  const savedRecord=evidenceSession?.saved?getDomainState().records.find(r=>r.taskInstanceId===evidenceSession.taskId&&r.validated===true):null;
+  const savedUnmet=Boolean(savedRecord&&(savedRecord.goalAchieved===false||savedRecord.outcome==='unmet'));
   for(const button of [...entry.children].filter(e=>e.matches('button'))){
     button.type='button';
     button.classList.add('modal-3d-btn',button.id==='island-real-submit'?'vermilion':'parchment');
     if(button.id==='island-real-submit'){
       const acceptance=evidenceSession?.task.acceptance||['goal','evaluate'].includes(evidenceSession?.planningNode?.nodeType),bountyPending=Boolean(evidenceSession?.pendingParentReview);
-      button.textContent=bountyPending?'✓ 已交作品，等大人看看':evidenceSession?.saved?(acceptance?'✓ 本次已验收':'✓ 本次已打卡'):(acceptance?'我做好了，检查一下':'我做好了');
-      button.setAttribute('aria-label',button.textContent);button.title=bountyPending?'作品已保存，请爸爸妈妈一起核对':acceptance?'按规划标准校验实际结果':'校验本次填写内容，通过后记录这次打卡';
-    }else if((button.getAttribute('onclick')||'').includes('saveExecutionAttempt')){button.textContent='还没做完，先记下来';button.title='保存这次做到的部分，任务会保留为未完成';}
-    else if((button.getAttribute('onclick')||'').includes('depositGoalToAchievement'))button.hidden=!evidenceSession?.saved;
+      button.textContent=bountyPending?'✓ 已交作品，等大人看看':evidenceSession?.saved?(isEvaluate?(savedUnmet?'📋 已记录：目标未达成':'✓ 已记录：目标已达成'):acceptance?'✓ 本次已验收':'✓ 本次已打卡'):(isEvaluate?'提交评估结果':acceptance?'我做好了，检查一下':'我做好了');
+      button.setAttribute('aria-label',button.textContent);button.title=bountyPending?'作品已保存，请爸爸妈妈一起核对':isEvaluate?'根据实测数据记录目标评估结论（达成或未达成均可提交并解锁复盘）':acceptance?'按规划标准校验实际结果':'校验本次填写内容，通过后记录这次打卡';
+    }else if((button.getAttribute('onclick')||'').includes('saveExecutionAttempt')){button.textContent=isEvaluate?'暂存阶段实测':'还没做完，先记下来';button.title=isEvaluate?'保存阶段实测数据，稍后再提交最终评估结果':'保存这次做到的部分，任务会保留为未完成';}
+    else if((button.getAttribute('onclick')||'').includes('depositGoalToAchievement'))button.hidden=!evidenceSession?.saved||savedUnmet;
     actions.appendChild(button);
   }
-  if(!evidenceSession?.saved){const hint=document.createElement('p');hint.className='child-task-save-hint';hint.textContent='做好了就检查并打卡；还没做完也能先记录，下次接着做。';actions.prepend(hint);}
+  if(!evidenceSession?.saved){const hint=document.createElement('p');hint.className='child-task-save-hint';hint.textContent=isEvaluate?'填好实测结果后提交评估；无论目标达成还是未达成，都会如实记录并解锁后续复盘。':'做好了就检查并打卡；还没做完也能先记录，下次接着做。';actions.prepend(hint);}
   const errors=entry.querySelector('#domain-exec-errors');
-  if(evidenceSession?.saved){const banner=document.createElement('div');banner.className='child-complete-banner';banner.setAttribute('role','status');banner.textContent='🎉 做好啦！这次的记录已经安全存进你的成长记录里。';body.appendChild(banner);}
+  if(evidenceSession?.saved){const banner=document.createElement('div');banner.className='child-complete-banner';banner.setAttribute('role','status');banner.textContent=isEvaluate?(savedUnmet?'📋 目标评估已完成（结论：目标未达成）。已如实保存实测数据并解锁后续复盘，可以去「📝 前往项目复盘」总结原因啦。':'🎉 目标评估已完成（结论：目标已达成）！已安全存进成长记录。'):'🎉 做好啦！这次的记录已经安全存进你的成长记录里。';body.appendChild(banner);}
   for(const element of [...entry.childNodes])if(element!==timer)body.appendChild(element);
   entry.replaceChildren(...(timer?[timer]:[]),body);
   // A separate non-shrinking footer cannot be clipped by the paginated form.

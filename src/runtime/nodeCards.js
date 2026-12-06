@@ -23,8 +23,9 @@ function planningCardCheckinLedger(node,records){
     if(Number(r.focusSeconds)>0)bits.push('⏱ '+Math.max(1,Math.floor(r.focusSeconds/60))+'分');
     if(r.metrics?.length)bits.push(r.metrics.map(m=>m.name+':'+m.actual).join(' '));
     if(r.reflection)bits.push(String(r.reflection).slice(0,36)+(String(r.reflection).length>36?'…':''));
+    const isUnmet=r.validated&&(r.goalAchieved===false||r.outcome==='unmet');
     return '<button type="button" class="node-checkin-row" onclick="'+planningCardAction('openDomainRecord('+JSON.stringify(r.id)+')')+'" title="点击查看这条只读打卡档案">'
-      +'<span class="node-checkin-row-top"><strong>'+escapeIslandText(r.date)+'</strong><span class="node-checkin-tag '+(r.validated?'is-passed':'is-attempt')+'">'+(r.validated?'✓ 已打卡':'尝试')+'</span></span>'
+      +'<span class="node-checkin-row-top"><strong>'+escapeIslandText(r.date)+'</strong><span class="node-checkin-tag '+(r.validated&&!isUnmet?'is-passed':'is-attempt')+'">'+(isUnmet?'📋 未达成':r.validated?'✓ 已打卡':'尝试')+'</span></span>'
       +(bits.length?'<span class="node-checkin-row-meta">'+escapeIslandText(bits.join(' · '))+'</span>':'')
       +'</button>';
   }).join('');
@@ -60,7 +61,9 @@ function renderPlanningNodeCard(node){
   const p=node.cardPayload,type=node.nodeType,legacy=type==='review'?'reflection':type;
   const captions={goal:['🎯','目标分解','设定目标 · 量化标准'],drill:['⚡','攻坚实训','聚焦难点 · 专项练习'],habit:['🌿','习惯践行','守住日常 · 逐项落实'],evaluate:['🏁','目标评估','对照目标 · 判定达成'],review:['📝','评估复盘','回看过程 · 形成行动'],custom:['⚙️','自定义配置','自主定义 · 按需交付'],text:['📄','简单文本','记录想法 · 沉淀资料']},meta=captions[type]||captions.text;
   const records=getDomainState().records.filter(r=>r.nodeId===node.id),locked=isNodeCheckinLocked(node);
-  const status=type==='text'?'已读 '+(node.readCount||0)+' 次':locked?'🔒 已打卡锁定 ('+records.length+'次)':records.length?'已打卡 '+records.length+' 次':type==='goal'&&!node.isCheckinNode?'目标设定':!node.isCheckinNode?'信息沉淀':'尚未执行';
+  const latestValidEval=type==='evaluate'?[...records].reverse().find(r=>r.validated):null;
+  const evalUnmet=Boolean(latestValidEval&&(latestValidEval.goalAchieved===false||latestValidEval.outcome==='unmet'));
+  const status=type==='text'?'已读 '+(node.readCount||0)+' 次':locked?(type==='evaluate'?(evalUnmet?'🔒 已评估 · 未达成':'🔒 已评估 · 已达成'):'🔒 已打卡锁定 ('+records.length+'次)'):records.length?'已打卡 '+records.length+' 次':type==='goal'&&!node.isCheckinNode?'目标设定':!node.isCheckinNode?'信息沉淀':'尚未执行';
   const descriptionLabels={goal:'目标说明',drill:'核心攻坚要领',habit:'践行初衷',evaluate:'评估说明',review:'复盘标的与说明',custom:'任务说明'},descriptionHints={goal:'想达成什么？怎样才算真正掌握？',drill:'写下练习要点、关键步骤或易错提醒…',habit:'为什么坚持？在哪个场景落实？',evaluate:'说明本次对照目标如何实测判定…',review:'明确本次要回看的过程与问题…',custom:'说明任务背景和交付要求…'};
   let body='',footer='';
   if(records.length)body+=planningCardCheckinLedger(node,records);
@@ -89,7 +92,7 @@ function renderPlanningNodeCard(node){
     const metrics=effectiveMetrics.map(m=>'<div class="node-metric-row"><span>'+escapeIslandText(m.name)+'</span><strong>'+escapeIslandText(m.targetValue||'待设标准')+'</strong></div>').join('')||'<p class="node-card-empty">请先在左侧目标卡片或下方维护量化指标。</p>';
     body+=planningCardSection('🏁 待评估指标'+(linkedGoal&&!p.metrics?.length?'（同步自目标）':''),metrics,planningCardListButton(node,'metrics','独立指标',locked),'node-card-metrics');
     footer=locked
-      ? '<span>🔒 已评估锁定 · 不可更改</span><button type="button" class="node-secondary-action" onclick="'+planningCardAction('openProjectCheckinRecords('+JSON.stringify(node.id)+')')+'">📋 查看记录</button>'
+      ? '<span>'+(evalUnmet?'🔒 评估结论：目标未达成':'🔒 评估结论：目标已达成')+'</span><button type="button" class="node-secondary-action" onclick="'+planningCardAction('openProjectCheckinRecords('+JSON.stringify(node.id)+')')+'">📋 查看记录</button>'
       : '<span>对照目标与实绩判定达成</span><button type="button" class="node-primary-action" onclick="'+planningCardAction('openGoalAcceptance('+JSON.stringify(node.id)+')')+'">🏁 开始目标评估</button>';
   }else if(type==='review'){
     const list=p.improvementList.map((item,i)=>'<li><span class="node-list-marker">'+(i+1)+'</span><span>'+escapeIslandText(item.actionItem)+'</span><small class="'+(item.derivedNodeId?'is-derived':'')+'">'+(item.derivedNodeId?'已派生':item.isChecked===false?'未选择':'待派生')+'</small></li>').join('');

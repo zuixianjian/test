@@ -355,18 +355,23 @@ export default async function({evaluate}){
     const dailySaved=window.submitRealExecution();
     window.closeExecCardPopupView();
 
-    // Step 3: evaluate node unlocks after daily, auto-pulls goal metrics & project summary, honest below-target attempt unlocks review
+    // Step 3: evaluate node unlocks after daily, auto-pulls goal metrics & project summary, submitting unmet result (95 < 100) records "未达成" and unlocks review
     const evalReadyAfterDaily=window.domainTasks().find(t=>t.nodeId===lcCreated.evalNode.id)?.status==='ready';
     window.openGoalAcceptance(lcCreated.evalNode.id);
     const evalSummaryText=document.getElementById('island-project-summary-card')?.textContent||'';
     const evalFormText=document.getElementById('exec-popup-task-view')?.textContent||'';
+    const evalSubmitBtnLabel=document.getElementById('island-real-submit')?.textContent||'';
+    const evalNoConfusingTextCheckbox=document.querySelectorAll('#exec-popup-task-view .domain-metric-confirm').length===0;
     document.querySelector('#exec-popup-task-view .domain-metric-value').value='95';
     document.getElementById('island-real-reflection').value='实测95次，离100次目标还差5次。';
-    const evalAttempt=window.saveExecutionAttempt();
-    const hasReviewJumpAfterAttempt=!!document.querySelector('#growth-attempt-history [onclick*="openProjectReviewFromGoal"]');
-    const reviewUnlockedAfterAttempt=window.domainTasks().find(t=>t.nodeId===lcCreated.reviewNode.id)?.status==='ready';
+    const evalSubmitted=window.submitRealExecution();
+    const evalRecord=liveState.records.find(r=>r.nodeId===lcCreated.evalNode.id&&r.validated===true);
+    const evalMarkedUnmet=!!evalRecord&&evalRecord.goalAchieved===false&&evalRecord.outcome==='unmet'&&evalRecord.metrics?.[0]?.passed===false;
+    const evalRefusesUnmetTrophy=window.depositGoalToAchievement(lcCreated.evalNode.id)===false;
+    const hasReviewJumpAfterEval=!!document.querySelector('#exec-popup-task-view [onclick*="openProjectReviewFromGoal"]');
+    const reviewUnlockedAfterEval=window.domainTasks().find(t=>t.nodeId===lcCreated.reviewNode.id)?.status==='ready';
 
-    // Step 4: review displays project summary + evaluate result, submits improvements, mindmap review card renders executed improvements & derives
+    // Step 4: review displays project summary + evaluate result ("目标未达成"), submits improvements, mindmap review card renders executed improvements & derives
     window.openProjectReviewFromGoal(lcProj.id);
     const reviewSummaryText=document.getElementById('island-project-summary-card')?.textContent||'';
     document.getElementById('island-real-reflection').value='这次日常坚持得很好，离百次目标只差五次，主要是后半程手腕发力不稳导致绊绳。';
@@ -374,9 +379,10 @@ export default async function({evaluate}){
     const reviewSaved=window.submitRealExecution();
     window.closeExecCardPopupView();
     window.enterTertiaryWorkspace(lcProj.id);
+    const evalCardAfterText=document.getElementById(lcCreated.evalNode.id)?.textContent||'';
     const reviewCardText=document.getElementById(lcCreated.reviewNode.id)?.textContent||'';
     const derivedCount=window.deriveNodesFromReflectionCard(lcCreated.reviewNode.id);
-    out.mindmapFourStepLifecycleComplete=!!lcBtn&&lcBtn.classList.contains('a-my-island-graph-tool')&&fourOrderOk&&evalCardShowsGoalMetric&&dailyTaskReady&&evalBlockedBeforeDaily&&!!dailySaved&&evalReadyAfterDaily&&evalSummaryText.includes('今日跳绳个数：95')&&evalFormText.includes('跳绳百次阶段目标')&&!!evalAttempt&&hasReviewJumpAfterAttempt&&reviewUnlockedAfterAttempt&&reviewSummaryText.includes('目标评估结果')&&reviewSummaryText.includes('实测未达标')&&!!reviewSaved&&reviewCardText.includes('每天加练三组手腕匀速摇绳')&&derivedCount===1;
+    out.mindmapFourStepLifecycleComplete=!!lcBtn&&lcBtn.classList.contains('a-my-island-graph-tool')&&fourOrderOk&&evalCardShowsGoalMetric&&dailyTaskReady&&evalBlockedBeforeDaily&&!!dailySaved&&evalReadyAfterDaily&&evalSummaryText.includes('今日跳绳个数：95')&&evalFormText.includes('跳绳百次阶段目标')&&evalSubmitBtnLabel.includes('提交评估结果')&&evalNoConfusingTextCheckbox&&evalSubmitted===true&&evalMarkedUnmet&&evalRefusesUnmetTrophy&&hasReviewJumpAfterEval&&reviewUnlockedAfterEval&&reviewSummaryText.includes('目标评估结果')&&reviewSummaryText.includes('目标未达成')&&evalCardAfterText.includes('目标未达成')&&!!reviewSaved&&reviewCardText.includes('每天加练三组手腕匀速摇绳')&&derivedCount===1;
 
     // 30. Project list cycle & progress derive from mindmap planning nodes (not static project start/end dates)
     const spanProj={id:'proj-mindmap-span',title:'脑图周期进度同步测试',pavilion:'cognition',category:'逻辑思辨',startDate:window.domainShift(today,-10),endDate:window.domainShift(today,20),completedDays:[]};

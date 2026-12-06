@@ -249,7 +249,7 @@ function executionMarkdown(record) {
 \u8BA1\u5212\u65E5: ${record.scheduledDate || record.date || "\u5386\u53F2\u7F3A\u5931"}
 \u5B9E\u9645\u63D0\u4EA4\u65E5: ${record.date || "\u5386\u53F2\u7F3A\u5931"}
 \u63D0\u4EA4\u65F6\u95F4: ${record.completedAt || "\u5386\u53F2\u7F3A\u5931"}
-\u9A8C\u6536: ${record.validated === true ? "\u901A\u8FC7" : record.outcome === "attempted" ? "\u771F\u5B9E\u5C1D\u8BD5\uFF0C\u672A\u9A8C\u6536\u901A\u8FC7" : "\u5386\u53F2\u672A\u6838\u9A8C"}
+\u9A8C\u6536: ${record.validated === true ? record.goalAchieved === false || record.outcome === "unmet" ? "\u8BC4\u4F30\u5B8C\u6210\uFF08\u76EE\u6807\u672A\u8FBE\u6210\uFF09" : "\u901A\u8FC7" : record.outcome === "attempted" ? "\u771F\u5B9E\u5C1D\u8BD5\uFF0C\u672A\u9A8C\u6536\u901A\u8FC7" : "\u5386\u53F2\u672A\u6838\u9A8C"}
 \u5B9E\u9645\u4E13\u6CE8: ${record.focusSeconds || 0}\u79D2
 
 ${record.reflection || ""}
@@ -1230,7 +1230,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.8.1 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.8.2 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -14881,11 +14881,23 @@ function bootPrototypeRuntime() {
       errors.push("\u8BF7\u9010\u9879\u6838\u9A8C\u5168\u90E8\u5FC5\u9700\u7684\u8DF5\u884C\u6E05\u5355");
     const metrics = p.metrics.map((m) => ({ ...m, ...evaluateMetric(m.targetValue, input.metricValues?.[m.id], input.metricConfirmations?.[m.id]) }));
     const isGoalEval = node.nodeType === "goal" || node.nodeType === "evaluate";
+    const goalAchieved = metrics.length > 0 && metrics.every((m) => m.passed);
     if (isGoalEval && !metrics.length)
       errors.push("\u8BF7\u5148\u5728\u76EE\u6807\u89C4\u5212\u4E2D\u7EF4\u62A4\u81F3\u5C11\u4E00\u9879\u9A8C\u6536\u6307\u6807");
     if (isGoalEval && metrics.some((m) => !String(m.name).trim() || !String(m.targetValue ?? "").trim()))
       errors.push("\u76EE\u6807\u9A8C\u6536\u6307\u6807\u987B\u5305\u542B\u540D\u79F0\u548C\u660E\u786E\u7684\u76EE\u6807\u6807\u51C6");
-    if (isGoalEval && metrics.some((m) => !m.passed))
+    if (node.nodeType === "evaluate") {
+      for (const m of metrics) {
+        const raw = String(input.metricValues?.[m.id] ?? "").trim();
+        if (!raw)
+          errors.push("\u8BF7\u586B\u5199\u300C" + m.name + "\u300D\u7684\u5B9E\u6D4B\u7ED3\u679C");
+        else if (!m.manual) {
+          const numeric = raw.replace(/[%分次秒分钟道个\s]/g, "");
+          if (!numeric || !Number.isFinite(Number(numeric)))
+            errors.push("\u300C" + m.name + "\u300D\u9700\u8981\u586B\u5199\u6570\u5B57\u5B9E\u6D4B\u503C\uFF08\u5982 95\uFF0C\u76EE\u6807 " + m.targetValue + "\uFF09");
+        }
+      }
+    } else if (node.nodeType === "goal" && metrics.some((m) => !m.passed))
       errors.push("\u76EE\u6807\u5B9E\u6D4B\u6307\u6807\u5C1A\u672A\u5168\u90E8\u8FBE\u6807\u6216\u672A\u786E\u8BA4\u6587\u5B57\u9A8C\u6536");
     if (node.nodeType === "custom")
       for (const f of p.customFieldsSchema) {
@@ -14902,7 +14914,7 @@ function bootPrototypeRuntime() {
       }
     if (!media.length && !text && !(input.focusSeconds >= 60) && !Object.values(input.checklistResults || {}).some(Boolean) && !metrics.length && !Object.values(input.customFieldValues || {}).some((v) => v !== "" && v !== void 0))
       errors.push("\u8BF7\u4FDD\u7559\u771F\u5B9E\u6267\u884C\u5185\u5BB9");
-    return { valid: errors.length === 0, errors, metrics };
+    return { valid: errors.length === 0, errors, metrics, goalAchieved };
   }
   const projectStateLabels = { planned: "\u5F85\u89C4\u5212", pending: "\u5F85\u6267\u884C", exec: "\u8FDB\u884C\u4E2D", adjustment: "\u5F85\u8C03\u6574", paused: "\u5DF2\u6682\u505C", ended: "\u5DF2\u7ED3\u675F\u63A2\u7D22", done: "\u5DF2\u5B8C\u6210", archived: "\u5DF2\u5F52\u6863" };
   function projectRecordPlanDate(record) {
@@ -17691,11 +17703,12 @@ function bootPrototypeRuntime() {
       if (fallbackGoals.length) {
         goalBanner = '<div class="exec-summary-goals"><h5>\u{1F3C1} \u76EE\u6807\u8BC4\u4F30\u7ED3\u679C</h5>' + fallbackGoals.map((g) => {
           const gRecs = (state.records || []).filter((r) => r.projectId === projectId && r.nodeId === g.id);
-          const gPass = [...gRecs].reverse().find((r) => r.validated === true);
+          const gDone = [...gRecs].reverse().find((r) => r.validated === true);
           const gAtt = [...gRecs].reverse().find((r) => r.outcome === "attempted");
-          const picked = gPass || gAtt;
+          const picked = gDone || gAtt;
+          const gUnmet = gDone && (gDone.goalAchieved === false || gDone.outcome === "unmet");
           const metricBits = (picked?.metrics || []).map((m) => m.name + "\uFF1A\u5B9E\u6D4B " + m.actual + "\uFF08\u76EE\u6807 " + m.targetValue + (m.passed ? " \u2713" : " \u672A\u8FBE\u6807") + "\uFF09").join("\uFF1B");
-          return '<p class="exec-summary-goal-row"><strong>' + escapeIslandText(g.title) + "</strong> \xB7 " + (gPass ? '<span class="node-checkin-tag is-passed">\u2713 \u5DF2\u8FBE\u6807\u901A\u8FC7</span>' : gAtt ? '<span class="node-checkin-tag is-attempt">\u5B9E\u6D4B\u672A\u8FBE\u6807\uFF08\u5DF2\u7559\u75D5\uFF09</span>' : '<span class="growth-muted">\u5C1A\u672A\u8BC4\u4F30</span>') + (metricBits ? "<br><small>" + escapeIslandText(metricBits) + "</small>" : "") + "</p>";
+          return '<p class="exec-summary-goal-row"><strong>' + escapeIslandText(g.title) + "</strong> \xB7 " + (gDone ? gUnmet ? '<span class="node-checkin-tag is-attempt">\u{1F4CB} \u8BC4\u4F30\u7ED3\u8BBA\uFF1A\u76EE\u6807\u672A\u8FBE\u6210</span>' : '<span class="node-checkin-tag is-passed">\u2713 \u8BC4\u4F30\u7ED3\u8BBA\uFF1A\u76EE\u6807\u5DF2\u8FBE\u6210</span>' : gAtt ? '<span class="node-checkin-tag is-attempt">\u9636\u6BB5\u5B9E\u6D4B\uFF08\u672A\u63D0\u4EA4\u8BC4\u4F30\uFF09</span>' : '<span class="growth-muted">\u5C1A\u672A\u8BC4\u4F30</span>') + (metricBits ? "<br><small>" + escapeIslandText(metricBits) + "</small>" : "") + "</p>";
         }).join("") + "</div>";
       }
     }
@@ -17715,7 +17728,8 @@ function bootPrototypeRuntime() {
         bits.push(r.metrics.map((m) => m.name + ":" + m.actual).join(" "));
       if (r.reflection)
         bits.push(String(r.reflection).slice(0, 45) + (String(r.reflection).length > 45 ? "\u2026" : ""));
-      return '<div class="exec-summary-record-row"><span><strong>' + escapeIslandText(r.date) + " \xB7 " + escapeIslandText(r.title) + "</strong>" + (r.validated ? ' <span class="node-checkin-tag is-passed">\u2713</span>' : ' <span class="node-checkin-tag is-attempt">\u5C1D\u8BD5</span>') + (bits.length ? "<br><small>" + escapeIslandText(bits.join(" \xB7 ")) + "</small>" : "") + '</span><button type="button" class="ui-btn" onclick="openDomainRecord(' + escapeIslandText(JSON.stringify(r.id)) + ')">\u67E5\u770B</button></div>';
+      const rTag = r.validated ? r.goalAchieved === false || r.outcome === "unmet" ? ' <span class="node-checkin-tag is-attempt">\u672A\u8FBE\u6210</span>' : ' <span class="node-checkin-tag is-passed">\u2713</span>' : ' <span class="node-checkin-tag is-attempt">\u5C1D\u8BD5</span>';
+      return '<div class="exec-summary-record-row"><span><strong>' + escapeIslandText(r.date) + " \xB7 " + escapeIslandText(r.title) + "</strong>" + rTag + (bits.length ? "<br><small>" + escapeIslandText(bits.join(" \xB7 ")) + "</small>" : "") + '</span><button type="button" class="ui-btn" onclick="openDomainRecord(' + escapeIslandText(JSON.stringify(r.id)) + ')">\u67E5\u770B</button></div>';
     }).join("");
     return '<section id="island-project-summary-card" class="exec-project-summary-card"><h4>\u{1F4CA} \u672C\u9879\u76EE\u5B9E\u7EE9\u6C47\u603B\uFF08\u4F9B' + (["goal", "evaluate"].includes(currentNode.nodeType) ? "\u76EE\u6807\u8BC4\u4F30" : "\u9879\u76EE\u590D\u76D8") + '\u53C2\u8003\uFF09</h4><div class="exec-summary-kpis"><span>\u5DF2\u8FBE\u6807\u6253\u5361 <strong>' + passed.length + "</strong> \u6B21</span>" + (attempts.length ? "<span>\u771F\u5B9E\u5C1D\u8BD5 <strong>" + attempts.length + "</strong> \u6B21</span>" : "") + "<span>\u8986\u76D6 <strong>" + coveredDays + "</strong> \u5929</span><span>\u7D2F\u8BA1\u4E13\u6CE8 <strong>" + totalMin + "</strong> \u5206\u949F</span></div>" + goalBanner + (recentHtml ? '<div class="exec-summary-list">' + recentHtml + "</div>" : '<p class="growth-muted">\u672C\u9879\u76EE\u8FD8\u6CA1\u6709\u65E5\u5E38\u6253\u5361\u8BB0\u5F55\uFF0C\u53EF\u4EE5\u76F4\u63A5\u5F00\u59CB\u5B9E\u6D4B\u6216\u5148\u5B8C\u6210\u65E5\u5E38\u8BB0\u5F55\u3002</p>') + "</section>";
   }
@@ -17737,11 +17751,15 @@ function bootPrototypeRuntime() {
     const p = node?.cardPayload || {}, container = document.getElementById("exec-popup-task-view");
     delete container.dataset.activeCheckinType;
     let fields = "";
-    const isGoalEval = ["goal", "evaluate"].includes(node?.nodeType);
+    const isGoalEval = ["goal", "evaluate"].includes(node?.nodeType), isEvaluate = node?.nodeType === "evaluate";
     if (isGoalEval && !p.metrics.length)
       fields += `<p>\u5C1A\u65E0\u9A8C\u6536\u6307\u6807\uFF0C\u8BF7\u5148\u56DE\u5230\u76EE\u6807\u89C4\u5212\u7EF4\u62A4\u6807\u51C6\u3002</p><button class="ui-btn" onclick="jumpToDomainSource('` + node.projectId + "','" + (p.targetGoalId || node.id) + "');editDomainList('" + (p.targetGoalId || node.id) + `','metrics')">\u5B8C\u5584\u76EE\u6807\u6307\u6807</button>`;
     if (isGoalEval)
-      fields += "<h4>" + (p.targetGoalTitle ? "\u5BF9\u7167\u76EE\u6807\u300A" + escapeIslandText(p.targetGoalTitle) + "\u300B\u770B\u770B\u505A\u5230\u591A\u5C11" : "\u770B\u770B\u505A\u5230\u591A\u5C11") + "</h4>" + p.metrics.map((m) => "<label>" + escapeIslandText(m.name) + "\uFF08\u76EE\u6807 " + escapeIslandText(m.targetValue) + '\uFF09<input class="domain-metric-value" data-key="' + m.id + '" value="' + escapeIslandText(saved?.metricValues?.[m.id] || draft.metricValues?.[m.id] || "") + '"><label><input class="domain-metric-confirm" data-key="' + m.id + '" type="checkbox">\u6587\u5B57\u7ED3\u679C\u5DF2\u4E00\u8D77\u6838\u5BF9\uFF08\u6570\u5B57\u4F1A\u81EA\u52A8\u5BF9\u6BD4\uFF09</label></label>').join("");
+      fields += "<h4>" + (p.targetGoalTitle ? "\u5BF9\u7167\u76EE\u6807\u300A" + escapeIslandText(p.targetGoalTitle) + "\u300B\u586B\u5199\u5B9E\u6D4B\u7ED3\u679C" : "\u586B\u5199\u672C\u6B21\u5B9E\u6D4B\u7ED3\u679C") + "</h4>" + p.metrics.map((m) => {
+        const isManual = evaluateMetric(m.targetValue, "").manual;
+        const confirmControl = isManual ? '<label><input class="domain-metric-confirm" data-key="' + m.id + '" type="checkbox">' + (isEvaluate ? "\u672C\u9879\u5DF2\u8FBE\u6210\u76EE\u6807\uFF08\u5982\u672A\u8FBE\u6210\u8BF7\u4FDD\u6301\u4E0D\u52FE\u9009\uFF0C\u5C06\u5982\u5B9E\u8BB0\u5F55\u4E3A\u672A\u8FBE\u6210\uFF09" : "\u6587\u5B57\u7ED3\u679C\u5DF2\u4E00\u8D77\u6838\u5BF9") + "</label>" : '<small class="growth-muted">\u6570\u503C\u6307\u6807 \xB7 \u7CFB\u7EDF\u81EA\u52A8\u4E0E\u76EE\u6807\u6807\u51C6\u6BD4\u5BF9' + (isEvaluate ? "\uFF08\u8FBE\u6210\u6216\u672A\u8FBE\u6210\u5747\u53EF\u63D0\u4EA4\u8BC4\u4F30\uFF09" : "") + "</small>";
+        return "<label>" + escapeIslandText(m.name) + "\uFF08\u76EE\u6807 " + escapeIslandText(m.targetValue) + '\uFF09<input class="domain-metric-value" data-key="' + m.id + '" placeholder="' + (isManual ? "\u586B\u5199\u5B9E\u9645\u5B8C\u6210\u60C5\u51B5" : "\u586B\u5199\u5B9E\u6D4B\u6570\u5B57\uFF0C\u5982 95") + '" value="' + escapeIslandText(saved?.metricValues?.[m.id] || draft.metricValues?.[m.id] || "") + '">' + confirmControl + "</label>";
+      }).join("");
     if (node?.nodeType === "habit")
       fields += "<h4>\u505A\u5B8C\u4E00\u9879\u52FE\u4E00\u9879</h4>" + p.checklist.map((c) => '<label class="domain-check-row"><input class="domain-check-result" data-key="' + c.id + '" type="checkbox"' + (saved?.checklistResults?.[c.id] || draft.checklistResults?.[c.id] ? " checked" : "") + ">" + escapeIslandText(c.title) + (c.required !== false ? " *" : "") + "</label>").join("");
     if (node?.nodeType === "review")
@@ -17750,8 +17768,12 @@ function bootPrototypeRuntime() {
       fields += "<h4>\u586B\u4E00\u586B\u8FD9\u6B21\u7684\u7ED3\u679C</h4>" + p.customFieldsSchema.map((f) => "<label>" + escapeIslandText(f.label) + (f.required ? " *" : "") + (f.type === "boolean" ? '<input class="domain-custom-value" data-key="' + escapeIslandText(f.key) + '" type="checkbox">' : '<input class="domain-custom-value" data-key="' + escapeIslandText(f.key) + '" type="' + (f.type === "number" ? "number" : f.type === "date" ? "date" : "text") + '" value="' + escapeIslandText(saved?.customFieldValues?.[f.key] ?? draft.customFieldValues?.[f.key] ?? "") + '">') + "</label>").join("");
     const bounty = evidenceSession.task.bountyId ? getDomainState().bounties.find((b) => b.id === evidenceSession.task.bountyId) : null;
     const projectSummaryHtml = renderProjectExecutionSummaryHtml(evidenceSession.projectId, node);
+    const hasProjectReview = Boolean(node?.projectId && (getDomainState().nodesByProject[node.projectId] || []).some((n) => n.nodeType === "review" && n.status !== "archived"));
+    const evalToReviewBtn = saved && isGoalEval && hasProjectReview ? '<button class="ui-btn" onclick="openProjectReviewFromGoal(' + escapeIslandText(JSON.stringify(node.projectId)) + ')">\u{1F4DD} \u524D\u5F80\u9879\u76EE\u590D\u76D8</button>' : "";
     const reviewBridgeBtn = saved && node?.nodeType === "review" && node.projectId ? `<button class="ui-btn" onclick="jumpToDomainSource('` + node.projectId + "','" + node.id + `')">\u{1F9ED} \u56DE\u8111\u56FE\u6D3E\u751F\u540E\u7EED\u89C4\u5212</button>` : "";
-    container.innerHTML = '<div class="note-card-box island-real-execution-form"><h3>' + escapeIslandText(evidenceSession.title) + "</h3>" + executionPlanningHtml(node, bounty) + projectSummaryHtml + '<section class="island-real-execution-entry" oninput="saveExecutionDraft()"><div class="domain-planning-row"><strong id="island-real-elapsed">00:00</strong><button class="ui-btn" id="island-real-timer" onclick="toggleEvidenceTimer()">\u25B6 \u5F00\u59CB/\u7EE7\u7EED\u4E13\u6CE8</button></div>' + fields + "<label>" + (node?.nodeType === "review" ? "\u8BF4\u8BF4\u8FD9\u6B21\u7684\u53D1\u73B0\uFF08\u81F3\u5C1115\u5B57\uFF09" : "\u5199\u4E00\u53E5\u611F\u53D7\u6216\u7ECF\u8FC7\uFF08\u9009\u586B\uFF09") + '<textarea id="island-real-reflection">' + escapeIslandText(saved?.reflection || draft.reflection || "") + "</textarea></label>" + mediaPickerControls("execution", p.evidenceType === "audio" ? "audio/*" : "image/*,video/*", !!saved) + '<div id="island-real-media-list"></div><div id="domain-exec-errors" role="alert"></div><button class="ui-btn primary" id="island-real-submit" onclick="submitRealExecution()">' + (saved ? "\u2713 \u5DF2\u8BB0\u5F55" : "\u63D0\u4EA4\u5E76\u6821\u9A8C") + "</button>" + (isGoalEval ? `<button class="ui-btn" onclick="depositGoalToAchievement('` + node.id + `',event)">\u{1F3C6} \u653E\u8FDB\u6210\u957F\u6210\u679C</button>` : "") + reviewBridgeBtn + "</section></div>";
+    const savedUnmet = Boolean(saved && (saved.goalAchieved === false || saved.outcome === "unmet"));
+    const submitLabel = saved ? isEvaluate ? savedUnmet ? "\u{1F4CB} \u5DF2\u8BB0\u5F55\uFF1A\u76EE\u6807\u672A\u8FBE\u6210" : "\u2713 \u5DF2\u8BB0\u5F55\uFF1A\u76EE\u6807\u5DF2\u8FBE\u6210" : "\u2713 \u5DF2\u8BB0\u5F55" : isEvaluate ? "\u63D0\u4EA4\u8BC4\u4F30\u7ED3\u679C" : "\u63D0\u4EA4\u5E76\u6821\u9A8C";
+    container.innerHTML = '<div class="note-card-box island-real-execution-form"><h3>' + escapeIslandText(evidenceSession.title) + "</h3>" + executionPlanningHtml(node, bounty) + projectSummaryHtml + '<section class="island-real-execution-entry" oninput="saveExecutionDraft()"><div class="domain-planning-row"><strong id="island-real-elapsed">00:00</strong><button class="ui-btn" id="island-real-timer" onclick="toggleEvidenceTimer()">\u25B6 \u5F00\u59CB/\u7EE7\u7EED\u4E13\u6CE8</button></div>' + fields + "<label>" + (node?.nodeType === "review" ? "\u8BF4\u8BF4\u8FD9\u6B21\u7684\u53D1\u73B0\uFF08\u81F3\u5C1115\u5B57\uFF09" : isEvaluate ? "\u5199\u4E00\u53E5\u8BC4\u4F30\u8BF4\u660E\u6216\u611F\u53D7\uFF08\u9009\u586B\uFF09" : "\u5199\u4E00\u53E5\u611F\u53D7\u6216\u7ECF\u8FC7\uFF08\u9009\u586B\uFF09") + '<textarea id="island-real-reflection">' + escapeIslandText(saved?.reflection || draft.reflection || "") + "</textarea></label>" + mediaPickerControls("execution", p.evidenceType === "audio" ? "audio/*" : "image/*,video/*", !!saved) + '<div id="island-real-media-list"></div><div id="domain-exec-errors" role="alert"></div><button class="ui-btn primary" id="island-real-submit" onclick="submitRealExecution()">' + submitLabel + "</button>" + (isGoalEval && !savedUnmet ? `<button class="ui-btn" onclick="depositGoalToAchievement('` + node.id + `',event)">\u{1F3C6} \u653E\u8FDB\u6210\u957F\u6210\u679C</button>` : "") + evalToReviewBtn + reviewBridgeBtn + "</section></div>";
     container.querySelectorAll(".domain-metric-confirm").forEach((el) => el.checked = !!(saved?.metricConfirmations || draft.metricConfirmations || {})[el.dataset.key]);
     container.querySelectorAll(".domain-custom-value[type=checkbox]").forEach((el) => el.checked = !!(saved?.customFieldValues || draft.customFieldValues || {})[el.dataset.key]);
     if (saved)
@@ -17854,7 +17876,8 @@ function bootPrototypeRuntime() {
       showIslandToast(validation.errors[0]);
       return false;
     }
-    const record = { ...input, id: domainId2("record"), taskInstanceId: task.id, taskId: task.id, nodeId: source.id, projectId: source.projectId, pavilionId: source.pavilionId, title: standard.title, sourceSnapshot: JSON.parse(JSON.stringify({ title: standard.title, nodeType: standard.nodeType, projectId: standard.projectId, cardPayload: standard.cardPayload })), sourceProjectSnapshot: { id: task.projectId, title: state.projects.find((p) => p.id === task.projectId)?.title || "", pavilionId: task.pavilionId }, date: domainDate2(), scheduledDate: task.date, completedAt: (/* @__PURE__ */ new Date()).toISOString(), validated: true, outcome: "passed", metrics: validation.metrics, media: (input.media || []).map((m) => ({ ...m })), focusSeconds: Math.max(0, Math.floor(Number(input.focusSeconds) || 0)) };
+    const isEvaluate = standard.nodeType === "evaluate", evalAchieved = isEvaluate ? Boolean(validation.goalAchieved) : true;
+    const record = { ...input, id: domainId2("record"), taskInstanceId: task.id, taskId: task.id, nodeId: source.id, projectId: source.projectId, pavilionId: source.pavilionId, title: standard.title, sourceSnapshot: JSON.parse(JSON.stringify({ title: standard.title, nodeType: standard.nodeType, projectId: standard.projectId, cardPayload: standard.cardPayload })), sourceProjectSnapshot: { id: task.projectId, title: state.projects.find((p) => p.id === task.projectId)?.title || "", pavilionId: task.pavilionId }, date: domainDate2(), scheduledDate: task.date, completedAt: (/* @__PURE__ */ new Date()).toISOString(), validated: true, outcome: isEvaluate ? evalAchieved ? "passed" : "unmet" : "passed", ...isEvaluate ? { goalAchieved: evalAchieved } : {}, metrics: validation.metrics, media: (input.media || []).map((m) => ({ ...m })), focusSeconds: Math.max(0, Math.floor(Number(input.focusSeconds) || 0)) };
     state.records.push(record);
     source.executionRecords.push(record.id);
     source.updatedAt = record.completedAt;
@@ -17862,7 +17885,8 @@ function bootPrototypeRuntime() {
     delete state.drafts[task.id];
     const project = state.projects.find((p) => p.id === source.projectId);
     project.completedDays = [...new Set(state.records.filter((r) => r.projectId === project.id).map((r) => r.date))];
-    domainEvent("checkin.completed", record.id, "\u5B8C\u6210\u300A" + source.title + "\u300B\uFF1A\u5B9E\u9645\u4E13\u6CE8 " + Math.floor(record.focusSeconds / 60) + " \u5206\u949F\uFF0C\u7269\u8BC1 " + record.media.length + " \u9879", { projectId: project.id, nodeId: source.id, recordId: record.id });
+    const eventDesc = isEvaluate ? "\u5B8C\u6210\u76EE\u6807\u8BC4\u4F30\u300A" + source.title + "\u300B\uFF1A\u7ED3\u8BBA\u4E3A" + (evalAchieved ? "\u76EE\u6807\u5DF2\u8FBE\u6210" : "\u76EE\u6807\u672A\u8FBE\u6210") : "\u5B8C\u6210\u300A" + source.title + "\u300B\uFF1A\u5B9E\u9645\u4E13\u6CE8 " + Math.floor(record.focusSeconds / 60) + " \u5206\u949F\uFF0C\u7269\u8BC1 " + record.media.length + " \u9879";
+    domainEvent("checkin.completed", record.id, eventDesc, { projectId: project.id, nodeId: source.id, recordId: record.id });
     const note = window2.NOTE_STATE;
     for (const media of record.media)
       if (!note.mediaList.some((m) => m.id === media.id))
@@ -17876,6 +17900,8 @@ function bootPrototypeRuntime() {
     const linkedPrinciple = pOrigin && typeof principleItem === "function" ? principleItem(pOrigin.id) : null;
     if (linkedPrinciple && !linkedPrinciple.archived && typeof principleStage === "function" && principleStage(linkedPrinciple) === "probation") {
       showIslandToast("\u{1F389} \u8003\u5BDF\u5B9E\u8DF5\u5DF2\u5B8C\u6210\uFF01\u53EF\u8FDB\u5165\u884C\u4E3A\u89C4\u8303\u9875\u70B9\u51FB\u300C\u901A\u8FC7\u5B9E\u8DF5\u9A8C\u8BC1 \xB7 \u8F6C\u5165\u6B63\u5F0F\u76EE\u5F55\u300D\u3002");
+    } else if (isEvaluate) {
+      showIslandToast(evalAchieved ? "\u{1F389} \u76EE\u6807\u8BC4\u4F30\u5B8C\u6210\uFF1A\u6307\u6807\u5168\u90E8\u8FBE\u6210\uFF01\u53EF\u6536\u8FDB\u6210\u957F\u6210\u679C\u6216\u5F00\u5C55\u9879\u76EE\u590D\u76D8\u3002" : "\u{1F4CB} \u76EE\u6807\u8BC4\u4F30\u5DF2\u8BB0\u5F55\u4E3A\u300C\u672A\u8FBE\u6210\u300D\uFF0C\u540E\u7EED\u7684\u300C\u9879\u76EE\u590D\u76D8\u300D\u5DF2\u81EA\u52A8\u89E3\u9501\uFF0C\u5FEB\u53BB\u603B\u7ED3\u539F\u56E0\u4E0E\u6539\u8FDB\u529E\u6CD5\u5427\uFF01");
     } else {
       showIslandToast("\u592A\u68D2\u5566\uFF01\u8FD9\u6B21\u6253\u5361\u5DF2\u7ECF\u5B58\u8FDB\u6210\u957F\u8BB0\u5F55\u5566\u3002");
     }
@@ -17906,6 +17932,9 @@ function bootPrototypeRuntime() {
     for (const project of state.projects) {
       const progress = projectProgress(project, state.nodesByProject[project.id] || [], state.records);
       if (!progress.complete)
+        continue;
+      const hasUnmetEval = state.records.some((r) => r.projectId === project.id && r.validated === true && (r.goalAchieved === false || r.outcome === "unmet"));
+      if (hasUnmetEval)
         continue;
       add("project-complete:" + project.id, { title: project.title + " \xB7 \u9879\u76EE\u7ED3\u4E1A", sourceProjectId: project.id, projectName: project.title, projectType: project.pavilion, metrics: [{ name: "\u6267\u884C\u8282\u70B9\u9A8C\u6536", target: progress.totalNodesCount + "\u4E2A", actual: progress.completedNodesCount + "\u4E2A" }], desc: "\u7ED3\u4E1A\u65F6\u5168\u90E8\u8BA1\u5212\u6267\u884C\u8282\u70B9\u5DF2\u901A\u8FC7\uFF1B\u540E\u7EED\u8C03\u6574\u89C4\u5212\u4E0D\u6539\u5199\u672C\u6B21\u8FBE\u6210\u4E8B\u5B9E\u3002" }, state.records.filter((r) => r.projectId === project.id && r.validated === true));
     }
@@ -18025,6 +18054,10 @@ function bootPrototypeRuntime() {
     const state = getDomainState(), record = [...state.records].reverse().find((r) => r.nodeId === id && r.validated);
     if (!record) {
       openGoalAcceptance(id);
+      return false;
+    }
+    if (record.goalAchieved === false || record.outcome === "unmet") {
+      showIslandToast("\u672C\u6B21\u76EE\u6807\u8BC4\u4F30\u7ED3\u8BBA\u4E3A\u300C\u672A\u8FBE\u6210\u300D\uFF0C\u6682\u4E0D\u6536\u5F55\u4E3A\u8FBE\u6807\u6210\u679C\uFF1B\u8BF7\u5148\u901A\u8FC7\u9879\u76EE\u590D\u76D8\u6539\u8FDB\uFF0C\u4E0B\u6B21\u8FBE\u6210\u540E\u518D\u6536\u5F55\u54E6\u3002");
       return false;
     }
     if (node.achievementId) {
@@ -18791,7 +18824,8 @@ function bootPrototypeRuntime() {
         bits.push(r.metrics.map((m) => m.name + ":" + m.actual).join(" "));
       if (r.reflection)
         bits.push(String(r.reflection).slice(0, 36) + (String(r.reflection).length > 36 ? "\u2026" : ""));
-      return '<button type="button" class="node-checkin-row" onclick="' + planningCardAction("openDomainRecord(" + JSON.stringify(r.id) + ")") + '" title="\u70B9\u51FB\u67E5\u770B\u8FD9\u6761\u53EA\u8BFB\u6253\u5361\u6863\u6848"><span class="node-checkin-row-top"><strong>' + escapeIslandText(r.date) + '</strong><span class="node-checkin-tag ' + (r.validated ? "is-passed" : "is-attempt") + '">' + (r.validated ? "\u2713 \u5DF2\u6253\u5361" : "\u5C1D\u8BD5") + "</span></span>" + (bits.length ? '<span class="node-checkin-row-meta">' + escapeIslandText(bits.join(" \xB7 ")) + "</span>" : "") + "</button>";
+      const isUnmet = r.validated && (r.goalAchieved === false || r.outcome === "unmet");
+      return '<button type="button" class="node-checkin-row" onclick="' + planningCardAction("openDomainRecord(" + JSON.stringify(r.id) + ")") + '" title="\u70B9\u51FB\u67E5\u770B\u8FD9\u6761\u53EA\u8BFB\u6253\u5361\u6863\u6848"><span class="node-checkin-row-top"><strong>' + escapeIslandText(r.date) + '</strong><span class="node-checkin-tag ' + (r.validated && !isUnmet ? "is-passed" : "is-attempt") + '">' + (isUnmet ? "\u{1F4CB} \u672A\u8FBE\u6210" : r.validated ? "\u2713 \u5DF2\u6253\u5361" : "\u5C1D\u8BD5") + "</span></span>" + (bits.length ? '<span class="node-checkin-row-meta">' + escapeIslandText(bits.join(" \xB7 ")) + "</span>" : "") + "</button>";
     }).join("");
     const more = sorted.length > 3 ? '<button type="button" class="node-checkin-more" onclick="' + planningCardAction("openProjectCheckinRecords(" + JSON.stringify(node.id) + ")") + '">\u67E5\u770B\u672C\u8282\u70B9\u5168\u90E8 ' + sorted.length + " \u6761\u8BB0\u5F55 \u2192</button>" : "";
     return '<section class="node-card-section node-checkin-ledger" aria-label="\u5DF2\u6253\u5361\u6570\u636E\u53EA\u8BFB\u533A"><div class="node-section-heading"><span>\u{1F512} \u5DF2\u6253\u5361\u6570\u636E\uFF08\u4E0D\u53EF\u66F4\u6539\uFF09</span><span class="node-checkin-count">' + sorted.length + " \u6761</span></div>" + rows + more + "</section>";
@@ -18842,7 +18876,9 @@ function bootPrototypeRuntime() {
     const p = node.cardPayload, type = node.nodeType, legacy = type === "review" ? "reflection" : type;
     const captions = { goal: ["\u{1F3AF}", "\u76EE\u6807\u5206\u89E3", "\u8BBE\u5B9A\u76EE\u6807 \xB7 \u91CF\u5316\u6807\u51C6"], drill: ["\u26A1", "\u653B\u575A\u5B9E\u8BAD", "\u805A\u7126\u96BE\u70B9 \xB7 \u4E13\u9879\u7EC3\u4E60"], habit: ["\u{1F33F}", "\u4E60\u60EF\u8DF5\u884C", "\u5B88\u4F4F\u65E5\u5E38 \xB7 \u9010\u9879\u843D\u5B9E"], evaluate: ["\u{1F3C1}", "\u76EE\u6807\u8BC4\u4F30", "\u5BF9\u7167\u76EE\u6807 \xB7 \u5224\u5B9A\u8FBE\u6210"], review: ["\u{1F4DD}", "\u8BC4\u4F30\u590D\u76D8", "\u56DE\u770B\u8FC7\u7A0B \xB7 \u5F62\u6210\u884C\u52A8"], custom: ["\u2699\uFE0F", "\u81EA\u5B9A\u4E49\u914D\u7F6E", "\u81EA\u4E3B\u5B9A\u4E49 \xB7 \u6309\u9700\u4EA4\u4ED8"], text: ["\u{1F4C4}", "\u7B80\u5355\u6587\u672C", "\u8BB0\u5F55\u60F3\u6CD5 \xB7 \u6C89\u6DC0\u8D44\u6599"] }, meta = captions[type] || captions.text;
     const records = getDomainState().records.filter((r) => r.nodeId === node.id), locked = isNodeCheckinLocked(node);
-    const status = type === "text" ? "\u5DF2\u8BFB " + (node.readCount || 0) + " \u6B21" : locked ? "\u{1F512} \u5DF2\u6253\u5361\u9501\u5B9A (" + records.length + "\u6B21)" : records.length ? "\u5DF2\u6253\u5361 " + records.length + " \u6B21" : type === "goal" && !node.isCheckinNode ? "\u76EE\u6807\u8BBE\u5B9A" : !node.isCheckinNode ? "\u4FE1\u606F\u6C89\u6DC0" : "\u5C1A\u672A\u6267\u884C";
+    const latestValidEval = type === "evaluate" ? [...records].reverse().find((r) => r.validated) : null;
+    const evalUnmet = Boolean(latestValidEval && (latestValidEval.goalAchieved === false || latestValidEval.outcome === "unmet"));
+    const status = type === "text" ? "\u5DF2\u8BFB " + (node.readCount || 0) + " \u6B21" : locked ? type === "evaluate" ? evalUnmet ? "\u{1F512} \u5DF2\u8BC4\u4F30 \xB7 \u672A\u8FBE\u6210" : "\u{1F512} \u5DF2\u8BC4\u4F30 \xB7 \u5DF2\u8FBE\u6210" : "\u{1F512} \u5DF2\u6253\u5361\u9501\u5B9A (" + records.length + "\u6B21)" : records.length ? "\u5DF2\u6253\u5361 " + records.length + " \u6B21" : type === "goal" && !node.isCheckinNode ? "\u76EE\u6807\u8BBE\u5B9A" : !node.isCheckinNode ? "\u4FE1\u606F\u6C89\u6DC0" : "\u5C1A\u672A\u6267\u884C";
     const descriptionLabels = { goal: "\u76EE\u6807\u8BF4\u660E", drill: "\u6838\u5FC3\u653B\u575A\u8981\u9886", habit: "\u8DF5\u884C\u521D\u8877", evaluate: "\u8BC4\u4F30\u8BF4\u660E", review: "\u590D\u76D8\u6807\u7684\u4E0E\u8BF4\u660E", custom: "\u4EFB\u52A1\u8BF4\u660E" }, descriptionHints = { goal: "\u60F3\u8FBE\u6210\u4EC0\u4E48\uFF1F\u600E\u6837\u624D\u7B97\u771F\u6B63\u638C\u63E1\uFF1F", drill: "\u5199\u4E0B\u7EC3\u4E60\u8981\u70B9\u3001\u5173\u952E\u6B65\u9AA4\u6216\u6613\u9519\u63D0\u9192\u2026", habit: "\u4E3A\u4EC0\u4E48\u575A\u6301\uFF1F\u5728\u54EA\u4E2A\u573A\u666F\u843D\u5B9E\uFF1F", evaluate: "\u8BF4\u660E\u672C\u6B21\u5BF9\u7167\u76EE\u6807\u5982\u4F55\u5B9E\u6D4B\u5224\u5B9A\u2026", review: "\u660E\u786E\u672C\u6B21\u8981\u56DE\u770B\u7684\u8FC7\u7A0B\u4E0E\u95EE\u9898\u2026", custom: "\u8BF4\u660E\u4EFB\u52A1\u80CC\u666F\u548C\u4EA4\u4ED8\u8981\u6C42\u2026" };
     let body = "", footer = "";
     if (records.length)
@@ -18870,7 +18906,7 @@ function bootPrototypeRuntime() {
       body += planningCardSection("\u{1F3AF} \u5BF9\u5E94\u76EE\u6807\u5361\u7247", projGoals.length ? goalSelect : '<p class="node-card-empty">\u9879\u76EE\u91CC\u8FD8\u6CA1\u6709\u76EE\u6807\u5361\u7247\uFF0C\u53EF\u5148\u521B\u5EFA\u300C\u{1F3AF} \u76EE\u6807\u5206\u89E3\u300D\u6216\u76F4\u63A5\u5728\u4E0B\u65B9\u7EF4\u62A4\u6307\u6807\u3002</p>', "", "node-card-goal-link");
       const metrics = effectiveMetrics.map((m) => '<div class="node-metric-row"><span>' + escapeIslandText(m.name) + "</span><strong>" + escapeIslandText(m.targetValue || "\u5F85\u8BBE\u6807\u51C6") + "</strong></div>").join("") || '<p class="node-card-empty">\u8BF7\u5148\u5728\u5DE6\u4FA7\u76EE\u6807\u5361\u7247\u6216\u4E0B\u65B9\u7EF4\u62A4\u91CF\u5316\u6307\u6807\u3002</p>';
       body += planningCardSection("\u{1F3C1} \u5F85\u8BC4\u4F30\u6307\u6807" + (linkedGoal && !p.metrics?.length ? "\uFF08\u540C\u6B65\u81EA\u76EE\u6807\uFF09" : ""), metrics, planningCardListButton(node, "metrics", "\u72EC\u7ACB\u6307\u6807", locked), "node-card-metrics");
-      footer = locked ? '<span>\u{1F512} \u5DF2\u8BC4\u4F30\u9501\u5B9A \xB7 \u4E0D\u53EF\u66F4\u6539</span><button type="button" class="node-secondary-action" onclick="' + planningCardAction("openProjectCheckinRecords(" + JSON.stringify(node.id) + ")") + '">\u{1F4CB} \u67E5\u770B\u8BB0\u5F55</button>' : '<span>\u5BF9\u7167\u76EE\u6807\u4E0E\u5B9E\u7EE9\u5224\u5B9A\u8FBE\u6210</span><button type="button" class="node-primary-action" onclick="' + planningCardAction("openGoalAcceptance(" + JSON.stringify(node.id) + ")") + '">\u{1F3C1} \u5F00\u59CB\u76EE\u6807\u8BC4\u4F30</button>';
+      footer = locked ? "<span>" + (evalUnmet ? "\u{1F512} \u8BC4\u4F30\u7ED3\u8BBA\uFF1A\u76EE\u6807\u672A\u8FBE\u6210" : "\u{1F512} \u8BC4\u4F30\u7ED3\u8BBA\uFF1A\u76EE\u6807\u5DF2\u8FBE\u6210") + '</span><button type="button" class="node-secondary-action" onclick="' + planningCardAction("openProjectCheckinRecords(" + JSON.stringify(node.id) + ")") + '">\u{1F4CB} \u67E5\u770B\u8BB0\u5F55</button>' : '<span>\u5BF9\u7167\u76EE\u6807\u4E0E\u5B9E\u7EE9\u5224\u5B9A\u8FBE\u6210</span><button type="button" class="node-primary-action" onclick="' + planningCardAction("openGoalAcceptance(" + JSON.stringify(node.id) + ")") + '">\u{1F3C1} \u5F00\u59CB\u76EE\u6807\u8BC4\u4F30</button>';
     } else if (type === "review") {
       const list = p.improvementList.map((item, i) => '<li><span class="node-list-marker">' + (i + 1) + "</span><span>" + escapeIslandText(item.actionItem) + '</span><small class="' + (item.derivedNodeId ? "is-derived" : "") + '">' + (item.derivedNodeId ? "\u5DF2\u6D3E\u751F" : item.isChecked === false ? "\u672A\u9009\u62E9" : "\u5F85\u6D3E\u751F") + "</small></li>").join("");
       body += planningCardSection("\u{1F680} \u63D0\u5347\u884C\u52A8", '<ol class="node-improvements">' + list + "</ol>" + (!list ? '<p class="node-card-empty">\u628A\u590D\u76D8\u7ED3\u8BBA\u53D8\u6210\u4E0B\u4E00\u6B21\u7684\u5177\u4F53\u884C\u52A8\u3002</p>' : ""), planningCardListButton(node, "improvementList", "\u7F16\u8F91\u884C\u52A8", locked));
@@ -21891,7 +21927,7 @@ function bootPrototypeRuntime() {
       ...Object.entries(record.customFieldValues || {}).map(([key, value]) => (p.customFieldsSchema?.find((f) => f.key === key)?.label || key) + "\uFF1A" + value),
       ...(record.improvementList || []).map((a) => "\u4E0B\u4E00\u6B65\uFF1A" + a.actionItem)
     ];
-    growthDialog("growth-record-dialog", record.title || "\u5F53\u65F6\u7684\u8BB0\u5F55", "<p>" + escapeIslandText(record.date) + " \xB7 " + (record.validated ? "\u2713 \u5DF2\u505A\u597D" : record.outcome === "attempted" ? "\u7559\u4E0B\u4E86\u4E00\u6B21\u5C1D\u8BD5\uFF08\u8FD8\u6CA1\u5168\u90E8\u5B8C\u6210\uFF09" : "\u4EE5\u524D\u7684\u8BB0\u5F55") + '</p><p class="growth-muted">\u8BA1\u5212\u65E5\uFF1A' + escapeIslandText(record.scheduledDate || record.date) + " \xB7 \u6765\u81EA\uFF1A" + escapeIslandText(record.sourceProjectSnapshot?.title || getDomainState().projects.find((p2) => p2.id === record.projectId)?.title || "\u4EE5\u524D\u7684\u8BA1\u5212") + '</p><p class="growth-story">' + escapeIslandText(record.reflection || "") + "</p><p>\u4E13\u6CE8\u65F6\u95F4\uFF1A" + Math.floor((record.focusSeconds || 0) / 60) + " \u5206\u949F</p><ul>" + actual.map((s) => "<li>" + escapeIslandText(s) + "</li>").join("") + "</ul>" + (record.assessmentErrors?.length ? "<p>\u5F53\u65F6\u8FD8\u5DEE\u4E00\u70B9\uFF1A" + escapeIslandText(record.assessmentErrors.join("\uFF1B")) + "</p>" : "") + (record.media || []).map((m) => growthAction(m.name, "openDomainMedia(" + JSON.stringify(m.id) + ")", true)).join("") + (isChildSimpleMode() ? "" : "<details><summary>\u67E5\u770B\u5F53\u65F6\u7684\u89C4\u5212\u6807\u51C6\u4E0E\u6765\u6E90</summary><p>\u8BB0\u5F55ID\uFF1A" + escapeIslandText(record.id) + "</p><p>\u4EFB\u52A1\u5B9E\u4F8B\uFF1A" + escapeIslandText(record.taskInstanceId || "\u5386\u53F2\u672A\u8BB0\u5F55") + "</p><pre>" + escapeIslandText(snapshot ? JSON.stringify(snapshot, null, 2) : "\u5F53\u65F6\u6CA1\u6709\u5B8C\u6574\u6807\u51C6\u5FEB\u7167\uFF0C\u672A\u8865\u9020\u5185\u5BB9\u3002") + "</pre></details>"));
+    growthDialog("growth-record-dialog", record.title || "\u5F53\u65F6\u7684\u8BB0\u5F55", "<p>" + escapeIslandText(record.date) + " \xB7 " + (record.validated ? record.goalAchieved === false || record.outcome === "unmet" ? "\u{1F4CB} \u76EE\u6807\u8BC4\u4F30\u5B8C\u6210 \xB7 \u7ED3\u679C\uFF1A\u76EE\u6807\u672A\u8FBE\u6210" : "\u2713 \u5DF2\u505A\u597D" : record.outcome === "attempted" ? "\u7559\u4E0B\u4E86\u4E00\u6B21\u5C1D\u8BD5\uFF08\u8FD8\u6CA1\u5168\u90E8\u5B8C\u6210\uFF09" : "\u4EE5\u524D\u7684\u8BB0\u5F55") + '</p><p class="growth-muted">\u8BA1\u5212\u65E5\uFF1A' + escapeIslandText(record.scheduledDate || record.date) + " \xB7 \u6765\u81EA\uFF1A" + escapeIslandText(record.sourceProjectSnapshot?.title || getDomainState().projects.find((p2) => p2.id === record.projectId)?.title || "\u4EE5\u524D\u7684\u8BA1\u5212") + '</p><p class="growth-story">' + escapeIslandText(record.reflection || "") + "</p><p>\u4E13\u6CE8\u65F6\u95F4\uFF1A" + Math.floor((record.focusSeconds || 0) / 60) + " \u5206\u949F</p><ul>" + actual.map((s) => "<li>" + escapeIslandText(s) + "</li>").join("") + "</ul>" + (record.assessmentErrors?.length ? "<p>\u5F53\u65F6\u8FD8\u5DEE\u4E00\u70B9\uFF1A" + escapeIslandText(record.assessmentErrors.join("\uFF1B")) + "</p>" : "") + (record.media || []).map((m) => growthAction(m.name, "openDomainMedia(" + JSON.stringify(m.id) + ")", true)).join("") + (isChildSimpleMode() ? "" : "<details><summary>\u67E5\u770B\u5F53\u65F6\u7684\u89C4\u5212\u6807\u51C6\u4E0E\u6765\u6E90</summary><p>\u8BB0\u5F55ID\uFF1A" + escapeIslandText(record.id) + "</p><p>\u4EFB\u52A1\u5B9E\u4F8B\uFF1A" + escapeIslandText(record.taskInstanceId || "\u5386\u53F2\u672A\u8BB0\u5F55") + "</p><pre>" + escapeIslandText(snapshot ? JSON.stringify(snapshot, null, 2) : "\u5F53\u65F6\u6CA1\u6709\u5B8C\u6574\u6807\u51C6\u5FEB\u7167\uFF0C\u672A\u8865\u9020\u5185\u5BB9\u3002") + "</pre></details>"));
     return true;
   }
   function saveExecutionAttempt() {
@@ -21947,11 +21983,12 @@ function bootPrototypeRuntime() {
     const saved = args[1], entry = document.querySelector(".island-real-execution-entry");
     if (!entry)
       return;
+    const isEval = evidenceSession?.planningNode?.nodeType === "evaluate";
     const submit = document.getElementById("island-real-submit");
     if (submit && !saved)
-      submit.textContent = "\u68C0\u67E5\u662F\u5426\u8FBE\u6807\u5E76\u5B8C\u6210";
+      submit.textContent = isEval ? "\u63D0\u4EA4\u8BC4\u4F30\u7ED3\u679C" : "\u68C0\u67E5\u662F\u5426\u8FBE\u6807\u5E76\u5B8C\u6210";
     if (!saved && evidenceSession?.nodeId) {
-      submit?.insertAdjacentHTML("beforebegin", growthAction("\u4FDD\u5B58\u8FD9\u6B21\u5C1D\u8BD5", "saveExecutionAttempt()", true) + '<p class="growth-muted">\u8FD8\u6CA1\u8FBE\u6807\u4E5F\u503C\u5F97\u8BB0\u5F55\u3002\u4FDD\u5B58\u5C1D\u8BD5\u4E0D\u4F1A\u53D8\u6210\u5DF2\u5B8C\u6210\u6216\u6210\u679C\u3002</p>');
+      submit?.insertAdjacentHTML("beforebegin", growthAction(isEval ? "\u6682\u5B58\u9636\u6BB5\u5B9E\u6D4B" : "\u4FDD\u5B58\u8FD9\u6B21\u5C1D\u8BD5", "saveExecutionAttempt()", true) + '<p class="growth-muted">' + (isEval ? "\u76EE\u6807\u8BC4\u4F30\u4F1A\u5982\u5B9E\u8BB0\u5F55\u300C\u8FBE\u6210\u300D\u6216\u300C\u672A\u8FBE\u6210\u300D\uFF0C\u63D0\u4EA4\u540E\u81EA\u52A8\u89E3\u9501\u9879\u76EE\u590D\u76D8\u3002" : "\u8FD8\u6CA1\u8FBE\u6807\u4E5F\u503C\u5F97\u8BB0\u5F55\u3002\u4FDD\u5B58\u5C1D\u8BD5\u4E0D\u4F1A\u53D8\u6210\u5DF2\u5B8C\u6210\u6216\u6210\u679C\u3002") + "</p>");
     }
     entry.insertAdjacentHTML("beforeend", '<div id="growth-attempt-history"></div>');
     refreshGrowthAttemptHistory();
@@ -23533,7 +23570,7 @@ function bootPrototypeRuntime() {
     const filterChip = (status, label, cnt) => '<button type="button" class="modal-3d-btn parchment" aria-pressed="' + (filterStatus === status) + '" onclick="openProjectCheckinRecords(' + escapeIslandText(JSON.stringify(filterNodeId)) + "," + escapeIslandText(JSON.stringify(status)) + ')">' + escapeIslandText(label) + " (" + cnt + ")</button>";
     const cards = shown.map((r) => {
       const nodeExists = !!getDomainNode(r.nodeId), lines2 = projectRecordSummaryLines(r);
-      return '<article class="growth-story-card project-checkin-record-card"><div class="project-checkin-record-head"><strong>' + escapeIslandText(r.title || "\u6253\u5361\u8BB0\u5F55") + '</strong><span class="node-checkin-lock-badge">' + (r.validated ? "\u{1F512} \u5DF2\u6253\u5361\u901A\u8FC7 \xB7 \u4E0D\u53EF\u66F4\u6539" : "\u{1F512} \u771F\u5B9E\u5C1D\u8BD5 \xB7 \u4E0D\u53EF\u66F4\u6539") + '</span></div><p class="growth-muted">\u6253\u5361\u65E5\u671F\uFF1A' + escapeIslandText(r.date) + (r.scheduledDate && r.scheduledDate !== r.date ? " \xB7 \u539F\u8BA1\u5212\u65E5\uFF1A" + escapeIslandText(r.scheduledDate) : "") + (nodeExists ? "" : " \xB7 \u539F\u89C4\u5212\u8282\u70B9\u5DF2\u79FB\u9664\uFF08\u6253\u5361\u7559\u75D5\u6C38\u4E45\u4FDD\u7559\uFF09") + "</p>" + (r.reflection ? '<p class="project-checkin-reflection">' + escapeIslandText(r.reflection) + "</p>" : "") + (lines2.length ? '<ul class="project-checkin-metrics">' + lines2.map((l) => "<li>" + escapeIslandText(l) + "</li>").join("") + "</ul>" : "") + ((r.media || []).length ? '<div class="project-checkin-media">' + (r.media || []).map((m) => growthAction("\u{1F4CE} " + m.name, "openDomainMedia(" + JSON.stringify(m.id) + ")", true)).join("") + "</div>" : "") + '<div class="project-checkin-actions">' + growthAction("\u{1F50D} \u67E5\u770B\u5B8C\u6574\u53EA\u8BFB\u6863\u6848", "openDomainRecord(" + JSON.stringify(r.id) + ")", true) + "</div></article>";
+      return '<article class="growth-story-card project-checkin-record-card"><div class="project-checkin-record-head"><strong>' + escapeIslandText(r.title || "\u6253\u5361\u8BB0\u5F55") + '</strong><span class="node-checkin-lock-badge">' + (r.validated ? r.goalAchieved === false || r.outcome === "unmet" ? "\u{1F512} \u8BC4\u4F30\u7ED3\u8BBA\uFF1A\u76EE\u6807\u672A\u8FBE\u6210 \xB7 \u4E0D\u53EF\u66F4\u6539" : "\u{1F512} \u5DF2\u6253\u5361\u901A\u8FC7 \xB7 \u4E0D\u53EF\u66F4\u6539" : "\u{1F512} \u771F\u5B9E\u5C1D\u8BD5 \xB7 \u4E0D\u53EF\u66F4\u6539") + '</span></div><p class="growth-muted">\u6253\u5361\u65E5\u671F\uFF1A' + escapeIslandText(r.date) + (r.scheduledDate && r.scheduledDate !== r.date ? " \xB7 \u539F\u8BA1\u5212\u65E5\uFF1A" + escapeIslandText(r.scheduledDate) : "") + (nodeExists ? "" : " \xB7 \u539F\u89C4\u5212\u8282\u70B9\u5DF2\u79FB\u9664\uFF08\u6253\u5361\u7559\u75D5\u6C38\u4E45\u4FDD\u7559\uFF09") + "</p>" + (r.reflection ? '<p class="project-checkin-reflection">' + escapeIslandText(r.reflection) + "</p>" : "") + (lines2.length ? '<ul class="project-checkin-metrics">' + lines2.map((l) => "<li>" + escapeIslandText(l) + "</li>").join("") + "</ul>" : "") + ((r.media || []).length ? '<div class="project-checkin-media">' + (r.media || []).map((m) => growthAction("\u{1F4CE} " + m.name, "openDomainMedia(" + JSON.stringify(m.id) + ")", true)).join("") + "</div>" : "") + '<div class="project-checkin-actions">' + growthAction("\u{1F50D} \u67E5\u770B\u5B8C\u6574\u53EA\u8BFB\u6863\u6848", "openDomainRecord(" + JSON.stringify(r.id) + ")", true) + "</div></article>";
     }).join("") || '<p class="growth-muted">\u5F53\u524D\u7B5B\u9009\u4E0B\u8FD8\u6CA1\u6709\u5DF2\u6253\u5361\u8BB0\u5F55\u3002\u5B8C\u6210\u4ECA\u65E5\u4EFB\u52A1\u6253\u5361\u540E\uFF0C\u771F\u5B9E\u6570\u636E\u4F1A\u81EA\u52A8\u6C47\u603B\u5E76\u9501\u5B9A\u5728\u8FD9\u91CC\u3002</p>';
     growthDialog(
       "project-checkin-records-dialog",
@@ -26019,25 +26056,28 @@ function bootPrototypeRuntime() {
     actions.setAttribute("role", "group");
     actions.setAttribute("aria-label", "\u6253\u5361\u64CD\u4F5C");
     body.className = "compact-execution-fields";
+    const isEvaluate = evidenceSession?.planningNode?.nodeType === "evaluate";
+    const savedRecord = evidenceSession?.saved ? getDomainState().records.find((r) => r.taskInstanceId === evidenceSession.taskId && r.validated === true) : null;
+    const savedUnmet = Boolean(savedRecord && (savedRecord.goalAchieved === false || savedRecord.outcome === "unmet"));
     for (const button of [...entry.children].filter((e) => e.matches("button"))) {
       button.type = "button";
       button.classList.add("modal-3d-btn", button.id === "island-real-submit" ? "vermilion" : "parchment");
       if (button.id === "island-real-submit") {
         const acceptance = evidenceSession?.task.acceptance || ["goal", "evaluate"].includes(evidenceSession?.planningNode?.nodeType), bountyPending = Boolean(evidenceSession?.pendingParentReview);
-        button.textContent = bountyPending ? "\u2713 \u5DF2\u4EA4\u4F5C\u54C1\uFF0C\u7B49\u5927\u4EBA\u770B\u770B" : evidenceSession?.saved ? acceptance ? "\u2713 \u672C\u6B21\u5DF2\u9A8C\u6536" : "\u2713 \u672C\u6B21\u5DF2\u6253\u5361" : acceptance ? "\u6211\u505A\u597D\u4E86\uFF0C\u68C0\u67E5\u4E00\u4E0B" : "\u6211\u505A\u597D\u4E86";
+        button.textContent = bountyPending ? "\u2713 \u5DF2\u4EA4\u4F5C\u54C1\uFF0C\u7B49\u5927\u4EBA\u770B\u770B" : evidenceSession?.saved ? isEvaluate ? savedUnmet ? "\u{1F4CB} \u5DF2\u8BB0\u5F55\uFF1A\u76EE\u6807\u672A\u8FBE\u6210" : "\u2713 \u5DF2\u8BB0\u5F55\uFF1A\u76EE\u6807\u5DF2\u8FBE\u6210" : acceptance ? "\u2713 \u672C\u6B21\u5DF2\u9A8C\u6536" : "\u2713 \u672C\u6B21\u5DF2\u6253\u5361" : isEvaluate ? "\u63D0\u4EA4\u8BC4\u4F30\u7ED3\u679C" : acceptance ? "\u6211\u505A\u597D\u4E86\uFF0C\u68C0\u67E5\u4E00\u4E0B" : "\u6211\u505A\u597D\u4E86";
         button.setAttribute("aria-label", button.textContent);
-        button.title = bountyPending ? "\u4F5C\u54C1\u5DF2\u4FDD\u5B58\uFF0C\u8BF7\u7238\u7238\u5988\u5988\u4E00\u8D77\u6838\u5BF9" : acceptance ? "\u6309\u89C4\u5212\u6807\u51C6\u6821\u9A8C\u5B9E\u9645\u7ED3\u679C" : "\u6821\u9A8C\u672C\u6B21\u586B\u5199\u5185\u5BB9\uFF0C\u901A\u8FC7\u540E\u8BB0\u5F55\u8FD9\u6B21\u6253\u5361";
+        button.title = bountyPending ? "\u4F5C\u54C1\u5DF2\u4FDD\u5B58\uFF0C\u8BF7\u7238\u7238\u5988\u5988\u4E00\u8D77\u6838\u5BF9" : isEvaluate ? "\u6839\u636E\u5B9E\u6D4B\u6570\u636E\u8BB0\u5F55\u76EE\u6807\u8BC4\u4F30\u7ED3\u8BBA\uFF08\u8FBE\u6210\u6216\u672A\u8FBE\u6210\u5747\u53EF\u63D0\u4EA4\u5E76\u89E3\u9501\u590D\u76D8\uFF09" : acceptance ? "\u6309\u89C4\u5212\u6807\u51C6\u6821\u9A8C\u5B9E\u9645\u7ED3\u679C" : "\u6821\u9A8C\u672C\u6B21\u586B\u5199\u5185\u5BB9\uFF0C\u901A\u8FC7\u540E\u8BB0\u5F55\u8FD9\u6B21\u6253\u5361";
       } else if ((button.getAttribute("onclick") || "").includes("saveExecutionAttempt")) {
-        button.textContent = "\u8FD8\u6CA1\u505A\u5B8C\uFF0C\u5148\u8BB0\u4E0B\u6765";
-        button.title = "\u4FDD\u5B58\u8FD9\u6B21\u505A\u5230\u7684\u90E8\u5206\uFF0C\u4EFB\u52A1\u4F1A\u4FDD\u7559\u4E3A\u672A\u5B8C\u6210";
+        button.textContent = isEvaluate ? "\u6682\u5B58\u9636\u6BB5\u5B9E\u6D4B" : "\u8FD8\u6CA1\u505A\u5B8C\uFF0C\u5148\u8BB0\u4E0B\u6765";
+        button.title = isEvaluate ? "\u4FDD\u5B58\u9636\u6BB5\u5B9E\u6D4B\u6570\u636E\uFF0C\u7A0D\u540E\u518D\u63D0\u4EA4\u6700\u7EC8\u8BC4\u4F30\u7ED3\u679C" : "\u4FDD\u5B58\u8FD9\u6B21\u505A\u5230\u7684\u90E8\u5206\uFF0C\u4EFB\u52A1\u4F1A\u4FDD\u7559\u4E3A\u672A\u5B8C\u6210";
       } else if ((button.getAttribute("onclick") || "").includes("depositGoalToAchievement"))
-        button.hidden = !evidenceSession?.saved;
+        button.hidden = !evidenceSession?.saved || savedUnmet;
       actions.appendChild(button);
     }
     if (!evidenceSession?.saved) {
       const hint = document.createElement("p");
       hint.className = "child-task-save-hint";
-      hint.textContent = "\u505A\u597D\u4E86\u5C31\u68C0\u67E5\u5E76\u6253\u5361\uFF1B\u8FD8\u6CA1\u505A\u5B8C\u4E5F\u80FD\u5148\u8BB0\u5F55\uFF0C\u4E0B\u6B21\u63A5\u7740\u505A\u3002";
+      hint.textContent = isEvaluate ? "\u586B\u597D\u5B9E\u6D4B\u7ED3\u679C\u540E\u63D0\u4EA4\u8BC4\u4F30\uFF1B\u65E0\u8BBA\u76EE\u6807\u8FBE\u6210\u8FD8\u662F\u672A\u8FBE\u6210\uFF0C\u90FD\u4F1A\u5982\u5B9E\u8BB0\u5F55\u5E76\u89E3\u9501\u540E\u7EED\u590D\u76D8\u3002" : "\u505A\u597D\u4E86\u5C31\u68C0\u67E5\u5E76\u6253\u5361\uFF1B\u8FD8\u6CA1\u505A\u5B8C\u4E5F\u80FD\u5148\u8BB0\u5F55\uFF0C\u4E0B\u6B21\u63A5\u7740\u505A\u3002";
       actions.prepend(hint);
     }
     const errors = entry.querySelector("#domain-exec-errors");
@@ -26045,7 +26085,7 @@ function bootPrototypeRuntime() {
       const banner = document.createElement("div");
       banner.className = "child-complete-banner";
       banner.setAttribute("role", "status");
-      banner.textContent = "\u{1F389} \u505A\u597D\u5566\uFF01\u8FD9\u6B21\u7684\u8BB0\u5F55\u5DF2\u7ECF\u5B89\u5168\u5B58\u8FDB\u4F60\u7684\u6210\u957F\u8BB0\u5F55\u91CC\u3002";
+      banner.textContent = isEvaluate ? savedUnmet ? "\u{1F4CB} \u76EE\u6807\u8BC4\u4F30\u5DF2\u5B8C\u6210\uFF08\u7ED3\u8BBA\uFF1A\u76EE\u6807\u672A\u8FBE\u6210\uFF09\u3002\u5DF2\u5982\u5B9E\u4FDD\u5B58\u5B9E\u6D4B\u6570\u636E\u5E76\u89E3\u9501\u540E\u7EED\u590D\u76D8\uFF0C\u53EF\u4EE5\u53BB\u300C\u{1F4DD} \u524D\u5F80\u9879\u76EE\u590D\u76D8\u300D\u603B\u7ED3\u539F\u56E0\u5566\u3002" : "\u{1F389} \u76EE\u6807\u8BC4\u4F30\u5DF2\u5B8C\u6210\uFF08\u7ED3\u8BBA\uFF1A\u76EE\u6807\u5DF2\u8FBE\u6210\uFF09\uFF01\u5DF2\u5B89\u5168\u5B58\u8FDB\u6210\u957F\u8BB0\u5F55\u3002" : "\u{1F389} \u505A\u597D\u5566\uFF01\u8FD9\u6B21\u7684\u8BB0\u5F55\u5DF2\u7ECF\u5B89\u5168\u5B58\u8FDB\u4F60\u7684\u6210\u957F\u8BB0\u5F55\u91CC\u3002";
       body.appendChild(banner);
     }
     for (const element of [...entry.childNodes])

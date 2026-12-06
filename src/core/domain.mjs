@@ -149,9 +149,19 @@ export function validateDomainExecution(node,input) {
   if(node.nodeType==='habit'&&p.checklist.some(c=>c.required!==false&&!input.checklistResults?.[c.id]))errors.push('请逐项核验全部必需的践行清单');
   const metrics=p.metrics.map(m=>({...m,...evaluateMetric(m.targetValue,input.metricValues?.[m.id],input.metricConfirmations?.[m.id])}));
   const isGoalEval=node.nodeType==='goal'||node.nodeType==='evaluate';
+  const goalAchieved=metrics.length>0&&metrics.every(m=>m.passed);
   if(isGoalEval&&!metrics.length)errors.push('请先在目标规划中维护至少一项验收指标');
   if(isGoalEval&&metrics.some(m=>!String(m.name).trim()||!String(m.targetValue??'').trim()))errors.push('目标验收指标须包含名称和明确的目标标准');
-  if(isGoalEval&&metrics.some(m=>!m.passed))errors.push('目标实测指标尚未全部达标或未确认文字验收');
+  if(node.nodeType==='evaluate'){
+    for(const m of metrics){
+      const raw=String(input.metricValues?.[m.id]??'').trim();
+      if(!raw)errors.push('请填写「'+m.name+'」的实测结果');
+      else if(!m.manual){
+        const numeric=raw.replace(/[%分次秒分钟道个\s]/g,'');
+        if(!numeric||!Number.isFinite(Number(numeric)))errors.push('「'+m.name+'」需要填写数字实测值（如 95，目标 '+m.targetValue+'）');
+      }
+    }
+  }else if(node.nodeType==='goal'&&metrics.some(m=>!m.passed))errors.push('目标实测指标尚未全部达标或未确认文字验收');
   if(node.nodeType==='custom')for(const f of p.customFieldsSchema){const value=input.customFieldValues?.[f.key];
     const blank=value===undefined||value===null||typeof value==='string'&&!value.trim();
     if(f.required&&blank)errors.push('请填写 '+f.label);
@@ -160,5 +170,5 @@ export function validateDomainExecution(node,input) {
     if(value&&f.type==='date'&&!domainValidDate(value))errors.push(f.label+' 必须是有效日期');
   }
   if(!media.length&&!text&&!(input.focusSeconds>=60)&&!Object.values(input.checklistResults||{}).some(Boolean)&&!metrics.length&&!Object.values(input.customFieldValues||{}).some(v=>v!==''&&v!==undefined))errors.push('请保留真实执行内容');
-  return {valid:errors.length===0,errors,metrics};
+  return {valid:errors.length===0,errors,metrics,goalAchieved};
 }
