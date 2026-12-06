@@ -38,7 +38,7 @@ function openChildMoreTools(){
       +growthAction('🤝 家庭约定',"openChildTool('family')",true)
       +growthAction('🚩 亲子挑战',"openChildTool('bounty')",true)
       +growthAction('⚙️ 邮件中继配置',"openChildTool('mail_settings')",true)
-      +growthAction('🔎 检索与导出记录',"openChildTool('history')",true)
+      +growthAction('🔎 检索与邮件分享',"openChildTool('history')",true)
       +'</div><p>现在使用简单页面，底栏只保留常用入口；这里收纳其余功能，不与底栏重复。</p>'
       +growthAction('显示完整工具','setChildInterfaceMode("full")',true)
       +'<p class="growth-muted">只改变页面显示，不会删除记录；这不是家长身份验证。</p></details>'
@@ -46,7 +46,7 @@ function openChildMoreTools(){
       +growthAction('🗓️ 周末15分钟共规划',"openChildTool('weekend')",true)
       +growthAction('🤝 家庭约定',"openChildTool('family')",true)
       +growthAction('⚙️ 邮件中继配置',"openChildTool('mail_settings')",true)
-      +growthAction('🔎 检索与导出记录',"openChildTool('history')",true)
+      +growthAction('🔎 检索与邮件分享',"openChildTool('history')",true)
       +'</div>'
       +'<div style="margin-top:12px;">'+growthAction('回到简单页面','setChildInterfaceMode("simple")',true)
       +'<p class="growth-muted">切回简单页面后，底栏将精简为常用入口，所有记录都会保留。</p></div>';

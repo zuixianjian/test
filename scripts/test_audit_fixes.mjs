@@ -285,6 +285,30 @@ export default async function({evaluate}){
     await nullStorage.hydrateRuntimeFromVault();
     out.nullProfileHydrateSafe=!!window.USER_PROFILE_STATE&&window.USER_PROFILE_STATE.settings?.nickname==='安卓小岛民'&&window.getIslandSettings().nickname==='安卓小岛民';
 
+    // 28. History search removes ZIP export buttons and replaces them with editable email-to-parent workflow
+    window.openChildMoreTools();
+    const moreToolsText=document.getElementById('child-more-tools')?.textContent||'';
+    window.closeGrowthDialog('child-more-tools');
+    out.moreToolsUsesMailShareLabel=moreToolsText.includes('检索与邮件分享')&&!moreToolsText.includes('检索与导出记录');
+
+    const histImg=await window.__saveIslandAttachment(new File(['hist-photo'],'leaf-note.jpg',{type:'image/jpeg'}));
+    liveState.growth.observations.unshift({id:'obs-mail-share-1',date:today,kind:'world',event:'在公园发现两片对称的银杏叶',sourceKind:'observed',createdAt:new Date().toISOString(),followups:[],media:[{id:'m-hist-1',name:'leaf-note.jpg',path:histImg.path,type:'image',mime:'image/jpeg',size:10}]});
+    window.openGrowthHistory();
+    const histInitialToolbar=document.querySelector('#growth-history-dialog .history-selection-toolbar')?.textContent||'';
+    window.enterHistorySelection();
+    const histSelectToolbar=document.querySelector('#growth-history-dialog .history-selection-toolbar')?.textContent||'';
+    window.toggleHistorySelection('observation:obs-mail-share-1',true);
+    window.toggleHistorySelection('record:rec-cmp-2',true);
+    window.composeMailFromSelectedHistory();
+    const histDialogClosed=!document.getElementById('growth-history-dialog');
+    const mailComposeOpen=!!document.getElementById('family-mail-compose');
+    const composedSubj=document.getElementById('family-mail-subject')?.value||'';
+    const composedBody=document.getElementById('family-mail-body')?.value||'';
+    document.getElementById('family-mail-body').value=composedBody+'\\n爸爸妈妈晚上一起看哦！';
+    const sentHistoryMail=await window.submitComposeFamilyMail();
+    const lastHistoryPayload=sentPayloads.at(-1);
+    out.historyMailShareReplacesExport=histInitialToolbar.includes('选择记录发邮件给家长')&&!histInitialToolbar.includes('选择记录导出')&&histSelectToolbar.includes('编辑成邮件发送给家长')&&!histSelectToolbar.includes('导出所选记录')&&histDialogClosed&&mailComposeOpen&&composedSubj.includes('共 2 条')&&composedBody.includes('对称的银杏叶')&&composedBody.includes('第二次口算复测')&&sentHistoryMail?.status==='sent'&&lastHistoryPayload?.text.includes('爸爸妈妈晚上一起看哦！')&&lastHistoryPayload?.attachments?.length===1&&!!lastHistoryPayload?.attachments[0].contentBase64;
+
     return out;
   })()`);
 

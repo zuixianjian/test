@@ -12649,12 +12649,12 @@ select.island-select-native { display:none!important; }
 .history-filters .growth-field { margin:8px 0; }
 .history-more-filters { margin:8px 0; }
 .history-more-filters summary { cursor:pointer; padding:10px 0; color:#476348; min-height:44px; box-sizing:border-box; }
-.history-selection-toolbar { position:sticky; top:-20px; z-index:4; background:#fffcf5f5; border-bottom:1px solid #dce3d0; }
+.history-selection-toolbar { position:sticky; top:0; z-index:4; background:#fffcf5f5; border-bottom:1px solid #dce3d0; padding:10px 12px; border-radius:12px; }
 .history-selection-toolbar .growth-button { font-size:12px; padding:9px 10px; margin:3px 0; }
 .history-result p { font-size:14px; color:#687866; }
 #batch-schedule-preview,#batch-project-preview { overflow-wrap:anywhere; }
 #batch-schedule-launcher { flex-shrink:0; }
-@media(max-width:720px){.history-filters{grid-template-columns:minmax(0,1fr)}.history-selection-toolbar{top:-14px}.node-template-actions button{font-size:11px;padding:6px 8px}.node-creator-footer{gap:8px}.node-creator-actions{gap:6px}.node-creator-actions>button{padding:9px 10px;font-size:12px}.batch-object-list{max-height:220px}}
+@media(max-width:720px){.history-filters{grid-template-columns:minmax(0,1fr)}.history-selection-toolbar{top:0}.node-template-actions button{font-size:11px;padding:6px 8px}.node-creator-footer{gap:8px}.node-creator-actions{gap:6px}.node-creator-actions>button{padding:9px 10px;font-size:12px}.batch-object-list{max-height:220px}}
 
 .portfolio-hall { max-width:1180px; margin:0 auto; padding:12px 10px 36px; color:#344c43; font-family:inherit; box-sizing:border-box; scroll-margin-top:78px; }
 .portfolio-hall *,.portfolio-modal * { box-sizing:border-box; }
@@ -13470,7 +13470,7 @@ select.island-select-native { display:none!important; }
 </style>
 </head>
 <body>
-<div class="global-header product-contract-banner" data-product-contract="3">1.7.2 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
+<div class="global-header product-contract-banner" data-product-contract="3">1.7.3 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
   <!-- 顶部主控导航栏 (设备控制与主模态切换) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -32340,49 +32340,125 @@ openBatchScheduleManager=function(){const result=managementOpenSchedule();const 
 const managementOpenProjects=openBatchProjectManager;
 openBatchProjectManager=function(...args){const result=managementOpenProjects(...args);document.getElementById('batch-project-action')?.addEventListener('change',()=>{batchProjectSession.preview=null;document.getElementById('batch-project-preview').replaceChildren();});return result;};
 
-// Search, scoped selection and portable exports for factual history.
+// Search, scoped selection and email sharing for factual history.
 let historyManagementSession=null;
+const HISTORY_MAIL_MAX_ITEMS=50;
+const HISTORY_MAIL_MAX_MEDIA=10;
 const historyKindNames={focus:'专注记录',observation:'观察与发现',record:'执行与尝试',journal:'每日随记',week:'每周回看',principle:'个人行为规范',highlight:'生活收藏',achievement:'成果档案',collection:'从记录收藏',inquiry:'古籍寻答'};
 const historyStatusNames={passed:'已验收通过',attempted:'真实尝试',legacy:'历史未核验',draft:'草稿',recorded:'已记录'};
 function currentHistoryEntries(){return historyEntries(getDomainState(),window.NOTE_STATE,window.ACHIEVEMENT_STATE);}
 openGrowthHistory=function(){
   historyManagementSession={entries:currentHistoryEntries(),filter:{query:'',from:'',to:'',kind:'all',topic:'all',status:'all'},selected:new Set(),selecting:false,page:0,pageSize:20,exporting:false,exportSnapshot:null};
   const topics=[...new Set(historyManagementSession.entries.map(e=>e.topic).filter(Boolean))];
-  growthDialog('growth-history-dialog','我的成长记录','<p>按日期、主题和类型找回经历。筛选变化会清空选择，翻页会保留当前筛选内的选择。</p><div class="history-filters"><label class="growth-field">搜索文字<input type="search" id="history-search" placeholder="标题、内容或后来的发现" oninput="applyHistoryFilters()"></label><label class="growth-field">记录类型<select id="history-kind" onchange="applyHistoryFilters()"><option value="all">全部类型</option>'+Object.entries(historyKindNames).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label><label class="growth-field">主题／场馆<select id="history-topic" onchange="applyHistoryFilters()"><option value="all">全部主题</option>'+topics.map(topic=>'<option value="'+escapeIslandText(topic)+'">'+escapeIslandText(growthTopics[topic]||portfolioThemes[topic]?.label||PAVILION_META[topic]?.name||topic)+'</option>').join('')+'</select></label><label class="growth-field">记录状态<select id="history-status" onchange="applyHistoryFilters()"><option value="all">全部状态</option>'+Object.entries(historyStatusNames).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label>'+growthInput('history-from','从哪一天','','date')+growthInput('history-to','到哪一天','','date')+'</div><p id="history-filter-error" role="alert"></p><div class="history-selection-toolbar">'+growthAction('全选当前页','selectHistoryPage()',true)+growthAction('选择全部筛选结果','selectFilteredHistory()',true)+growthAction('取消选择','clearHistorySelection()',true)+growthAction('导出所选记录','previewHistoryExport()')+'<span id="history-selection-count" role="status"></span></div><div id="history-results"></div><div id="history-pagination" class="batch-pagination"></div>');
+  growthDialog('growth-history-dialog','我的成长记录 · 检索与邮件分享','<p>按日期、主题和类型找回经历；勾选想分享的记录后，可直接编辑成邮件发送到爸爸妈妈的邮箱。</p><div class="history-filters"><label class="growth-field">搜索文字<input type="search" id="history-search" placeholder="标题、内容或后来的发现" oninput="applyHistoryFilters()"></label><label class="growth-field">记录类型<select id="history-kind" onchange="applyHistoryFilters()"><option value="all">全部类型</option>'+Object.entries(historyKindNames).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label><label class="growth-field">主题／场馆<select id="history-topic" onchange="applyHistoryFilters()"><option value="all">全部主题</option>'+topics.map(topic=>'<option value="'+escapeIslandText(topic)+'">'+escapeIslandText(growthTopics[topic]||portfolioThemes[topic]?.label||PAVILION_META[topic]?.name||topic)+'</option>').join('')+'</select></label><label class="growth-field">记录状态<select id="history-status" onchange="applyHistoryFilters()"><option value="all">全部状态</option>'+Object.entries(historyStatusNames).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label>'+growthInput('history-from','从哪一天','','date')+growthInput('history-to','到哪一天','','date')+'</div><p id="history-filter-error" role="alert"></p><div class="history-selection-toolbar"><span id="history-selection-count" role="status"></span></div><div id="history-results"></div><div id="history-pagination" class="batch-pagination"></div>');
   const filters=document.querySelector('#growth-history-dialog .history-filters'),more=document.createElement('details'),summary=document.createElement('summary'),extra=document.createElement('div');
   more.className='history-more-filters';summary.textContent='更多筛选：日期、主题和状态';extra.className='history-filters';more.append(summary,extra);
-  for(const id of ['history-topic','history-status','history-from','history-to'])extra.appendChild(document.getElementById(id).closest('label'));
-  filters.after(more);renderManagedHistoryRows();return true;
+  for(const id of ['history-topic','history-status','history-from','history-to']){const label=document.getElementById(id)?.closest('label');if(label)extra.appendChild(label);}
+  filters?.after(more);renderManagedHistoryRows();return true;
 };
 function applyHistoryFilters(){
   const s=historyManagementSession;if(!s)return;
-  s.filter={query:document.getElementById('history-search').value,kind:document.getElementById('history-kind').value,topic:document.getElementById('history-topic').value,status:document.getElementById('history-status').value,from:document.getElementById('history-from').value,to:document.getElementById('history-to').value};s.selected.clear();s.page=0;renderManagedHistoryRows();
-}
-function managedHistoryMatches(){
-  const s=historyManagementSession;if(!s)return [];
   s.entries=currentHistoryEntries();
+  s.filter={query:document.getElementById('history-search')?.value||'',kind:document.getElementById('history-kind')?.value||'all',topic:document.getElementById('history-topic')?.value||'all',status:document.getElementById('history-status')?.value||'all',from:document.getElementById('history-from')?.value||'',to:document.getElementById('history-to')?.value||''};
+  s.selected.clear();s.page=0;renderManagedHistoryRows();
+}
+function managedHistoryMatches(refresh=false){
+  const s=historyManagementSession;if(!s)return [];
+  if(refresh||!Array.isArray(s.entries))s.entries=currentHistoryEntries();
   const error=s.filter.from&&s.filter.to&&s.filter.from>s.filter.to?'起始日期不能晚于结束日期。':'';
-  document.getElementById('history-filter-error').textContent=error;return error?[]:filterHistoryEntries(s.entries,s.filter);
+  const errEl=document.getElementById('history-filter-error');if(errEl)errEl.textContent=error;
+  return error?[]:filterHistoryEntries(s.entries,s.filter);
 }
 function updateHistorySelectionCount(){
-  const s=historyManagementSession;if(!s)return;document.getElementById('history-selection-count').textContent=s.selecting?'当前筛选已选 '+s.selected.size+' 项（最多500项）':'';
-  document.querySelectorAll('#history-results [data-history-key]').forEach(input=>input.checked=s.selected.has(input.dataset.historyKey));
+  const s=historyManagementSession;if(!s)return;
+  const countEl=document.getElementById('history-selection-count');
+  if(countEl)countEl.textContent=s.selecting?'当前筛选已选 '+s.selected.size+' 条（单封邮件最多 '+HISTORY_MAIL_MAX_ITEMS+' 条）':'';
+  document.querySelectorAll('#history-results [data-history-key]').forEach(input=>{input.checked=s.selected.has(input.dataset.historyKey);});
 }
 function renderManagedHistoryRows(){
-  const s=historyManagementSession;if(!s||!document.getElementById('history-results'))return;
-  const matches=managedHistoryMatches(),pages=Math.max(1,Math.ceil(matches.length/s.pageSize));s.page=Math.max(0,Math.min(s.page,pages-1));
+  const s=historyManagementSession,resultsEl=document.getElementById('history-results');if(!s||!resultsEl)return;
+  const matches=managedHistoryMatches(false),pages=Math.max(1,Math.ceil(matches.length/s.pageSize));s.page=Math.max(0,Math.min(s.page,pages-1));
   const page=matches.slice(s.page*s.pageSize,(s.page+1)*s.pageSize);
-  document.querySelector('.history-selection-toolbar').innerHTML=(s.selecting?growthAction('全选当前页','selectHistoryPage()',true)+growthAction('选择全部筛选结果','selectFilteredHistory()',true)+growthAction('清空选择','clearHistorySelection()',true)+growthAction('退出选择','exitHistorySelection()',true)+growthAction('导出所选记录','previewHistoryExport()'):growthAction('选择记录导出','enterHistorySelection()',true))+'<span id="history-selection-count" role="status"></span>';
-  document.getElementById('history-results').innerHTML=page.map(e=>'<article class="growth-story-card history-result"><'+(s.selecting?'label':'div')+' class="batch-select-row">'+(s.selecting?'<input type="checkbox" data-history-key="'+escapeIslandText(e.key)+'" aria-label="选择'+escapeIslandText(e.title)+'" onchange="toggleHistorySelection('+escapeIslandText(JSON.stringify(e.key))+',this.checked)">':'')+'<span><small>'+escapeIslandText(e.date+' · '+historyKindNames[e.kind]+' · '+historyStatusNames[e.status])+'</small><strong>'+escapeIslandText(e.title.slice(0,140))+'</strong></span></'+(s.selecting?'label':'div')+'><p>'+escapeIslandText(e.body.slice(0,150))+'</p>'+growthAction('查看原始内容','openManagedHistoryItem('+JSON.stringify(e.key)+')',true)+'</article>').join('')||'<p>没有符合条件的记录，可以换个关键词或日期。</p>';
-  document.getElementById('history-pagination').innerHTML=growthAction('上一页','setHistoryPage(-1)',true)+'<span id="history-page-status" tabindex="-1">共 '+matches.length+' 条 · 第 '+(s.page+1)+' / '+pages+' 页</span>'+growthAction('下一页','setHistoryPage(1)',true);updateHistorySelectionCount();
+  const toolbar=document.querySelector('#growth-history-dialog .history-selection-toolbar');
+  if(toolbar){
+    toolbar.innerHTML=(s.selecting
+      ? growthAction('全选当前页','selectHistoryPage()',true)
+        +growthAction('选择全部筛选结果','selectFilteredHistory()',true)
+        +growthAction('清空选择','clearHistorySelection()',true)
+        +growthAction('退出选择','exitHistorySelection()',true)
+        +growthAction('📮 编辑成邮件发送给家长','composeMailFromSelectedHistory()')
+      : growthAction('📮 选择记录发邮件给家长','enterHistorySelection()')
+    )+'<span id="history-selection-count" role="status"></span>';
+  }
+  resultsEl.innerHTML=page.map(e=>'<article class="growth-story-card history-result"><'+(s.selecting?'label':'div')+' class="batch-select-row">'+(s.selecting?'<input type="checkbox" data-history-key="'+escapeIslandText(e.key)+'" aria-label="选择'+escapeIslandText(e.title)+'" onchange="toggleHistorySelection('+escapeIslandText(JSON.stringify(e.key))+',this.checked)">':'')+'<span><small>'+escapeIslandText(e.date+' · '+(historyKindNames[e.kind]||'成长记录')+' · '+(historyStatusNames[e.status]||'已记录'))+'</small><strong>'+escapeIslandText(e.title.slice(0,140))+'</strong></span></'+(s.selecting?'label':'div')+'><p>'+escapeIslandText(e.body.slice(0,150))+'</p><div class="mailbox-toolbar">'+growthAction('查看原始内容','openManagedHistoryItem('+JSON.stringify(e.key)+')',true)+growthAction('📮 发邮件给家长','composeMailFromHistoryKeys(['+JSON.stringify(e.key)+'])',true)+'</div></article>').join('')||'<p>没有符合条件的记录，可以换个关键词或日期。</p>';
+  const paginationEl=document.getElementById('history-pagination');
+  if(paginationEl)paginationEl.innerHTML=growthAction('上一页','setHistoryPage(-1)',true)+'<span id="history-page-status" tabindex="-1">共 '+matches.length+' 条 · 第 '+(s.page+1)+' / '+pages+' 页</span>'+growthAction('下一页','setHistoryPage(1)',true);
+  updateHistorySelectionCount();
 }
-function setHistoryPage(delta){historyManagementSession.page+=delta;renderManagedHistoryRows();document.getElementById('history-page-status')?.focus();}
-function toggleHistorySelection(key,checked){const s=historyManagementSession;if(!s)return;if(checked&&s.selected.size>=500){showIslandToast('一次最多导出500项，请分批选择。');updateHistorySelectionCount();return;}s.selected[checked?'add':'delete'](key);updateHistorySelectionCount();}
-function selectHistoryPage(){const s=historyManagementSession,matches=managedHistoryMatches().slice(s.page*s.pageSize,(s.page+1)*s.pageSize),next=new Set([...s.selected,...matches.map(e=>e.key)]);if(next.size>500){showIslandToast('一次最多500项，请缩小范围。');return false;}s.selected=next;updateHistorySelectionCount();return true;}
-function selectFilteredHistory(){const matches=managedHistoryMatches();if(matches.length>500){showIslandToast('筛选结果超过500项，请用日期或主题缩小范围。');return false;}historyManagementSession.selected=new Set(matches.map(e=>e.key));updateHistorySelectionCount();return true;}
+function setHistoryPage(delta){if(!historyManagementSession)return;historyManagementSession.page+=delta;renderManagedHistoryRows();document.getElementById('history-page-status')?.focus();}
+function toggleHistorySelection(key,checked){const s=historyManagementSession;if(!s)return;if(checked&&s.selected.size>=HISTORY_MAIL_MAX_ITEMS){showIslandToast('单封邮件最多选择 '+HISTORY_MAIL_MAX_ITEMS+' 条记录，请分批发送。');updateHistorySelectionCount();return;}s.selected[checked?'add':'delete'](key);updateHistorySelectionCount();}
+function selectHistoryPage(){const s=historyManagementSession;if(!s)return false;const matches=managedHistoryMatches(false).slice(s.page*s.pageSize,(s.page+1)*s.pageSize),next=new Set([...s.selected,...matches.map(e=>e.key)]);if(next.size>HISTORY_MAIL_MAX_ITEMS){showIslandToast('单封邮件最多选择 '+HISTORY_MAIL_MAX_ITEMS+' 条记录，请缩小范围。');return false;}s.selected=next;updateHistorySelectionCount();return true;}
+function selectFilteredHistory(){const s=historyManagementSession;if(!s)return false;const matches=managedHistoryMatches(false);if(matches.length>HISTORY_MAIL_MAX_ITEMS){showIslandToast('筛选结果超过 '+HISTORY_MAIL_MAX_ITEMS+' 条，请用日期或主题缩小范围后再发送邮件。');return false;}s.selected=new Set(matches.map(e=>e.key));updateHistorySelectionCount();return true;}
 function clearHistorySelection(){historyManagementSession?.selected.clear();updateHistorySelectionCount();}
 function enterHistorySelection(){if(!historyManagementSession)return;historyManagementSession.selecting=true;renderManagedHistoryRows();}
 function exitHistorySelection(){if(!historyManagementSession)return;historyManagementSession.selected.clear();historyManagementSession.selecting=false;renderManagedHistoryRows();}
+function buildHistoryMailDraft(entries){
+  const cfg=typeof familyMailConfig==='function'?familyMailConfig():{parentName:'爸爸妈妈'};
+  const parentLabel=cfg.parentName||'爸爸妈妈';
+  const subject=entries.length===1
+    ? '成长记录分享：'+String(entries[0].title||'我的记录').slice(0,48)+'（'+entries[0].date+'）'
+    : '成长记录分享（共 '+entries.length+' 条 · '+domainDate()+'）';
+  const lines=[
+    parentLabel+'好！',
+    entries.length===1?'我想和你们分享这条成长记录：':'我想和你们分享这 '+entries.length+' 条成长记录：',
+    ''
+  ];
+  entries.forEach((e,idx)=>{
+    const kindLabel=historyKindNames[e.kind]||'成长记录';
+    const statusLabel=historyStatusNames[e.status]||'';
+    const header=(idx+1)+'. 【'+e.date+' · '+kindLabel+(statusLabel?' · '+statusLabel:'')+'】'+String(e.title||'未命名记录').slice(0,100);
+    lines.push(header);
+    const bodyText=String(e.body||'').trim();
+    if(bodyText)lines.push('   '+bodyText.replace(/\r?\n+/g,'\n   ').slice(0,360));
+    const entryMedia=collectionMedia([e]);
+    if(entryMedia.length)lines.push('   📎 附件（'+entryMedia.length+' 份）：'+entryMedia.map(m=>m.name).slice(0,4).join('、'));
+    lines.push('');
+  });
+  const allMedia=collectionMedia(entries);
+  const media=allMedia.slice(0,HISTORY_MAIL_MAX_MEDIA);
+  if(allMedia.length>HISTORY_MAIL_MAX_MEDIA){
+    lines.push('（提示：本次记录共含 '+allMedia.length+' 份原件，邮件自动附带前 '+HISTORY_MAIL_MAX_MEDIA+' 份，可在下方自由增删。）');
+  }
+  return {
+    dialogTitle:'📮 编辑成长记录邮件并发送给'+parentLabel,
+    category:'share',
+    subject,
+    body:lines.join('\n').trim(),
+    media,
+    sourceRefs:entries.map(e=>({kind:e.kind,id:e.id,date:e.date}))
+  };
+}
+function composeMailFromHistoryKeys(keys){
+  const list=[...new Set((keys||[]).filter(Boolean))];
+  if(!list.length){showIslandToast('请先勾选要发送给爸爸妈妈的记录。');return false;}
+  if(list.length>HISTORY_MAIL_MAX_ITEMS){showIslandToast('单封邮件最多分享 '+HISTORY_MAIL_MAX_ITEMS+' 条记录，请缩小筛选或分批发送。');return false;}
+  const all=currentHistoryEntries();
+  const entries=list.map(key=>all.find(e=>e.key===key)).filter(Boolean);
+  if(!entries.length){showIslandToast('所选记录暂时找不到，请重新打开列表后再选。');return false;}
+  entries.sort((a,b)=>String(b.date).localeCompare(String(a.date))||a.key.localeCompare(b.key));
+  const draft=buildHistoryMailDraft(entries);
+  closeGrowthDialog('growth-history-dialog');
+  closeGrowthDialog('portfolio-entry-dialog');
+  if(typeof closeAchievementDetailModal==='function')closeAchievementDetailModal();
+  if(typeof openComposeFamilyMail==='function')return openComposeFamilyMail(draft);
+  showIslandToast('邮件编辑模块尚未加载，请稍后重试。');
+  return false;
+}
+function composeMailFromSelectedHistory(){
+  const s=historyManagementSession;
+  if(!s?.selected?.size){showIslandToast('请先勾选要发送给爸爸妈妈的记录。');return false;}
+  return composeMailFromHistoryKeys([...s.selected]);
+}
 function openManagedHistoryItem(key){
   if(String(key||'').startsWith('inquiry:')){
     const id=key.slice(8),item=(window.INQUIRY_POOL_STATE||[]).find(i=>i.id===id);
@@ -32481,7 +32557,7 @@ function renderPortfolioResults(){
   if(!document.getElementById('portfolio-results'))return;
   const s=portfolioSession,matches=portfolioMatches();document.getElementById('portfolio-results').innerHTML=portfolioResultsHtml();
   document.getElementById('portfolio-filter-error').textContent=s.filter.from&&s.filter.to&&s.filter.from>s.filter.to?'起始日期不能晚于结束日期。':'';
-  const tools=document.getElementById('portfolio-selection-tools');tools.innerHTML=(s.selecting?growthAction('全选当前页','selectPortfolioPage()',true)+growthAction('清空选择','clearPortfolioSelection()',true)+growthAction('批量整理','previewPortfolioBatch()',true)+growthAction('导出所选','exportPortfolioSelection()',true)+growthAction('退出选择','exitPortfolioSelection()',true):growthAction('选择与整理','enterPortfolioSelection()',true))+'<span role="status">'+(s.selecting?'已选 '+s.selected.size+' 项 · 最多500项':'找到 '+matches.length+' 页收藏')+'</span>'+(portfolioData().lastBatch?growthAction('撤销最近整理','undoPortfolioBatch()',true):'')+(portfolioData().lastRemoved?growthAction('撤销移出收藏','undoPortfolioRemoval()',true):'');
+  const tools=document.getElementById('portfolio-selection-tools');tools.innerHTML=(s.selecting?growthAction('全选当前页','selectPortfolioPage()',true)+growthAction('清空选择','clearPortfolioSelection()',true)+growthAction('批量整理','previewPortfolioBatch()',true)+growthAction('📮 发邮件给家长','sharePortfolioSelectionByMail()')+growthAction('退出选择','exitPortfolioSelection()',true):growthAction('选择与整理','enterPortfolioSelection()',true))+'<span role="status">'+(s.selecting?'已选 '+s.selected.size+' 项 · 最多500项':'找到 '+matches.length+' 页收藏')+'</span>'+(portfolioData().lastBatch?growthAction('撤销最近整理','undoPortfolioBatch()',true):'')+(portfolioData().lastRemoved?growthAction('撤销移出收藏','undoPortfolioRemoval()',true):'');
   document.getElementById('portfolio-page').innerHTML=growthAction('上一页','setPortfolioPage(-1)',true)+'<span>第 '+(s.page+1)+' / '+Math.max(1,Math.ceil(matches.length/12))+' 页</span>'+growthAction('下一页','setPortfolioPage(1)',true);
 }
 const portfolioUpdateWorkspace=updateAchieveWorkspaceLiveDOM;
@@ -32503,7 +32579,7 @@ function togglePortfolioFavoriteFilter(){portfolioSession.filter.favorite=!portf
 function setPortfolioPage(delta){const s=portfolioSession;s.page=Math.max(0,Math.min(s.page+delta,Math.ceil(portfolioMatches().length/12)-1));renderPortfolioResults();document.querySelector('#portfolio-results button')?.focus();}
 function favoritePortfolioItem(key){const entry=currentPortfolioEntries().find(e=>e.key===key);if(!entry)return;annotatePortfolio(window.ACHIEVEMENT_STATE,getDomainState(),[key],{favorite:!entry.favorite});notifyIslandStateChanged();renderPortfolioResults();}
 function portfolioDetailHtml(entry){
-  return '<article class="portfolio-detail"><p class="portfolio-detail-meta">'+escapeIslandText(entry.date+' · '+portfolioThemes[entry.theme].label+' · '+portfolioMoments[entry.moment])+'</p><h2>'+escapeIslandText(entry.title)+'</h2><p class="portfolio-source-state">'+escapeIslandText(portfolioStatusText(entry))+'</p><p class="portfolio-story">'+escapeIslandText(entry.description||'这次留住了影像。')+'</p>'+(entry.meaning?'<section><h3>我想记住</h3><p class="portfolio-story">'+escapeIslandText(entry.meaning)+'</p></section>':'')+(entry.interest?'<p>和我的兴趣“'+escapeIslandText(entry.interest)+'”有关</p>':'')+(entry.metrics.length?'<details><summary>当时记录的指标与结果</summary>'+entry.metrics.map(m=>'<p>'+escapeIslandText(m.name)+'：目标 '+escapeIslandText(m.target??m.targetValue??'未记录')+'；实际 '+escapeIslandText(m.actual??'未记录')+'</p>').join('')+'</details>':'')+'<div class="portfolio-detail-media">'+entry.media.map(m=>growthAction(m.name,'openDomainMedia('+JSON.stringify(m.id)+')',true)).join('')+'</div><div class="portfolio-detail-actions">'+growthAction('用自己的话记住','openPortfolioMeaning('+JSON.stringify(entry.key)+')')+growthAction('写下后来的发现','openPortfolioReflection('+JSON.stringify(entry.key)+')',true)+(entry.sourceRef?growthAction('查看原始记录','openPortfolioOriginal('+JSON.stringify(entry.key)+')',true):entry.sourceRecordId?growthAction('查看当时的执行记录','openDomainRecord('+JSON.stringify(entry.sourceRecordId)+')',true):'')+(entry.sourceProjectId?growthAction('回到源项目','jumpFromAchieveToProjectWorkspace('+JSON.stringify(entry.raw.projectType)+','+JSON.stringify(entry.id)+')',true):'')+growthAction('导出这页收藏','exportPortfolioKeys('+JSON.stringify([entry.key])+')',true)+(entry.kind==='collection'?growthAction('移出收藏','confirmPortfolioRemoval('+JSON.stringify(entry.key)+')',true):'')+'</div>'+(entry.reflections.length?'<section><h3>后来的发现</h3>'+entry.reflections.map(r=>'<article class="portfolio-reflection"><small>'+escapeIslandText(r.date)+'</small><p class="portfolio-story">'+escapeIslandText(r.noticed)+'</p>'+(r.next?'<p>接下来想试：'+escapeIslandText(r.next)+'</p>':'')+'</article>').join('')+'</section>':'')+(entry.sourceSnapshot&&!isChildSimpleMode()?'<details><summary>收藏时的来源与内容</summary><p>原记录之后变化或被移走，也保留这次收藏的内容。</p><pre>'+escapeIslandText(JSON.stringify(entry.sourceSnapshot,null,2))+'</pre></details>':'')+'</article>';
+  return '<article class="portfolio-detail"><p class="portfolio-detail-meta">'+escapeIslandText(entry.date+' · '+portfolioThemes[entry.theme].label+' · '+portfolioMoments[entry.moment])+'</p><h2>'+escapeIslandText(entry.title)+'</h2><p class="portfolio-source-state">'+escapeIslandText(portfolioStatusText(entry))+'</p><p class="portfolio-story">'+escapeIslandText(entry.description||'这次留住了影像。')+'</p>'+(entry.meaning?'<section><h3>我想记住</h3><p class="portfolio-story">'+escapeIslandText(entry.meaning)+'</p></section>':'')+(entry.interest?'<p>和我的兴趣“'+escapeIslandText(entry.interest)+'”有关</p>':'')+(entry.metrics.length?'<details><summary>当时记录的指标与结果</summary>'+entry.metrics.map(m=>'<p>'+escapeIslandText(m.name)+'：目标 '+escapeIslandText(m.target??m.targetValue??'未记录')+'；实际 '+escapeIslandText(m.actual??'未记录')+'</p>').join('')+'</details>':'')+'<div class="portfolio-detail-media">'+entry.media.map(m=>growthAction(m.name,'openDomainMedia('+JSON.stringify(m.id)+')',true)).join('')+'</div><div class="portfolio-detail-actions">'+growthAction('用自己的话记住','openPortfolioMeaning('+JSON.stringify(entry.key)+')')+growthAction('写下后来的发现','openPortfolioReflection('+JSON.stringify(entry.key)+')',true)+(entry.sourceRef?growthAction('查看原始记录','openPortfolioOriginal('+JSON.stringify(entry.key)+')',true):entry.sourceRecordId?growthAction('查看当时的执行记录','openDomainRecord('+JSON.stringify(entry.sourceRecordId)+')',true):'')+(entry.sourceProjectId?growthAction('回到源项目','jumpFromAchieveToProjectWorkspace('+JSON.stringify(entry.raw.projectType)+','+JSON.stringify(entry.id)+')',true):'')+growthAction('📮 发邮件给家长','sharePortfolioKeysByMail('+JSON.stringify([entry.key])+')',true)+(entry.kind==='collection'?growthAction('移出收藏','confirmPortfolioRemoval('+JSON.stringify(entry.key)+')',true):'')+'</div>'+(entry.reflections.length?'<section><h3>后来的发现</h3>'+entry.reflections.map(r=>'<article class="portfolio-reflection"><small>'+escapeIslandText(r.date)+'</small><p class="portfolio-story">'+escapeIslandText(r.noticed)+'</p>'+(r.next?'<p>接下来想试：'+escapeIslandText(r.next)+'</p>':'')+'</article>').join('')+'</section>':'')+(entry.sourceSnapshot&&!isChildSimpleMode()?'<details><summary>收藏时的来源与内容</summary><p>原记录之后变化或被移走，也保留这次收藏的内容。</p><pre>'+escapeIslandText(JSON.stringify(entry.sourceSnapshot,null,2))+'</pre></details>':'')+'</article>';
 }
 renderAchievementModalBody=function(type,item){
   const kind=type==='cultivation'?'achievement':'highlight';
@@ -32537,6 +32613,8 @@ function portfolioNotesFingerprint(keys){const p=portfolioData();return JSON.str
 function previewPortfolioBatch(){const keys=[...portfolioSession.selected],entries=currentPortfolioEntries().filter(e=>keys.includes(e.key));if(!entries.length){showIslandToast('先选择想整理的收藏。');return false;}portfolioBatchPreview={keys,fingerprint:portfolioNotesFingerprint(keys)};growthDialog('portfolio-batch-dialog','整理这些收藏','<p>将处理 '+entries.length+' 页收藏，不改变原始记录、真实结果或媒体。</p><div class="batch-object-list">'+entries.map(e=>'<p>'+escapeIslandText(e.title)+'</p>').join('')+'</div>'+portfolioSelect('portfolio-batch-theme','统一主题',{'':'不修改主题',...Object.fromEntries(Object.entries(portfolioThemes).map(([k,v])=>[k,v.label]))},'')+portfolioSelect('portfolio-batch-favorite','常看设置',{'':'不修改常看',yes:'都设为常看',no:'都取消常看'},'')+'<p id="portfolio-batch-error" role="alert"></p>'+growthAction('确认整理','applyPortfolioBatch()'));return true;}
 function applyPortfolioBatch(){const preview=portfolioBatchPreview,error=document.getElementById('portfolio-batch-error');if(!preview||preview.fingerprint!==portfolioNotesFingerprint(preview.keys)){if(error)error.textContent='收藏内容已变化，请重新预览。';return false;}const theme=document.getElementById('portfolio-batch-theme').value,favorite=document.getElementById('portfolio-batch-favorite').value,patch={};if(theme)patch.theme=theme;if(favorite)patch.favorite=favorite==='yes';if(!Object.keys(patch).length){error.textContent='请选择要调整的主题或常看设置。';return false;}const p=portfolioData(),before=preview.keys.map(key=>({key,note:p.notes[key]?JSON.parse(JSON.stringify(p.notes[key])):null}));annotatePortfolio(window.ACHIEVEMENT_STATE,getDomainState(),preview.keys,patch);portfolioData().lastBatch={keys:preview.keys,before,after:portfolioNotesFingerprint(preview.keys)};closeGrowthDialog('portfolio-batch-dialog');portfolioBatchPreview=null;notifyIslandStateChanged();renderPortfolioResults();return true;}
 function undoPortfolioBatch(){const p=portfolioData(),batch=p.lastBatch;if(!batch)return false;if(portfolioNotesFingerprint(batch.keys)!==batch.after){showIslandToast('其中的收藏后来有修改，不能覆盖这些修改。');return false;}for(const item of batch.before){if(item.note)p.notes[item.key]=item.note;else delete p.notes[item.key];}delete p.lastBatch;notifyIslandStateChanged();renderPortfolioResults();return true;}
+function sharePortfolioSelectionByMail(){return sharePortfolioKeysByMail([...portfolioSession.selected]);}
+function sharePortfolioKeysByMail(keys){if(!keys?.length){showIslandToast('请先选择要发给爸爸妈妈的收藏。');return false;}return composeMailFromHistoryKeys(keys);}
 function exportPortfolioSelection(){return exportPortfolioKeys([...portfolioSession.selected]);}
 function exportPortfolioKeys(keys){if(!keys.length){showIslandToast('先选择要导出的收藏。');return false;}historyManagementSession={selected:new Set(keys),filter:{source:'portfolio'},exporting:false,exportSnapshot:null};return previewHistoryExport();}
 function confirmPortfolioRemoval(key){const e=currentPortfolioEntries().find(e=>e.key===key);if(e?.kind!=='collection')return false;growthDialog('portfolio-remove-dialog','移出这页收藏？','<p>'+escapeIslandText(e.title)+'</p><p>只移出这页收藏，原始记录与原件保留。可撤销最近一次移出。</p>'+growthAction('确认移出收藏','removePortfolioItem('+JSON.stringify(key)+')'));return true;}
@@ -33388,7 +33466,7 @@ renderAchieveSpecializedWorkspace=function(){
     for(const selector of ['.portfolio-themes','.portfolio-date-filter','#portfolio-selection-tools']){const element=hall.querySelector(selector);if(element)more.appendChild(element);}
     hall.querySelector('#portfolio-results').before(more);return template.innerHTML;
   }
-  return '<section class="portfolio-hall simple-achievement-hall" id="portfolio-hall">'+simpleHallHeader()+'<div class="simple-hall-search"><label>搜索记录<input id="simple-hall-query" type="search" value="'+escapeIslandText(simpleHall.query)+'" placeholder="标题、内容、日期或附件名字" oninput="filterSimpleHall()"></label><label>记录类型<select id="simple-hall-kind" onchange="filterSimpleHall()"><option value="all">全部类型</option>'+Object.entries(simpleHallKindNames).map(([key,label])=>'<option value="'+key+'"'+(simpleHall.kind===key?' selected':'')+'>'+escapeIslandText(label)+'</option>').join('')+'</select></label></div><p id="simple-hall-message" role="status"></p><div class="simple-hall-summary"><span id="simple-hall-count"></span><button type="button" class="modal-3d-btn parchment" id="simple-hall-reset" onclick="resetSimpleHallFilters()">清空筛选</button></div><div id="simple-hall-results"></div><div id="simple-hall-pagination" class="batch-pagination"></div><details class="simple-hall-optional"><summary>更多操作</summary>'+growthAction('选择记录导出','openGrowthHistory()',true)+'</details></section>';
+  return '<section class="portfolio-hall simple-achievement-hall" id="portfolio-hall">'+simpleHallHeader()+'<div class="simple-hall-search"><label>搜索记录<input id="simple-hall-query" type="search" value="'+escapeIslandText(simpleHall.query)+'" placeholder="标题、内容、日期或附件名字" oninput="filterSimpleHall()"></label><label>记录类型<select id="simple-hall-kind" onchange="filterSimpleHall()"><option value="all">全部类型</option>'+Object.entries(simpleHallKindNames).map(([key,label])=>'<option value="'+key+'"'+(simpleHall.kind===key?' selected':'')+'>'+escapeIslandText(label)+'</option>').join('')+'</select></label></div><p id="simple-hall-message" role="status"></p><div class="simple-hall-summary"><span id="simple-hall-count"></span><button type="button" class="modal-3d-btn parchment" id="simple-hall-reset" onclick="resetSimpleHallFilters()">清空筛选</button></div><div id="simple-hall-results"></div><div id="simple-hall-pagination" class="batch-pagination"></div><details class="simple-hall-optional"><summary>更多操作</summary>'+growthAction('📮 选择记录发邮件给家长','openGrowthHistory()',true)+'</details></section>';
 };
 function renderSimpleHallRecords(){
   const results=document.getElementById('simple-hall-results');if(!results)return;
@@ -33744,7 +33822,7 @@ function openChildMoreTools(){
       +growthAction('🤝 家庭约定',"openChildTool('family')",true)
       +growthAction('🚩 亲子挑战',"openChildTool('bounty')",true)
       +growthAction('⚙️ 邮件中继配置',"openChildTool('mail_settings')",true)
-      +growthAction('🔎 检索与导出记录',"openChildTool('history')",true)
+      +growthAction('🔎 检索与邮件分享',"openChildTool('history')",true)
       +'</div><p>现在使用简单页面，底栏只保留常用入口；这里收纳其余功能，不与底栏重复。</p>'
       +growthAction('显示完整工具','setChildInterfaceMode("full")',true)
       +'<p class="growth-muted">只改变页面显示，不会删除记录；这不是家长身份验证。</p></details>'
@@ -33752,7 +33830,7 @@ function openChildMoreTools(){
       +growthAction('🗓️ 周末15分钟共规划',"openChildTool('weekend')",true)
       +growthAction('🤝 家庭约定',"openChildTool('family')",true)
       +growthAction('⚙️ 邮件中继配置',"openChildTool('mail_settings')",true)
-      +growthAction('🔎 检索与导出记录',"openChildTool('history')",true)
+      +growthAction('🔎 检索与邮件分享',"openChildTool('history')",true)
       +'</div>'
       +'<div style="margin-top:12px;">'+growthAction('回到简单页面','setChildInterfaceMode("simple")',true)
       +'<p class="growth-muted">切回简单页面后，底栏将精简为常用入口，所有记录都会保留。</p></div>';

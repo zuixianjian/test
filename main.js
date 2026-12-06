@@ -1237,7 +1237,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.7.2 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.7.3 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -23389,6 +23389,8 @@ function bootPrototypeRuntime() {
     return result;
   };
   let historyManagementSession = null;
+  const HISTORY_MAIL_MAX_ITEMS = 50;
+  const HISTORY_MAIL_MAX_MEDIA = 10;
   const historyKindNames = { focus: "\u4E13\u6CE8\u8BB0\u5F55", observation: "\u89C2\u5BDF\u4E0E\u53D1\u73B0", record: "\u6267\u884C\u4E0E\u5C1D\u8BD5", journal: "\u6BCF\u65E5\u968F\u8BB0", week: "\u6BCF\u5468\u56DE\u770B", principle: "\u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303", highlight: "\u751F\u6D3B\u6536\u85CF", achievement: "\u6210\u679C\u6863\u6848", collection: "\u4ECE\u8BB0\u5F55\u6536\u85CF", inquiry: "\u53E4\u7C4D\u5BFB\u7B54" };
   const historyStatusNames = { passed: "\u5DF2\u9A8C\u6536\u901A\u8FC7", attempted: "\u771F\u5B9E\u5C1D\u8BD5", legacy: "\u5386\u53F2\u672A\u6838\u9A8C", draft: "\u8349\u7A3F", recorded: "\u5DF2\u8BB0\u5F55" };
   function currentHistoryEntries() {
@@ -23397,15 +23399,18 @@ function bootPrototypeRuntime() {
   openGrowthHistory = function() {
     historyManagementSession = { entries: currentHistoryEntries(), filter: { query: "", from: "", to: "", kind: "all", topic: "all", status: "all" }, selected: /* @__PURE__ */ new Set(), selecting: false, page: 0, pageSize: 20, exporting: false, exportSnapshot: null };
     const topics = [...new Set(historyManagementSession.entries.map((e) => e.topic).filter(Boolean))];
-    growthDialog("growth-history-dialog", "\u6211\u7684\u6210\u957F\u8BB0\u5F55", '<p>\u6309\u65E5\u671F\u3001\u4E3B\u9898\u548C\u7C7B\u578B\u627E\u56DE\u7ECF\u5386\u3002\u7B5B\u9009\u53D8\u5316\u4F1A\u6E05\u7A7A\u9009\u62E9\uFF0C\u7FFB\u9875\u4F1A\u4FDD\u7559\u5F53\u524D\u7B5B\u9009\u5185\u7684\u9009\u62E9\u3002</p><div class="history-filters"><label class="growth-field">\u641C\u7D22\u6587\u5B57<input type="search" id="history-search" placeholder="\u6807\u9898\u3001\u5185\u5BB9\u6216\u540E\u6765\u7684\u53D1\u73B0" oninput="applyHistoryFilters()"></label><label class="growth-field">\u8BB0\u5F55\u7C7B\u578B<select id="history-kind" onchange="applyHistoryFilters()"><option value="all">\u5168\u90E8\u7C7B\u578B</option>' + Object.entries(historyKindNames).map(([key, label]) => '<option value="' + key + '">' + label + "</option>").join("") + '</select></label><label class="growth-field">\u4E3B\u9898\uFF0F\u573A\u9986<select id="history-topic" onchange="applyHistoryFilters()"><option value="all">\u5168\u90E8\u4E3B\u9898</option>' + topics.map((topic) => '<option value="' + escapeIslandText(topic) + '">' + escapeIslandText(growthTopics[topic] || portfolioThemes2[topic]?.label || PAVILION_META[topic]?.name || topic) + "</option>").join("") + '</select></label><label class="growth-field">\u8BB0\u5F55\u72B6\u6001<select id="history-status" onchange="applyHistoryFilters()"><option value="all">\u5168\u90E8\u72B6\u6001</option>' + Object.entries(historyStatusNames).map(([key, label]) => '<option value="' + key + '">' + label + "</option>").join("") + "</select></label>" + growthInput("history-from", "\u4ECE\u54EA\u4E00\u5929", "", "date") + growthInput("history-to", "\u5230\u54EA\u4E00\u5929", "", "date") + '</div><p id="history-filter-error" role="alert"></p><div class="history-selection-toolbar">' + growthAction("\u5168\u9009\u5F53\u524D\u9875", "selectHistoryPage()", true) + growthAction("\u9009\u62E9\u5168\u90E8\u7B5B\u9009\u7ED3\u679C", "selectFilteredHistory()", true) + growthAction("\u53D6\u6D88\u9009\u62E9", "clearHistorySelection()", true) + growthAction("\u5BFC\u51FA\u6240\u9009\u8BB0\u5F55", "previewHistoryExport()") + '<span id="history-selection-count" role="status"></span></div><div id="history-results"></div><div id="history-pagination" class="batch-pagination"></div>');
+    growthDialog("growth-history-dialog", "\u6211\u7684\u6210\u957F\u8BB0\u5F55 \xB7 \u68C0\u7D22\u4E0E\u90AE\u4EF6\u5206\u4EAB", '<p>\u6309\u65E5\u671F\u3001\u4E3B\u9898\u548C\u7C7B\u578B\u627E\u56DE\u7ECF\u5386\uFF1B\u52FE\u9009\u60F3\u5206\u4EAB\u7684\u8BB0\u5F55\u540E\uFF0C\u53EF\u76F4\u63A5\u7F16\u8F91\u6210\u90AE\u4EF6\u53D1\u9001\u5230\u7238\u7238\u5988\u5988\u7684\u90AE\u7BB1\u3002</p><div class="history-filters"><label class="growth-field">\u641C\u7D22\u6587\u5B57<input type="search" id="history-search" placeholder="\u6807\u9898\u3001\u5185\u5BB9\u6216\u540E\u6765\u7684\u53D1\u73B0" oninput="applyHistoryFilters()"></label><label class="growth-field">\u8BB0\u5F55\u7C7B\u578B<select id="history-kind" onchange="applyHistoryFilters()"><option value="all">\u5168\u90E8\u7C7B\u578B</option>' + Object.entries(historyKindNames).map(([key, label]) => '<option value="' + key + '">' + label + "</option>").join("") + '</select></label><label class="growth-field">\u4E3B\u9898\uFF0F\u573A\u9986<select id="history-topic" onchange="applyHistoryFilters()"><option value="all">\u5168\u90E8\u4E3B\u9898</option>' + topics.map((topic) => '<option value="' + escapeIslandText(topic) + '">' + escapeIslandText(growthTopics[topic] || portfolioThemes2[topic]?.label || PAVILION_META[topic]?.name || topic) + "</option>").join("") + '</select></label><label class="growth-field">\u8BB0\u5F55\u72B6\u6001<select id="history-status" onchange="applyHistoryFilters()"><option value="all">\u5168\u90E8\u72B6\u6001</option>' + Object.entries(historyStatusNames).map(([key, label]) => '<option value="' + key + '">' + label + "</option>").join("") + "</select></label>" + growthInput("history-from", "\u4ECE\u54EA\u4E00\u5929", "", "date") + growthInput("history-to", "\u5230\u54EA\u4E00\u5929", "", "date") + '</div><p id="history-filter-error" role="alert"></p><div class="history-selection-toolbar"><span id="history-selection-count" role="status"></span></div><div id="history-results"></div><div id="history-pagination" class="batch-pagination"></div>');
     const filters = document.querySelector("#growth-history-dialog .history-filters"), more = document.createElement("details"), summary = document.createElement("summary"), extra = document.createElement("div");
     more.className = "history-more-filters";
     summary.textContent = "\u66F4\u591A\u7B5B\u9009\uFF1A\u65E5\u671F\u3001\u4E3B\u9898\u548C\u72B6\u6001";
     extra.className = "history-filters";
     more.append(summary, extra);
-    for (const id of ["history-topic", "history-status", "history-from", "history-to"])
-      extra.appendChild(document.getElementById(id).closest("label"));
-    filters.after(more);
+    for (const id of ["history-topic", "history-status", "history-from", "history-to"]) {
+      const label = document.getElementById(id)?.closest("label");
+      if (label)
+        extra.appendChild(label);
+    }
+    filters?.after(more);
     renderManagedHistoryRows();
     return true;
   };
@@ -23413,40 +23418,55 @@ function bootPrototypeRuntime() {
     const s = historyManagementSession;
     if (!s)
       return;
-    s.filter = { query: document.getElementById("history-search").value, kind: document.getElementById("history-kind").value, topic: document.getElementById("history-topic").value, status: document.getElementById("history-status").value, from: document.getElementById("history-from").value, to: document.getElementById("history-to").value };
+    s.entries = currentHistoryEntries();
+    s.filter = { query: document.getElementById("history-search")?.value || "", kind: document.getElementById("history-kind")?.value || "all", topic: document.getElementById("history-topic")?.value || "all", status: document.getElementById("history-status")?.value || "all", from: document.getElementById("history-from")?.value || "", to: document.getElementById("history-to")?.value || "" };
     s.selected.clear();
     s.page = 0;
     renderManagedHistoryRows();
   }
-  function managedHistoryMatches() {
+  function managedHistoryMatches(refresh2 = false) {
     const s = historyManagementSession;
     if (!s)
       return [];
-    s.entries = currentHistoryEntries();
+    if (refresh2 || !Array.isArray(s.entries))
+      s.entries = currentHistoryEntries();
     const error = s.filter.from && s.filter.to && s.filter.from > s.filter.to ? "\u8D77\u59CB\u65E5\u671F\u4E0D\u80FD\u665A\u4E8E\u7ED3\u675F\u65E5\u671F\u3002" : "";
-    document.getElementById("history-filter-error").textContent = error;
+    const errEl = document.getElementById("history-filter-error");
+    if (errEl)
+      errEl.textContent = error;
     return error ? [] : filterHistoryEntries(s.entries, s.filter);
   }
   function updateHistorySelectionCount() {
     const s = historyManagementSession;
     if (!s)
       return;
-    document.getElementById("history-selection-count").textContent = s.selecting ? "\u5F53\u524D\u7B5B\u9009\u5DF2\u9009 " + s.selected.size + " \u9879\uFF08\u6700\u591A500\u9879\uFF09" : "";
-    document.querySelectorAll("#history-results [data-history-key]").forEach((input) => input.checked = s.selected.has(input.dataset.historyKey));
+    const countEl = document.getElementById("history-selection-count");
+    if (countEl)
+      countEl.textContent = s.selecting ? "\u5F53\u524D\u7B5B\u9009\u5DF2\u9009 " + s.selected.size + " \u6761\uFF08\u5355\u5C01\u90AE\u4EF6\u6700\u591A " + HISTORY_MAIL_MAX_ITEMS + " \u6761\uFF09" : "";
+    document.querySelectorAll("#history-results [data-history-key]").forEach((input) => {
+      input.checked = s.selected.has(input.dataset.historyKey);
+    });
   }
   function renderManagedHistoryRows() {
-    const s = historyManagementSession;
-    if (!s || !document.getElementById("history-results"))
+    const s = historyManagementSession, resultsEl = document.getElementById("history-results");
+    if (!s || !resultsEl)
       return;
-    const matches = managedHistoryMatches(), pages = Math.max(1, Math.ceil(matches.length / s.pageSize));
+    const matches = managedHistoryMatches(false), pages = Math.max(1, Math.ceil(matches.length / s.pageSize));
     s.page = Math.max(0, Math.min(s.page, pages - 1));
     const page = matches.slice(s.page * s.pageSize, (s.page + 1) * s.pageSize);
-    document.querySelector(".history-selection-toolbar").innerHTML = (s.selecting ? growthAction("\u5168\u9009\u5F53\u524D\u9875", "selectHistoryPage()", true) + growthAction("\u9009\u62E9\u5168\u90E8\u7B5B\u9009\u7ED3\u679C", "selectFilteredHistory()", true) + growthAction("\u6E05\u7A7A\u9009\u62E9", "clearHistorySelection()", true) + growthAction("\u9000\u51FA\u9009\u62E9", "exitHistorySelection()", true) + growthAction("\u5BFC\u51FA\u6240\u9009\u8BB0\u5F55", "previewHistoryExport()") : growthAction("\u9009\u62E9\u8BB0\u5F55\u5BFC\u51FA", "enterHistorySelection()", true)) + '<span id="history-selection-count" role="status"></span>';
-    document.getElementById("history-results").innerHTML = page.map((e) => '<article class="growth-story-card history-result"><' + (s.selecting ? "label" : "div") + ' class="batch-select-row">' + (s.selecting ? '<input type="checkbox" data-history-key="' + escapeIslandText(e.key) + '" aria-label="\u9009\u62E9' + escapeIslandText(e.title) + '" onchange="toggleHistorySelection(' + escapeIslandText(JSON.stringify(e.key)) + ',this.checked)">' : "") + "<span><small>" + escapeIslandText(e.date + " \xB7 " + historyKindNames[e.kind] + " \xB7 " + historyStatusNames[e.status]) + "</small><strong>" + escapeIslandText(e.title.slice(0, 140)) + "</strong></span></" + (s.selecting ? "label" : "div") + "><p>" + escapeIslandText(e.body.slice(0, 150)) + "</p>" + growthAction("\u67E5\u770B\u539F\u59CB\u5185\u5BB9", "openManagedHistoryItem(" + JSON.stringify(e.key) + ")", true) + "</article>").join("") || "<p>\u6CA1\u6709\u7B26\u5408\u6761\u4EF6\u7684\u8BB0\u5F55\uFF0C\u53EF\u4EE5\u6362\u4E2A\u5173\u952E\u8BCD\u6216\u65E5\u671F\u3002</p>";
-    document.getElementById("history-pagination").innerHTML = growthAction("\u4E0A\u4E00\u9875", "setHistoryPage(-1)", true) + '<span id="history-page-status" tabindex="-1">\u5171 ' + matches.length + " \u6761 \xB7 \u7B2C " + (s.page + 1) + " / " + pages + " \u9875</span>" + growthAction("\u4E0B\u4E00\u9875", "setHistoryPage(1)", true);
+    const toolbar = document.querySelector("#growth-history-dialog .history-selection-toolbar");
+    if (toolbar) {
+      toolbar.innerHTML = (s.selecting ? growthAction("\u5168\u9009\u5F53\u524D\u9875", "selectHistoryPage()", true) + growthAction("\u9009\u62E9\u5168\u90E8\u7B5B\u9009\u7ED3\u679C", "selectFilteredHistory()", true) + growthAction("\u6E05\u7A7A\u9009\u62E9", "clearHistorySelection()", true) + growthAction("\u9000\u51FA\u9009\u62E9", "exitHistorySelection()", true) + growthAction("\u{1F4EE} \u7F16\u8F91\u6210\u90AE\u4EF6\u53D1\u9001\u7ED9\u5BB6\u957F", "composeMailFromSelectedHistory()") : growthAction("\u{1F4EE} \u9009\u62E9\u8BB0\u5F55\u53D1\u90AE\u4EF6\u7ED9\u5BB6\u957F", "enterHistorySelection()")) + '<span id="history-selection-count" role="status"></span>';
+    }
+    resultsEl.innerHTML = page.map((e) => '<article class="growth-story-card history-result"><' + (s.selecting ? "label" : "div") + ' class="batch-select-row">' + (s.selecting ? '<input type="checkbox" data-history-key="' + escapeIslandText(e.key) + '" aria-label="\u9009\u62E9' + escapeIslandText(e.title) + '" onchange="toggleHistorySelection(' + escapeIslandText(JSON.stringify(e.key)) + ',this.checked)">' : "") + "<span><small>" + escapeIslandText(e.date + " \xB7 " + (historyKindNames[e.kind] || "\u6210\u957F\u8BB0\u5F55") + " \xB7 " + (historyStatusNames[e.status] || "\u5DF2\u8BB0\u5F55")) + "</small><strong>" + escapeIslandText(e.title.slice(0, 140)) + "</strong></span></" + (s.selecting ? "label" : "div") + "><p>" + escapeIslandText(e.body.slice(0, 150)) + '</p><div class="mailbox-toolbar">' + growthAction("\u67E5\u770B\u539F\u59CB\u5185\u5BB9", "openManagedHistoryItem(" + JSON.stringify(e.key) + ")", true) + growthAction("\u{1F4EE} \u53D1\u90AE\u4EF6\u7ED9\u5BB6\u957F", "composeMailFromHistoryKeys([" + JSON.stringify(e.key) + "])", true) + "</div></article>").join("") || "<p>\u6CA1\u6709\u7B26\u5408\u6761\u4EF6\u7684\u8BB0\u5F55\uFF0C\u53EF\u4EE5\u6362\u4E2A\u5173\u952E\u8BCD\u6216\u65E5\u671F\u3002</p>";
+    const paginationEl = document.getElementById("history-pagination");
+    if (paginationEl)
+      paginationEl.innerHTML = growthAction("\u4E0A\u4E00\u9875", "setHistoryPage(-1)", true) + '<span id="history-page-status" tabindex="-1">\u5171 ' + matches.length + " \u6761 \xB7 \u7B2C " + (s.page + 1) + " / " + pages + " \u9875</span>" + growthAction("\u4E0B\u4E00\u9875", "setHistoryPage(1)", true);
     updateHistorySelectionCount();
   }
   function setHistoryPage(delta) {
+    if (!historyManagementSession)
+      return;
     historyManagementSession.page += delta;
     renderManagedHistoryRows();
     document.getElementById("history-page-status")?.focus();
@@ -23455,8 +23475,8 @@ function bootPrototypeRuntime() {
     const s = historyManagementSession;
     if (!s)
       return;
-    if (checked && s.selected.size >= 500) {
-      showIslandToast("\u4E00\u6B21\u6700\u591A\u5BFC\u51FA500\u9879\uFF0C\u8BF7\u5206\u6279\u9009\u62E9\u3002");
+    if (checked && s.selected.size >= HISTORY_MAIL_MAX_ITEMS) {
+      showIslandToast("\u5355\u5C01\u90AE\u4EF6\u6700\u591A\u9009\u62E9 " + HISTORY_MAIL_MAX_ITEMS + " \u6761\u8BB0\u5F55\uFF0C\u8BF7\u5206\u6279\u53D1\u9001\u3002");
       updateHistorySelectionCount();
       return;
     }
@@ -23464,9 +23484,12 @@ function bootPrototypeRuntime() {
     updateHistorySelectionCount();
   }
   function selectHistoryPage() {
-    const s = historyManagementSession, matches = managedHistoryMatches().slice(s.page * s.pageSize, (s.page + 1) * s.pageSize), next = /* @__PURE__ */ new Set([...s.selected, ...matches.map((e) => e.key)]);
-    if (next.size > 500) {
-      showIslandToast("\u4E00\u6B21\u6700\u591A500\u9879\uFF0C\u8BF7\u7F29\u5C0F\u8303\u56F4\u3002");
+    const s = historyManagementSession;
+    if (!s)
+      return false;
+    const matches = managedHistoryMatches(false).slice(s.page * s.pageSize, (s.page + 1) * s.pageSize), next = /* @__PURE__ */ new Set([...s.selected, ...matches.map((e) => e.key)]);
+    if (next.size > HISTORY_MAIL_MAX_ITEMS) {
+      showIslandToast("\u5355\u5C01\u90AE\u4EF6\u6700\u591A\u9009\u62E9 " + HISTORY_MAIL_MAX_ITEMS + " \u6761\u8BB0\u5F55\uFF0C\u8BF7\u7F29\u5C0F\u8303\u56F4\u3002");
       return false;
     }
     s.selected = next;
@@ -23474,12 +23497,15 @@ function bootPrototypeRuntime() {
     return true;
   }
   function selectFilteredHistory() {
-    const matches = managedHistoryMatches();
-    if (matches.length > 500) {
-      showIslandToast("\u7B5B\u9009\u7ED3\u679C\u8D85\u8FC7500\u9879\uFF0C\u8BF7\u7528\u65E5\u671F\u6216\u4E3B\u9898\u7F29\u5C0F\u8303\u56F4\u3002");
+    const s = historyManagementSession;
+    if (!s)
+      return false;
+    const matches = managedHistoryMatches(false);
+    if (matches.length > HISTORY_MAIL_MAX_ITEMS) {
+      showIslandToast("\u7B5B\u9009\u7ED3\u679C\u8D85\u8FC7 " + HISTORY_MAIL_MAX_ITEMS + " \u6761\uFF0C\u8BF7\u7528\u65E5\u671F\u6216\u4E3B\u9898\u7F29\u5C0F\u8303\u56F4\u540E\u518D\u53D1\u9001\u90AE\u4EF6\u3002");
       return false;
     }
-    historyManagementSession.selected = new Set(matches.map((e) => e.key));
+    s.selected = new Set(matches.map((e) => e.key));
     updateHistorySelectionCount();
     return true;
   }
@@ -23499,6 +23525,77 @@ function bootPrototypeRuntime() {
     historyManagementSession.selected.clear();
     historyManagementSession.selecting = false;
     renderManagedHistoryRows();
+  }
+  function buildHistoryMailDraft(entries) {
+    const cfg = typeof familyMailConfig === "function" ? familyMailConfig() : { parentName: "\u7238\u7238\u5988\u5988" };
+    const parentLabel = cfg.parentName || "\u7238\u7238\u5988\u5988";
+    const subject = entries.length === 1 ? "\u6210\u957F\u8BB0\u5F55\u5206\u4EAB\uFF1A" + String(entries[0].title || "\u6211\u7684\u8BB0\u5F55").slice(0, 48) + "\uFF08" + entries[0].date + "\uFF09" : "\u6210\u957F\u8BB0\u5F55\u5206\u4EAB\uFF08\u5171 " + entries.length + " \u6761 \xB7 " + domainDate2() + "\uFF09";
+    const lines2 = [
+      parentLabel + "\u597D\uFF01",
+      entries.length === 1 ? "\u6211\u60F3\u548C\u4F60\u4EEC\u5206\u4EAB\u8FD9\u6761\u6210\u957F\u8BB0\u5F55\uFF1A" : "\u6211\u60F3\u548C\u4F60\u4EEC\u5206\u4EAB\u8FD9 " + entries.length + " \u6761\u6210\u957F\u8BB0\u5F55\uFF1A",
+      ""
+    ];
+    entries.forEach((e, idx) => {
+      const kindLabel = historyKindNames[e.kind] || "\u6210\u957F\u8BB0\u5F55";
+      const statusLabel = historyStatusNames[e.status] || "";
+      const header = idx + 1 + ". \u3010" + e.date + " \xB7 " + kindLabel + (statusLabel ? " \xB7 " + statusLabel : "") + "\u3011" + String(e.title || "\u672A\u547D\u540D\u8BB0\u5F55").slice(0, 100);
+      lines2.push(header);
+      const bodyText = String(e.body || "").trim();
+      if (bodyText)
+        lines2.push("   " + bodyText.replace(/\r?\n+/g, "\n   ").slice(0, 360));
+      const entryMedia = collectionMedia([e]);
+      if (entryMedia.length)
+        lines2.push("   \u{1F4CE} \u9644\u4EF6\uFF08" + entryMedia.length + " \u4EFD\uFF09\uFF1A" + entryMedia.map((m) => m.name).slice(0, 4).join("\u3001"));
+      lines2.push("");
+    });
+    const allMedia = collectionMedia(entries);
+    const media = allMedia.slice(0, HISTORY_MAIL_MAX_MEDIA);
+    if (allMedia.length > HISTORY_MAIL_MAX_MEDIA) {
+      lines2.push("\uFF08\u63D0\u793A\uFF1A\u672C\u6B21\u8BB0\u5F55\u5171\u542B " + allMedia.length + " \u4EFD\u539F\u4EF6\uFF0C\u90AE\u4EF6\u81EA\u52A8\u9644\u5E26\u524D " + HISTORY_MAIL_MAX_MEDIA + " \u4EFD\uFF0C\u53EF\u5728\u4E0B\u65B9\u81EA\u7531\u589E\u5220\u3002\uFF09");
+    }
+    return {
+      dialogTitle: "\u{1F4EE} \u7F16\u8F91\u6210\u957F\u8BB0\u5F55\u90AE\u4EF6\u5E76\u53D1\u9001\u7ED9" + parentLabel,
+      category: "share",
+      subject,
+      body: lines2.join("\n").trim(),
+      media,
+      sourceRefs: entries.map((e) => ({ kind: e.kind, id: e.id, date: e.date }))
+    };
+  }
+  function composeMailFromHistoryKeys(keys) {
+    const list = [...new Set((keys || []).filter(Boolean))];
+    if (!list.length) {
+      showIslandToast("\u8BF7\u5148\u52FE\u9009\u8981\u53D1\u9001\u7ED9\u7238\u7238\u5988\u5988\u7684\u8BB0\u5F55\u3002");
+      return false;
+    }
+    if (list.length > HISTORY_MAIL_MAX_ITEMS) {
+      showIslandToast("\u5355\u5C01\u90AE\u4EF6\u6700\u591A\u5206\u4EAB " + HISTORY_MAIL_MAX_ITEMS + " \u6761\u8BB0\u5F55\uFF0C\u8BF7\u7F29\u5C0F\u7B5B\u9009\u6216\u5206\u6279\u53D1\u9001\u3002");
+      return false;
+    }
+    const all = currentHistoryEntries();
+    const entries = list.map((key) => all.find((e) => e.key === key)).filter(Boolean);
+    if (!entries.length) {
+      showIslandToast("\u6240\u9009\u8BB0\u5F55\u6682\u65F6\u627E\u4E0D\u5230\uFF0C\u8BF7\u91CD\u65B0\u6253\u5F00\u5217\u8868\u540E\u518D\u9009\u3002");
+      return false;
+    }
+    entries.sort((a, b) => String(b.date).localeCompare(String(a.date)) || a.key.localeCompare(b.key));
+    const draft = buildHistoryMailDraft(entries);
+    closeGrowthDialog("growth-history-dialog");
+    closeGrowthDialog("portfolio-entry-dialog");
+    if (typeof closeAchievementDetailModal === "function")
+      closeAchievementDetailModal();
+    if (typeof openComposeFamilyMail === "function")
+      return openComposeFamilyMail(draft);
+    showIslandToast("\u90AE\u4EF6\u7F16\u8F91\u6A21\u5757\u5C1A\u672A\u52A0\u8F7D\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002");
+    return false;
+  }
+  function composeMailFromSelectedHistory() {
+    const s = historyManagementSession;
+    if (!s?.selected?.size) {
+      showIslandToast("\u8BF7\u5148\u52FE\u9009\u8981\u53D1\u9001\u7ED9\u7238\u7238\u5988\u5988\u7684\u8BB0\u5F55\u3002");
+      return false;
+    }
+    return composeMailFromHistoryKeys([...s.selected]);
   }
   function openManagedHistoryItem(key) {
     if (String(key || "").startsWith("inquiry:")) {
@@ -23700,7 +23797,7 @@ function bootPrototypeRuntime() {
     document.getElementById("portfolio-results").innerHTML = portfolioResultsHtml();
     document.getElementById("portfolio-filter-error").textContent = s.filter.from && s.filter.to && s.filter.from > s.filter.to ? "\u8D77\u59CB\u65E5\u671F\u4E0D\u80FD\u665A\u4E8E\u7ED3\u675F\u65E5\u671F\u3002" : "";
     const tools = document.getElementById("portfolio-selection-tools");
-    tools.innerHTML = (s.selecting ? growthAction("\u5168\u9009\u5F53\u524D\u9875", "selectPortfolioPage()", true) + growthAction("\u6E05\u7A7A\u9009\u62E9", "clearPortfolioSelection()", true) + growthAction("\u6279\u91CF\u6574\u7406", "previewPortfolioBatch()", true) + growthAction("\u5BFC\u51FA\u6240\u9009", "exportPortfolioSelection()", true) + growthAction("\u9000\u51FA\u9009\u62E9", "exitPortfolioSelection()", true) : growthAction("\u9009\u62E9\u4E0E\u6574\u7406", "enterPortfolioSelection()", true)) + '<span role="status">' + (s.selecting ? "\u5DF2\u9009 " + s.selected.size + " \u9879 \xB7 \u6700\u591A500\u9879" : "\u627E\u5230 " + matches.length + " \u9875\u6536\u85CF") + "</span>" + (portfolioData().lastBatch ? growthAction("\u64A4\u9500\u6700\u8FD1\u6574\u7406", "undoPortfolioBatch()", true) : "") + (portfolioData().lastRemoved ? growthAction("\u64A4\u9500\u79FB\u51FA\u6536\u85CF", "undoPortfolioRemoval()", true) : "");
+    tools.innerHTML = (s.selecting ? growthAction("\u5168\u9009\u5F53\u524D\u9875", "selectPortfolioPage()", true) + growthAction("\u6E05\u7A7A\u9009\u62E9", "clearPortfolioSelection()", true) + growthAction("\u6279\u91CF\u6574\u7406", "previewPortfolioBatch()", true) + growthAction("\u{1F4EE} \u53D1\u90AE\u4EF6\u7ED9\u5BB6\u957F", "sharePortfolioSelectionByMail()") + growthAction("\u9000\u51FA\u9009\u62E9", "exitPortfolioSelection()", true) : growthAction("\u9009\u62E9\u4E0E\u6574\u7406", "enterPortfolioSelection()", true)) + '<span role="status">' + (s.selecting ? "\u5DF2\u9009 " + s.selected.size + " \u9879 \xB7 \u6700\u591A500\u9879" : "\u627E\u5230 " + matches.length + " \u9875\u6536\u85CF") + "</span>" + (portfolioData().lastBatch ? growthAction("\u64A4\u9500\u6700\u8FD1\u6574\u7406", "undoPortfolioBatch()", true) : "") + (portfolioData().lastRemoved ? growthAction("\u64A4\u9500\u79FB\u51FA\u6536\u85CF", "undoPortfolioRemoval()", true) : "");
     document.getElementById("portfolio-page").innerHTML = growthAction("\u4E0A\u4E00\u9875", "setPortfolioPage(-1)", true) + "<span>\u7B2C " + (s.page + 1) + " / " + Math.max(1, Math.ceil(matches.length / 12)) + " \u9875</span>" + growthAction("\u4E0B\u4E00\u9875", "setPortfolioPage(1)", true);
   }
   const portfolioUpdateWorkspace = updateAchieveWorkspaceLiveDOM;
@@ -23781,7 +23878,7 @@ function bootPrototypeRuntime() {
     renderPortfolioResults();
   }
   function portfolioDetailHtml(entry) {
-    return '<article class="portfolio-detail"><p class="portfolio-detail-meta">' + escapeIslandText(entry.date + " \xB7 " + portfolioThemes2[entry.theme].label + " \xB7 " + portfolioMoments2[entry.moment]) + "</p><h2>" + escapeIslandText(entry.title) + '</h2><p class="portfolio-source-state">' + escapeIslandText(portfolioStatusText(entry)) + '</p><p class="portfolio-story">' + escapeIslandText(entry.description || "\u8FD9\u6B21\u7559\u4F4F\u4E86\u5F71\u50CF\u3002") + "</p>" + (entry.meaning ? '<section><h3>\u6211\u60F3\u8BB0\u4F4F</h3><p class="portfolio-story">' + escapeIslandText(entry.meaning) + "</p></section>" : "") + (entry.interest ? "<p>\u548C\u6211\u7684\u5174\u8DA3\u201C" + escapeIslandText(entry.interest) + "\u201D\u6709\u5173</p>" : "") + (entry.metrics.length ? "<details><summary>\u5F53\u65F6\u8BB0\u5F55\u7684\u6307\u6807\u4E0E\u7ED3\u679C</summary>" + entry.metrics.map((m) => "<p>" + escapeIslandText(m.name) + "\uFF1A\u76EE\u6807 " + escapeIslandText(m.target ?? m.targetValue ?? "\u672A\u8BB0\u5F55") + "\uFF1B\u5B9E\u9645 " + escapeIslandText(m.actual ?? "\u672A\u8BB0\u5F55") + "</p>").join("") + "</details>" : "") + '<div class="portfolio-detail-media">' + entry.media.map((m) => growthAction(m.name, "openDomainMedia(" + JSON.stringify(m.id) + ")", true)).join("") + '</div><div class="portfolio-detail-actions">' + growthAction("\u7528\u81EA\u5DF1\u7684\u8BDD\u8BB0\u4F4F", "openPortfolioMeaning(" + JSON.stringify(entry.key) + ")") + growthAction("\u5199\u4E0B\u540E\u6765\u7684\u53D1\u73B0", "openPortfolioReflection(" + JSON.stringify(entry.key) + ")", true) + (entry.sourceRef ? growthAction("\u67E5\u770B\u539F\u59CB\u8BB0\u5F55", "openPortfolioOriginal(" + JSON.stringify(entry.key) + ")", true) : entry.sourceRecordId ? growthAction("\u67E5\u770B\u5F53\u65F6\u7684\u6267\u884C\u8BB0\u5F55", "openDomainRecord(" + JSON.stringify(entry.sourceRecordId) + ")", true) : "") + (entry.sourceProjectId ? growthAction("\u56DE\u5230\u6E90\u9879\u76EE", "jumpFromAchieveToProjectWorkspace(" + JSON.stringify(entry.raw.projectType) + "," + JSON.stringify(entry.id) + ")", true) : "") + growthAction("\u5BFC\u51FA\u8FD9\u9875\u6536\u85CF", "exportPortfolioKeys(" + JSON.stringify([entry.key]) + ")", true) + (entry.kind === "collection" ? growthAction("\u79FB\u51FA\u6536\u85CF", "confirmPortfolioRemoval(" + JSON.stringify(entry.key) + ")", true) : "") + "</div>" + (entry.reflections.length ? "<section><h3>\u540E\u6765\u7684\u53D1\u73B0</h3>" + entry.reflections.map((r) => '<article class="portfolio-reflection"><small>' + escapeIslandText(r.date) + '</small><p class="portfolio-story">' + escapeIslandText(r.noticed) + "</p>" + (r.next ? "<p>\u63A5\u4E0B\u6765\u60F3\u8BD5\uFF1A" + escapeIslandText(r.next) + "</p>" : "") + "</article>").join("") + "</section>" : "") + (entry.sourceSnapshot && !isChildSimpleMode() ? "<details><summary>\u6536\u85CF\u65F6\u7684\u6765\u6E90\u4E0E\u5185\u5BB9</summary><p>\u539F\u8BB0\u5F55\u4E4B\u540E\u53D8\u5316\u6216\u88AB\u79FB\u8D70\uFF0C\u4E5F\u4FDD\u7559\u8FD9\u6B21\u6536\u85CF\u7684\u5185\u5BB9\u3002</p><pre>" + escapeIslandText(JSON.stringify(entry.sourceSnapshot, null, 2)) + "</pre></details>" : "") + "</article>";
+    return '<article class="portfolio-detail"><p class="portfolio-detail-meta">' + escapeIslandText(entry.date + " \xB7 " + portfolioThemes2[entry.theme].label + " \xB7 " + portfolioMoments2[entry.moment]) + "</p><h2>" + escapeIslandText(entry.title) + '</h2><p class="portfolio-source-state">' + escapeIslandText(portfolioStatusText(entry)) + '</p><p class="portfolio-story">' + escapeIslandText(entry.description || "\u8FD9\u6B21\u7559\u4F4F\u4E86\u5F71\u50CF\u3002") + "</p>" + (entry.meaning ? '<section><h3>\u6211\u60F3\u8BB0\u4F4F</h3><p class="portfolio-story">' + escapeIslandText(entry.meaning) + "</p></section>" : "") + (entry.interest ? "<p>\u548C\u6211\u7684\u5174\u8DA3\u201C" + escapeIslandText(entry.interest) + "\u201D\u6709\u5173</p>" : "") + (entry.metrics.length ? "<details><summary>\u5F53\u65F6\u8BB0\u5F55\u7684\u6307\u6807\u4E0E\u7ED3\u679C</summary>" + entry.metrics.map((m) => "<p>" + escapeIslandText(m.name) + "\uFF1A\u76EE\u6807 " + escapeIslandText(m.target ?? m.targetValue ?? "\u672A\u8BB0\u5F55") + "\uFF1B\u5B9E\u9645 " + escapeIslandText(m.actual ?? "\u672A\u8BB0\u5F55") + "</p>").join("") + "</details>" : "") + '<div class="portfolio-detail-media">' + entry.media.map((m) => growthAction(m.name, "openDomainMedia(" + JSON.stringify(m.id) + ")", true)).join("") + '</div><div class="portfolio-detail-actions">' + growthAction("\u7528\u81EA\u5DF1\u7684\u8BDD\u8BB0\u4F4F", "openPortfolioMeaning(" + JSON.stringify(entry.key) + ")") + growthAction("\u5199\u4E0B\u540E\u6765\u7684\u53D1\u73B0", "openPortfolioReflection(" + JSON.stringify(entry.key) + ")", true) + (entry.sourceRef ? growthAction("\u67E5\u770B\u539F\u59CB\u8BB0\u5F55", "openPortfolioOriginal(" + JSON.stringify(entry.key) + ")", true) : entry.sourceRecordId ? growthAction("\u67E5\u770B\u5F53\u65F6\u7684\u6267\u884C\u8BB0\u5F55", "openDomainRecord(" + JSON.stringify(entry.sourceRecordId) + ")", true) : "") + (entry.sourceProjectId ? growthAction("\u56DE\u5230\u6E90\u9879\u76EE", "jumpFromAchieveToProjectWorkspace(" + JSON.stringify(entry.raw.projectType) + "," + JSON.stringify(entry.id) + ")", true) : "") + growthAction("\u{1F4EE} \u53D1\u90AE\u4EF6\u7ED9\u5BB6\u957F", "sharePortfolioKeysByMail(" + JSON.stringify([entry.key]) + ")", true) + (entry.kind === "collection" ? growthAction("\u79FB\u51FA\u6536\u85CF", "confirmPortfolioRemoval(" + JSON.stringify(entry.key) + ")", true) : "") + "</div>" + (entry.reflections.length ? "<section><h3>\u540E\u6765\u7684\u53D1\u73B0</h3>" + entry.reflections.map((r) => '<article class="portfolio-reflection"><small>' + escapeIslandText(r.date) + '</small><p class="portfolio-story">' + escapeIslandText(r.noticed) + "</p>" + (r.next ? "<p>\u63A5\u4E0B\u6765\u60F3\u8BD5\uFF1A" + escapeIslandText(r.next) + "</p>" : "") + "</article>").join("") + "</section>" : "") + (entry.sourceSnapshot && !isChildSimpleMode() ? "<details><summary>\u6536\u85CF\u65F6\u7684\u6765\u6E90\u4E0E\u5185\u5BB9</summary><p>\u539F\u8BB0\u5F55\u4E4B\u540E\u53D8\u5316\u6216\u88AB\u79FB\u8D70\uFF0C\u4E5F\u4FDD\u7559\u8FD9\u6B21\u6536\u85CF\u7684\u5185\u5BB9\u3002</p><pre>" + escapeIslandText(JSON.stringify(entry.sourceSnapshot, null, 2)) + "</pre></details>" : "") + "</article>";
   }
   renderAchievementModalBody = function(type, item) {
     const kind = type === "cultivation" ? "achievement" : "highlight";
@@ -24008,6 +24105,16 @@ function bootPrototypeRuntime() {
     notifyIslandStateChanged();
     renderPortfolioResults();
     return true;
+  }
+  function sharePortfolioSelectionByMail() {
+    return sharePortfolioKeysByMail([...portfolioSession.selected]);
+  }
+  function sharePortfolioKeysByMail(keys) {
+    if (!keys?.length) {
+      showIslandToast("\u8BF7\u5148\u9009\u62E9\u8981\u53D1\u7ED9\u7238\u7238\u5988\u5988\u7684\u6536\u85CF\u3002");
+      return false;
+    }
+    return composeMailFromHistoryKeys(keys);
   }
   function exportPortfolioSelection() {
     return exportPortfolioKeys([...portfolioSession.selected]);
@@ -25600,7 +25707,7 @@ function bootPrototypeRuntime() {
       hall.querySelector("#portfolio-results").before(more);
       return template.innerHTML;
     }
-    return '<section class="portfolio-hall simple-achievement-hall" id="portfolio-hall">' + simpleHallHeader() + '<div class="simple-hall-search"><label>\u641C\u7D22\u8BB0\u5F55<input id="simple-hall-query" type="search" value="' + escapeIslandText(simpleHall.query) + '" placeholder="\u6807\u9898\u3001\u5185\u5BB9\u3001\u65E5\u671F\u6216\u9644\u4EF6\u540D\u5B57" oninput="filterSimpleHall()"></label><label>\u8BB0\u5F55\u7C7B\u578B<select id="simple-hall-kind" onchange="filterSimpleHall()"><option value="all">\u5168\u90E8\u7C7B\u578B</option>' + Object.entries(simpleHallKindNames).map(([key, label]) => '<option value="' + key + '"' + (simpleHall.kind === key ? " selected" : "") + ">" + escapeIslandText(label) + "</option>").join("") + '</select></label></div><p id="simple-hall-message" role="status"></p><div class="simple-hall-summary"><span id="simple-hall-count"></span><button type="button" class="modal-3d-btn parchment" id="simple-hall-reset" onclick="resetSimpleHallFilters()">\u6E05\u7A7A\u7B5B\u9009</button></div><div id="simple-hall-results"></div><div id="simple-hall-pagination" class="batch-pagination"></div><details class="simple-hall-optional"><summary>\u66F4\u591A\u64CD\u4F5C</summary>' + growthAction("\u9009\u62E9\u8BB0\u5F55\u5BFC\u51FA", "openGrowthHistory()", true) + "</details></section>";
+    return '<section class="portfolio-hall simple-achievement-hall" id="portfolio-hall">' + simpleHallHeader() + '<div class="simple-hall-search"><label>\u641C\u7D22\u8BB0\u5F55<input id="simple-hall-query" type="search" value="' + escapeIslandText(simpleHall.query) + '" placeholder="\u6807\u9898\u3001\u5185\u5BB9\u3001\u65E5\u671F\u6216\u9644\u4EF6\u540D\u5B57" oninput="filterSimpleHall()"></label><label>\u8BB0\u5F55\u7C7B\u578B<select id="simple-hall-kind" onchange="filterSimpleHall()"><option value="all">\u5168\u90E8\u7C7B\u578B</option>' + Object.entries(simpleHallKindNames).map(([key, label]) => '<option value="' + key + '"' + (simpleHall.kind === key ? " selected" : "") + ">" + escapeIslandText(label) + "</option>").join("") + '</select></label></div><p id="simple-hall-message" role="status"></p><div class="simple-hall-summary"><span id="simple-hall-count"></span><button type="button" class="modal-3d-btn parchment" id="simple-hall-reset" onclick="resetSimpleHallFilters()">\u6E05\u7A7A\u7B5B\u9009</button></div><div id="simple-hall-results"></div><div id="simple-hall-pagination" class="batch-pagination"></div><details class="simple-hall-optional"><summary>\u66F4\u591A\u64CD\u4F5C</summary>' + growthAction("\u{1F4EE} \u9009\u62E9\u8BB0\u5F55\u53D1\u90AE\u4EF6\u7ED9\u5BB6\u957F", "openGrowthHistory()", true) + "</details></section>";
   };
   function renderSimpleHallRecords() {
     const results = document.getElementById("simple-hall-results");
@@ -26080,7 +26187,7 @@ function bootPrototypeRuntime() {
   }
   function openChildMoreTools() {
     const simple = isChildSimpleMode();
-    const body = simple ? '<div class="child-tool-grid">' + growthAction("\u{1F4DD} \u5199\u65E5\u8BB0", "openChildTool('journal')", true) + growthAction("\u2753 \u53E4\u7C4D\u5BFB\u7B54", "openChildTool('question')", true) + growthAction("\u{1F4B0} \u8BB0\u96F6\u7528\u94B1", "openChildTool('money')", true) + growthAction("\u{1F4D6} \u56DE\u770B\u8FD9\u4E00\u5468", "openChildTool('review')", true) + '</div><details class="child-optional"><summary>\u548C\u5927\u4EBA\u4E00\u8D77\u8BBE\u7F6E</summary><p>\u5B89\u6392\u8BA1\u5212\u3001\u5546\u91CF\u7EA6\u5B9A\u65F6\uFF0C\u53EF\u4EE5\u8BF7\u5927\u4EBA\u4E00\u8D77\u770B\u3002</p><div class="child-tool-grid">' + growthAction("\u{1F9ED} \u5B89\u6392\u8BA1\u5212", "openChildTool('plan')", true) + growthAction("\u{1F5D3}\uFE0F \u5468\u672B15\u5206\u949F\u5171\u89C4\u5212", "openChildTool('weekend')", true) + growthAction("\u{1F91D} \u5BB6\u5EAD\u7EA6\u5B9A", "openChildTool('family')", true) + growthAction("\u{1F6A9} \u4EB2\u5B50\u6311\u6218", "openChildTool('bounty')", true) + growthAction("\u2699\uFE0F \u90AE\u4EF6\u4E2D\u7EE7\u914D\u7F6E", "openChildTool('mail_settings')", true) + growthAction("\u{1F50E} \u68C0\u7D22\u4E0E\u5BFC\u51FA\u8BB0\u5F55", "openChildTool('history')", true) + "</div><p>\u73B0\u5728\u4F7F\u7528\u7B80\u5355\u9875\u9762\uFF0C\u5E95\u680F\u53EA\u4FDD\u7559\u5E38\u7528\u5165\u53E3\uFF1B\u8FD9\u91CC\u6536\u7EB3\u5176\u4F59\u529F\u80FD\uFF0C\u4E0D\u4E0E\u5E95\u680F\u91CD\u590D\u3002</p>" + growthAction("\u663E\u793A\u5B8C\u6574\u5DE5\u5177", 'setChildInterfaceMode("full")', true) + '<p class="growth-muted">\u53EA\u6539\u53D8\u9875\u9762\u663E\u793A\uFF0C\u4E0D\u4F1A\u5220\u9664\u8BB0\u5F55\uFF1B\u8FD9\u4E0D\u662F\u5BB6\u957F\u8EAB\u4EFD\u9A8C\u8BC1\u3002</p></details>' : '<p class="growth-muted">\u5B8C\u6574\u5DE5\u5177\u680F\u5DF2\u663E\u793A\u5168\u90E8\u5E38\u7528\u5165\u53E3\uFF0C\u8FD9\u91CC\u6536\u7EB3\u5E95\u680F\u4EE5\u5916\u7684\u5BB6\u5EAD\u4E0E\u68C0\u7D22\u529F\u80FD\uFF1A</p><div class="child-tool-grid">' + growthAction("\u{1F5D3}\uFE0F \u5468\u672B15\u5206\u949F\u5171\u89C4\u5212", "openChildTool('weekend')", true) + growthAction("\u{1F91D} \u5BB6\u5EAD\u7EA6\u5B9A", "openChildTool('family')", true) + growthAction("\u2699\uFE0F \u90AE\u4EF6\u4E2D\u7EE7\u914D\u7F6E", "openChildTool('mail_settings')", true) + growthAction("\u{1F50E} \u68C0\u7D22\u4E0E\u5BFC\u51FA\u8BB0\u5F55", "openChildTool('history')", true) + '</div><div style="margin-top:12px;">' + growthAction("\u56DE\u5230\u7B80\u5355\u9875\u9762", 'setChildInterfaceMode("simple")', true) + '<p class="growth-muted">\u5207\u56DE\u7B80\u5355\u9875\u9762\u540E\uFF0C\u5E95\u680F\u5C06\u7CBE\u7B80\u4E3A\u5E38\u7528\u5165\u53E3\uFF0C\u6240\u6709\u8BB0\u5F55\u90FD\u4F1A\u4FDD\u7559\u3002</p></div>';
+    const body = simple ? '<div class="child-tool-grid">' + growthAction("\u{1F4DD} \u5199\u65E5\u8BB0", "openChildTool('journal')", true) + growthAction("\u2753 \u53E4\u7C4D\u5BFB\u7B54", "openChildTool('question')", true) + growthAction("\u{1F4B0} \u8BB0\u96F6\u7528\u94B1", "openChildTool('money')", true) + growthAction("\u{1F4D6} \u56DE\u770B\u8FD9\u4E00\u5468", "openChildTool('review')", true) + '</div><details class="child-optional"><summary>\u548C\u5927\u4EBA\u4E00\u8D77\u8BBE\u7F6E</summary><p>\u5B89\u6392\u8BA1\u5212\u3001\u5546\u91CF\u7EA6\u5B9A\u65F6\uFF0C\u53EF\u4EE5\u8BF7\u5927\u4EBA\u4E00\u8D77\u770B\u3002</p><div class="child-tool-grid">' + growthAction("\u{1F9ED} \u5B89\u6392\u8BA1\u5212", "openChildTool('plan')", true) + growthAction("\u{1F5D3}\uFE0F \u5468\u672B15\u5206\u949F\u5171\u89C4\u5212", "openChildTool('weekend')", true) + growthAction("\u{1F91D} \u5BB6\u5EAD\u7EA6\u5B9A", "openChildTool('family')", true) + growthAction("\u{1F6A9} \u4EB2\u5B50\u6311\u6218", "openChildTool('bounty')", true) + growthAction("\u2699\uFE0F \u90AE\u4EF6\u4E2D\u7EE7\u914D\u7F6E", "openChildTool('mail_settings')", true) + growthAction("\u{1F50E} \u68C0\u7D22\u4E0E\u90AE\u4EF6\u5206\u4EAB", "openChildTool('history')", true) + "</div><p>\u73B0\u5728\u4F7F\u7528\u7B80\u5355\u9875\u9762\uFF0C\u5E95\u680F\u53EA\u4FDD\u7559\u5E38\u7528\u5165\u53E3\uFF1B\u8FD9\u91CC\u6536\u7EB3\u5176\u4F59\u529F\u80FD\uFF0C\u4E0D\u4E0E\u5E95\u680F\u91CD\u590D\u3002</p>" + growthAction("\u663E\u793A\u5B8C\u6574\u5DE5\u5177", 'setChildInterfaceMode("full")', true) + '<p class="growth-muted">\u53EA\u6539\u53D8\u9875\u9762\u663E\u793A\uFF0C\u4E0D\u4F1A\u5220\u9664\u8BB0\u5F55\uFF1B\u8FD9\u4E0D\u662F\u5BB6\u957F\u8EAB\u4EFD\u9A8C\u8BC1\u3002</p></details>' : '<p class="growth-muted">\u5B8C\u6574\u5DE5\u5177\u680F\u5DF2\u663E\u793A\u5168\u90E8\u5E38\u7528\u5165\u53E3\uFF0C\u8FD9\u91CC\u6536\u7EB3\u5E95\u680F\u4EE5\u5916\u7684\u5BB6\u5EAD\u4E0E\u68C0\u7D22\u529F\u80FD\uFF1A</p><div class="child-tool-grid">' + growthAction("\u{1F5D3}\uFE0F \u5468\u672B15\u5206\u949F\u5171\u89C4\u5212", "openChildTool('weekend')", true) + growthAction("\u{1F91D} \u5BB6\u5EAD\u7EA6\u5B9A", "openChildTool('family')", true) + growthAction("\u2699\uFE0F \u90AE\u4EF6\u4E2D\u7EE7\u914D\u7F6E", "openChildTool('mail_settings')", true) + growthAction("\u{1F50E} \u68C0\u7D22\u4E0E\u90AE\u4EF6\u5206\u4EAB", "openChildTool('history')", true) + '</div><div style="margin-top:12px;">' + growthAction("\u56DE\u5230\u7B80\u5355\u9875\u9762", 'setChildInterfaceMode("simple")', true) + '<p class="growth-muted">\u5207\u56DE\u7B80\u5355\u9875\u9762\u540E\uFF0C\u5E95\u680F\u5C06\u7CBE\u7B80\u4E3A\u5E38\u7528\u5165\u53E3\uFF0C\u6240\u6709\u8BB0\u5F55\u90FD\u4F1A\u4FDD\u7559\u3002</p></div>';
     growthDialog("child-more-tools", simple ? "\u8FD8\u60F3\u505A\u4EC0\u4E48\uFF1F" : "\u66F4\u591A\u5BB6\u5EAD\u4E0E\u5DE5\u5177", body);
   }
   function openChildTool(key) {
@@ -27623,6 +27730,12 @@ function bootPrototypeRuntime() {
     window2.enterHistorySelection = enterHistorySelection;
   if (typeof exitHistorySelection === "function")
     window2.exitHistorySelection = exitHistorySelection;
+  if (typeof buildHistoryMailDraft === "function")
+    window2.buildHistoryMailDraft = buildHistoryMailDraft;
+  if (typeof composeMailFromHistoryKeys === "function")
+    window2.composeMailFromHistoryKeys = composeMailFromHistoryKeys;
+  if (typeof composeMailFromSelectedHistory === "function")
+    window2.composeMailFromSelectedHistory = composeMailFromSelectedHistory;
   if (typeof openManagedHistoryItem === "function")
     window2.openManagedHistoryItem = openManagedHistoryItem;
   if (typeof previewHistoryExport === "function")
@@ -27711,6 +27824,10 @@ function bootPrototypeRuntime() {
     window2.applyPortfolioBatch = applyPortfolioBatch;
   if (typeof undoPortfolioBatch === "function")
     window2.undoPortfolioBatch = undoPortfolioBatch;
+  if (typeof sharePortfolioSelectionByMail === "function")
+    window2.sharePortfolioSelectionByMail = sharePortfolioSelectionByMail;
+  if (typeof sharePortfolioKeysByMail === "function")
+    window2.sharePortfolioKeysByMail = sharePortfolioKeysByMail;
   if (typeof exportPortfolioSelection === "function")
     window2.exportPortfolioSelection = exportPortfolioSelection;
   if (typeof exportPortfolioKeys === "function")
