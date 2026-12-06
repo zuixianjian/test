@@ -259,6 +259,15 @@ export default async function({evaluate}){
     const letterFiles=[...window.__auditFiles.keys()].filter(k=>k.includes('10_FamilyLetters_亲子家书')&&k.endsWith('.md'));
     out.familyMailExportsMarkdown=letterFiles.length>=1;
 
+    // 27. Regression: null user_profile.json / null USER_PROFILE_STATE in Vault never crashes with "Cannot set properties of null (setting 'settings')"
+    const nullFiles=new Map();
+    nullFiles.set('null-repro/00_Island_Core/user_profile.json','null');
+    nullFiles.set('null-repro/00_Island_Core/island_settings.json',JSON.stringify({nickname:'安卓小岛民',avatarEmoji:'👦',wallpapers:{}}));
+    const nullAdapter={exists:async p=>nullFiles.has(p),read:async p=>nullFiles.get(p),readBinary:async p=>nullFiles.get(p),write:async(p,t)=>nullFiles.set(p,t),writeBinary:async(p,b)=>nullFiles.set(p,b),remove:async p=>nullFiles.delete(p),getResourcePath:p=>p};
+    const nullStorage=new Harness.VaultStorageAdapter({vault:{adapter:nullAdapter,createFolder:async p=>nullFiles.set(p,'folder')}},()=>({vaultRootFolder:'null-repro',autoSyncVaultMarkdown:false}));
+    await nullStorage.hydrateRuntimeFromVault();
+    out.nullProfileHydrateSafe=!!window.USER_PROFILE_STATE&&window.USER_PROFILE_STATE.settings?.nickname==='安卓小岛民'&&window.getIslandSettings().nickname==='安卓小岛民';
+
     return out;
   })()`);
 

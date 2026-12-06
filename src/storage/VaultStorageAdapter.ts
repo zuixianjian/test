@@ -151,6 +151,8 @@ export class VaultStorageAdapter {
       }
       const restore = (key: string, value: any) => {
         if (value === undefined) return;
+        // Only BOUNTY_STATE can legitimately be null; never wipe core object/array stores to null.
+        if (value === null && key !== "BOUNTY_STATE") return;
         if (Array.isArray(value) && Array.isArray(win[key])) win[key].splice(0, win[key].length, ...value);
         else if (value && typeof value === "object" && !Array.isArray(value) && win[key] && !Array.isArray(win[key])) {
           for (const old of Object.keys(win[key])) delete win[key][old];
@@ -191,7 +193,10 @@ export class VaultStorageAdapter {
         }
         restore("GANTT_PROJECTS", projects);
         const settings = await this.readJson("00_Island_Core/island_settings.json");
-        if (settings) win.USER_PROFILE_STATE.settings = settings;
+        if (settings && typeof settings === "object") {
+          if (!win.USER_PROFILE_STATE || typeof win.USER_PROFILE_STATE !== "object") win.USER_PROFILE_STATE = {};
+          win.USER_PROFILE_STATE.settings = settings;
+        }
         // Fresh vaults start without the prototype's sample inquiry and canvas.
         if (!await this.app.vault.adapter.exists(this.resolvePath(files.USER_PROFILE_STATE))) {
           restore("INQUIRY_POOL_STATE", []);
@@ -203,7 +208,9 @@ export class VaultStorageAdapter {
         for (const [key, value] of Object.entries(primary.stores || {})) if (STORES.includes(key) && !["DOMAIN_STATE", "GANTT_PROJECTS", "PROJECT_CANVAS_STORE"].includes(key)) restore(key, value);
         restore("DOMAIN_STATE", primary);
         restore("GANTT_PROJECTS", primary.projects);
+        if (!win.PROJECT_CANVAS_STORE || typeof win.PROJECT_CANVAS_STORE !== "object") win.PROJECT_CANVAS_STORE = {};
         for (const [id, nodes] of Object.entries(primary.nodesByProject || {})) win.PROJECT_CANVAS_STORE[id] = { ...(win.PROJECT_CANVAS_STORE[id] || {}), nodes, edges: primary.edgesByProject?.[id] || win.PROJECT_CANVAS_STORE[id]?.edges || [] };
+        if (!win.USER_PROFILE_STATE || typeof win.USER_PROFILE_STATE !== "object") win.USER_PROFILE_STATE = {};
         win.USER_PROFILE_STATE.checkinRecords = primary.records;
       }
       // Read editable domain projections even when a session snapshot exists.

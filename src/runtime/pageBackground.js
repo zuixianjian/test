@@ -1,6 +1,7 @@
 // Every page uses the same fallback; installed scene assets are not user settings.
 const pageBackgroundSettings=getIslandSettings;
 getIslandSettings=function(){
+  if(!window.USER_PROFILE_STATE||typeof window.USER_PROFILE_STATE!=='object')window.USER_PROFILE_STATE={nickname:'晨曦岛民',avatarEmoji:'👦',checkinRecords:[],violationRecords:[],freezeRecords:[],approvedFreezeDays:[]};
   const settings=pageBackgroundSettings();
   if(!settings.wallpapers||typeof settings.wallpapers!=='object'||Array.isArray(settings.wallpapers))settings.wallpapers={};
   return settings;

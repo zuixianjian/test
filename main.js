@@ -581,6 +581,8 @@ var VaultStorageAdapter = class {
       const restore = (key, value) => {
         if (value === void 0)
           return;
+        if (value === null && key !== "BOUNTY_STATE")
+          return;
         if (Array.isArray(value) && Array.isArray(win[key]))
           win[key].splice(0, win[key].length, ...value);
         else if (value && typeof value === "object" && !Array.isArray(value) && win[key] && !Array.isArray(win[key])) {
@@ -631,8 +633,11 @@ var VaultStorageAdapter = class {
         }
         restore("GANTT_PROJECTS", projects);
         const settings = await this.readJson("00_Island_Core/island_settings.json");
-        if (settings)
+        if (settings && typeof settings === "object") {
+          if (!win.USER_PROFILE_STATE || typeof win.USER_PROFILE_STATE !== "object")
+            win.USER_PROFILE_STATE = {};
           win.USER_PROFILE_STATE.settings = settings;
+        }
         if (!await this.app.vault.adapter.exists(this.resolvePath(files.USER_PROFILE_STATE))) {
           restore("INQUIRY_POOL_STATE", []);
           win.PROJECT_CANVAS_STORE = {};
@@ -645,8 +650,12 @@ var VaultStorageAdapter = class {
             restore(key, value);
         restore("DOMAIN_STATE", primary);
         restore("GANTT_PROJECTS", primary.projects);
+        if (!win.PROJECT_CANVAS_STORE || typeof win.PROJECT_CANVAS_STORE !== "object")
+          win.PROJECT_CANVAS_STORE = {};
         for (const [id, nodes] of Object.entries(primary.nodesByProject || {}))
           win.PROJECT_CANVAS_STORE[id] = { ...win.PROJECT_CANVAS_STORE[id] || {}, nodes, edges: primary.edgesByProject?.[id] || win.PROJECT_CANVAS_STORE[id]?.edges || [] };
+        if (!win.USER_PROFILE_STATE || typeof win.USER_PROFILE_STATE !== "object")
+          win.USER_PROFILE_STATE = {};
         win.USER_PROFILE_STATE.checkinRecords = primary.records;
       }
       const topology = await this.readJson("00_Island_Core/island_topology.json");
@@ -1228,7 +1237,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.7.0 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.7.1 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -19453,30 +19462,47 @@ function bootPrototypeRuntime() {
     const b = window2.BOUNTY_STATE, modal = document.getElementById("bounty-modal-backdrop");
     if (!modal)
       return;
-    modal.querySelector(".bounty-current").hidden = !b;
-    modal.querySelector(".bounty-delivery").hidden = !b || b.status === "published";
-    modal.querySelector(".bounty-verification").hidden = !b || b.status === "published";
+    const cur = modal.querySelector(".bounty-current"), del = modal.querySelector(".bounty-delivery"), ver = modal.querySelector(".bounty-verification");
+    if (cur)
+      cur.hidden = !b;
+    if (del)
+      del.hidden = !b || b.status === "published";
+    if (ver)
+      ver.hidden = !b || b.status === "published";
     if (b) {
-      document.getElementById("bounty-modal-criteria").textContent = b.criteria;
-      document.getElementById("bounty-modal-contract-no").textContent = "\u7ACB\u7EA6 " + b.createdDate + " \xB7 \u5230\u671F " + b.endDate;
-      document.getElementById("bounty-stage2-desc").textContent = b.status === "published" ? "\u63ED\u699C\u540E\u5F00\u59CB\u6311\u6218\uFF1B\u5B8C\u6210\u540E\u63D0\u4EA4\u771F\u5B9E\u7269\u8BC1\u3002" : b.status === "accepted" ? "\u6309\u7EA6\u5B9A\u5B8C\u6210\u6311\u6218\u5E76\u63D0\u4EA4\u7167\u7247\u6216\u89C6\u9891\uFF0C\u7B49\u5F85\u5171\u540C\u9A8C\u6536\u3002" : "\u539F\u59CB\u7269\u8BC1\u548C\u9A8C\u6536\u8BB0\u5F55\u5DF2\u5F52\u6863\u3002";
-      document.getElementById("bounty-media-controls").innerHTML = mediaPickerControls("bounty", "image/*,video/*", b.status !== "accepted");
-      document.getElementById("bounty-media-list").innerHTML = (b.evidence || []).map((m) => '<button type="button" class="bounty-media-item" onclick="openDomainMedia(' + escapeIslandText(JSON.stringify(m.id)) + ')">' + (m.type === "video" ? "\u{1F3A5}" : "\u{1F4F7}") + " " + escapeIslandText(m.name) + "</button>").join("") || '<p class="bounty-muted">\u8FD8\u6CA1\u6709\u63D0\u4EA4\u7269\u8BC1</p>';
+      const set = (id2, prop, val) => {
+        const el = document.getElementById(id2);
+        if (el)
+          el[prop] = val;
+      };
+      set("bounty-modal-criteria", "textContent", b.criteria);
+      set("bounty-modal-contract-no", "textContent", "\u7ACB\u7EA6 " + b.createdDate + " \xB7 \u5230\u671F " + b.endDate);
+      set("bounty-stage2-desc", "textContent", b.status === "published" ? "\u63ED\u699C\u540E\u5F00\u59CB\u6311\u6218\uFF1B\u5B8C\u6210\u540E\u63D0\u4EA4\u771F\u5B9E\u7269\u8BC1\u3002" : b.status === "accepted" ? "\u6309\u7EA6\u5B9A\u5B8C\u6210\u6311\u6218\u5E76\u63D0\u4EA4\u7167\u7247\u6216\u89C6\u9891\uFF0C\u7B49\u5F85\u5171\u540C\u9A8C\u6536\u3002" : "\u539F\u59CB\u7269\u8BC1\u548C\u9A8C\u6536\u8BB0\u5F55\u5DF2\u5F52\u6863\u3002");
+      set("bounty-media-controls", "innerHTML", mediaPickerControls("bounty", "image/*,video/*", b.status !== "accepted"));
+      set("bounty-media-list", "innerHTML", (b.evidence || []).map((m) => '<button type="button" class="bounty-media-item" onclick="openDomainMedia(' + escapeIslandText(JSON.stringify(m.id)) + ')">' + (m.type === "video" ? "\u{1F3A5}" : "\u{1F4F7}") + " " + escapeIslandText(m.name) + "</button>").join("") || '<p class="bounty-muted">\u8FD8\u6CA1\u6709\u63D0\u4EA4\u7269\u8BC1</p>');
       if (bountyDialogLastId !== id) {
         const draft = bountyGuardianDrafts.get(id);
-        comment.value = b.parentComment || draft?.comment || "";
-        confirmation.checked = !!draft?.confirmed;
+        if (comment)
+          comment.value = b.parentComment || draft?.comment || "";
+        if (confirmation)
+          confirmation.checked = !!draft?.confirmed;
       }
-      comment.disabled = b.status === "redeemed";
-      confirmation.disabled = b.status === "redeemed";
+      if (comment)
+        comment.disabled = b.status === "redeemed";
+      if (confirmation)
+        confirmation.disabled = b.status === "redeemed";
       if (b.status === "redeemed") {
-        comment.value = b.parentComment;
-        confirmation.checked = true;
-        document.getElementById("bounty-action-redeem-btn").disabled = true;
+        if (comment)
+          comment.value = b.parentComment;
+        if (confirmation)
+          confirmation.checked = true;
+        set("bounty-action-redeem-btn", "disabled", true);
       }
     }
     const names2 = { published: "\u5F85\u63ED\u699C", accepted: "\u8FDB\u884C\u4E2D", redeemed: "\u5DF2\u5151\u73B0" };
-    document.getElementById("domain-bounty-history").innerHTML = '<h3>\u5951\u7EA6\u8BB0\u5F55</h3><div class="bounty-history-grid">' + getDomainState().bounties.map((item) => '<button type="button" class="bounty-history-item" aria-pressed="' + (item.id === id) + '" onclick="selectDomainBounty(' + escapeIslandText(JSON.stringify(item.id)) + ')"><span>' + escapeIslandText(item.title) + "</span><small>" + escapeIslandText(names2[item.status] || item.status) + "</small></button>").join("") + "</div>";
+    const hist = document.getElementById("domain-bounty-history");
+    if (hist)
+      hist.innerHTML = '<h3>\u5951\u7EA6\u8BB0\u5F55</h3><div class="bounty-history-grid">' + getDomainState().bounties.map((item) => '<button type="button" class="bounty-history-item" aria-pressed="' + (item.id === id) + '" onclick="selectDomainBounty(' + escapeIslandText(JSON.stringify(item.id)) + ')"><span>' + escapeIslandText(item.title) + "</span><small>" + escapeIslandText(names2[item.status] || item.status) + "</small></button>").join("") + "</div>";
     bountyDialogLastId = id;
     syncBountyDialogPresentation();
   };
@@ -20966,6 +20992,8 @@ function bootPrototypeRuntime() {
   });
   const pageBackgroundSettings = getIslandSettings;
   getIslandSettings = function() {
+    if (!window2.USER_PROFILE_STATE || typeof window2.USER_PROFILE_STATE !== "object")
+      window2.USER_PROFILE_STATE = { nickname: "\u6668\u66E6\u5C9B\u6C11", avatarEmoji: "\u{1F466}", checkinRecords: [], violationRecords: [], freezeRecords: [], approvedFreezeDays: [] };
     const settings = pageBackgroundSettings();
     if (!settings.wallpapers || typeof settings.wallpapers !== "object" || Array.isArray(settings.wallpapers))
       settings.wallpapers = {};

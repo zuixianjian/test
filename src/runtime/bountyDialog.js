@@ -9,19 +9,22 @@ renderBountyModalAndBillboard=function(){
   const current=window.BOUNTY_STATE,id=current?.id||null,comment=document.getElementById('bounty-parent-comment-input'),confirmation=document.getElementById('domain-parent-confirm');
   if(bountyDialogLastId&&bountyDialogLastId!==id)bountyGuardianDrafts.set(bountyDialogLastId,{comment:comment?.value||'',confirmed:confirmation?.checked||false});
   bountyDialogRender();const b=window.BOUNTY_STATE,modal=document.getElementById('bounty-modal-backdrop');if(!modal)return;
-  modal.querySelector('.bounty-current').hidden=!b;modal.querySelector('.bounty-delivery').hidden=!b||b.status==='published';modal.querySelector('.bounty-verification').hidden=!b||b.status==='published';
+  const cur=modal.querySelector('.bounty-current'),del=modal.querySelector('.bounty-delivery'),ver=modal.querySelector('.bounty-verification');
+  if(cur)cur.hidden=!b;if(del)del.hidden=!b||b.status==='published';if(ver)ver.hidden=!b||b.status==='published';
   if(b){
-    document.getElementById('bounty-modal-criteria').textContent=b.criteria;
-    document.getElementById('bounty-modal-contract-no').textContent='立约 '+b.createdDate+' · 到期 '+b.endDate;
-    document.getElementById('bounty-stage2-desc').textContent=b.status==='published'?'揭榜后开始挑战；完成后提交真实物证。':b.status==='accepted'?'按约定完成挑战并提交照片或视频，等待共同验收。':'原始物证和验收记录已归档。';
-    document.getElementById('bounty-media-controls').innerHTML=mediaPickerControls('bounty','image/*,video/*',b.status!=='accepted');
-    document.getElementById('bounty-media-list').innerHTML=(b.evidence||[]).map(m=>'<button type="button" class="bounty-media-item" onclick="openDomainMedia('+escapeIslandText(JSON.stringify(m.id))+')">'+(m.type==='video'?'🎥':'📷')+' '+escapeIslandText(m.name)+'</button>').join('')||'<p class="bounty-muted">还没有提交物证</p>';
-    if(bountyDialogLastId!==id){const draft=bountyGuardianDrafts.get(id);comment.value=b.parentComment||draft?.comment||'';confirmation.checked=!!draft?.confirmed;}
-    comment.disabled=b.status==='redeemed';confirmation.disabled=b.status==='redeemed';
-    if(b.status==='redeemed'){comment.value=b.parentComment;confirmation.checked=true;document.getElementById('bounty-action-redeem-btn').disabled=true;}
+    const set=(id,prop,val)=>{const el=document.getElementById(id);if(el)el[prop]=val;};
+    set('bounty-modal-criteria','textContent',b.criteria);
+    set('bounty-modal-contract-no','textContent','立约 '+b.createdDate+' · 到期 '+b.endDate);
+    set('bounty-stage2-desc','textContent',b.status==='published'?'揭榜后开始挑战；完成后提交真实物证。':b.status==='accepted'?'按约定完成挑战并提交照片或视频，等待共同验收。':'原始物证和验收记录已归档。');
+    set('bounty-media-controls','innerHTML',mediaPickerControls('bounty','image/*,video/*',b.status!=='accepted'));
+    set('bounty-media-list','innerHTML',(b.evidence||[]).map(m=>'<button type="button" class="bounty-media-item" onclick="openDomainMedia('+escapeIslandText(JSON.stringify(m.id))+')">'+(m.type==='video'?'🎥':'📷')+' '+escapeIslandText(m.name)+'</button>').join('')||'<p class="bounty-muted">还没有提交物证</p>');
+    if(bountyDialogLastId!==id){const draft=bountyGuardianDrafts.get(id);if(comment)comment.value=b.parentComment||draft?.comment||'';if(confirmation)confirmation.checked=!!draft?.confirmed;}
+    if(comment)comment.disabled=b.status==='redeemed';if(confirmation)confirmation.disabled=b.status==='redeemed';
+    if(b.status==='redeemed'){if(comment)comment.value=b.parentComment;if(confirmation)confirmation.checked=true;set('bounty-action-redeem-btn','disabled',true);}
   }
   const names={published:'待揭榜',accepted:'进行中',redeemed:'已兑现'};
-  document.getElementById('domain-bounty-history').innerHTML='<h3>契约记录</h3><div class="bounty-history-grid">'+getDomainState().bounties.map(item=>'<button type="button" class="bounty-history-item" aria-pressed="'+(item.id===id)+'" onclick="selectDomainBounty('+escapeIslandText(JSON.stringify(item.id))+')"><span>'+escapeIslandText(item.title)+'</span><small>'+escapeIslandText(names[item.status]||item.status)+'</small></button>').join('')+'</div>';
+  const hist=document.getElementById('domain-bounty-history');
+  if(hist)hist.innerHTML='<h3>契约记录</h3><div class="bounty-history-grid">'+getDomainState().bounties.map(item=>'<button type="button" class="bounty-history-item" aria-pressed="'+(item.id===id)+'" onclick="selectDomainBounty('+escapeIslandText(JSON.stringify(item.id))+')"><span>'+escapeIslandText(item.title)+'</span><small>'+escapeIslandText(names[item.status]||item.status)+'</small></button>').join('')+'</div>';
   bountyDialogLastId=id;syncBountyDialogPresentation();
 };
 const bountyDialogOpen=openBountyModal,bountyDialogClose=closeBountyModal;
