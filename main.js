@@ -1230,7 +1230,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.9.0 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.9.1 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -2022,6 +2022,15 @@ var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-pr
           <span>\u5F00\u542F\u5168\u5C40\u80CC\u666F\uFF08\u6240\u6709\u573A\u9986\u7EDF\u4E00\u4F7F\u7528\u300C\u5168\u5C40\u5C0F\u5C9B\u300D\u58C1\u7EB8\uFF09</span>
         </label>
         <div id="bg-editor-hint" style="font-size:11px; color:#78542c; margin:-4px 0 8px; line-height:1.5;"></div>
+        <div class="a-my-island-background-settings-editor-group bg-custom-upload-group">
+          <div class="a-my-island-background-settings-editor-group-title">\u{1F5BC}\uFE0F \u4E0A\u4F20\u81EA\u5B9A\u4E49\u80CC\u666F\u56FE</div>
+          <input type="file" id="bg-custom-image-input" accept="image/*" style="display:none;" onchange="uploadCustomWallpaper(this)" />
+          <div class="bg-custom-upload-row">
+            <button type="button" class="settings-tab-btn bg-custom-upload-btn" id="bg-custom-upload-btn" onclick="document.getElementById('bg-custom-image-input').click()">\u{1F4E4} \u4E0A\u4F20\u672C\u5730\u56FE\u7247\u8BBE\u4E3A\u80CC\u666F</button>
+            <button type="button" class="a-my-island-background-settings-mode a-my-island-background-settings-reset" id="bg-custom-clear-btn" style="display:none;" onclick="clearCustomWallpaper()">\u6E05\u9664\u81EA\u5B9A\u4E49\u56FE</button>
+          </div>
+          <div id="bg-custom-preview" class="bg-custom-preview">\u652F\u6301 JPG / PNG / WebP\uFF0C\u4E0A\u4F20\u540E\u81EA\u52A8\u4FDD\u5B58\u5E76\u5E94\u7528\u5230\u5F53\u524D\u9009\u4E2D\u7684\u573A\u9986\u80CC\u666F\u3002</div>
+        </div>
 
         <div class="a-my-island-background-settings-editor-group">
           <div class="a-my-island-background-settings-editor-group-title">\u5FEB\u6377\u9884\u8BBE\u58C1\u7EB8</div>
@@ -21354,14 +21363,79 @@ function bootPrototypeRuntime() {
       settings.wallpapers = {};
     return settings;
   };
+  function isCustomWallpaperEntry(entry) {
+    return Boolean(entry && typeof entry === "object" && entry.type === "image" && (entry.path || entry.dataUrl));
+  }
+  function customWallpaperUrl(entry) {
+    if (!isCustomWallpaperEntry(entry))
+      return "";
+    if (entry.path && typeof window2.__islandAttachmentUrl === "function") {
+      const resolved = window2.__islandAttachmentUrl(entry.path);
+      if (resolved)
+        return resolved;
+    }
+    return entry.dataUrl || entry.path || "";
+  }
+  function resolveWallpaperCss(entry) {
+    if (isCustomWallpaperEntry(entry)) {
+      const url = customWallpaperUrl(entry);
+      if (url)
+        return { configured: true, key: "custom-image", path: entry.path || "", css: "center / cover no-repeat url(" + JSON.stringify(url) + "), #f7f3e8" };
+    }
+    if (typeof entry === "string" && typeof WALLPAPER_PRESETS[entry] === "string") {
+      return { configured: true, key: entry, path: "", css: WALLPAPER_PRESETS[entry] };
+    }
+    return { configured: false, key: "default-grid", path: "", css: WALLPAPER_PRESETS.grid };
+  }
+  function bgTargetDisplayTitle(id) {
+    if (id === "all")
+      return "\u6211\u7684\u5C0F\u5C9B \xB7 \u5168\u5C40\u80CC\u666F";
+    if (typeof BG_TARGET_TITLES !== "undefined" && BG_TARGET_TITLES[id])
+      return BG_TARGET_TITLES[id];
+    const meta = PAVILION_META?.[id];
+    if (meta)
+      return (meta.icon || "\u2728") + " " + meta.name + " \xB7 \u573A\u9986\u80CC\u666F";
+    return "\u6211\u7684\u5C0F\u5C9B \xB7 \u5168\u5C40\u80CC\u666F";
+  }
+  function syncCustomBgTargets() {
+    const grid = document.querySelector("#modal-bg-settings .a-my-island-background-settings-grid");
+    if (!grid)
+      return;
+    grid.querySelectorAll('[data-bg-custom-target="true"]').forEach((el) => el.remove());
+    for (const [id, meta] of Object.entries(PAVILION_META || {})) {
+      if (!id.startsWith("custom-") || meta.isDeleted)
+        continue;
+      if (typeof BG_TARGET_TITLES !== "undefined")
+        BG_TARGET_TITLES[id] = (meta.icon || "\u2728") + " " + meta.name + " \xB7 \u573A\u9986\u80CC\u666F";
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "a-my-island-background-settings-card";
+      btn.dataset.bgTarget = id;
+      btn.dataset.bgCustomTarget = "true";
+      btn.onclick = () => selectBgTarget(id);
+      btn.innerHTML = '<span style="font-size:20px;">' + escapeIslandText(meta.icon || "\u2728") + "</span><span>" + escapeIslandText(meta.name) + "</span>";
+      grid.appendChild(btn);
+    }
+  }
+  const pageBackgroundSelectTarget = selectBgTarget;
+  selectBgTarget = function(id) {
+    syncCustomBgTargets();
+    if (id === "all" || typeof BG_TARGET_TITLES !== "undefined" && BG_TARGET_TITLES[id] || PAVILION_META?.[id] && !PAVILION_META[id].isDeleted) {
+      selectedBgTarget = id;
+    } else {
+      selectedBgTarget = "all";
+    }
+    syncBgEditor();
+  };
   function setPageWallpaper(ids, target) {
-    const key = resolveWallpaperFor(target), configured = typeof WALLPAPER_PRESETS[key] === "string", css = configured ? WALLPAPER_PRESETS[key] : WALLPAPER_PRESETS.grid;
+    const entry = resolveWallpaperFor(target), resolved = resolveWallpaperCss(entry);
     for (const id of ids) {
       const page = document.getElementById(id);
       if (!page)
         continue;
-      page.style.setProperty("background", css, "important");
-      page.dataset.islandWallpaper = configured ? key : "default-grid";
+      page.style.setProperty("background", resolved.css, "important");
+      page.dataset.islandWallpaper = resolved.key;
+      page.dataset.islandWallpaperPath = resolved.path;
     }
   }
   function applyExecutionWallpaper() {
@@ -21381,6 +21455,68 @@ function bootPrototypeRuntime() {
     applyMindmapWallpaper();
     applyExecutionWallpaper();
   };
+  async function uploadCustomWallpaper(input) {
+    const file = input?.files?.[0];
+    if (!file)
+      return false;
+    const isImg = /^image\//i.test(file.type) || /\.(png|jpe?g|webp|gif|bmp)$/i.test(file.name || "");
+    if (!isImg) {
+      showIslandToast("\u8BF7\u9009\u62E9 JPG / PNG / WebP \u7B49\u56FE\u7247\u6587\u4EF6\u4F5C\u4E3A\u80CC\u666F\u56FE");
+      if (input)
+        input.value = "";
+      return false;
+    }
+    if (file.size > 20 * 1024 * 1024) {
+      showIslandToast("\u80CC\u666F\u56FE\u7247\u8D85\u8FC7 20 MB\uFF0C\u8BF7\u6362\u4E00\u5F20\u5C0F\u4E00\u70B9\u7684\u56FE\u7247\u54E6");
+      if (input)
+        input.value = "";
+      return false;
+    }
+    const target = selectedBgTarget || "all";
+    try {
+      let entry;
+      if (typeof window2.__saveIslandAttachment === "function") {
+        const saved = await window2.__saveIslandAttachment(file);
+        entry = { type: "image", path: saved.path, name: file.name || "\u81EA\u5B9A\u4E49\u80CC\u666F\u56FE", uploadedAt: (/* @__PURE__ */ new Date()).toISOString() };
+      } else {
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ""));
+          reader.onerror = () => reject(new Error("\u8BFB\u53D6\u56FE\u7247\u5931\u8D25"));
+          reader.readAsDataURL(file);
+        });
+        entry = { type: "image", path: "", dataUrl, name: file.name || "\u81EA\u5B9A\u4E49\u80CC\u666F\u56FE", uploadedAt: (/* @__PURE__ */ new Date()).toISOString() };
+      }
+      const s = getIslandSettings();
+      s.wallpapers[target] = entry;
+      let switchedToPerPavilion = false;
+      if (target !== "all" && s.bgGlobal) {
+        s.bgGlobal = false;
+        switchedToPerPavilion = true;
+      }
+      saveIslandSettings();
+      applyIslandWallpaper();
+      syncBgEditor();
+      const targetName = bgTargetDisplayTitle(target).split(" \xB7 ")[0];
+      showIslandToast(switchedToPerPavilion ? "\u{1F5BC}\uFE0F \u5DF2\u5C06\u300A" + entry.name + "\u300B\u8BBE\u4E3A\u300C" + targetName + "\u300D\u80CC\u666F\u56FE\uFF0C\u5E76\u5DF2\u5207\u6362\u4E3A\u5206\u573A\u9986\u72EC\u7ACB\u80CC\u666F\uFF01" : "\u{1F5BC}\uFE0F \u5DF2\u5C06\u300A" + entry.name + "\u300B\u8BBE\u4E3A\u300C" + targetName + "\u300D\u80CC\u666F\u56FE\uFF01");
+      return entry;
+    } catch (error) {
+      showIslandToast(error?.message || "\u80CC\u666F\u56FE\u4E0A\u4F20\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5");
+      return false;
+    } finally {
+      if (input)
+        input.value = "";
+    }
+  }
+  function clearCustomWallpaper() {
+    const s = getIslandSettings(), target = selectedBgTarget || "all";
+    delete s.wallpapers[target];
+    saveIslandSettings();
+    applyIslandWallpaper();
+    syncBgEditor();
+    showIslandToast("\u5DF2\u6E05\u9664\u300C" + bgTargetDisplayTitle(target).split(" \xB7 ")[0] + "\u300D\u7684\u81EA\u5B9A\u4E49\u80CC\u666F\u56FE");
+    return true;
+  }
   const pageBackgroundRestore = restoreBusinessViews, pageBackgroundSection = switchMainSection, pageBackgroundHome = switchHomeGlobalView, pageBackgroundExecution = renderDomainExecution, pageBackgroundEditor = syncBgEditor;
   restoreBusinessViews = function(...args) {
     const result = pageBackgroundRestore(...args);
@@ -21403,17 +21539,39 @@ function bootPrototypeRuntime() {
     return result;
   };
   syncBgEditor = function() {
+    syncCustomBgTargets();
     pageBackgroundEditor();
-    const hint = document.getElementById("bg-editor-hint");
-    if (!hint)
-      return;
     const s = getIslandSettings();
-    if (selectedBgTarget !== "all" && s.bgGlobal)
-      hint.textContent = "\u5168\u5C40\u80CC\u666F\u5DF2\u5F00\u542F\uFF1B\u6240\u6709\u9875\u9762\u4F7F\u7528\u5168\u5C40\u8BBE\u7F6E\uFF0C\u672A\u8BBE\u7F6E\u5168\u5C40\u80CC\u666F\u65F6\u663E\u793A\u7F51\u683C\u7EBF\u3002";
-    else if (selectedBgTarget === "all")
-      hint.textContent = "\u672A\u8BBE\u7F6E\u5168\u5C40\u80CC\u666F\u65F6\u9ED8\u8BA4\u663E\u793A\u7F51\u683C\u7EBF\uFF1B\u5F00\u542F\u5168\u5C40\u80CC\u666F\u53EF\u7EDF\u4E00\u6240\u6709\u9875\u9762\u3002";
-    else
-      hint.textContent = "\u672A\u5355\u72EC\u8BBE\u7F6E\u65F6\u6CBF\u7528\u5168\u5C40\u80CC\u666F\uFF1B\u5168\u5C40\u4E5F\u672A\u8BBE\u7F6E\u65F6\u663E\u793A\u7F51\u683C\u7EBF\u3002";
+    const title = document.getElementById("bg-editor-title");
+    if (title)
+      title.textContent = bgTargetDisplayTitle(selectedBgTarget);
+    document.querySelectorAll("#modal-bg-settings [data-bg-target]").forEach((btn) => {
+      const t = btn.dataset.bgTarget;
+      btn.classList.toggle("is-active", t === selectedBgTarget);
+      btn.dataset.hasCustomBg = String(isCustomWallpaperEntry(s.wallpapers[t]));
+    });
+    const hint = document.getElementById("bg-editor-hint");
+    if (hint) {
+      if (selectedBgTarget !== "all" && s.bgGlobal)
+        hint.textContent = "\u5168\u5C40\u80CC\u666F\u5DF2\u5F00\u542F\uFF1B\u6240\u6709\u9875\u9762\u4F7F\u7528\u5168\u5C40\u8BBE\u7F6E\uFF0C\u672A\u8BBE\u7F6E\u5168\u5C40\u80CC\u666F\u65F6\u663E\u793A\u7F51\u683C\u7EBF\uFF08\u4E3A\u5355\u573A\u9986\u4E0A\u4F20\u56FE\u7247\u5C06\u81EA\u52A8\u5207\u4E3A\u72EC\u7ACB\u80CC\u666F\uFF09\u3002";
+      else if (selectedBgTarget === "all")
+        hint.textContent = "\u672A\u8BBE\u7F6E\u5168\u5C40\u80CC\u666F\u65F6\u9ED8\u8BA4\u663E\u793A\u7F51\u683C\u7EBF\uFF1B\u5F00\u542F\u5168\u5C40\u80CC\u666F\u53EF\u7EDF\u4E00\u6240\u6709\u9875\u9762\u3002";
+      else
+        hint.textContent = "\u672A\u5355\u72EC\u8BBE\u7F6E\u65F6\u6CBF\u7528\u5168\u5C40\u80CC\u666F\uFF1B\u5168\u5C40\u4E5F\u672A\u8BBE\u7F6E\u65F6\u663E\u793A\u7F51\u683C\u7EBF\u3002";
+    }
+    const cur = s.wallpapers[selectedBgTarget], preview = document.getElementById("bg-custom-preview"), clearBtn = document.getElementById("bg-custom-clear-btn");
+    if (clearBtn)
+      clearBtn.style.display = isCustomWallpaperEntry(cur) ? "inline-flex" : "none";
+    if (preview) {
+      if (isCustomWallpaperEntry(cur)) {
+        const url = customWallpaperUrl(cur);
+        preview.classList.add("has-image");
+        preview.innerHTML = '<div class="bg-custom-thumb" style="background-image:url(' + escapeIslandText(JSON.stringify(url)) + ')"></div><div class="bg-custom-meta"><strong>\u{1F5BC}\uFE0F \u5F53\u524D\u81EA\u5B9A\u4E49\u80CC\u666F\u56FE</strong><span>' + escapeIslandText(cur.name || cur.path || "\u5DF2\u4E0A\u4F20\u56FE\u7247") + "</span></div>";
+      } else {
+        preview.classList.remove("has-image");
+        preview.textContent = "\u652F\u6301 JPG / PNG / WebP\uFF0C\u4E0A\u4F20\u540E\u81EA\u52A8\u4FDD\u5B58\u5E76\u5E94\u7528\u5230\u5F53\u524D\u9009\u4E2D\u7684\u573A\u9986\u80CC\u666F\u3002";
+      }
+    }
   };
   const islandSelectEntries = /* @__PURE__ */ new WeakMap();
   let islandSelectSequence = 0, openIslandSelect = null;
@@ -26834,7 +26992,7 @@ function bootPrototypeRuntime() {
   }
   function openChildMoreTools() {
     const simple = isChildSimpleMode();
-    const body = simple ? '<div class="child-tool-grid">' + growthAction("\u{1F4DD} \u5199\u65E5\u8BB0", "openChildTool('journal')", true) + growthAction("\u2753 \u53E4\u7C4D\u5BFB\u7B54", "openChildTool('question')", true) + growthAction("\u{1F4B0} \u8BB0\u96F6\u7528\u94B1", "openChildTool('money')", true) + growthAction("\u{1F4D6} \u56DE\u770B\u8FD9\u4E00\u5468", "openChildTool('review')", true) + '</div><details class="child-optional"><summary>\u548C\u5927\u4EBA\u4E00\u8D77\u8BBE\u7F6E</summary><p>\u5B89\u6392\u8BA1\u5212\u3001\u5546\u91CF\u7EA6\u5B9A\u65F6\uFF0C\u53EF\u4EE5\u8BF7\u5927\u4EBA\u4E00\u8D77\u770B\u3002</p><div class="child-tool-grid">' + growthAction("\u{1F9ED} \u5B89\u6392\u8BA1\u5212", "openChildTool('plan')", true) + growthAction("\u{1F5D3}\uFE0F \u5468\u672B15\u5206\u949F\u5171\u89C4\u5212", "openChildTool('weekend')", true) + growthAction("\u{1F91D} \u5BB6\u5EAD\u7EA6\u5B9A", "openChildTool('family')", true) + growthAction("\u{1F6A9} \u4EB2\u5B50\u6311\u6218", "openChildTool('bounty')", true) + growthAction("\u2699\uFE0F \u90AE\u4EF6\u4E2D\u7EE7\u914D\u7F6E", "openChildTool('mail_settings')", true) + growthAction("\u{1F50E} \u68C0\u7D22\u4E0E\u90AE\u4EF6\u5206\u4EAB", "openChildTool('history')", true) + "</div><p>\u73B0\u5728\u4F7F\u7528\u7B80\u5355\u9875\u9762\uFF0C\u5E95\u680F\u53EA\u4FDD\u7559\u5E38\u7528\u5165\u53E3\uFF1B\u8FD9\u91CC\u6536\u7EB3\u5176\u4F59\u529F\u80FD\uFF0C\u4E0D\u4E0E\u5E95\u680F\u91CD\u590D\u3002</p>" + growthAction("\u663E\u793A\u5B8C\u6574\u5DE5\u5177", 'setChildInterfaceMode("full")', true) + '<p class="growth-muted">\u53EA\u6539\u53D8\u9875\u9762\u663E\u793A\uFF0C\u4E0D\u4F1A\u5220\u9664\u8BB0\u5F55\uFF1B\u8FD9\u4E0D\u662F\u5BB6\u957F\u8EAB\u4EFD\u9A8C\u8BC1\u3002</p></details>' : '<p class="growth-muted">\u5B8C\u6574\u5DE5\u5177\u680F\u5DF2\u663E\u793A\u5168\u90E8\u5E38\u7528\u5165\u53E3\uFF0C\u8FD9\u91CC\u6536\u7EB3\u5E95\u680F\u4EE5\u5916\u7684\u5BB6\u5EAD\u4E0E\u68C0\u7D22\u529F\u80FD\uFF1A</p><div class="child-tool-grid">' + growthAction("\u{1F5D3}\uFE0F \u5468\u672B15\u5206\u949F\u5171\u89C4\u5212", "openChildTool('weekend')", true) + growthAction("\u{1F91D} \u5BB6\u5EAD\u7EA6\u5B9A", "openChildTool('family')", true) + growthAction("\u2699\uFE0F \u90AE\u4EF6\u4E2D\u7EE7\u914D\u7F6E", "openChildTool('mail_settings')", true) + growthAction("\u{1F50E} \u68C0\u7D22\u4E0E\u90AE\u4EF6\u5206\u4EAB", "openChildTool('history')", true) + '</div><div style="margin-top:12px;">' + growthAction("\u56DE\u5230\u7B80\u5355\u9875\u9762", 'setChildInterfaceMode("simple")', true) + '<p class="growth-muted">\u5207\u56DE\u7B80\u5355\u9875\u9762\u540E\uFF0C\u5E95\u680F\u5C06\u7CBE\u7B80\u4E3A\u5E38\u7528\u5165\u53E3\uFF0C\u6240\u6709\u8BB0\u5F55\u90FD\u4F1A\u4FDD\u7559\u3002</p></div>';
+    const body = simple ? '<div class="child-tool-grid">' + growthAction("\u{1F4DD} \u5199\u65E5\u8BB0", "openChildTool('journal')", true) + growthAction("\u2753 \u53E4\u7C4D\u5BFB\u7B54", "openChildTool('question')", true) + growthAction("\u{1F4B0} \u8BB0\u96F6\u7528\u94B1", "openChildTool('money')", true) + growthAction("\u{1F4D6} \u56DE\u770B\u8FD9\u4E00\u5468", "openChildTool('review')", true) + '</div><details class="child-optional"><summary>\u548C\u5927\u4EBA\u4E00\u8D77\u8BBE\u7F6E</summary><p>\u5B89\u6392\u8BA1\u5212\u3001\u5546\u91CF\u7EA6\u5B9A\u65F6\uFF0C\u53EF\u4EE5\u8BF7\u5927\u4EBA\u4E00\u8D77\u770B\u3002</p><div class="child-tool-grid">' + growthAction("\u{1F9ED} \u5B89\u6392\u8BA1\u5212", "openChildTool('plan')", true) + growthAction("\u{1F5D3}\uFE0F \u5468\u672B15\u5206\u949F\u5171\u89C4\u5212", "openChildTool('weekend')", true) + growthAction("\u{1F91D} \u5BB6\u5EAD\u7EA6\u5B9A", "openChildTool('family')", true) + growthAction("\u{1F6A9} \u4EB2\u5B50\u6311\u6218", "openChildTool('bounty')", true) + growthAction("\u{1F5BC}\uFE0F \u80CC\u666F\u8BBE\u7F6E", "openChildTool('bg')", true) + growthAction("\u2699\uFE0F \u90AE\u4EF6\u4E2D\u7EE7\u914D\u7F6E", "openChildTool('mail_settings')", true) + growthAction("\u{1F50E} \u68C0\u7D22\u4E0E\u90AE\u4EF6\u5206\u4EAB", "openChildTool('history')", true) + "</div><p>\u73B0\u5728\u4F7F\u7528\u7B80\u5355\u9875\u9762\uFF0C\u5E95\u680F\u53EA\u4FDD\u7559\u5E38\u7528\u5165\u53E3\uFF1B\u8FD9\u91CC\u6536\u7EB3\u5176\u4F59\u529F\u80FD\uFF0C\u4E0D\u4E0E\u5E95\u680F\u91CD\u590D\u3002</p>" + growthAction("\u663E\u793A\u5B8C\u6574\u5DE5\u5177", 'setChildInterfaceMode("full")', true) + '<p class="growth-muted">\u53EA\u6539\u53D8\u9875\u9762\u663E\u793A\uFF0C\u4E0D\u4F1A\u5220\u9664\u8BB0\u5F55\uFF1B\u8FD9\u4E0D\u662F\u5BB6\u957F\u8EAB\u4EFD\u9A8C\u8BC1\u3002</p></details>' : '<p class="growth-muted">\u5B8C\u6574\u5DE5\u5177\u680F\u5DF2\u663E\u793A\u5168\u90E8\u5E38\u7528\u5165\u53E3\uFF0C\u8FD9\u91CC\u6536\u7EB3\u5E95\u680F\u4EE5\u5916\u7684\u5BB6\u5EAD\u4E0E\u68C0\u7D22\u529F\u80FD\uFF1A</p><div class="child-tool-grid">' + growthAction("\u{1F5D3}\uFE0F \u5468\u672B15\u5206\u949F\u5171\u89C4\u5212", "openChildTool('weekend')", true) + growthAction("\u{1F91D} \u5BB6\u5EAD\u7EA6\u5B9A", "openChildTool('family')", true) + growthAction("\u2699\uFE0F \u90AE\u4EF6\u4E2D\u7EE7\u914D\u7F6E", "openChildTool('mail_settings')", true) + growthAction("\u{1F50E} \u68C0\u7D22\u4E0E\u90AE\u4EF6\u5206\u4EAB", "openChildTool('history')", true) + '</div><div style="margin-top:12px;">' + growthAction("\u56DE\u5230\u7B80\u5355\u9875\u9762", 'setChildInterfaceMode("simple")', true) + '<p class="growth-muted">\u5207\u56DE\u7B80\u5355\u9875\u9762\u540E\uFF0C\u5E95\u680F\u5C06\u7CBE\u7B80\u4E3A\u5E38\u7528\u5165\u53E3\uFF0C\u6240\u6709\u8BB0\u5F55\u90FD\u4F1A\u4FDD\u7559\u3002</p></div>';
     growthDialog("child-more-tools", simple ? "\u8FD8\u60F3\u505A\u4EC0\u4E48\uFF1F" : "\u66F4\u591A\u5BB6\u5EAD\u4E0E\u5DE5\u5177", body);
   }
   function openChildTool(key) {
@@ -26854,6 +27012,8 @@ function bootPrototypeRuntime() {
         return openGrowthHistory();
       case "weekend":
         return openWeekendPlanningWizard();
+      case "bg":
+        return openOriginalSettingsPanel("bg");
       case "plan":
         switchMainSection("island");
         return switchHomeGlobalView("plan");
@@ -28153,12 +28313,26 @@ function bootPrototypeRuntime() {
     window2.bindCanvasNavigation = bindCanvasNavigation;
   if (typeof toggleCanvasNavigation === "function")
     window2.toggleCanvasNavigation = toggleCanvasNavigation;
+  if (typeof isCustomWallpaperEntry === "function")
+    window2.isCustomWallpaperEntry = isCustomWallpaperEntry;
+  if (typeof customWallpaperUrl === "function")
+    window2.customWallpaperUrl = customWallpaperUrl;
+  if (typeof resolveWallpaperCss === "function")
+    window2.resolveWallpaperCss = resolveWallpaperCss;
+  if (typeof bgTargetDisplayTitle === "function")
+    window2.bgTargetDisplayTitle = bgTargetDisplayTitle;
+  if (typeof syncCustomBgTargets === "function")
+    window2.syncCustomBgTargets = syncCustomBgTargets;
   if (typeof setPageWallpaper === "function")
     window2.setPageWallpaper = setPageWallpaper;
   if (typeof applyExecutionWallpaper === "function")
     window2.applyExecutionWallpaper = applyExecutionWallpaper;
   if (typeof applyMindmapWallpaper === "function")
     window2.applyMindmapWallpaper = applyMindmapWallpaper;
+  if (typeof uploadCustomWallpaper === "function")
+    window2.uploadCustomWallpaper = uploadCustomWallpaper;
+  if (typeof clearCustomWallpaper === "function")
+    window2.clearCustomWallpaper = clearCustomWallpaper;
   if (typeof syncIslandSelect === "function")
     window2.syncIslandSelect = syncIslandSelect;
   if (typeof closeIslandSelect === "function")

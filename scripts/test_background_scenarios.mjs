@@ -36,6 +36,18 @@ export default async function({evaluate,send,designMode}){
   await evaluate(`window.selectBgTarget('all');window.applyWallpaper('reset');window.notifyIslandStateChanged()`);await reopen();check(await grid('#island-canvas-stage'),'saved reset still restores a grid after reopening');
   await evaluate(`window.getIslandSettings().wallpapers.all='unknown-old-preset';window.applyIslandWallpaper()`);check(await grid('#island-canvas-stage'),'unrecognized legacy wallpaper cannot reveal an implicit scene image');
   await evaluate(`window.getIslandSettings().wallpapers=null;window.applyIslandWallpaper()`);check(await grid('#island-canvas-stage'),'legacy settings without a wallpaper map also fall back to a grid');
-  await evaluate(`window.selectBgTarget('all');window.applyWallpaper('reset');window.openOriginalSettingsPanel('bg')`);check(await evaluate(`document.getElementById('bg-editor-hint').textContent.includes('网格线')`),'background settings explain the real default grid behavior');await evaluate(`window.closeOriginalSettingsPanel();window.switchMainSection('island');window.switchHomeGlobalView('plan');window.fitHomeCanvasView()`);
+  await evaluate(`window.selectBgTarget('all');window.applyWallpaper('reset');window.openOriginalSettingsPanel('bg')`);check(await evaluate(`document.getElementById('bg-editor-hint').textContent.includes('网格线')`),'background settings explain the real default grid behavior');
+  // Custom uploaded background image for a specific pavilion
+  await evaluate(`(async()=>{window.selectBgTarget('study');const f=new File(['fake-png-bytes'],'study-bg.png',{type:'image/png'});await window.uploadCustomWallpaper({files:[f],value:'study-bg.png'});window.enterSecondaryWorkspace('study','gantt');})()`);
+  await pause();
+  check(await evaluate(`(()=>{const s=window.getIslandSettings(),el=document.getElementById('secondary-workspace-view');return !s.bgGlobal&&s.wallpapers.study?.type==='image'&&el.dataset.islandWallpaper==='custom-image'&&getComputedStyle(el).backgroundImage.includes('url(')&&document.getElementById('bg-custom-preview').textContent.includes('study-bg.png');})()`),'uploaded custom background image applies to the selected pavilion and auto-enables per-pavilion mode');
+  await evaluate(`window.enterTertiaryWorkspace('background-project')`);
+  check(await evaluate(`document.getElementById('tertiary-canvas-stage').dataset.islandWallpaper==='custom-image'`),'mindmap inherits the uploaded custom background image of its pavilion');
+  await evaluate(`window.enterSecondaryWorkspace('dojo','gantt')`);await pause();
+  check(await grid('#secondary-workspace-view'),'other pavilions without a custom image remain on the default fallback');
+  await evaluate(`window.notifyIslandStateChanged()`);await reopen();
+  await evaluate(`window.enterSecondaryWorkspace('study','gantt')`);await pause();
+  check(await evaluate(`window.getIslandSettings().wallpapers.study?.type==='image'&&document.getElementById('secondary-workspace-view').dataset.islandWallpaper==='custom-image'`),'uploaded custom pavilion background survives full reopen and hydration');
+  await evaluate(`window.selectBgTarget('study');window.clearCustomWallpaper();window.closeOriginalSettingsPanel();window.switchMainSection('island');window.switchHomeGlobalView('plan');window.fitHomeCanvasView()`);
   return {version,suite:'background',checks,screenshot:true,portrait:true,capturePages:[{name:designMode?'grid-mindmap-design':'grid-mindmap-plugin',code:`window.enterTertiaryWorkspace('background-project');window.fitCanvasView()`},{name:designMode?'grid-journal-design':'grid-journal-plugin',code:`window.enterSecondaryWorkspace('note','specialized')`}]};
 }

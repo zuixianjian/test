@@ -37,6 +37,7 @@ function openChildMoreTools(){
       +growthAction('🗓️ 周末15分钟共规划',"openChildTool('weekend')",true)
       +growthAction('🤝 家庭约定',"openChildTool('family')",true)
       +growthAction('🚩 亲子挑战',"openChildTool('bounty')",true)
+      +growthAction('🖼️ 背景设置',"openChildTool('bg')",true)
       +growthAction('⚙️ 邮件中继配置',"openChildTool('mail_settings')",true)
       +growthAction('🔎 检索与邮件分享',"openChildTool('history')",true)
       +'</div><p>现在使用简单页面，底栏只保留常用入口；这里收纳其余功能，不与底栏重复。</p>'
@@ -62,6 +63,7 @@ function openChildTool(key){
     case 'review':return openGrowthReview();
     case 'history':return openGrowthHistory();
     case 'weekend':return openWeekendPlanningWizard();
+    case 'bg':return openOriginalSettingsPanel('bg');
     case 'plan':switchMainSection('island');return switchHomeGlobalView('plan');
     case 'family':return openFamilyPactModal();
     case 'bounty':return openBountyModal();
