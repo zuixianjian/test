@@ -623,11 +623,17 @@ export default async function({evaluate}){
     const mailboxHasGuideBtn=!!document.querySelector('#family-mailbox-dialog [onclick*="openParentMailFormatGuide"]');
     const mailboxTabsText=Array.from(document.querySelectorAll('#family-mailbox-dialog .mailbox-filter-tabs button')).map(b=>b.textContent.trim());
     const mailboxThreeCategoriesOnly=mailboxTabsText.length===4&&mailboxTabsText.some(t=>t.includes('悬赏'))&&mailboxTabsText.some(t=>t.includes('行为规范与家风'))&&mailboxTabsText.some(t=>t.includes('成长家书'))&&!mailboxTabsText.some(t=>t.includes('家庭协商')||t.includes('问题讨论'));
+    const mbSheetRect=document.querySelector('#family-mailbox-dialog .growth-sheet')?.getBoundingClientRect();
+    const mbFirstThread=document.querySelector('#family-mailbox-dialog .mailbox-thread-item');
+    const mbThreadStyle=mbFirstThread?getComputedStyle(mbFirstThread):null;
+    const mbTopRect=mbFirstThread?.querySelector('.mailbox-thread-top')?.getBoundingClientRect();
+    const mbSmallRect=mbFirstThread?.querySelector('small')?.getBoundingClientRect();
+    const mailboxLayoutClean=!!mbSheetRect&&mbSheetRect.width>=900&&!!mbFirstThread&&mbThreadStyle?.flexDirection==='column'&&mbFirstThread.scrollWidth<=mbFirstThread.clientWidth+2&&!!mbTopRect&&!!mbSmallRect&&mbSmallRect.top>=mbTopRect.bottom-1;
     window.openParentMailFormatGuide();
     const composeGuideBody=document.getElementById('family-mail-body')?.value||'';
     window.closeGrowthDialog('family-mail-compose');
     window.closeGrowthDialog('family-mailbox-dialog');
-    out.parentMailFormatGuideSendsAllTemplates=settingsHasGuideBtn&&!!guideSentMsg&&guideSentMsg.status==='sent'&&guidePayload?.to==='parent@test.local'&&guidePayload?.subject.includes('家长邮件交互格式手册')&&!guidePayload?.subject.includes('[YI-THREAD:')&&!guidePayload?.subject.includes('[YI-ACTION:')&&guidePayload?.text.includes('家风：')&&guidePayload?.text.includes('悬赏：')&&guidePayload?.text.includes('验收标准：')&&guidePayload?.text.includes('奖励：')&&mailboxHasGuideBtn&&mailboxThreeCategoriesOnly&&composeGuideBody.includes('家庭约定：')&&composeGuideBody.includes('未完成');
+    out.parentMailFormatGuideSendsAllTemplates=settingsHasGuideBtn&&!!guideSentMsg&&guideSentMsg.status==='sent'&&guidePayload?.to==='parent@test.local'&&guidePayload?.subject.includes('家长邮件交互格式手册')&&!guidePayload?.subject.includes('[YI-THREAD:')&&!guidePayload?.subject.includes('[YI-ACTION:')&&guidePayload?.text.includes('家风：')&&guidePayload?.text.includes('悬赏：')&&guidePayload?.text.includes('验收标准：')&&guidePayload?.text.includes('奖励：')&&mailboxHasGuideBtn&&mailboxThreeCategoriesOnly&&mailboxLayoutClean&&composeGuideBody.includes('家庭约定：')&&composeGuideBody.includes('未完成');
 
     return out;
   })()`);

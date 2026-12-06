@@ -11874,16 +11874,87 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root .mailbox-filter-tabs button[aria-pressed="true"]{
   background: linear-gradient(180deg, #a3cc84, #7ea862) !important; border-color: #688f4e !important; color: #fffdf2 !important;
 }
-.youth-island-plugin-root .mailbox-split{ display: grid; grid-template-columns: minmax(210px, 0.9fr) minmax(0, 1.5fr); gap: 12px; align-items: start; }
-.youth-island-plugin-root .mailbox-thread-list{ display: flex; flex-direction: column; gap: 8px; max-height: 56vh; overflow-y: auto; padding-right: 4px; }
-.youth-island-plugin-root .mailbox-thread-item{
-  width: 100%; text-align: left; padding: 10px 12px; border-radius: 14px; cursor: pointer;
-  border: 1.5px solid #dfcfa9; background: #fffdf5; color: #5a3824; min-height: 52px; box-shadow: none !important;
+.youth-island-plugin-root #family-mailbox-dialog .growth-sheet{
+  width: min(1080px, 96vw) !important;
+  max-width: 96vw;
 }
-.youth-island-plugin-root .mailbox-thread-item.is-active{ background: #f4faec; border-color: #8fbd75; box-shadow: 0 0 0 2px #d7ebc6 !important; }
-.youth-island-plugin-root .mailbox-thread-top{ display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 800; font-size: 13px; }
-.youth-island-plugin-root .mailbox-thread-unread{ background: #e05d44; color: #fff; font-size: 10px; padding: 1px 6px; border-radius: 999px; flex: none; }
-.youth-island-plugin-root .mailbox-detail-pane{ border: 1.5px solid #e3d5b8; border-radius: 16px; background: #fffcf3; padding: 14px; min-height: 220px; }
+.youth-island-plugin-root #family-mail-compose .growth-sheet{
+  width: min(860px, 95vw) !important;
+}
+.youth-island-plugin-root .mailbox-split{
+  display: grid;
+  grid-template-columns: minmax(290px, 360px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.youth-island-plugin-root .mailbox-thread-list{
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  max-height: 62vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 4px;
+}
+.youth-island-plugin-root #family-mailbox-dialog .mailbox-thread-item,
+.youth-island-plugin-root .mailbox-thread-item{
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  gap: 5px;
+  width: 100%;
+  height: auto !important;
+  min-height: 60px;
+  padding: 11px 14px !important;
+  margin: 0 !important;
+  border-radius: 14px;
+  cursor: pointer;
+  border: 1.5px solid #dfcfa9;
+  background: #fffdf5;
+  color: #5a3824;
+  text-align: left !important;
+  white-space: normal !important;
+  line-height: 1.45;
+  box-sizing: border-box;
+  box-shadow: none !important;
+}
+.youth-island-plugin-root #family-mailbox-dialog .mailbox-thread-item.is-active,
+.youth-island-plugin-root .mailbox-thread-item.is-active{
+  background: #f4faec;
+  border-color: #8fbd75;
+  box-shadow: 0 0 0 2px #d7ebc6 !important;
+}
+.youth-island-plugin-root .mailbox-thread-top{
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  font-weight: 800;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.youth-island-plugin-root .mailbox-thread-top > span:first-child{
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.youth-island-plugin-root .mailbox-thread-item small{
+  display: block;
+  width: 100%;
+  font-size: 12px;
+  font-weight: 500;
+  color: #846542;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.youth-island-plugin-root .mailbox-thread-unread{ background: #e05d44; color: #fff; font-size: 10px; padding: 2px 7px; border-radius: 999px; flex: none; line-height: 1.3; }
+.youth-island-plugin-root .mailbox-detail-pane{ border: 1.5px solid #e3d5b8; border-radius: 16px; background: #fffcf3; padding: 16px; min-width: 0; min-height: 260px; max-height: 62vh; overflow-y: auto; box-sizing: border-box; }
 .youth-island-plugin-root .mailbox-detail-head{ display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1.5px dashed #dfcfa9; }
 .youth-island-plugin-root .mailbox-detail-head h3{ margin: 0 0 4px; font-size: 16px; color: #5a3824; }
 .youth-island-plugin-root .mailbox-msg-card{ border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; border: 1.5px solid #e2d4b5; background: #fffef9; }
