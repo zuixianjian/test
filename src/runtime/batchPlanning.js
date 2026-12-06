@@ -287,7 +287,7 @@ function applyProjectLifecycleTemplate(){
   const goalNode=domainNode({
     title:goalTitle,nodeType:'goal',plannedDate:goalDate,frequency:'once',isCheckinNode:true,dependencies:[dailyNode.id],
     canvasPosition:{x:470,y:baseY},
-    cardPayload:{description:'项目启动时设定的目标；到期对照日常打卡实绩完成目标判定。',evidenceType:'none',metrics:[{id:domainId('metric'),name:metricName,targetValue:metricTarget}],acceptanceCriteria:goalCriteria,targetDeadline:goalDate+'T18:00'}
+    cardPayload:{description:'项目启动时设定的目标；到期对照日常打卡实绩完成目标判定。',evidenceType:'none',metrics:[{id:domainId('metric'),name:metricName,targetValue:metricTarget}],acceptanceCriteria:goalCriteria}
   },project);
   const reviewNode=domainNode({
     title:reviewTitle,nodeType:'review',plannedDate:reviewDate,frequency:'once',isCheckinNode:true,dependencies:[goalNode.id],

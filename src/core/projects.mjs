@@ -17,8 +17,6 @@ export function projectMindmapPlanSpan(project,nodes=[]){
       if(occ.length){dates.push(occ[0],occ[occ.length-1]);continue;}
     }
     if(domainValidDate(node.plannedDate))dates.push(node.plannedDate);
-    const deadline=String(node.cardPayload?.targetDeadline||'').slice(0,10);
-    if(node.nodeType==='goal'&&domainValidDate(deadline))dates.push(deadline);
   }
   const validDates=dates.filter(domainValidDate).sort();
   if(validDates.length){

@@ -48,7 +48,7 @@ function renderNodeCreatorCard(){
   html+=nodeCreatorField('title','这件事叫什么？',d.title,{placeholder:'填写 2～30 字名称',extra:'maxlength="30" required'});
   if(type==='text')html+=nodeCreatorField('textContent','正文 · 支持 Markdown',d.textContent,{area:true,placeholder:'写下资料、想法或备忘…'});
   else html+=nodeCreatorField('description',({goal:'目标说明',drill:'想练什么？',habit:'为什么想做？',review:'想回看哪件事？',custom:'任务说明'})[type],d.description,{area:true,placeholder:'填写这张卡片的说明…'});
-  if(type==='goal')html+=renderNodeCreatorList('metrics','🎯 想做到什么',d.metrics)+nodeCreatorField('acceptanceCriteria','验收标准',d.acceptanceCriteria,{area:true,placeholder:'什么成果可以说明目标达成？'})+nodeCreatorField('targetDeadline','期望完成时间',d.targetDeadline,{type:'datetime-local'});
+  if(type==='goal')html+=renderNodeCreatorList('metrics','🎯 想做到什么',d.metrics)+nodeCreatorField('acceptanceCriteria','验收标准',d.acceptanceCriteria,{area:true,placeholder:'什么成果可以说明目标达成？'});
   if(type==='drill')html+=nodeCreatorField('plannedMinutes','⏱ 计划专注时长（分钟）',d.plannedMinutes,{type:'number',extra:'min="0" max="120" step="1"'});
   if(type==='habit')html+=renderNodeCreatorList('checklist','🌿 每次要做的小事',d.checklist);
   if(type==='review')html+=renderNodeCreatorList('improvementList','🚀 提升行动',d.improvementList);

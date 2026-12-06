@@ -21,7 +21,7 @@ function homeExecutionCardHtml(task,node,project){
   if(task.nodeType==='goal'){
     body+=homeExecutionPanel('🎯 想做到什么','<div class="home-execution-columns"><span>指标名</span><span>目标标准</span></div>'+(p.metrics||[]).map(m=>'<div class="home-execution-metric"><span>'+escapeIslandText(m.name)+'</span><strong>'+escapeIslandText(m.targetValue)+'</strong></div>').join('')+(!(p.metrics||[]).length?'<p class="home-execution-muted">请在目标规划中设置验收指标</p>':''));
     if(p.acceptanceCriteria)body+=homeExecutionPanel('📋 验收标准','<p>'+escapeIslandText(p.acceptanceCriteria)+'</p>','is-dashed');
-    if(p.targetDeadline)body+='<div class="home-execution-deadline">📅 期望完成 <strong>'+escapeIslandText(p.targetDeadline.replace('T',' ').slice(0,16))+'</strong></div>';
+    if(node?.plannedDate)body+='<div class="home-execution-deadline">📅 计划验收日 <strong>'+escapeIslandText(node.plannedDate)+'</strong></div>';
   }else if(task.nodeType==='drill'){
     body+='<div class="home-execution-focus"><span>⏱️ 计划专注时长</span><strong>'+Number(p.plannedMinutes||0)+' <small>分钟</small></strong></div>';
   }else if(task.nodeType==='habit'){

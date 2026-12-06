@@ -207,7 +207,6 @@ function planningMarkdown(data) {
 \u753B\u5E03\u4F4D\u7F6E: ${JSON.stringify(node.canvasPosition || null)}
 \u8BA1\u5212\u4E13\u6CE8: ${p.plannedMinutes ?? 0}\u5206\u949F
 \u7269\u8BC1\u8981\u6C42: ${evidence[p.evidenceType] || p.evidenceType || "\u672A\u8BBE\u7F6E"}
-\u671F\u671B\u5B8C\u6210: ${p.targetDeadline || "\u672A\u8BBE\u7F6E"}
 
 ${p.description || ""}
 
@@ -1231,7 +1230,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.7.8 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.7.9 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -14929,9 +14928,6 @@ function bootPrototypeRuntime() {
       }
       if (domainValidDate2(node.plannedDate))
         dates.push(node.plannedDate);
-      const deadline = String(node.cardPayload?.targetDeadline || "").slice(0, 10);
-      if (node.nodeType === "goal" && domainValidDate2(deadline))
-        dates.push(deadline);
     }
     const validDates = dates.filter(domainValidDate2).sort();
     if (validDates.length) {
@@ -18849,7 +18845,6 @@ function bootPrototypeRuntime() {
       const metrics = p.metrics.map((m) => '<div class="node-metric-row"><span>' + escapeIslandText(m.name) + "</span><strong>" + escapeIslandText(m.targetValue || "\u5F85\u8BBE\u6807\u51C6") + "</strong></div>").join("") || '<p class="node-card-empty">\u6DFB\u52A0\u4E00\u4E2A\u53EF\u4EE5\u6838\u9A8C\u7684\u901A\u5173\u6307\u6807\u3002</p>';
       body += planningCardSection("\u{1F3AF} \u91CF\u5316\u901A\u5173\u6307\u6807", metrics, planningCardListButton(node, "metrics", "\u7F16\u8F91\u6307\u6807", locked), "node-card-metrics");
       body += planningCardSection("\u{1F4CB} \u9A8C\u6536\u6807\u51C6", planningCardArea(node, "acceptanceCriteria", p.acceptanceCriteria, "\u5199\u660E\u6210\u679C\u4E0E\u9A8C\u6536\u65B9\u5F0F\u2026", locked), "", "node-card-acceptance");
-      body += '<label class="node-deadline-row"><span>\u{1F4C5} \u671F\u671B\u5B8C\u6210</span>' + planningCardInput(node, "targetDeadline", p.targetDeadline, "datetime-local", "", locked) + "</label>";
       footer = locked ? '<span>\u{1F512} \u5DF2\u9A8C\u6536\u9501\u5B9A \xB7 \u4E0D\u53EF\u66F4\u6539</span><button type="button" class="node-secondary-action" onclick="' + planningCardAction("openProjectCheckinRecords(" + JSON.stringify(node.id) + ")") + '">\u{1F4CB} \u67E5\u770B\u8BB0\u5F55</button>' : '<span>\u8BBE\u5B9A\u76EE\u6807\u4E0E\u5B9E\u6D4B\u9A8C\u6536</span><button type="button" class="node-primary-action" onclick="' + planningCardAction("openGoalAcceptance(" + JSON.stringify(node.id) + ")") + '">\u{1F3AF} \u53BB\u76EE\u6807\u5224\u5B9A</button>';
     } else if (type === "drill") {
       body += '<section class="node-focus-panel"><div><span class="node-focus-caption">\u23F1 \u8BA1\u5212\u4E13\u6CE8</span><div class="node-focus-value">' + planningCardInput(node, "plannedMinutes", p.plannedMinutes, "number", 'min="0" max="120" step="1" aria-label="\u8BA1\u5212\u4E13\u6CE8\u5206\u949F"', locked) + '<span>\u5206\u949F</span></div></div><span class="node-focus-mark" aria-hidden="true">\u25F7</span></section>';
@@ -18907,8 +18902,8 @@ function bootPrototypeRuntime() {
       body += homeExecutionPanel("\u{1F3AF} \u60F3\u505A\u5230\u4EC0\u4E48", '<div class="home-execution-columns"><span>\u6307\u6807\u540D</span><span>\u76EE\u6807\u6807\u51C6</span></div>' + (p.metrics || []).map((m) => '<div class="home-execution-metric"><span>' + escapeIslandText(m.name) + "</span><strong>" + escapeIslandText(m.targetValue) + "</strong></div>").join("") + (!(p.metrics || []).length ? '<p class="home-execution-muted">\u8BF7\u5728\u76EE\u6807\u89C4\u5212\u4E2D\u8BBE\u7F6E\u9A8C\u6536\u6307\u6807</p>' : ""));
       if (p.acceptanceCriteria)
         body += homeExecutionPanel("\u{1F4CB} \u9A8C\u6536\u6807\u51C6", "<p>" + escapeIslandText(p.acceptanceCriteria) + "</p>", "is-dashed");
-      if (p.targetDeadline)
-        body += '<div class="home-execution-deadline">\u{1F4C5} \u671F\u671B\u5B8C\u6210 <strong>' + escapeIslandText(p.targetDeadline.replace("T", " ").slice(0, 16)) + "</strong></div>";
+      if (node?.plannedDate)
+        body += '<div class="home-execution-deadline">\u{1F4C5} \u8BA1\u5212\u9A8C\u6536\u65E5 <strong>' + escapeIslandText(node.plannedDate) + "</strong></div>";
     } else if (task.nodeType === "drill") {
       body += '<div class="home-execution-focus"><span>\u23F1\uFE0F \u8BA1\u5212\u4E13\u6CE8\u65F6\u957F</span><strong>' + Number(p.plannedMinutes || 0) + " <small>\u5206\u949F</small></strong></div>";
     } else if (task.nodeType === "habit") {
@@ -19083,7 +19078,7 @@ function bootPrototypeRuntime() {
     else
       html += nodeCreatorField("description", { goal: "\u76EE\u6807\u8BF4\u660E", drill: "\u60F3\u7EC3\u4EC0\u4E48\uFF1F", habit: "\u4E3A\u4EC0\u4E48\u60F3\u505A\uFF1F", review: "\u60F3\u56DE\u770B\u54EA\u4EF6\u4E8B\uFF1F", custom: "\u4EFB\u52A1\u8BF4\u660E" }[type], d.description, { area: true, placeholder: "\u586B\u5199\u8FD9\u5F20\u5361\u7247\u7684\u8BF4\u660E\u2026" });
     if (type === "goal")
-      html += renderNodeCreatorList("metrics", "\u{1F3AF} \u60F3\u505A\u5230\u4EC0\u4E48", d.metrics) + nodeCreatorField("acceptanceCriteria", "\u9A8C\u6536\u6807\u51C6", d.acceptanceCriteria, { area: true, placeholder: "\u4EC0\u4E48\u6210\u679C\u53EF\u4EE5\u8BF4\u660E\u76EE\u6807\u8FBE\u6210\uFF1F" }) + nodeCreatorField("targetDeadline", "\u671F\u671B\u5B8C\u6210\u65F6\u95F4", d.targetDeadline, { type: "datetime-local" });
+      html += renderNodeCreatorList("metrics", "\u{1F3AF} \u60F3\u505A\u5230\u4EC0\u4E48", d.metrics) + nodeCreatorField("acceptanceCriteria", "\u9A8C\u6536\u6807\u51C6", d.acceptanceCriteria, { area: true, placeholder: "\u4EC0\u4E48\u6210\u679C\u53EF\u4EE5\u8BF4\u660E\u76EE\u6807\u8FBE\u6210\uFF1F" });
     if (type === "drill")
       html += nodeCreatorField("plannedMinutes", "\u23F1 \u8BA1\u5212\u4E13\u6CE8\u65F6\u957F\uFF08\u5206\u949F\uFF09", d.plannedMinutes, { type: "number", extra: 'min="0" max="120" step="1"' });
     if (type === "habit")
@@ -23717,7 +23712,7 @@ function bootPrototypeRuntime() {
       isCheckinNode: true,
       dependencies: [dailyNode.id],
       canvasPosition: { x: 470, y: baseY },
-      cardPayload: { description: "\u9879\u76EE\u542F\u52A8\u65F6\u8BBE\u5B9A\u7684\u76EE\u6807\uFF1B\u5230\u671F\u5BF9\u7167\u65E5\u5E38\u6253\u5361\u5B9E\u7EE9\u5B8C\u6210\u76EE\u6807\u5224\u5B9A\u3002", evidenceType: "none", metrics: [{ id: domainId2("metric"), name: metricName, targetValue: metricTarget }], acceptanceCriteria: goalCriteria, targetDeadline: goalDate + "T18:00" }
+      cardPayload: { description: "\u9879\u76EE\u542F\u52A8\u65F6\u8BBE\u5B9A\u7684\u76EE\u6807\uFF1B\u5230\u671F\u5BF9\u7167\u65E5\u5E38\u6253\u5361\u5B9E\u7EE9\u5B8C\u6210\u76EE\u6807\u5224\u5B9A\u3002", evidenceType: "none", metrics: [{ id: domainId2("metric"), name: metricName, targetValue: metricTarget }], acceptanceCriteria: goalCriteria }
     }, project);
     const reviewNode = domainNode({
       title: reviewTitle,

@@ -13493,7 +13493,7 @@ select.island-select-native { display:none!important; }
 </style>
 </head>
 <body>
-<div class="global-header product-contract-banner" data-product-contract="3">1.7.8 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
+<div class="global-header product-contract-banner" data-product-contract="3">1.7.9 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
   <!-- 顶部主控导航栏 (设备控制与主模态切换) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -28098,8 +28098,6 @@ function projectMindmapPlanSpan(project,nodes=[]){
       if(occ.length){dates.push(occ[0],occ[occ.length-1]);continue;}
     }
     if(domainValidDate(node.plannedDate))dates.push(node.plannedDate);
-    const deadline=String(node.cardPayload?.targetDeadline||'').slice(0,10);
-    if(node.nodeType==='goal'&&domainValidDate(deadline))dates.push(deadline);
   }
   const validDates=dates.filter(domainValidDate).sort();
   if(validDates.length){
@@ -30118,7 +30116,6 @@ function renderPlanningNodeCard(node){
     const metrics=p.metrics.map(m=>'<div class="node-metric-row"><span>'+escapeIslandText(m.name)+'</span><strong>'+escapeIslandText(m.targetValue||'待设标准')+'</strong></div>').join('')||'<p class="node-card-empty">添加一个可以核验的通关指标。</p>';
     body+=planningCardSection('🎯 量化通关指标',metrics,planningCardListButton(node,'metrics','编辑指标',locked),'node-card-metrics');
     body+=planningCardSection('📋 验收标准',planningCardArea(node,'acceptanceCriteria',p.acceptanceCriteria,'写明成果与验收方式…',locked),'','node-card-acceptance');
-    body+='<label class="node-deadline-row"><span>📅 期望完成</span>'+planningCardInput(node,'targetDeadline',p.targetDeadline,'datetime-local','',locked)+'</label>';
     footer=locked
       ? '<span>🔒 已验收锁定 · 不可更改</span><button type="button" class="node-secondary-action" onclick="'+planningCardAction('openProjectCheckinRecords('+JSON.stringify(node.id)+')')+'">📋 查看记录</button>'
       : '<span>设定目标与实测验收</span><button type="button" class="node-primary-action" onclick="'+planningCardAction('openGoalAcceptance('+JSON.stringify(node.id)+')')+'">🎯 去目标判定</button>';
@@ -30178,7 +30175,7 @@ function homeExecutionCardHtml(task,node,project){
   if(task.nodeType==='goal'){
     body+=homeExecutionPanel('🎯 想做到什么','<div class="home-execution-columns"><span>指标名</span><span>目标标准</span></div>'+(p.metrics||[]).map(m=>'<div class="home-execution-metric"><span>'+escapeIslandText(m.name)+'</span><strong>'+escapeIslandText(m.targetValue)+'</strong></div>').join('')+(!(p.metrics||[]).length?'<p class="home-execution-muted">请在目标规划中设置验收指标</p>':''));
     if(p.acceptanceCriteria)body+=homeExecutionPanel('📋 验收标准','<p>'+escapeIslandText(p.acceptanceCriteria)+'</p>','is-dashed');
-    if(p.targetDeadline)body+='<div class="home-execution-deadline">📅 期望完成 <strong>'+escapeIslandText(p.targetDeadline.replace('T',' ').slice(0,16))+'</strong></div>';
+    if(node?.plannedDate)body+='<div class="home-execution-deadline">📅 计划验收日 <strong>'+escapeIslandText(node.plannedDate)+'</strong></div>';
   }else if(task.nodeType==='drill'){
     body+='<div class="home-execution-focus"><span>⏱️ 计划专注时长</span><strong>'+Number(p.plannedMinutes||0)+' <small>分钟</small></strong></div>';
   }else if(task.nodeType==='habit'){
@@ -30296,7 +30293,7 @@ function renderNodeCreatorCard(){
   html+=nodeCreatorField('title','这件事叫什么？',d.title,{placeholder:'填写 2～30 字名称',extra:'maxlength="30" required'});
   if(type==='text')html+=nodeCreatorField('textContent','正文 · 支持 Markdown',d.textContent,{area:true,placeholder:'写下资料、想法或备忘…'});
   else html+=nodeCreatorField('description',({goal:'目标说明',drill:'想练什么？',habit:'为什么想做？',review:'想回看哪件事？',custom:'任务说明'})[type],d.description,{area:true,placeholder:'填写这张卡片的说明…'});
-  if(type==='goal')html+=renderNodeCreatorList('metrics','🎯 想做到什么',d.metrics)+nodeCreatorField('acceptanceCriteria','验收标准',d.acceptanceCriteria,{area:true,placeholder:'什么成果可以说明目标达成？'})+nodeCreatorField('targetDeadline','期望完成时间',d.targetDeadline,{type:'datetime-local'});
+  if(type==='goal')html+=renderNodeCreatorList('metrics','🎯 想做到什么',d.metrics)+nodeCreatorField('acceptanceCriteria','验收标准',d.acceptanceCriteria,{area:true,placeholder:'什么成果可以说明目标达成？'});
   if(type==='drill')html+=nodeCreatorField('plannedMinutes','⏱ 计划专注时长（分钟）',d.plannedMinutes,{type:'number',extra:'min="0" max="120" step="1"'});
   if(type==='habit')html+=renderNodeCreatorList('checklist','🌿 每次要做的小事',d.checklist);
   if(type==='review')html+=renderNodeCreatorList('improvementList','🚀 提升行动',d.improvementList);
@@ -32673,7 +32670,7 @@ function applyProjectLifecycleTemplate(){
   const goalNode=domainNode({
     title:goalTitle,nodeType:'goal',plannedDate:goalDate,frequency:'once',isCheckinNode:true,dependencies:[dailyNode.id],
     canvasPosition:{x:470,y:baseY},
-    cardPayload:{description:'项目启动时设定的目标；到期对照日常打卡实绩完成目标判定。',evidenceType:'none',metrics:[{id:domainId('metric'),name:metricName,targetValue:metricTarget}],acceptanceCriteria:goalCriteria,targetDeadline:goalDate+'T18:00'}
+    cardPayload:{description:'项目启动时设定的目标；到期对照日常打卡实绩完成目标判定。',evidenceType:'none',metrics:[{id:domainId('metric'),name:metricName,targetValue:metricTarget}],acceptanceCriteria:goalCriteria}
   },project);
   const reviewNode=domainNode({
     title:reviewTitle,nodeType:'review',plannedDate:reviewDate,frequency:'once',isCheckinNode:true,dependencies:[goalNode.id],
