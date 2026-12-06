@@ -26,7 +26,7 @@ function homeExecutionCardHtml(task,node,project){
     if(criteria)body+=homeExecutionPanel('📋 验收标准','<p>'+escapeIslandText(criteria)+'</p>','is-dashed');
     if(node?.plannedDate)body+='<div class="home-execution-deadline">📅 计划评估日 <strong>'+escapeIslandText(node.plannedDate)+'</strong></div>';
   }else if(task.nodeType==='drill'){
-    body+='<div class="home-execution-focus"><span>⏱️ 计划专注时长</span><strong>'+Number(p.plannedMinutes||0)+' <small>分钟</small></strong></div>';
+    if(Number(p.plannedMinutes||0)>0)body+='<div class="home-execution-focus"><span>⏱️ 计划专注时长</span><strong>'+Number(p.plannedMinutes||0)+' <small>分钟</small></strong></div>';
   }else if(task.nodeType==='habit'){
     body+=homeExecutionPanel('🌿 要做的小事','<ul class="home-execution-checklist">'+(p.checklist||[]).map(c=>'<li><span class="home-execution-check '+(record?.checklistResults?.[c.id]?'is-checked':'')+'" aria-hidden="true">'+(record?.checklistResults?.[c.id]?'✓':'□')+'</span><span>'+escapeIslandText(c.title)+'</span>'+(c.required!==false?'<small>必需</small>':'')+'</li>').join('')+'</ul>'+(!(p.checklist||[]).length?'<p class="home-execution-muted">请在习惯规划中设置具体行动</p>':''),'is-dashed');
   }else if(task.nodeType==='review'){
@@ -40,7 +40,7 @@ function homeExecutionCardHtml(task,node,project){
   body+=homeExecutionPanel('📎 这次需要留下什么','<p>'+escapeIslandText(evidence)+'</p>'+button(blocked?'查看前置要求':completed?'📂 查看已交付内容':'📎 进入打卡页填写与提交','home-execution-delivery-button'),'home-execution-delivery');
   if(blocked)body+='<p class="home-task-blocked">请先完成：'+escapeIslandText((node?.dependencies||[]).map(id=>getDomainNode(id)?.title||'缺失的前置节点').join('、'))+'</p>';
   const status=blocked?'先做完前面的事':completed?'✓ 今日已完成':'🟡 今日待打卡';
-  return '<header class="work-node-card-header"><span class="work-node-badge">'+meta[0]+' '+meta[1]+'</span><span class="work-node-title">'+escapeIslandText(task.title)+'</span><span class="task-status-pill '+(blocked?'blocked':completed?'completed':'pending')+'">'+status+'</span></header><div class="home-task-origin">'+escapeIslandText(project?.title||'亲子契约')+' · 计划 '+escapeIslandText(task.date)+'</div><div class="work-node-body home-execution-content">'+body+'</div><footer class="home-execution-footer"><span>'+(task.nodeType==='drill'?'预计专注：⏱️ '+Number(p.plannedMinutes||0)+' 分钟':completed?'✓ 执行记录已保存':'👉 点击卡片进入打卡页面')+'</span>'+button(blocked?'查看前置规划':completed?'查看执行记录':meta[2],'home-execution-primary')+'</footer>';
+  return '<header class="work-node-card-header"><span class="work-node-badge">'+meta[0]+' '+meta[1]+'</span><span class="work-node-title">'+escapeIslandText(task.title)+'</span><span class="task-status-pill '+(blocked?'blocked':completed?'completed':'pending')+'">'+status+'</span></header><div class="home-task-origin">'+escapeIslandText(project?.title||'亲子契约')+' · 计划 '+escapeIslandText(task.date)+'</div><div class="work-node-body home-execution-content">'+body+'</div><footer class="home-execution-footer"><span>'+(task.nodeType==='drill'&&Number(p.plannedMinutes||0)>0?'预计专注：⏱️ '+Number(p.plannedMinutes||0)+' 分钟':completed?'✓ 执行记录已保存':'👉 点击卡片进入打卡页面')+'</span>'+button(blocked?'查看前置规划':completed?'查看执行记录':meta[2],'home-execution-primary')+'</footer>';
 }
 function renderHomeExecutionQueue(tasks,today){
   const deck=document.getElementById('day-card-deck');if(!deck)return;

@@ -17,6 +17,7 @@
 #exec-task-workspace .compact-execution > h3[hidden] { display:none!important; }
 #exec-task-workspace :is(.compact-planning-standard,.island-real-execution-entry) { min-width:0; min-height:0; margin:0; padding:12px; border:1px solid #e0d2ba; border-radius:12px; background:#fffdf7; box-sizing:border-box; overflow:hidden; }
 #exec-task-workspace .island-real-execution-entry { display:grid!important; grid-template-rows:auto minmax(0,1fr); gap:10px; }
+#exec-task-workspace .island-real-execution-entry.is-no-timer { grid-template-rows:minmax(0,1fr); gap:0; }
 #exec-task-workspace .domain-planning-row { min-height:40px; flex-wrap:nowrap; justify-content:space-between; gap:8px; }
 #exec-task-workspace #island-real-elapsed { font-size:24px; font-variant-numeric:tabular-nums; color:#9c6124; }
 #exec-task-workspace .compact-execution-actions { display:flex!important; flex:0 0 auto!important; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:8px; margin:10px 0 0; padding:10px 0 0; border-top:1px solid #ddcbb0; box-sizing:border-box; background:#f7f2e8; z-index:2; }

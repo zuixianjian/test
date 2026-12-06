@@ -36,7 +36,9 @@ function executionPlanningHtml(node,bounty,extraHtml=''){
   if(p.checklist?.length)items.push('<p>规划清单</p><ul>'+p.checklist.map(c=>'<li>'+escapeIslandText(c.title)+(c.required!==false?'（必需）':'')+'</li>').join('')+'</ul>');
   if(p.improvementList?.length)items.push('<p>规划提升行动</p><ul>'+p.improvementList.map(c=>'<li>'+escapeIslandText(c.actionItem)+'</li>').join('')+'</ul>');
   if(p.customFieldsSchema?.length)items.push('<p>规划字段：'+p.customFieldsSchema.map(f=>escapeIslandText(f.label)+(f.required?'（必填）':'')).join('、')+'</p>');
-  return '<section id="island-execution-standard"><h4>规划标准 · 只读</h4><p>'+escapeIslandText(p.description||bounty?.criteria||'')+'</p>'+items.join('')+'<p>计划专注：'+Number(p.plannedMinutes||0)+' 分钟 · '+escapeIslandText(bounty?'照片或视频原件':domainEvidenceLabel(p.evidenceType||'none'))+'</p>'+extraHtml+'</section>';
+  const plannedMin=Number(p.plannedMinutes||0),evidenceText=bounty?'照片或视频原件':domainEvidenceLabel(p.evidenceType||'none');
+  const requirementLine=plannedMin>0?'计划专注：'+plannedMin+' 分钟 · '+escapeIslandText(evidenceText):'交付要求：'+escapeIslandText(evidenceText);
+  return '<section id="island-execution-standard"><h4>规划标准 · 只读</h4><p>'+escapeIslandText(p.description||bounty?.criteria||'')+'</p>'+items.join('')+'<p>'+requirementLine+'</p>'+extraHtml+'</section>';
 }
 const boundaryUpdateNode=updateDomainNode,boundaryUpdateDependencies=updateDomainDependencies,boundaryEditList=editDomainList,boundaryCreateNode=createTertiaryCustomPlanningCard;
 function planningNodeEditable(id){

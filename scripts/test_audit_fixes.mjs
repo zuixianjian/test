@@ -447,7 +447,20 @@ export default async function({evaluate}){
     const summaryInsideStandard=!!document.querySelector('#island-execution-standard #island-project-summary-card');
     const compactChildrenCount=Array.from(document.querySelectorAll('#exec-task-workspace .compact-execution > *')).filter(el=>!el.hidden&&el.style.display!=='none').length;
     out.checkinHeaderAndSummaryLayoutClean=!!execTopbar&&execBadgeText.includes('目标评估')&&execTopbar.scrollWidth<=execTopbar.clientWidth+1&&execTopbar.scrollHeight<=execTopbar.clientHeight+2&&!!topRect&&!!titleRect&&titleRect.top>=topRect.top&&titleRect.bottom<=topRect.bottom&&titleRect.right<=topRect.right&&summaryInsideStandard&&compactChildrenCount===3;
+    const evalHasNoTimer=!document.getElementById('island-real-timer')&&!document.getElementById('island-real-elapsed')&&!(document.getElementById('island-execution-standard')?.textContent||'').includes('计划专注：0');
     window.closeExecCardPopupView();
+
+    // 34. Focus timer only appears when card configures plannedMinutes > 0 (hidden on evaluate / 0-minute cards, shown on timed drill)
+    const timedDrill=window.domainNode({id:'timed-drill-check',nodeType:'drill',title:'十五分钟专注实训',plannedDate:today,frequency:'once',isCheckinNode:true,duration:15,evidenceType:'none'},evalModalProj);
+    const untimedDrill=window.domainNode({id:'untimed-drill-check',nodeType:'drill',title:'无需计时练习',plannedDate:today,frequency:'once',isCheckinNode:true,duration:0,evidenceType:'none'},evalModalProj);
+    window.DOMAIN_STATE.nodesByProject[evalModalProj.id].push(timedDrill,untimedDrill);
+    window.openDomainTask(untimedDrill.id+'@'+today);
+    const untimedHasNoTimer=!document.getElementById('island-real-timer')&&!!document.querySelector('.island-real-execution-entry.is-no-timer');
+    window.closeExecCardPopupView();
+    window.openDomainTask(timedDrill.id+'@'+today);
+    const timedHasTimer=!!document.getElementById('island-real-timer')&&!!document.getElementById('island-real-elapsed')&&(document.getElementById('island-execution-standard')?.textContent||'').includes('计划专注：15 分钟');
+    window.closeExecCardPopupView();
+    out.focusTimerOnlyShownWhenPlanned=evalHasNoTimer&&untimedHasNoTimer&&timedHasTimer;
 
     return out;
   })()`);
