@@ -8,7 +8,7 @@ function homeExecutionPanel(title,content,kind=''){
 }
 function homeExecutionCardHtml(task,node,project){
   const p=node?.cardPayload||{},meta=homeExecutionType(task.nodeType),state=getDomainState(),record=state.records.find(r=>r.id===task.recordId),blocked=task.status==='blocked',completed=task.status==='completed';
-  const action='event.stopPropagation();'+(blocked?(isChildSimpleMode()?'openChildBlockedTask('+JSON.stringify(task.id)+')':'jumpToDomainSource('+JSON.stringify(task.projectId)+','+JSON.stringify(task.nodeId)+')'):'openDomainTask('+JSON.stringify(task.id)+')');
+  const action='event.stopPropagation();'+(task.nodeType==='bounty'&&task.bountyId?'selectDomainBounty('+JSON.stringify(task.bountyId)+');openBountyModal()':blocked?(isChildSimpleMode()?'openChildBlockedTask('+JSON.stringify(task.id)+')':'jumpToDomainSource('+JSON.stringify(task.projectId)+','+JSON.stringify(task.nodeId)+')'):'openDomainTask('+JSON.stringify(task.id)+')');
   const button=(text,cls='')=>'<button type="button" class="card-graphic-pill '+cls+'" onclick="'+escapeIslandText(action)+'">'+text+'</button>';
   const description=p.description||state.bounties.find(b=>b.id===task.bountyId)?.criteria||'';
   if(isChildSimpleMode()){

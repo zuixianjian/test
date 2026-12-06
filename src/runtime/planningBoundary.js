@@ -68,7 +68,9 @@ deriveNodesFromReflectionCard=function(id,event){
     const date=project.startDate>domainDate()?project.startDate:domainDate();if(project.endDate<date)project.endDate=date;
     const child=domainNode({title:action.actionItem.slice(0,30),nodeType:'drill',plannedDate:date,groupId:source.groupId,groupRoot:id,cardPayload:{description:action.actionItem,plannedMinutes:20,evidenceType:'photo',derivedFrom:{nodeId:id,recordId:record.id,actionId:action.id}}},project);
     child.canvasPosition={x:source.canvasPosition.x+400,y:source.canvasPosition.y+count*400};nodes.push(child);
-    window.PROJECT_CANVAS_STORE[project.id].edges.push({id:domainId('edge'),sourceId:id,targetId:child.id,type:'派生',label:'复盘后续规划'});count++;
+    const store=window.PROJECT_CANVAS_STORE[project.id]||(window.PROJECT_CANVAS_STORE[project.id]={nodes,edges:[],cardsHtml:''});
+    store.edges=Array.isArray(store.edges)?store.edges:[];
+    store.edges.push({id:domainId('edge'),sourceId:id,targetId:child.id,type:'派生',label:'复盘后续规划'});count++;
   }
   renderDomainCanvas(project.id);saveCurrentProjectCanvasSnapshot();refreshDomainProjections();
   if(count)domainEvent('review.derived',id,'基于已保存复盘创建 '+count+' 项后续规划',{projectId:project.id,recordId:record.id});else showIslandToast('该复盘行动已创建后续规划');return count;

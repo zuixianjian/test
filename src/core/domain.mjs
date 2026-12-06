@@ -68,7 +68,7 @@ export function domainRecordMatchesOccurrence(record,nodeId,date) {
 export function projectProgress(project,nodes,records) {
   const required=nodes.filter(n=>n.isCheckinNode&&n.status!=='archived');
   let weight=0,fulfilled=0,completedNodesCount=0,totalInstances=0,completedInstances=0;
-  for(const node of required){const dates=occurrenceDates(node,project);const done=dates.filter(date=>records.some(r=>r.projectId===project.id&&domainRecordMatchesOccurrence(r,node.id,date)&&r.validated===true)).length;
+  for(const node of required){const dates=occurrenceDates(node,project);const done=dates.filter(date=>records.some(r=>r.projectId===project.id&&domainRecordMatchesOccurrence(r,node.id,date)&&r.validated===true&&(node.nodeType!=='evaluate'||(r.goalAchieved!==false&&r.outcome!=='unmet')))).length;
     const w=node.weight||1;weight+=w;fulfilled+=w*(dates.length?done/dates.length:0);totalInstances+=dates.length;completedInstances+=done;
     if(dates.length&&done===dates.length)completedNodesCount++;
   }
@@ -81,11 +81,14 @@ export function scheduleDomain(state,today=domainDate()) {
     const nodes=state.nodesByProject?.[project.id]||[];
     for(const node of nodes){if(!node.isCheckinNode||node.status==='archived')continue;
       for(const date of occurrenceDates(node,project)){
-        const record=records.find(r=>r.projectId===project.id&&domainRecordMatchesOccurrence(r,node.id,date)&&r.validated===true);
+        const record=records.find(r=>r.projectId===project.id&&domainRecordMatchesOccurrence(r,node.id,date)&&r.validated===true&&(node.nodeType!=='evaluate'||(r.goalAchieved!==false&&r.outcome!=='unmet')));
         const blocked=node.dependencies.some(id=>{const dep=nodes.find(n=>n.id===id);if(!dep)return true;
           const depIsOnce=domainScheduleAt(dep,date).frequency==='once';
           if(depIsOnce){
             return !records.some(r=>r.nodeId===id&&r.projectId===project.id&&(r.validated===true||(node.nodeType==='review'&&['goal','evaluate'].includes(dep.nodeType)&&r.outcome==='attempted')));
+          }
+          if(node.nodeType==='evaluate'){
+            return !records.some(r=>r.nodeId===id&&r.projectId===project.id&&r.validated===true&&(r.scheduledDate||r.date)<=date);
           }
           const depOccursOnDate=occurrenceDates(dep,project,date,date).length>0;
           if(depOccursOnDate)return !records.some(r=>r.nodeId===id&&r.projectId===project.id&&r.validated===true&&(r.scheduledDate||r.date)===date);
@@ -100,6 +103,7 @@ export function scheduleDomain(state,today=domainDate()) {
     }
   }
   for(const bounty of state.bounties||[]){if(!['accepted','redeemed'].includes(bounty.status))continue;
+    if(bounty.status==='accepted'&&bounty.linkedProjectId&&(state.projects||[]).some(p=>p.id===bounty.linkedProjectId&&!p.isArchived&&!p.moduleRemoved&&!['archived','cancelled','paused','ended'].includes(p.status)))continue;
     const record=records.find(r=>r.bountyId===bounty.id&&r.validated===true);
     if(bounty.status==='redeemed'&&!record)continue;
     const occurrence=bounty.acceptedDate||bounty.createdDate||today;

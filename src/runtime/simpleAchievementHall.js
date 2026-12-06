@@ -17,6 +17,17 @@ function achievementHallCategories(){
     const icon=meta.icon||'✨',name=meta.name||id;
     cats.push({id,icon,name,label:icon+' '+name});
   }
+  const existingIds=new Set(cats.map(c=>c.id));
+  for(const item of (window.ACHIEVEMENT_STATE?.cultivationItems||[])){
+    const rawId=item?.projectType;
+    if(!rawId||existingIds.has(rawId)||rawId==='highlight'||rawId==='treasury')continue;
+    const meta=PAVILION_META?.[rawId];
+    if(rawId.startsWith('custom-')||meta?.isDeleted){
+      const icon=meta?.icon||'📦',name=(meta?.name||item.projectTypeLabel||'已归档场馆');
+      existingIds.add(rawId);
+      cats.push({id:rawId,icon,name,label:icon+' '+name+'（已移出场馆）',archived:true});
+    }
+  }
   cats.push({id:'highlight',icon:'🌟',name:'生活高光',label:'🌟 生活高光'});
   return cats;
 }

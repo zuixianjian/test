@@ -57,7 +57,7 @@ function principleFilteredItems(){
 
 function principlePlanningPavilions(){
   const core=['study','dojo','cognition','cultivation'];
-  const custom=Object.keys(PAVILION_META).filter(k=>k.startsWith('custom-')&&!PAVILION_META[k]?.deleted);
+  const custom=Object.keys(PAVILION_META).filter(k=>k.startsWith('custom-')&&!PAVILION_META[k]?.isDeleted);
   return [...core,...custom].map(id=>({id,meta:PAVILION_META[id]||{name:id,icon:'🧭'}}));
 }
 

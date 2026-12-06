@@ -94,7 +94,14 @@ async function uploadCustomWallpaper(input){
   try{
     let entry;
     if(typeof window.__saveIslandAttachment==='function'){
-      const saved=await window.__saveIslandAttachment(file);
+      let uploadFile=file;
+      if(!file.type){
+        const ext=(String(file.name||'').split('.').pop()||'png').toLowerCase();
+        const mimeMap={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',gif:'image/gif',bmp:'image/bmp'};
+        const inferred=mimeMap[ext]||'image/png';
+        if(typeof File==='function')uploadFile=new File([file],file.name||('wallpaper.'+ext),{type:inferred});
+      }
+      const saved=await window.__saveIslandAttachment(uploadFile);
       entry={type:'image',path:saved.path,name:file.name||'自定义背景图',uploadedAt:new Date().toISOString()};
     }else{
       const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('读取图片失败'));reader.readAsDataURL(file);});

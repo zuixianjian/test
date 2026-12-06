@@ -141,12 +141,16 @@ renderDomainExecution=function(...args){growthRenderExecution(...args);const sav
 function refreshGrowthHome(){
   const host=document.getElementById('exec-subview-day');if(!host)return;
   let bar=document.getElementById('growth-home-actions');if(!bar){bar=document.createElement('section');bar.id='growth-home-actions';bar.setAttribute('aria-label','记录与回看');host.parentElement.insertBefore(bar,host);}
-  const ongoing=getDomainState().bounties.filter(b=>b.status==='accepted');
+  const ongoing=getDomainState().bounties.filter(b=>['published','accepted','achieved'].includes(b.status));
   bar.innerHTML=isChildSimpleMode()
     ?'<p class="child-home-hint">今天想做什么？选一件就好。</p><div class="growth-home-main">'+growthAction('✏️ 记一件事',"openGrowthObservation('self')")+(ongoing.length?growthAction('⚔️ 亲子挑战 · '+ongoing.length,'openGrowthChallenges()',true):'')+'</div>'
-    :'<div class="growth-home-main">'+growthAction('✏️ 记一件事',"openGrowthObservation('self')")+growthAction('🌱 回看这一周','openGrowthReview()',true)+(ongoing.length?growthAction('⚔️ 进行中的挑战 · '+ongoing.length,'openGrowthChallenges()',true):'')+'</div>';
+    :'<div class="growth-home-main">'+growthAction('✏️ 记一件事',"openGrowthObservation('self')")+growthAction('🌱 回看这一周','openGrowthReview()',true)+(ongoing.length?growthAction('⚔️ 待处理挑战 · '+ongoing.length,'openGrowthChallenges()',true):'')+'</div>';
 }
-function openGrowthChallenges(){growthDialog('growth-challenges-dialog','进行中的挑战',getDomainState().bounties.filter(b=>b.status==='accepted').map(b=>'<article class="growth-story-card"><h3>'+escapeIslandText(b.title)+'</h3><p>约定到 '+escapeIslandText(b.endDate)+'</p>'+growthAction('看看或提交记录','closeGrowthDialog(\'growth-challenges-dialog\');selectDomainBounty('+JSON.stringify(b.id)+');openBountyModal()',true)+'</article>').join('')||'<p>现在没有进行中的挑战。</p>');}
+function openGrowthChallenges(){
+  const labels={published:'📩 待接受挑战',accepted:'⚔️ 进行中',achieved:'🎁 已达标 · 待收奖回信'};
+  const list=getDomainState().bounties.filter(b=>['published','accepted','achieved'].includes(b.status));
+  growthDialog('growth-challenges-dialog','待处理的亲子挑战',list.map(b=>'<article class="growth-story-card"><h3>'+escapeIslandText(b.title)+'</h3><p>'+escapeIslandText((labels[b.status]||b.status)+' · 约定到 '+b.endDate)+'</p>'+growthAction('打开悬赏契约','closeGrowthDialog(\'growth-challenges-dialog\');selectDomainBounty('+JSON.stringify(b.id)+');openBountyModal()',true)+'</article>').join('')||'<p>现在没有待处理的挑战。</p>');
+}
 const growthHomeQueue=renderHomeExecutionQueue;
 renderHomeExecutionQueue=function(...args){growthHomeQueue(...args);refreshGrowthHome();};
 const growthRestoreViews=restoreBusinessViews;

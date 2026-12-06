@@ -83,6 +83,7 @@ function syncBountyDialogPresentation(){
       :'⚔️ 挑战进行中';
   }
   const homeTimer=document.getElementById('home-bounty-timer');
+  const homeCta=document.getElementById('home-bounty-cta');
   if(homeTimer&&bounty){
     const activeCount=(getDomainState().bounties||[]).filter(x=>['published','accepted','achieved'].includes(x.status)).length;
     const multiNote=activeCount>1?(' · 共 '+activeCount+' 项悬赏待处理'):'';
@@ -90,6 +91,13 @@ function syncBountyDialogPresentation(){
     else if(bounty.status==='unmet')homeTimer.textContent='❌ 家长核验未达标 · 已结案'+multiNote;
     else if(bounty.status==='redeemed')homeTimer.textContent='🏆 已完结 · 已确认收到奖励'+multiNote;
     else if(multiNote&&!homeTimer.textContent.includes('项悬赏'))homeTimer.textContent+=multiNote;
+  }
+  if(homeCta&&bounty){
+    if(bounty.status==='published'){homeCta.textContent='📩 查看悬赏并接受';homeCta.style.background='#eef4ff';homeCta.style.color='#1d4ed8';}
+    else if(bounty.status==='accepted'){homeCta.textContent=bounty.submittedAt?'📨 等待家长核验':'⚔️ 查看悬赏进度';homeCta.style.background='#fff3db';homeCta.style.color='#9a4a0c';}
+    else if(bounty.status==='achieved'){homeCta.textContent='🎁 已达标 · 确认收奖';homeCta.style.background='#e3f6ed';homeCta.style.color='#1f6f4a';}
+    else if(bounty.status==='unmet'){homeCta.textContent='❌ 未达标 · 查看结案';homeCta.style.background='#fdeeee';homeCta.style.color='#9b2c2c';}
+    else {homeCta.textContent='🏆 已完结 · 奖励已收到';homeCta.style.background='#dcfce7';homeCta.style.color='#15803d';}
   }
   syncBountyStepBar(bounty);
 }
@@ -109,7 +117,7 @@ function syncBountyStepBar(bounty){
     return;
   }
   const st=bounty.status||'published';
-  const hasProject=Boolean(bounty.linkedProjectId||(typeof bountyLinkedProject==='function'&&bountyLinkedProject(bounty)));
+  const hasProject=Boolean(typeof bountyLinkedProject==='function'?bountyLinkedProject(bounty):bounty.linkedProjectId);
   const submitted=Boolean(bounty.submittedAt);
   setStep('bounty-stage1-status','✓ ① 家长邮件发榜','done');
   if(st==='published'){

@@ -97,4 +97,14 @@ assert.equal(unmetTextEval.goalAchieved,false);
 const metTextEval=validateDomainExecution(textEvalNode,{metricValues:{m2:'完整背出'},metricConfirmations:{m2:true}});
 assert.equal(metTextEval.valid,true);
 assert.equal(metTextEval.goalAchieved,true);
+// Evaluate node unlocks after partial recurring practice without requiring Day N check-in; unmet evaluate does not fake 100% progress
+const partialEval=node({id:'eval-partial',archetype:'evaluate',isCheckinNode:true,frequency:'once',plannedDate:project.endDate,dependencies:[daily.id]});
+const partialState={projects:[project],nodesByProject:{[project.id]:[daily,partialEval]},records:[record(daily.id,project.startDate)],bounties:[]};
+assert.equal(scheduleDomain(partialState,project.endDate).find(t=>t.nodeId===partialEval.id).status,'ready');
+const unmetEvalRec={id:'eval-unmet-1',nodeId:partialEval.id,projectId:project.id,taskInstanceId:taskInstanceId(partialEval.id,project.endDate),scheduledDate:project.endDate,date:project.endDate,validated:true,outcome:'unmet',goalAchieved:false};
+assert.equal(projectProgress(project,[partialEval],[unmetEvalRec]).progress,0);
+assert.equal(projectProgress(project,[partialEval],[unmetEvalRec]).complete,false);
+// Accepted bounty linked to an active project does not emit a duplicate standalone bounty task
+const linkedBounty={id:'bounty-linked',title:'关联项目挑战',status:'accepted',acceptedDate:'2026-11-13',endDate:'2026-11-19',linkedProjectId:project.id};
+assert.equal(scheduleDomain({...state,bounties:[linkedBounty]},'2026-11-14').some(t=>t.bountyId===linkedBounty.id),false);
 console.log('PASS: recurrence, weighted nodes, late completion, per-day dependencies, evidence validation, evaluate node (met & unmet), actual metrics and independent bounty dates');

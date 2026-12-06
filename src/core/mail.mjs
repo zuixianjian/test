@@ -19,26 +19,51 @@ export const mailStatusMeta = {
   received: { icon: '📩', label: '家长来信' }
 };
 
+export function stripQuotedEmailReply(rawText = '') {
+  const lines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
+  const kept = [];
+  for (const line of lines) {
+    const trimmed = line.trim();
+    // Cut off at standard reply/quote delimiters across QQ, 163, Gmail, Apple Mail, Outlook
+    if (/^-{3,}\s*(?:原始邮件|Original Message)/i.test(trimmed)) break;
+    if (/^在\s*\d{4}[-年/].*写道\s*[:：]?$/.test(trimmed)) break;
+    if (/^On\s+.+wrote\s*[:：]?$/i.test(trimmed)) break;
+    if (/^(?:发件人|From|发送时间|Sent)\s*[:：]/i.test(trimmed) && kept.length > 0) break;
+    if (/^【(?:契约与关联项目|契约信息|目标达成情况|项目执行记录明细)】/.test(trimmed)) break;
+    if (/^[>》]/.test(trimmed)) continue;
+    kept.push(line);
+  }
+  return kept.join('\n').trim() || String(rawText || '').trim();
+}
+
 export function normalizeMailbox(value = {}) {
   const raw = value && typeof value === 'object' ? value : {};
   const threads = Array.isArray(raw.threads) ? raw.threads : [];
   const messages = Array.isArray(raw.messages) ? raw.messages : [];
   for (const t of threads) { if (t && typeof t === 'object') t.category = normalizeMailCategory(t.category); }
+  const adoptedPrincipleThreads = new Set(messages.filter(m => m && m.adoptedForPrincipleId && m.threadId).map(m => m.threadId));
   for (const m of messages) {
     if (!m || typeof m !== 'object') continue;
     m.category = normalizeMailCategory(m.category);
     if (m.direction === 'inbound' && !m.adoptedForPrincipleId && !m.adoptedForBountyId) {
+      const th = threads.find(t => t && t.id === m.threadId);
       const tags = extractMailTags(m.subject || m.displaySubject || '', m.metadata || {}, m.body || '');
-      if (tags.isNewBountyProposal && !tags.bountyId && !m.bountyId) {
+      const hasLinkedBounty = Boolean(tags.bountyId || m.bountyId || th?.bountyId);
+      const inAdoptedPrincipleThread = Boolean(m.threadId && adoptedPrincipleThreads.has(m.threadId));
+      if (tags.isNewBountyProposal && !hasLinkedBounty && !tags.isReply) {
         m.isNewBountyProposal = true;
         m.category = 'bounty';
-        const th = threads.find(t => t && t.id === m.threadId);
         if (th) th.category = 'bounty';
-      } else if (tags.isPrincipleProposal && !tags.principleId) {
+      } else if (hasLinkedBounty) {
+        m.isNewBountyProposal = false;
+        if (!m.bountyId && (tags.bountyId || th?.bountyId)) m.bountyId = tags.bountyId || th.bountyId;
+      }
+      if (tags.isPrincipleProposal && !tags.principleId && !hasLinkedBounty && !tags.isReply && !inAdoptedPrincipleThread) {
         m.isPrincipleProposal = true;
         m.category = 'principle';
-        const th = threads.find(t => t && t.id === m.threadId);
         if (th) th.category = 'principle';
+      } else if (tags.isReply || inAdoptedPrincipleThread) {
+        m.isPrincipleProposal = false;
       }
     }
   }
@@ -47,12 +72,14 @@ export function normalizeMailbox(value = {}) {
     threads,
     messages,
     lastFetchedAt: String(raw.lastFetchedAt || ''),
-    lastSyncError: String(raw.lastSyncError || '')
+    lastSyncError: String(raw.lastSyncError || ''),
+    ...(raw.localConfig ? { localConfig: raw.localConfig } : {})
   };
 }
 
 export function extractMailTags(subject = '', metadata = {}, body = '') {
   const text = String(subject || '').trim();
+  const isReply = /^(?:\s*(?:Re|Fwd|Fw|回复|答复|转发)\s*[:：]\s*)+/i.test(text);
   // Strip optional leading prefixes like "主题：", "标题：", "Subject:", "Re:", "回复：", emoji/brackets
   const normalizedSubject = text
     .replace(/^(?:\s*(?:Re|Fwd|Fw|Subject|主题|标题|回复|答复|转发)\s*[:：]\s*)+/i, '')
@@ -73,18 +100,18 @@ export function extractMailTags(subject = '', metadata = {}, body = '') {
   const action = String(metadata?.action || (actionMatch ? actionMatch[1] : '')).trim().toLowerCase();
   const bountyPrefixRe = /^(?:[【\[]\s*(?:悬赏|亲子挑战)\s*[】\]]|(?:悬赏|亲子挑战)\s*[:：])/;
   const principlePrefixRe = /^(?:[【\[]\s*(?:家风传承|家风传递|家风|家庭约定|约定|行为规范|规范)\s*[】\]]|(?:家风传承|家风传递|家风|家庭约定|约定|行为规范|规范)\s*[:：])/;
-  const isNewBountyProposal = bountyId.toUpperCase() === 'NEW' || action === 'publish' || bountyPrefixRe.test(normalizedSubject) || (!bountyId && bountyPrefixRe.test(normalizedBodyHead));
+  const isNewBountyProposal = bountyId.toUpperCase() === 'NEW' || action === 'publish' || (!isReply && (bountyPrefixRe.test(normalizedSubject) || (!bountyId && bountyPrefixRe.test(normalizedBodyHead))));
   const isPrincipleProposal = !isNewBountyProposal && !bountyId && (
     principleId.toUpperCase() === 'NEW' ||
     action === 'principle_propose' ||
-    principlePrefixRe.test(normalizedSubject) ||
-    principlePrefixRe.test(normalizedBodyHead)
+    (!isReply && (principlePrefixRe.test(normalizedSubject) || principlePrefixRe.test(normalizedBodyHead)))
   );
   return {
     bountyId: bountyId.toUpperCase() === 'NEW' ? '' : bountyId,
     principleId: principleId.toUpperCase() === 'NEW' ? '' : principleId,
     threadId,
     action,
+    isReply,
     isNewBountyProposal,
     isPrincipleProposal
   };
@@ -245,9 +272,9 @@ export function ingestRemoteInboxMessages(state, remoteMessages = [], at = new D
       status: 'received',
       category,
       bountyId: tags.bountyId || thread.bountyId || '',
-      action: tags.action || (tags.isNewBountyProposal ? 'publish' : (tags.isPrincipleProposal ? 'principle_propose' : '')),
-      isNewBountyProposal: Boolean(tags.isNewBountyProposal && !tags.bountyId),
-      isPrincipleProposal: Boolean(tags.isPrincipleProposal && !tags.principleId),
+      action: tags.action || (tags.isNewBountyProposal && !thread.bountyId ? 'publish' : (tags.isPrincipleProposal ? 'principle_propose' : '')),
+      isNewBountyProposal: Boolean(tags.isNewBountyProposal && !tags.bountyId && !thread.bountyId && !tags.isReply),
+      isPrincipleProposal: Boolean(tags.isPrincipleProposal && !tags.principleId && !tags.bountyId && !thread.bountyId && !tags.isReply),
       principleId: tags.principleId || '',
       adoptedForPrincipleId: '',
       from: String(raw.from || '').trim(),
@@ -321,16 +348,17 @@ export function parseBountyProposalFromMail(message) {
 
 export function parseBountyDecisionFromMail(message, fallbackReward = '') {
   const action = String(message?.action || message?.metadata?.action || '').toLowerCase();
-  const text = String(message?.body || '').trim();
+  const fullText = String(message?.body || '').trim();
+  const replyText = stripQuotedEmailReply(fullText);
   const subject = String(message?.displaySubject || message?.subject || '').trim();
-  const combined = subject + '\n' + text;
+  const combined = subject + '\n' + replyText;
   const rejected = action === 'reject' || /(?:未达标|未完成|未通过|暂未达标|还没达标|需要补做|继续加油再试)/.test(combined);
-  const rewardMatch = text.match(/(?:^|\n)\s*(?:发放奖励|奖励|心愿奖励|心愿)\s*[:：]\s*(.+)/);
+  const rewardMatch = replyText.match(/(?:^|[\n，,。；;])\s*(?:发放奖励|奖励|心愿奖励|心愿)\s*[:：]\s*([^\n]+)/);
   const awardedReward = (rewardMatch && rewardMatch[1].trim()) || fallbackReward || '家长邮件确认的荣誉与陪伴奖励';
   return {
     decision: rejected ? 'needs_work' : 'approved',
     awardedReward: awardedReward.slice(0, 120),
-    comment: text || subject || '家长已通过邮件确认完成并发放奖励'
+    comment: replyText || subject || '家长已通过邮件确认完成并发放奖励'
   };
 }
 

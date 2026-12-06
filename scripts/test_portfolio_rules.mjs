@@ -21,4 +21,9 @@ const history=historyEntries(state,{historyEntries:[]},restored),exported=histor
 assert.equal(portfolioExportEntry(entries.find(e=>e.key===key)).data.sourceSnapshot.data.validated,false);
 assert.ok(revisePortfolioMemory(achievements,'h',{title:'自己修好了书包',desc:'补上了松脱的扣子',date}));assert.equal(achievements.accidentalItems[0].versions[0].title,'生活小事');assert.throws(()=>revisePortfolioMemory(achievements,'a',{title:'改写成果',desc:'不允许',date}));
 const legacy=collectPortfolioSource(achievements,{kind:'record',id:'unverified',date,title:'旧执行记录',data:{validated:false,legacyUnverified:true}});assert.equal(portfolioEntries(achievements,state).find(e=>e.id===legacy.item.id).status,'legacy');
+const manualAch={id:'m-ach',date,title:'手动荣誉奖状',achievementKind:'manual',projectType:'study'};
+assert.equal(portfolioEntries({cultivationItems:[manualAch],accidentalItems:[]},state).find(e=>e.id==='m-ach').status,'manual');
+const unmetEvalCol=collectPortfolioSource(achievements,{kind:'record',id:'eval-u',date,title:'未达标评估',data:{validated:true,outcome:'unmet',goalAchieved:false}});
+const unmetEntry=portfolioEntries(achievements,state).find(e=>e.id===unmetEvalCol.item.id);
+assert.equal(unmetEntry.status,'attempted');assert.equal(unmetEntry.moment,'trying');
 console.log('PASS: factual source snapshots, idempotent collection, honest attempt status, personal annotation versions, atomic batch guards, evolving understanding, interest footprints and portable history exports');

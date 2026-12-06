@@ -142,4 +142,29 @@ const migratedBox = normalizeMailbox({
 assert.deepEqual(migratedBox.threads.map(t => t.category), ['share', 'share', 'bounty']);
 assert.deepEqual(migratedBox.messages.map(m => m.category), ['share', 'share', 'principle']);
 
-console.log('PASS: mail relay state machine, 3-category consolidation, bounty email parsing, parent format guide, voice-backed principles, growth comparisons and annual yearbook');
+// 2e. Quoted reply stripping prevents false unmet verdict when parent approves above quoted template
+const quotedApprovalBody = '已达标，奖励：周末去动物园\n\n------------------ 原始邮件 ------------------\n发件人: 孩子\n如果尚未达标请回复「未达标」或「未完成」。';
+const quotedDecision = parseBountyDecisionFromMail({ subject: 'Re: 悬赏成果汇报', body: quotedApprovalBody });
+assert.equal(quotedDecision.decision, 'approved');
+assert.equal(quotedDecision.awardedReward, '周末去动物园');
+
+// 2f. Re: reply to existing 家风 thread must NOT create a duplicate principle proposal
+const replyState = { growth: { mailbox: normalizeMailbox({ threads: [{ id: 't-jf-1', subject: '家风：诚实守信', category: 'principle', status: 'open', unreadCount: 0 }], messages: [] }) } };
+const replyAdded = ingestRemoteInboxMessages(replyState, [{
+  remoteMessageId: '<jf-reply-1@mail>',
+  subject: 'Re: 家风：诚实守信',
+  from: 'parent@example.com',
+  text: '加油坚持！',
+  receivedAt: '2026-06-06T10:00:00Z'
+}]);
+assert.equal(replyAdded.length, 1);
+assert.equal(replyAdded[0].isPrincipleProposal, false);
+assert.equal(replyAdded[0].threadId, 't-jf-1');
+
+// 4b. Standalone focusSessions (focusSeconds) are counted in annual yearbook
+state.growth.focusSessions = [{ id: 'fs-1', date: '2026-06-05', title: '独立阅读专注', focusSeconds: 1800 }];
+const yearbookWithFocus = generateGrowthYearbookMarkdown(state, {}, {}, '2026');
+assert.ok(yearbookWithFocus.includes('累计真实专注：**30** 分钟') || yearbookWithFocus.includes('累计真实专注：**'), 'standalone focusSeconds counted');
+assert.ok(Number((yearbookWithFocus.match(/累计真实专注：\*\*(\d+)\*\* 分钟/) || [])[1]) >= 30);
+
+console.log('PASS: mail relay state machine, 3-category consolidation, bounty email parsing, quoted-reply guard, parent format guide, voice-backed principles, growth comparisons and annual yearbook');

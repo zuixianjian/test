@@ -1,4 +1,4 @@
-import {domainId,domainDate,domainValidDate,domainShift,domainNode} from './domain.mjs';
+import {domainId,domainDate,domainValidDate,domainShift,domainNode,occurrenceDates} from './domain.mjs';
 
 // Personal Behavior Code (个人行为规范):
 // Categories: 《大学》八目 + 家风传递.
@@ -144,12 +144,15 @@ export function createPrinciplePractice(state,id,revisionId,request,today=domain
   const daysRaw=request.days===undefined||request.days===null||request.days===''?7:Number(request.days);
   const days=Math.round(daysRaw);
   const frequency=['daily','weekdays','weekly'].includes(request.frequency)?request.frequency:'daily';
-  const reqRaw=request.requiredCount===undefined||request.requiredCount===null||request.requiredCount===''?principleDefaultRequiredCount(days,frequency):Number(request.requiredCount);
-  const requiredCount=Math.round(reqRaw);
   if(!request.id||title.length<2||title.length>30||!domainValidDate(date)||date<today)throw Error('请填写2～30字行动名称，并选择今天或以后的计划日期。');
   if(!Number.isInteger(days)||days<3||days>90)throw Error('考察验证周期需设置在 3～90 天之间，确保有充分的长期践行过程。');
-  if(!Number.isInteger(requiredCount)||requiredCount<1||requiredCount>days)throw Error('达标践行次数需在 1～'+days+' 次之间。');
   const endDate=domainShift(date,days-1);
+  const actualOccurrences=occurrenceDates({plannedDate:date,frequency,scheduleVersions:[]},{startDate:date,endDate}).length;
+  if(actualOccurrences<1)throw Error('所选周期与频次内没有可执行日期，请调整考察天数或频次。');
+  const defaultReq=Math.max(1,Math.min(actualOccurrences,principleDefaultRequiredCount(days,frequency)));
+  const reqRaw=request.requiredCount===undefined||request.requiredCount===null||request.requiredCount===''?defaultReq:Number(request.requiredCount);
+  const requiredCount=Math.round(reqRaw);
+  if(!Number.isInteger(requiredCount)||requiredCount<1||requiredCount>actualOccurrences)throw Error('在当前周期与频次下共有 '+actualOccurrences+' 个践行日，达标践行次数需在 1～'+actualOccurrences+' 次之间。');
   const project={id:domainId('project'),title:('验证 · '+title).slice(0,30),desc:'来自考察期行为规范：《'+item.title+'》\n'+item.statement+'\n考察周期：'+days+' 天（达标要求：≥'+requiredCount+' 次真实践行 + 达标评估 + 验证复盘）',pavilion:'cultivation',category:'修身立宪',startDate:date,endDate,status:'active',completedDays:[],isArchived:false,sourcePrincipleId:id,sourcePrincipleRevisionId:revisionId};
   const origin={id,revisionId};
   const goalNode=domainNode({

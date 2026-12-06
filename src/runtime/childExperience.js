@@ -12,7 +12,7 @@ function installChildExperience(){
 function openChildToday(){switchMainSection('island');switchHomeGlobalView('exec');switchExecSubView('day');}
 function openChildRecords(kind='all'){
   saveGrowthJournalDraft();const result=enterSecondaryWorkspace('achieve','specialized');
-  if(kind!=='all'&&simpleHallKindNames[kind]){simpleHall.kind=kind;updateAchieveWorkspaceLiveDOM();}return result;
+  if(kind!=='all'&&typeof setSimpleHallCategory==='function'&&(simpleHallKindNames[kind]||(typeof achievementHallCategories==='function'&&achievementHallCategories().some(c=>c.id===kind)))){setSimpleHallCategory(kind);}return result;
 }
 function openChildEmptyAction(){if(isChildSimpleMode())return openGrowthObservation('self');switchHomeGlobalView('plan');}
 function openChildBlockedTask(id){

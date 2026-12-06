@@ -24,4 +24,8 @@ fault.export=1;win.NOTE_STATE.journalText='core-saved';assert.equal(await storag
 files.set(primary,'{manual corruption');await assert.rejects(storage.hydrateRuntimeFromVault());assert.equal(await storage.syncRuntimeToVault(),false);assert.equal(files.get(primary),'{manual corruption');await storage.dispose();
 files.set(primary,JSON.stringify({schemaVersion:3,projects:[],records:[]}));
 storage=new VaultStorageAdapter(app,settings);await assert.rejects(storage.hydrateRuntimeFromVault(),/domain_state.json/);assert.equal(await storage.syncRuntimeToVault(),false);assert.equal(JSON.parse(files.get(primary)).stores,undefined);await storage.dispose();
+// Empty legacy projects.json without projects.revision.json must NOT wipe primary.projects
+files.set(primary,JSON.stringify({schemaVersion:3,storageRevision:5,projects:[{id:'p-keep',title:'保留项目',pavilion:'study',startDate:'2026-06-01',endDate:'2026-06-10'}],nodesByProject:{'p-keep':[]},edgesByProject:{},records:[],stores:{USER_PROFILE_STATE:{settings:{}},GANTT_PROJECTS:[{id:'p-keep',title:'保留项目',pavilion:'study',startDate:'2026-06-01',endDate:'2026-06-10'}],PROJECT_CANVAS_STORE:{},PAVILION_META:{},TREASURY_STATE:{},ACHIEVEMENT_STATE:{},NOTE_STATE:{journalText:'',historyEntries:[]},BOUNTY_STATE:null,INQUIRY_POOL_STATE:[]}}));
+files.set('成长档案/01_School_校史馆/projects.json','[]');
+storage=new VaultStorageAdapter(app,settings);await storage.hydrateRuntimeFromVault();assert.equal(win.GANTT_PROJECTS.length,1);assert.equal(win.GANTT_PROJECTS[0].id,'p-keep');await storage.dispose();
 console.log('PASS: default 成长档案 root, lazy folders, zero redundant JSONs, strict rename contract, serialized saves, interrupted-write journal recovery, separate export warnings and corrupt-primary protection');

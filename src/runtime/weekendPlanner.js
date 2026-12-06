@@ -110,7 +110,7 @@ function renderWeekendPlanningWizard() {
   if (!host || !weekendWizardState) return;
   const s = weekendWizardState, state = getDomainState(), today = domainDate(), weekStart = growthWeekStart(today);
   const weekRecords = (state.records || []).filter(r => r.date >= weekStart && r.date <= today);
-  const weekFocus = Math.floor((weekRecords.reduce((a, r) => a + (Number(r.focusSeconds) || 0), 0) + (growthData().focusSessions || []).filter(f => f.date >= weekStart && f.date <= today).reduce((a, f) => a + (Number(f.elapsedSeconds) || 0), 0)) / 60);
+  const weekFocus = Math.floor((weekRecords.reduce((a, r) => a + (Number(r.focusSeconds) || 0), 0) + (growthData().focusSessions || []).filter(f => f.date >= weekStart && f.date <= today).reduce((a, f) => a + (Number(f.focusSeconds ?? f.elapsedSeconds) || 0), 0)) / 60);
   const weekObs = (growthData().observations || []).filter(o => o.date >= weekStart && o.date <= today);
   const unreadMail = typeof familyMailUnreadCount === 'function' ? familyMailUnreadCount() : 0;
   const stepper = '<div class="weekend-stepper">' + [1, 2, 3].map(n => '<button type="button" class="modal-3d-btn parchment" aria-pressed="' + (s.step === n) + '" onclick="setWeekendWizardStep(' + n + ')">' + ({ 1: '1. 本周真实收获', 2: '2. 挑下周 1～3 件小事', 3: '3. 沉淀规范或寄家书' }[n]) + '</button>').join('') + '</div>';

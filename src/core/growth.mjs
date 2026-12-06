@@ -29,8 +29,8 @@ export function growthWeekSources(state,note,date=domainDate(),achievements={}) 
   const from=growthWeekStart(date),within=d=>domainValidDate(d)&&d>=from&&d<=date;
   const entries=historyEntries(state,note,achievements);
   return entries.filter(entry=>within(entry.date)&&!['week','collection'].includes(entry.kind)&&
-    (entry.kind!=='record'||['passed','attempted'].includes(entry.status))&&
-    !(entry.kind==='achievement'&&entry.data.sourceRecordId&&entries.some(source=>source.kind==='record'&&source.id===entry.data.sourceRecordId&&within(source.date)&&['passed','attempted'].includes(source.status))))
+    (entry.kind!=='record'||['passed','attempted','unmet'].includes(entry.status))&&
+    !(entry.kind==='achievement'&&entry.data.sourceRecordId&&entries.some(source=>source.kind==='record'&&source.id===entry.data.sourceRecordId&&within(source.date)&&['passed','attempted','unmet'].includes(source.status))))
     .map(({kind,id,date,title})=>({kind,id,date,title}));
 }
 /** Family repairs have their own lifecycle; they never reduce a child's daily rate. */
@@ -55,7 +55,7 @@ export function buildGrowthComparisons(state) {
     const first=items[0],latest=items[items.length-1];
     const proj=(state.projects||[]).find(p=>p.id===first.projectId);
     const totalMinutes=Math.floor(items.reduce((s,r)=>s+(Number(r.focusSeconds)||0),0)/60);
-    const passedCount=items.filter(r=>r.validated).length;
+    const passedCount=items.filter(r=>r.validated&&r.goalAchieved!==false&&r.outcome!=='unmet').length;
     const spanDays=Math.max(0,Math.round((new Date(latest.date+'T12:00:00')-new Date(first.date+'T12:00:00'))/86400000));
     list.push({
       key,
@@ -77,8 +77,8 @@ export function buildGrowthComparisons(state) {
 export function generateGrowthYearbookMarkdown(state,note,achievements={},year=domainDate().slice(0,4)) {
   const inYear=d=>typeof d==='string'&&d.startsWith(year+'-');
   const records=(state.records||[]).filter(r=>inYear(r.date));
-  const passed=records.filter(r=>r.validated);
-  const totalFocusMin=Math.floor((records.reduce((s,r)=>s+(Number(r.focusSeconds)||0),0)+((state.growth?.focusSessions||[]).filter(f=>inYear(f.date)).reduce((s,f)=>s+(Number(f.elapsedSeconds)||0),0)))/60);
+  const passed=records.filter(r=>r.validated&&r.goalAchieved!==false&&r.outcome!=='unmet');
+  const totalFocusMin=Math.floor((records.reduce((s,r)=>s+(Number(r.focusSeconds)||0),0)+((state.growth?.focusSessions||[]).filter(f=>inYear(f.date)).reduce((s,f)=>s+(Number(f.focusSeconds??f.elapsedSeconds)||0),0)))/60);
   const observations=(state.growth?.observations||[]).filter(o=>inYear(o.date));
   const principles=(state.growth?.principles||[]).filter(p=>!p.archived&&inYear(p.date));
   const highlights=(achievements.accidentalItems||[]).filter(h=>inYear(h.date));

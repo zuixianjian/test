@@ -56,4 +56,6 @@ assert.equal(promoted.promoted,true);assert.equal(principleStage(fromModule),'fo
 // Source 2: Parent email agreement + 家风传承 category
 const fromParent=savePersonalPrinciple(state,{title:'诚实守信、答应就做到',statement:'答应家人和同学的事要做到，做不到提前沟通',step:'jiafeng',formationOrigin:'parent_email',sourceMailMessageId:'<parent-jiafeng-1@mail>',sourceMailFrom:'dad@example.com'},[],null,date+'T17:00:00');
 assert.equal(fromParent.step,'jiafeng');assert.equal(fromParent.formationOrigin,'parent_email');assert.equal(principleStage(fromParent),'probation');
+// Reject impossible requiredCount > actual occurrences (e.g. 7-day weekly plan has only 1 occurrence)
+assert.throws(()=>createPrinciplePractice(state,fromParent.id,fromParent.revisionId,{id:'impossible-weekly',title:'每周一次核对',date,days:7,frequency:'weekly',requiredCount:3},date),/1～1/);
 console.log('PASS: personal source identities, atomic validation, immutable understanding versions, stale guards, explicit action idempotency, 4-node long-term probation verification gate, family heritage category and shared history/week sources');
