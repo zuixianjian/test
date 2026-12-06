@@ -404,7 +404,7 @@ function renderFamilyMailboxBody() {
   const statusBanner = cfg.configured
     ? '<div class="mail-relay-pill is-ready">🟢 自建中继已配置：<strong>' + escapeIslandText(cfg.childEmail) + '</strong> ⇄ <strong>' + escapeIslandText(cfg.parentEmail) + '</strong>' + (box.lastFetchedAt ? ' · 上次收信 ' + escapeIslandText(box.lastFetchedAt.slice(0, 16).replace('T', ' ')) : '') + '</div>'
     : '<div class="mail-relay-pill is-warn">🟡 尚未配置自建邮件中继服务器（点击右侧「配置中继」填写 URL / Token / 双方邮箱后即可真实收发）</div>';
-  const tabs = [['all', '📥 全部'], ['bounty', '⚔️ 悬赏往来'], ['share', '💌 成长家书'], ['family', '🤝 家庭协商'], ['principle', '📜 行为规范'], ['inquiry', '❓ 问题讨论']];
+  const tabs = [['all', '📥 全部'], ['bounty', '⚔️ 悬赏往来'], ['principle', '📜 行为规范与家风'], ['share', '💌 成长家书']];
   const threadListHtml = threads.map(t => {
     const msgs = box.messages.filter(m => m.threadId === t.id), last = msgs[msgs.length - 1], cat = mailCategoryMeta[t.category] || mailCategoryMeta.share;
     return '<button type="button" class="mailbox-thread-item' + (active?.id === t.id ? ' is-active' : '') + '" onclick="selectFamilyMailThread(' + escapeIslandText(JSON.stringify(t.id)) + ')">'

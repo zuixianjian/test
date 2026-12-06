@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { composeMailMessage, markMailSendResult, ingestRemoteInboxMessages, parseBountyProposalFromMail, parseBountyDecisionFromMail, parsePrincipleProposalFromMail, buildParentMailFormatGuide } from '../src/core/mail.mjs';
+import { composeMailMessage, markMailSendResult, ingestRemoteInboxMessages, parseBountyProposalFromMail, parseBountyDecisionFromMail, parsePrincipleProposalFromMail, buildParentMailFormatGuide, mailCategoryMeta, normalizeMailbox } from '../src/core/mail.mjs';
 import { buildGrowthComparisons, generateGrowthYearbookMarkdown, normalizeGrowthState } from '../src/core/growth.mjs';
 import { savePersonalPrinciple } from '../src/core/principles.mjs';
 
@@ -114,4 +114,13 @@ assert.ok(guide.body.includes('悬赏：') && guide.body.includes('验收标准�
 assert.ok(guide.body.includes('奖励：') && guide.body.includes('未完成'));
 assert.ok(guide.body.includes('kid@qq.com') && guide.body.includes('parent@qq.com'));
 
-console.log('PASS: mail relay state machine, bounty email parsing, parent format guide, voice-backed principles, growth comparisons and annual yearbook');
+// 2d. Mail categories consolidated to 3 real types; legacy non-interactive categories normalize to share (成长家书)
+assert.deepEqual(Object.keys(mailCategoryMeta), ['bounty', 'principle', 'share']);
+const migratedBox = normalizeMailbox({
+  threads: [{ id: 't-old-1', category: 'family' }, { id: 't-old-2', category: 'inquiry' }, { id: 't-b', category: 'bounty' }],
+  messages: [{ id: 'm-old-1', category: 'family' }, { id: 'm-old-2', category: 'inquiry' }, { id: 'm-p', category: 'principle' }]
+});
+assert.deepEqual(migratedBox.threads.map(t => t.category), ['share', 'share', 'bounty']);
+assert.deepEqual(migratedBox.messages.map(m => m.category), ['share', 'share', 'principle']);
+
+console.log('PASS: mail relay state machine, 3-category consolidation, bounty email parsing, parent format guide, voice-backed principles, growth comparisons and annual yearbook');

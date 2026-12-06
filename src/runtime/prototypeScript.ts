@@ -12198,11 +12198,14 @@ function projectTimelineCells(project,nodes,records,range){
 
 const mailCategoryMeta = {
   bounty: { icon: '⚔️', label: '悬赏契约往来' },
-  share: { icon: '💌', label: '成长分享家书' },
-  family: { icon: '🤝', label: '家庭约定协商' },
-  inquiry: { icon: '❓', label: '问题求助与讨论' },
-  principle: { icon: '📜', label: '行为规范见证' }
+  principle: { icon: '📜', label: '行为规范与家风' },
+  share: { icon: '💌', label: '成长家书' }
 };
+
+function normalizeMailCategory(value = '') {
+  const key = String(value || '').trim();
+  return key === 'bounty' || key === 'principle' ? key : 'share';
+}
 
 const mailStatusMeta = {
   queued: { icon: '⏳', label: '待发送（本地暂存）' },
@@ -12214,10 +12217,14 @@ const mailStatusMeta = {
 
 function normalizeMailbox(value = {}) {
   const raw = value && typeof value === 'object' ? value : {};
+  const threads = Array.isArray(raw.threads) ? raw.threads : [];
+  const messages = Array.isArray(raw.messages) ? raw.messages : [];
+  for (const t of threads) { if (t && typeof t === 'object') t.category = normalizeMailCategory(t.category); }
+  for (const m of messages) { if (m && typeof m === 'object') m.category = normalizeMailCategory(m.category); }
   return {
     schemaVersion: 1,
-    threads: Array.isArray(raw.threads) ? raw.threads : [],
-    messages: Array.isArray(raw.messages) ? raw.messages : [],
+    threads,
+    messages,
     lastFetchedAt: String(raw.lastFetchedAt || ''),
     lastSyncError: String(raw.lastSyncError || '')
   };
@@ -12269,7 +12276,7 @@ function composeMailMessage(state, input, at = new Date().toISOString()) {
   const media = Array.isArray(input.media) ? input.media.filter(m => m && m.path) : [];
   if (!subject || subject.length > 120) throw Error('请填写 1～120 字的邮件主题。');
   if (!body && !media.length) throw Error('请写几句话，或附带照片、视频或录音后再发信。');
-  const category = Object.prototype.hasOwnProperty.call(mailCategoryMeta, input.category) ? input.category : 'share';
+  const category = normalizeMailCategory(input.category);
   const bountyId = String(input.bountyId || '').trim();
   const sourceRefs = Array.isArray(input.sourceRefs) ? input.sourceRefs.slice(0, 20) : [];
   let thread = input.threadId ? box.threads.find(t => t.id === input.threadId) : null;
@@ -12372,9 +12379,11 @@ function ingestRemoteInboxMessages(state, remoteMessages = [], at = new Date().t
         thread = box.threads.find(t => String(t.subject || '').replace(/^(?:\s*(?:Re|Fwd|回复|答复)\s*[:：]\s*)+/i, '').trim() === normalizedBase) || null;
       }
     }
-    const category = Object.prototype.hasOwnProperty.call(mailCategoryMeta, raw.category)
-      ? raw.category
-      : (tags.bountyId || tags.isNewBountyProposal ? 'bounty' : (tags.principleId || tags.isPrincipleProposal ? 'principle' : 'share'));
+    const category = tags.bountyId || tags.isNewBountyProposal
+      ? 'bounty'
+      : (tags.principleId || tags.isPrincipleProposal
+        ? 'principle'
+        : normalizeMailCategory(raw.category));
     const receivedAt = String(raw.receivedAt || raw.date || at);
     const validDate = /^\d{4}-\d{2}-\d{2}/.test(receivedAt) ? receivedAt.slice(0, 10) : domainDate(new Date(at));
     if (!thread) {
@@ -16022,7 +16031,7 @@ renderInquiryPoolList=function(){
     return '<article class="growth-story-card"><h3>'+escapeIslandText(inquiry.question)+'</h3><p>'+escapeIslandText(inquiry.guide||'和可信任的人一起想一想，允许有不同看法。')+'</p>'+(inquiry.classicFull||inquiry.classic?'<details><summary>当时保存的经典参考（可讨论）</summary><p>'+escapeIslandText(inquiry.classicFull||inquiry.classic)+'</p></details>':'')+'<p><strong>'+status+'</strong>'+(progress?' · 行动'+(progress.complete?'已完成，问题是否改善由你决定':'进行中 '+progress.progress+'%'):'')+'</p>'+
       (project?growthAction('看看关联行动','closeInquiryModal();enterTertiaryWorkspace('+JSON.stringify(project.id)+')',true):growthInput('growth-inquiry-action-'+inquiry.id,'如果愿意，我想先试……（也可不建计划）','先观察一件相关的小事')+growthAction('把这个小行动放进计划','convertInquiryToPlan('+JSON.stringify(inquiry.id)+')',true))+
       ((inquiry.media||[]).length?'<div class="mailbox-msg-media">'+(inquiry.media||[]).map(m=>growthAction('📎 '+m.name,'openDomainMedia('+JSON.stringify(m.id)+')',true)).join('')+'</div>':'')+
-      growthAction('📮 寄信和爸爸妈妈一起想','closeInquiryModal();openShareItemByMail('+JSON.stringify({category:'inquiry',dialogTitle:'📮 把这个问题寄给爸爸妈妈一起想',subject:'我想请教一个问题：'+inquiry.question.slice(0,40),body:'爸爸妈妈好！我最近有一个好奇/困惑：\n'+inquiry.question+'\n\n你们是怎么想的呢？',media:inquiry.media||[]})+')',true)+
+      growthAction('📮 寄信和爸爸妈妈一起想','closeInquiryModal();openShareItemByMail('+JSON.stringify({category:'share',dialogTitle:'📮 把这个问题寄给爸爸妈妈一起想',subject:'我想请教一个问题：'+inquiry.question.slice(0,40),body:'爸爸妈妈好！我最近有一个好奇/困惑：\n'+inquiry.question+'\n\n你们是怎么想的呢？',media:inquiry.media||[]})+')',true)+
       '<details><summary>后来有变化吗？</summary><label class="growth-field">我的感受<select id="growth-inquiry-status-'+inquiry.id+'"><option value="">请选择，也可以以后再答</option>'+Object.entries(inquiryFeedbackNames).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label>'+growthInput('growth-inquiry-feedback-'+inquiry.id,'想补充的话（选填）')+growthAction('保存我的反馈','saveInquiryFeedback('+JSON.stringify(inquiry.id)+')')+'</details>'+
       (inquiry.followups||[]).map(f=>'<p class="growth-muted">'+escapeIslandText(f.date+' · '+inquiryFeedbackNames[f.status]+' '+(f.text||''))+'</p>').join('')+'</article>';
   }).join('')||'<p>好奇、困惑和暂时不知道，都可以记录在这里。</p>';
@@ -16057,7 +16066,7 @@ openFamilyPactModal=function(){
     const status=v.repairStatus||'planned',canClose=repairCanClose(v,state),closed=status==='confirmed';
     return '<article class="growth-story-card"><p>'+escapeIslandText(v.date||v.time?.slice(0,10)||'历史日期')+' · '+escapeIslandText(v.reason)+'</p><p>责任主体：'+escapeIslandText(clauseActorNames[v.actor]||'孩子')+' · '+(closed?'双方已确认修复':canClose?'行动已完成，等待一起回看':'还在沟通或尝试改善')+'</p>'+(v.remedyProjectId?growthAction('看看约定的改善行动','closeFamilyPactModal();enterTertiaryWorkspace('+JSON.stringify(v.remedyProjectId)+')',true):'')+(!closed?'<label><input type="checkbox" id="repair-child-'+v.id+'">孩子确认已一起回看</label><label><input type="checkbox" id="repair-guardian-'+v.id+'">家长确认已一起回看</label>'+growthInput('repair-note-'+v.id,'我们怎样修复了影响？')+growthAction('共同确认这次修复','confirmFamilyRepair('+JSON.stringify(v.id)+')',true):'<p>'+escapeIslandText(v.repairNote||'')+'</p>')+'</article>';
   }).join('');
-  modal.innerHTML='<div class="growth-sheet"><header><h2>我们的家庭约定 · '+(f.signedAt?'第'+f.version+'版':'尚未确认')+'</h2>'+growthAction('关闭','closeFamilyPactModal()',true)+'</header><div class="growth-sheet-body"><p>'+escapeIslandText((f.childName||'孩子')+' 与 '+(f.guardianNames||'家长'))+'</p><ul>'+f.clauses.map(c=>'<li>'+escapeIslandText((clauseActorNames[c.actor]||'孩子')+'：'+c.text)+'</li>').join('')+'</ul>'+growthAction('一起修改约定','openFamilyProfile()',true)+growthAction('📮 寄邮件协商家庭约定','closeFamilyPactModal();openShareItemByMail('+JSON.stringify({category:'family',dialogTitle:'📮 给爸爸妈妈写信协商家庭约定',subject:'想和爸爸妈妈商量我们的家庭约定（第'+(f.version||0)+'版）',body:'爸爸妈妈好！我想一起商量我们的家庭约定：\n'+(f.clauses||[]).map((c,i)=>(i+1)+'. '+(clauseActorNames[c.actor]||'孩子')+'：'+c.text).join('\n')+'\n\n我的想法是：'})+')',true)+growthAction('导出约定','printFamilyPact()',true)+
+  modal.innerHTML='<div class="growth-sheet"><header><h2>我们的家庭约定 · '+(f.signedAt?'第'+f.version+'版':'尚未确认')+'</h2>'+growthAction('关闭','closeFamilyPactModal()',true)+'</header><div class="growth-sheet-body"><p>'+escapeIslandText((f.childName||'孩子')+' 与 '+(f.guardianNames||'家长'))+'</p><ul>'+f.clauses.map(c=>'<li>'+escapeIslandText((clauseActorNames[c.actor]||'孩子')+'：'+c.text)+'</li>').join('')+'</ul>'+growthAction('一起修改约定','openFamilyProfile()',true)+growthAction('📮 寄邮件协商家庭约定','closeFamilyPactModal();openShareItemByMail('+JSON.stringify({category:'share',dialogTitle:'📮 给爸爸妈妈写信协商家庭约定',subject:'想和爸爸妈妈商量我们的家庭约定（第'+(f.version||0)+'版）',body:'爸爸妈妈好！我想一起商量我们的家庭约定：\n'+(f.clauses||[]).map((c,i)=>(i+1)+'. '+(clauseActorNames[c.actor]||'孩子')+'：'+c.text).join('\n')+'\n\n我的想法是：'})+')',true)+growthAction('导出约定','printFamilyPact()',true)+
     '<details><summary>有件事没有按约定做到，想一起商量</summary><p>记录具体事实和需要修复的影响，不评价谁是“好孩子”。</p><label class="growth-field">这次涉及的约定<select id="pact-violation-clause">'+f.clauses.map(c=>'<option value="'+c.id+'">'+escapeIslandText((clauseActorNames[c.actor]||'孩子')+'：'+c.text)+'</option>').join('')+'</select></label>'+growthInput('pact-violation-reason','发生了什么？','', 'text')+growthInput('pact-remedy-action','我们商量愿意尝试的改善行动','', 'text')+growthInput('pact-remedy-days','尝试几天？（1～30天，可调整）',1,'number')+'<label><input id="pact-violation-confirm-chk" type="checkbox">双方已平静核实，并同意这个改善行动</label>'+growthAction('记录并试一试','submitPactViolationAdjudication()')+'</details><section id="pact-violation-history-list"><h3>以前的沟通与修复</h3>'+(history||'<p>还没有记录。</p>')+'</section><p class="growth-muted">这是本机共同记录，不提供家长身份认证，也不是法律签署。历史记录不会扣减今天的约定进度。</p></div></div>';
   modal.classList.add('growth-modal');modal.style.display='flex';
 };
@@ -16495,7 +16504,7 @@ function renderFamilyMailboxBody() {
   const statusBanner = cfg.configured
     ? '<div class="mail-relay-pill is-ready">🟢 自建中继已配置：<strong>' + escapeIslandText(cfg.childEmail) + '</strong> ⇄ <strong>' + escapeIslandText(cfg.parentEmail) + '</strong>' + (box.lastFetchedAt ? ' · 上次收信 ' + escapeIslandText(box.lastFetchedAt.slice(0, 16).replace('T', ' ')) : '') + '</div>'
     : '<div class="mail-relay-pill is-warn">🟡 尚未配置自建邮件中继服务器（点击右侧「配置中继」填写 URL / Token / 双方邮箱后即可真实收发）</div>';
-  const tabs = [['all', '📥 全部'], ['bounty', '⚔️ 悬赏往来'], ['share', '💌 成长家书'], ['family', '🤝 家庭协商'], ['principle', '📜 行为规范'], ['inquiry', '❓ 问题讨论']];
+  const tabs = [['all', '📥 全部'], ['bounty', '⚔️ 悬赏往来'], ['principle', '📜 行为规范与家风'], ['share', '💌 成长家书']];
   const threadListHtml = threads.map(t => {
     const msgs = box.messages.filter(m => m.threadId === t.id), last = msgs[msgs.length - 1], cat = mailCategoryMeta[t.category] || mailCategoryMeta.share;
     return '<button type="button" class="mailbox-thread-item' + (active?.id === t.id ? ' is-active' : '') + '" onclick="selectFamilyMailThread(' + escapeIslandText(JSON.stringify(t.id)) + ')">'
@@ -19606,6 +19615,7 @@ window.addEventListener('youth-island:domain-event',()=>{
   if (typeof projectLifecycleError === "function") (window as any).projectLifecycleError = projectLifecycleError;
   if (typeof projectTimelineRange === "function") (window as any).projectTimelineRange = projectTimelineRange;
   if (typeof projectTimelineCells === "function") (window as any).projectTimelineCells = projectTimelineCells;
+  if (typeof normalizeMailCategory === "function") (window as any).normalizeMailCategory = normalizeMailCategory;
   if (typeof normalizeMailbox === "function") (window as any).normalizeMailbox = normalizeMailbox;
   if (typeof extractMailTags === "function") (window as any).extractMailTags = extractMailTags;
   if (typeof buildTaggedMailSubject === "function") (window as any).buildTaggedMailSubject = buildTaggedMailSubject;

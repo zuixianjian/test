@@ -13,7 +13,7 @@ export function personalPrincipleMarkdown(item: any): string {
 }
 
 export function familyMailThreadMarkdown(thread: any, messages: any[] = []): string {
-  const cats: Record<string,string> = {bounty:"悬赏契约往来",share:"成长分享家书",family:"家庭约定协商",inquiry:"问题求助与讨论",principle:"行为规范见证"};
+  const cats: Record<string,string> = {bounty:"悬赏契约往来",principle:"行为规范与家风",share:"成长家书"};
   const statuses: Record<string,string> = {queued:"待发送",sending:"发送中",sent:"已真实发出",failed:"发送失败",received:"家长来信"};
   const ordered = [...messages].sort((a, b) => String(a.createdAt || "").localeCompare(String(b.createdAt || "")));
   return `---\ntype: family-mail-thread\ngenerated_by: youth-holistic-growth-island\nthread_id: ${JSON.stringify(thread.id)}\ncategory: ${JSON.stringify(thread.category || "share")}\nbounty_id: ${JSON.stringify(thread.bountyId || "")}\n---\n\n# 📮 ${thread.subject || "亲子书信"}\n\n分类：${cats[thread.category] || thread.category || "成长家书"}${thread.bountyId ? ` · 关联悬赏契约：${thread.bountyId}` : ""}\n\n${ordered.map(m => `## ${m.date || ""} · ${m.direction === "inbound" ? `📩 ${m.senderName || "家长"}来信` : `📤 寄给 ${m.recipientName || "家长"}`}（${statuses[m.status] || m.status}）\n- 发件人：${m.from || m.senderName || "未记录"}\n- 收件人：${m.to || m.recipientName || "未记录"}\n- 远程邮件ID：${m.remoteMessageId || "尚未发出"}\n${m.errorMessage ? `- 发送说明：${m.errorMessage}\n` : ""}\n${m.body || ""}\n\n${m.media?.length ? mediaMarkdown(m.media) + "\n\n" : ""}`).join("\n---\n\n")}\n本文件由亲子邮箱真实往来邮件投影生成，供长期翻阅珍藏。\n`;

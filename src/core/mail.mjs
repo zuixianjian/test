@@ -2,11 +2,14 @@ import { domainId, domainDate } from './domain.mjs';
 
 export const mailCategoryMeta = {
   bounty: { icon: '⚔️', label: '悬赏契约往来' },
-  share: { icon: '💌', label: '成长分享家书' },
-  family: { icon: '🤝', label: '家庭约定协商' },
-  inquiry: { icon: '❓', label: '问题求助与讨论' },
-  principle: { icon: '📜', label: '行为规范见证' }
+  principle: { icon: '📜', label: '行为规范与家风' },
+  share: { icon: '💌', label: '成长家书' }
 };
+
+export function normalizeMailCategory(value = '') {
+  const key = String(value || '').trim();
+  return key === 'bounty' || key === 'principle' ? key : 'share';
+}
 
 export const mailStatusMeta = {
   queued: { icon: '⏳', label: '待发送（本地暂存）' },
@@ -18,10 +21,14 @@ export const mailStatusMeta = {
 
 export function normalizeMailbox(value = {}) {
   const raw = value && typeof value === 'object' ? value : {};
+  const threads = Array.isArray(raw.threads) ? raw.threads : [];
+  const messages = Array.isArray(raw.messages) ? raw.messages : [];
+  for (const t of threads) { if (t && typeof t === 'object') t.category = normalizeMailCategory(t.category); }
+  for (const m of messages) { if (m && typeof m === 'object') m.category = normalizeMailCategory(m.category); }
   return {
     schemaVersion: 1,
-    threads: Array.isArray(raw.threads) ? raw.threads : [],
-    messages: Array.isArray(raw.messages) ? raw.messages : [],
+    threads,
+    messages,
     lastFetchedAt: String(raw.lastFetchedAt || ''),
     lastSyncError: String(raw.lastSyncError || '')
   };
@@ -73,7 +80,7 @@ export function composeMailMessage(state, input, at = new Date().toISOString()) 
   const media = Array.isArray(input.media) ? input.media.filter(m => m && m.path) : [];
   if (!subject || subject.length > 120) throw Error('请填写 1～120 字的邮件主题。');
   if (!body && !media.length) throw Error('请写几句话，或附带照片、视频或录音后再发信。');
-  const category = Object.prototype.hasOwnProperty.call(mailCategoryMeta, input.category) ? input.category : 'share';
+  const category = normalizeMailCategory(input.category);
   const bountyId = String(input.bountyId || '').trim();
   const sourceRefs = Array.isArray(input.sourceRefs) ? input.sourceRefs.slice(0, 20) : [];
   let thread = input.threadId ? box.threads.find(t => t.id === input.threadId) : null;
@@ -176,9 +183,11 @@ export function ingestRemoteInboxMessages(state, remoteMessages = [], at = new D
         thread = box.threads.find(t => String(t.subject || '').replace(/^(?:\s*(?:Re|Fwd|回复|答复)\s*[:：]\s*)+/i, '').trim() === normalizedBase) || null;
       }
     }
-    const category = Object.prototype.hasOwnProperty.call(mailCategoryMeta, raw.category)
-      ? raw.category
-      : (tags.bountyId || tags.isNewBountyProposal ? 'bounty' : (tags.principleId || tags.isPrincipleProposal ? 'principle' : 'share'));
+    const category = tags.bountyId || tags.isNewBountyProposal
+      ? 'bounty'
+      : (tags.principleId || tags.isPrincipleProposal
+        ? 'principle'
+        : normalizeMailCategory(raw.category));
     const receivedAt = String(raw.receivedAt || raw.date || at);
     const validDate = /^\d{4}-\d{2}-\d{2}/.test(receivedAt) ? receivedAt.slice(0, 10) : domainDate(new Date(at));
     if (!thread) {
