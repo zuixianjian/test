@@ -244,10 +244,33 @@ export function parseBountyProposalFromMail(message) {
   };
   const daysRaw = grab(['天数', '期限', '周期']);
   const daysNum = Number((daysRaw.match(/\d+/) || [])[0]) || 7;
+  const pavRaw = grab(['场馆', '模块', '分类']);
+  const pavilionId = pavRaw.includes('校史') || pavRaw.includes('学业') ? 'study'
+    : pavRaw.includes('武道') || pavRaw.includes('兴趣') ? 'dojo'
+    : pavRaw.includes('思辨') || pavRaw.includes('思考') ? 'cognition'
+    : 'cultivation';
+  const pavilionLabel = { study: '校史馆', dojo: '武道馆', cognition: '思辨馆', cultivation: '修身阁' }[pavilionId];
   return {
     title: (grab(['挑战', '标题', '任务']) || titleLine || '家长来信亲子挑战').slice(0, 40),
-    criteria: grab(['验收标准', '要求', '标准']) || text.slice(0, 240) || '按邮件约定完成并提交实测物证',
+    criteria: grab(['验收标准', '要求', '标准']) || text.slice(0, 240) || '按邮件约定完成并汇总成果发给家长验收',
     reward: grab(['心愿奖励', '奖励', '心愿']) || '一起兑现邮件中约定的陪伴心愿',
-    days: Math.max(1, Math.min(60, daysNum))
+    days: Math.max(1, Math.min(366, daysNum)),
+    pavilionId,
+    pavilionLabel
+  };
+}
+
+export function parseBountyDecisionFromMail(message, fallbackReward = '') {
+  const action = String(message?.action || message?.metadata?.action || '').toLowerCase();
+  const text = String(message?.body || '').trim();
+  const subject = String(message?.displaySubject || message?.subject || '').trim();
+  const combined = subject + '\n' + text;
+  const rejected = action === 'reject' || /(?:未完成|未通过|暂未达标|还没达标|需要补做|继续加油再试)/.test(combined);
+  const rewardMatch = text.match(/(?:^|\n)\s*(?:发放奖励|奖励|心愿奖励|心愿)\s*[:：]\s*(.+)/);
+  const awardedReward = (rewardMatch && rewardMatch[1].trim()) || fallbackReward || '家长邮件确认的荣誉与陪伴奖励';
+  return {
+    decision: rejected ? 'needs_work' : 'approved',
+    awardedReward: awardedReward.slice(0, 120),
+    comment: text || subject || '家长已通过邮件确认完成并发放奖励'
   };
 }

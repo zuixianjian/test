@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { composeMailMessage, markMailSendResult, ingestRemoteInboxMessages, parseBountyProposalFromMail } from '../src/core/mail.mjs';
+import { composeMailMessage, markMailSendResult, ingestRemoteInboxMessages, parseBountyProposalFromMail, parseBountyDecisionFromMail } from '../src/core/mail.mjs';
 import { buildGrowthComparisons, generateGrowthYearbookMarkdown, normalizeGrowthState } from '../src/core/growth.mjs';
 import { savePersonalPrinciple } from '../src/core/principles.mjs';
 
@@ -48,6 +48,12 @@ const parsed = parseBountyProposalFromMail(added1[1]);
 assert.equal(parsed.title, '连续7天自己整理书包');
 assert.equal(parsed.reward, '去海洋馆');
 assert.equal(parsed.days, 7);
+
+const approved = parseBountyDecisionFromMail({ body: '做得太棒了！\n奖励：周末去自然博物馆露营', subject: 'Re: 悬赏' }, '默认奖励');
+assert.equal(approved.decision, 'approved');
+assert.equal(approved.awardedReward, '周末去自然博物馆露营');
+const rejected = parseBountyDecisionFromMail({ body: '还有两天没拍照，暂未达标，再加油一下！', subject: 'Re: 悬赏' }, '默认奖励');
+assert.equal(rejected.decision, 'needs_work');
 
 // 3. Voice/photo-backed personal principle without long typing
 const voiceNorm = savePersonalPrinciple(state, {

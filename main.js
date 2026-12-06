@@ -1237,7 +1237,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.7.1 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.7.2 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -3731,16 +3731,18 @@ var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-pr
 
   <div class="workbench-modal-backdrop bounty-dialog" id="bounty-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="bounty-dialog-title" onclick="handleBountyBackdropClick(event)" onkeydown="handleBountyDialogKeydown(event)">
   <div class="bounty-dialog-window" onclick="event.stopPropagation()">
-    <header class="bounty-dialog-header"><div class="bounty-heading"><span class="bounty-heading-mark" aria-hidden="true">\u{1F3C5}</span><div><h2 id="bounty-dialog-title">\u4EB2\u5B50\u60AC\u8D4F\u5951\u7EA6</h2><p>\u4E00\u8D77\u5546\u91CF\u4E00\u4E2A\u6311\u6218\uFF0C\u7559\u4F4F\u52AA\u529B\u7684\u8FC7\u7A0B</p></div></div><button type="button" class="bounty-close" aria-label="\u5173\u95ED\u60AC\u8D4F\u5951\u7EA6" onclick="closeBountyModal()">\u2715</button></header>
-    <div class="bounty-dialog-toolbar"><span id="bounty-modal-status-badge">\u5F85\u7ACB\u7EA6</span><button type="button" id="bounty-compose-toggle" onclick="toggleBountyPublishForm()">\uFF0B \u53D1\u5E03\u65B0\u5951\u7EA6</button></div>
+    <header class="bounty-dialog-header"><div class="bounty-heading"><span class="bounty-heading-mark" aria-hidden="true">\u{1F3C5}</span><div><h2 id="bounty-dialog-title">\u4EB2\u5B50\u60AC\u8D4F\u5951\u7EA6</h2><p>\u7238\u7238\u5988\u5988\u90AE\u4EF6\u53D1\u699C \xB7 \u5E73\u677F\u63A5\u53D7\u6311\u6218 \xB7 \u5230\u671F\u6C47\u603B\u53D1\u90AE\u4EF6 \xB7 \u5BB6\u957F\u56DE\u4FE1\u53D1\u5956\u5165\u6210\u5C31\u9986</p></div></div><button type="button" class="bounty-close" aria-label="\u5173\u95ED\u60AC\u8D4F\u5951\u7EA6" onclick="closeBountyModal()">\u2715</button></header>
+    <div class="bounty-dialog-toolbar"><span id="bounty-modal-status-badge">\u7B49\u5F85\u5BB6\u957F\u53D1\u699C</span><div class="bounty-toolbar-mail-btns"><button type="button" class="modal-3d-btn parchment" onclick="syncFamilyMailboxInbox({reopenBounty:true})">\u{1F504} \u6536\u53D6\u5BB6\u957F\u60AC\u8D4F\u90AE\u4EF6</button><button type="button" class="modal-3d-btn parchment" onclick="openFamilyMailSettings()">\u2699\uFE0F \u914D\u7F6E\u4E2D\u7EE7\u90AE\u7BB1</button><button type="button" id="bounty-compose-toggle" onclick="toggleBountyPublishForm()" hidden>\uFF0B \u53D1\u5E03\u65B0\u5951\u7EA6</button></div></div>
     <div id="bounty-modal-body" class="bounty-dialog-body">
-      <section id="bounty-publish-form-box" class="bounty-panel bounty-publish" style="display:none"><div class="bounty-section-heading"><h3>\u7EA6\u5B9A\u4E00\u4E2A\u65B0\u6311\u6218</h3><p>\u628A\u60F3\u505A\u7684\u4E8B\u3001\u5B8C\u6210\u6807\u51C6\u548C\u5171\u540C\u671F\u5F85\u8BF4\u6E05\u695A\u3002</p></div><label>\u6311\u6218\u4E3B\u9898<input id="bounty-new-title" maxlength="60" placeholder="\u4F8B\u5982\uFF1A\u72EC\u7ACB\u5B8C\u6210\u4E00\u4E2A\u89C2\u5BDF\u9879\u76EE"></label><div class="bounty-form-grid"><label>\u6210\u957F\u573A\u9986<select id="bounty-new-pavilion"><option>\u6821\u53F2\u9986 \xB7 \u5B66\u4E1A\u653B\u575A</option><option>\u6B66\u9053\u9986 \xB7 \u5174\u8DA3\u6210\u957F</option><option>\u601D\u8FA8\u9986 \xB7 \u601D\u8003\u63A2\u7D22</option><option>\u4FEE\u8EAB\u9601 \xB7 \u77E5\u884C\u5408\u4E00</option></select></label><label>\u6311\u6218\u671F\u9650\uFF08\u5929\uFF09<input id="bounty-new-days" type="number" min="1" max="366" value="7"></label></div><label>\u5171\u540C\u7EA6\u5B9A\u7684\u4F53\u9A8C\u5FC3\u613F<input id="bounty-new-reward" placeholder="\u4F8B\u5982\uFF1A\u4E00\u6B21\u4EB2\u5B50\u81EA\u7136\u63A2\u7D22"></label><label>\u9A8C\u6536\u6807\u51C6<textarea id="bounty-new-criteria" rows="3" placeholder="\u5199\u6E05\u8981\u5B8C\u6210\u4EC0\u4E48\uFF0C\u4EE5\u53CA\u5982\u4F55\u5171\u540C\u9A8C\u6536"></textarea></label><div class="bounty-publish-actions"><span>\u5546\u91CF\u597D\u4E86\uFF0C\u518D\u4E00\u8D77\u51FA\u53D1</span><button type="button" class="bounty-primary" onclick="submitNewParentBounty()">\u53D1\u5E03\u5951\u7EA6</button></div></section>
-      <section class="bounty-panel bounty-current"><p id="bounty-modal-meta" class="bounty-muted"></p><h3 id="bounty-modal-title"></h3><p id="bounty-modal-contract-no" class="bounty-muted"></p><div class="bounty-reward"><span>\u{1F381} \u7EA6\u5B9A\u5FC3\u613F</span><strong id="bounty-modal-reward"></strong></div><h4>\u{1F4CB} \u9A8C\u6536\u6807\u51C6</h4><p id="bounty-modal-criteria"></p><ol class="bounty-steps"><li>\u2460 \u5BB6\u957F\u7ACB\u7EA6</li><li id="bounty-stage2-status">\u2461 \u5B69\u5B50\u63ED\u699C</li><li id="bounty-stage3-status">\u2462 \u5171\u540C\u9A8C\u6536</li></ol><p id="bounty-stage2-desc" class="bounty-muted"></p></section>
-      <section class="bounty-panel bounty-delivery"><h3>\u{1F4F8} \u7559\u4E0B\u6311\u6218\u8FC7\u7A0B</h3><div id="bounty-media-controls"></div><div id="bounty-media-list" class="bounty-media-list"></div></section>
-      <section class="bounty-panel bounty-verification"><h3>\u{1F91D} \u5171\u540C\u9A8C\u6536</h3><label>\u5BB6\u957F\u9A8C\u6536\u5BC4\u8BED<textarea id="bounty-parent-comment-input" rows="3" placeholder="\u5BF9\u7167\u6807\u51C6\uFF0C\u5199\u4E0B\u771F\u5B9E\u89C2\u5BDF\u4E0E\u9F13\u52B1"></textarea></label><label class="bounty-check"><input type="checkbox" id="domain-parent-confirm">\u5DF2\u5171\u540C\u6838\u9A8C\u539F\u4EF6\u548C\u9A8C\u6536\u6807\u51C6</label><p id="bounty-parent-stamp" class="bounty-muted"></p></section>
+      <section id="bounty-incoming-proposals" class="bounty-panel bounty-proposals" hidden></section>
+      <section id="bounty-empty-email-guide" class="bounty-panel bounty-empty-guide" hidden></section>
+      <section id="bounty-publish-form-box" class="bounty-panel bounty-publish" style="display:none" hidden><div class="bounty-section-heading"><h3>\u7EA6\u5B9A\u4E00\u4E2A\u65B0\u6311\u6218</h3><p>\u60AC\u8D4F\u5951\u7EA6\u7531\u5BB6\u957F\u901A\u8FC7\u90AE\u4EF6\u53D1\u5E03\u3002</p></div><label>\u6311\u6218\u4E3B\u9898<input id="bounty-new-title" maxlength="60"></label><div class="bounty-form-grid"><label>\u6210\u957F\u573A\u9986<select id="bounty-new-pavilion"><option>\u6821\u53F2\u9986 \xB7 \u5B66\u4E1A\u653B\u575A</option><option>\u6B66\u9053\u9986 \xB7 \u5174\u8DA3\u6210\u957F</option><option>\u601D\u8FA8\u9986 \xB7 \u601D\u8003\u63A2\u7D22</option><option>\u4FEE\u8EAB\u9601 \xB7 \u77E5\u884C\u5408\u4E00</option></select></label><label>\u6311\u6218\u671F\u9650\uFF08\u5929\uFF09<input id="bounty-new-days" type="number" min="1" max="366" value="7"></label></div><label>\u5171\u540C\u7EA6\u5B9A\u7684\u4F53\u9A8C\u5FC3\u613F<input id="bounty-new-reward"></label><label>\u9A8C\u6536\u6807\u51C6<textarea id="bounty-new-criteria" rows="3"></textarea></label><div class="bounty-publish-actions"><button type="button" class="bounty-primary" onclick="submitNewParentBounty()">\u53D1\u5E03\u5951\u7EA6</button></div></section>
+      <section class="bounty-panel bounty-current"><p id="bounty-modal-meta" class="bounty-muted"></p><h3 id="bounty-modal-title"></h3><p id="bounty-modal-contract-no" class="bounty-muted"></p><div id="bounty-deadline-banner"></div><div class="bounty-reward"><span>\u{1F381} \u7EA6\u5B9A\u5FC3\u613F\u5956\u52B1</span><strong id="bounty-modal-reward"></strong></div><h4>\u{1F4CB} \u9A8C\u6536\u6807\u51C6</h4><p id="bounty-modal-criteria"></p><ol class="bounty-steps"><li>\u2460 \u5BB6\u957F\u90AE\u4EF6\u53D1\u699C</li><li id="bounty-stage2-status">\u2461 \u5E73\u677F\u63A5\u53D7\u6311\u6218</li><li id="bounty-stage3-status">\u2462 \u5230\u671F\u6C47\u603B\u53D1\u90AE\u4EF6</li><li id="bounty-stage4-status">\u2463 \u5BB6\u957F\u53D1\u5956\u5165\u6210\u5C31\u9986</li></ol><p id="bounty-stage2-desc" class="bounty-muted"></p></section>
+      <section class="bounty-panel bounty-delivery"><h3>\u{1F4F8} \u6536\u96C6\u6210\u679C\u5E76\u6C47\u603B\u53D1\u7ED9\u5BB6\u957F</h3><div id="bounty-media-controls"></div><div id="bounty-media-list" class="bounty-media-list"></div><label class="growth-field" style="margin-top:10px;">\u5199\u7ED9\u7238\u7238\u5988\u5988\u7684\u6210\u679C\u603B\u7ED3\uFF08\u4E0D\u4F1A\u6253\u5B57\u53EF\u76F4\u63A5\u5F55\u8BED\u97F3\uFF09<textarea id="bounty-child-summary-input" rows="3" placeholder="\u8BF4\u8BF4\u6211\u8FD9\u51E0\u5929\u662F\u600E\u4E48\u5B8C\u6210\u6311\u6218\u7684\uFF0C\u6709\u54EA\u4E9B\u6536\u83B7\u2026" oninput="saveBountyChildSummary(this.value)"></textarea></label><div id="bounty-period-records-preview"></div></section>
+      <section class="bounty-panel bounty-verification" hidden><h3>\u{1F91D} \u5BB6\u957F\u6838\u9A8C\u8BB0\u5F55</h3><label>\u5BB6\u957F\u9A8C\u6536\u5BC4\u8BED<textarea id="bounty-parent-comment-input" rows="3"></textarea></label><label class="bounty-check"><input type="checkbox" id="domain-parent-confirm">\u5BB6\u957F\u5DF2\u6838\u9A8C</label><p id="bounty-parent-stamp" class="bounty-muted"></p></section>
       <section id="domain-bounty-history" class="bounty-history"></section>
     </div>
-    <footer class="bounty-dialog-footer"><span>\u771F\u5B9E\u4EA4\u4ED8 \xB7 \u5171\u540C\u89C1\u8BC1</span><div><button type="button" onclick="closeBountyModal()">\u5173\u95ED</button><button type="button" class="bounty-primary" id="bounty-action-accept-btn" onclick="acceptParentBounty()">\u63ED\u699C\u5E94\u6218</button><button type="button" class="bounty-primary" id="bounty-action-redeem-btn" onclick="completeBountyDemo()">\u6838\u9A8C\u901A\u8FC7\u5E76\u5151\u73B0</button></div></footer>
+    <footer class="bounty-dialog-footer"><span>\u5BB6\u957F\u90AE\u4EF6\u53D1\u699C\u4E0E\u53D1\u5956 \xB7 \u5956\u52B1\u81EA\u52A8\u6C89\u6DC0\u6210\u5C31\u9986</span><div><button type="button" onclick="closeBountyModal()">\u5173\u95ED</button><button type="button" class="bounty-primary" id="bounty-action-accept-btn" onclick="acceptBountyAndComposeMail()">\u2694\uFE0F \u63A5\u53D7\u6311\u6218\u5E76\u56DE\u4FE1</button><button type="button" class="bounty-primary" id="bounty-action-submit-mail-btn" onclick="submitBountySummaryEmail()">\u{1F4EE} \u6C47\u603B\u6210\u679C\u53D1\u7ED9\u5BB6\u957F</button><button type="button" class="bounty-primary" id="bounty-action-redeem-btn" onclick="completeBountyDemo()" hidden>\u6838\u9A8C\u901A\u8FC7\u5E76\u5151\u73B0</button></div></footer>
   </div>
 </div><!-- /modal-top-bounty-contract -->
 </main><!-- /main-viewport -->
@@ -15273,11 +15275,30 @@ function bootPrototypeRuntime() {
     };
     const daysRaw = grab(["\u5929\u6570", "\u671F\u9650", "\u5468\u671F"]);
     const daysNum = Number((daysRaw.match(/\d+/) || [])[0]) || 7;
+    const pavRaw = grab(["\u573A\u9986", "\u6A21\u5757", "\u5206\u7C7B"]);
+    const pavilionId = pavRaw.includes("\u6821\u53F2") || pavRaw.includes("\u5B66\u4E1A") ? "study" : pavRaw.includes("\u6B66\u9053") || pavRaw.includes("\u5174\u8DA3") ? "dojo" : pavRaw.includes("\u601D\u8FA8") || pavRaw.includes("\u601D\u8003") ? "cognition" : "cultivation";
+    const pavilionLabel = { study: "\u6821\u53F2\u9986", dojo: "\u6B66\u9053\u9986", cognition: "\u601D\u8FA8\u9986", cultivation: "\u4FEE\u8EAB\u9601" }[pavilionId];
     return {
       title: (grab(["\u6311\u6218", "\u6807\u9898", "\u4EFB\u52A1"]) || titleLine || "\u5BB6\u957F\u6765\u4FE1\u4EB2\u5B50\u6311\u6218").slice(0, 40),
-      criteria: grab(["\u9A8C\u6536\u6807\u51C6", "\u8981\u6C42", "\u6807\u51C6"]) || text.slice(0, 240) || "\u6309\u90AE\u4EF6\u7EA6\u5B9A\u5B8C\u6210\u5E76\u63D0\u4EA4\u5B9E\u6D4B\u7269\u8BC1",
+      criteria: grab(["\u9A8C\u6536\u6807\u51C6", "\u8981\u6C42", "\u6807\u51C6"]) || text.slice(0, 240) || "\u6309\u90AE\u4EF6\u7EA6\u5B9A\u5B8C\u6210\u5E76\u6C47\u603B\u6210\u679C\u53D1\u7ED9\u5BB6\u957F\u9A8C\u6536",
       reward: grab(["\u5FC3\u613F\u5956\u52B1", "\u5956\u52B1", "\u5FC3\u613F"]) || "\u4E00\u8D77\u5151\u73B0\u90AE\u4EF6\u4E2D\u7EA6\u5B9A\u7684\u966A\u4F34\u5FC3\u613F",
-      days: Math.max(1, Math.min(60, daysNum))
+      days: Math.max(1, Math.min(366, daysNum)),
+      pavilionId,
+      pavilionLabel
+    };
+  }
+  function parseBountyDecisionFromMail(message, fallbackReward = "") {
+    const action = String(message?.action || message?.metadata?.action || "").toLowerCase();
+    const text = String(message?.body || "").trim();
+    const subject = String(message?.displaySubject || message?.subject || "").trim();
+    const combined = subject + "\n" + text;
+    const rejected = action === "reject" || /(?:未完成|未通过|暂未达标|还没达标|需要补做|继续加油再试)/.test(combined);
+    const rewardMatch = text.match(/(?:^|\n)\s*(?:发放奖励|奖励|心愿奖励|心愿)\s*[:：]\s*(.+)/);
+    const awardedReward = rewardMatch && rewardMatch[1].trim() || fallbackReward || "\u5BB6\u957F\u90AE\u4EF6\u786E\u8BA4\u7684\u8363\u8A89\u4E0E\u966A\u4F34\u5956\u52B1";
+    return {
+      decision: rejected ? "needs_work" : "approved",
+      awardedReward: awardedReward.slice(0, 120),
+      comment: text || subject || "\u5BB6\u957F\u5DF2\u901A\u8FC7\u90AE\u4EF6\u786E\u8BA4\u5B8C\u6210\u5E76\u53D1\u653E\u5956\u52B1"
     };
   }
   function normalizeGrowthState(value = {}) {
@@ -19468,7 +19489,7 @@ function bootPrototypeRuntime() {
     if (del)
       del.hidden = !b || b.status === "published";
     if (ver)
-      ver.hidden = !b || b.status === "published";
+      ver.hidden = true;
     if (b) {
       const set = (id2, prop, val) => {
         const el = document.getElementById(id2);
@@ -19476,10 +19497,16 @@ function bootPrototypeRuntime() {
           el[prop] = val;
       };
       set("bounty-modal-criteria", "textContent", b.criteria);
-      set("bounty-modal-contract-no", "textContent", "\u7ACB\u7EA6 " + b.createdDate + " \xB7 \u5230\u671F " + b.endDate);
-      set("bounty-stage2-desc", "textContent", b.status === "published" ? "\u63ED\u699C\u540E\u5F00\u59CB\u6311\u6218\uFF1B\u5B8C\u6210\u540E\u63D0\u4EA4\u771F\u5B9E\u7269\u8BC1\u3002" : b.status === "accepted" ? "\u6309\u7EA6\u5B9A\u5B8C\u6210\u6311\u6218\u5E76\u63D0\u4EA4\u7167\u7247\u6216\u89C6\u9891\uFF0C\u7B49\u5F85\u5171\u540C\u9A8C\u6536\u3002" : "\u539F\u59CB\u7269\u8BC1\u548C\u9A8C\u6536\u8BB0\u5F55\u5DF2\u5F52\u6863\u3002");
-      set("bounty-media-controls", "innerHTML", mediaPickerControls("bounty", "image/*,video/*", b.status !== "accepted"));
-      set("bounty-media-list", "innerHTML", (b.evidence || []).map((m) => '<button type="button" class="bounty-media-item" onclick="openDomainMedia(' + escapeIslandText(JSON.stringify(m.id)) + ')">' + (m.type === "video" ? "\u{1F3A5}" : "\u{1F4F7}") + " " + escapeIslandText(m.name) + "</button>").join("") || '<p class="bounty-muted">\u8FD8\u6CA1\u6709\u63D0\u4EA4\u7269\u8BC1</p>');
+      set("bounty-modal-contract-no", "textContent", "\u7ACB\u7EA6 " + b.createdDate + " \xB7 \u5230\u671F " + b.endDate + (b.sourceMailFrom ? " \xB7 \u5BB6\u957F\u53D1\u699C\u90AE\u7BB1 " + b.sourceMailFrom : ""));
+      set("bounty-stage2-desc", "textContent", b.status === "published" ? "\u7238\u7238\u5988\u5988\u53D1\u6765\u4E86\u8FD9\u4EFD\u6311\u6218\uFF0C\u70B9\u4E0B\u65B9\u6309\u94AE\u5373\u53EF\u63A5\u53D7\u6311\u6218\u5E76\u56DE\u4FE1\u544A\u77E5\u5BB6\u957F\u3002" : b.status === "accepted" ? b.submittedAt ? "\u6210\u679C\u6C47\u603B\u90AE\u4EF6\u5DF2\u53D1\u51FA\uFF0C\u6B63\u5728\u7B49\u5F85\u7238\u7238\u5988\u5988\u56DE\u4FE1\u786E\u8BA4\u5E76\u53D1\u653E\u5956\u52B1\u3002" : "\u6311\u6218\u8FDB\u884C\u4E2D\uFF1A\u968F\u65F6\u4E0A\u4F20\u7167\u7247\u3001\u89C6\u9891\u6216\u8BED\u97F3\u7559\u75D5\uFF0C\u5230\u671F\u540E\u4E00\u952E\u6C47\u603B\u53D1\u9001\u5230\u5BB6\u957F\u90AE\u7BB1\u3002" : "\u7238\u7238\u5988\u5988\u5DF2\u901A\u8FC7\u90AE\u4EF6\u786E\u8BA4\u5B8C\u6210\u5E76\u53D1\u653E\u5956\u52B1\uFF0C\u5DF2\u6C38\u4E45\u6C89\u6DC0\u5230\u6210\u5C31\u9986\uFF01");
+      set("bounty-media-controls", "innerHTML", mediaPickerControls("bounty", "image/*,video/*,audio/*", b.status !== "accepted"));
+      set("bounty-media-list", "innerHTML", (b.evidence || []).map((m) => '<button type="button" class="bounty-media-item" onclick="openDomainMedia(' + escapeIslandText(JSON.stringify(m.id)) + ')">' + (m.type === "video" ? "\u{1F3A5}" : m.type === "audio" ? "\u{1F399}\uFE0F" : "\u{1F4F7}") + " " + escapeIslandText(m.name) + "</button>").join("") || '<p class="bounty-muted">\u8FD8\u6CA1\u6709\u4E0A\u4F20\u6210\u679C\u7167\u7247\u3001\u89C6\u9891\u6216\u8BED\u97F3</p>');
+      const sumInput = document.getElementById("bounty-child-summary-input");
+      if (sumInput) {
+        if (bountyDialogLastId !== id || document.activeElement !== sumInput)
+          sumInput.value = b.childSummary || "";
+        sumInput.disabled = b.status !== "accepted";
+      }
       if (bountyDialogLastId !== id) {
         const draft = bountyGuardianDrafts.get(id);
         if (comment)
@@ -19499,7 +19526,7 @@ function bootPrototypeRuntime() {
         set("bounty-action-redeem-btn", "disabled", true);
       }
     }
-    const names2 = { published: "\u5F85\u63ED\u699C", accepted: "\u8FDB\u884C\u4E2D", redeemed: "\u5DF2\u5151\u73B0" };
+    const names2 = { published: "\u5F85\u63A5\u53D7\u6311\u6218", accepted: "\u6311\u6218\u8FDB\u884C\u4E2D", redeemed: "\u5DF2\u53D1\u5956\u5165\u6210\u5C31\u9986" };
     const hist = document.getElementById("domain-bounty-history");
     if (hist)
       hist.innerHTML = '<h3>\u5951\u7EA6\u8BB0\u5F55</h3><div class="bounty-history-grid">' + getDomainState().bounties.map((item) => '<button type="button" class="bounty-history-item" aria-pressed="' + (item.id === id) + '" onclick="selectDomainBounty(' + escapeIslandText(JSON.stringify(item.id)) + ')"><span>' + escapeIslandText(item.title) + "</span><small>" + escapeIslandText(names2[item.status] || item.status) + "</small></button>").join("") + "</div>";
@@ -19538,38 +19565,45 @@ function bootPrototypeRuntime() {
   }
   function syncBountyDialogPresentation() {
     const modal = document.getElementById("bounty-modal-backdrop"), form = document.getElementById("bounty-publish-form-box");
-    if (!modal || !form)
+    if (!modal)
       return;
-    const bounty = window2.BOUNTY_STATE, composing = form.style.display !== "none";
-    modal.dataset.composing = String(composing);
+    const bounty = window2.BOUNTY_STATE;
+    if (form) {
+      form.style.display = "none";
+      form.hidden = true;
+    }
+    modal.dataset.composing = "false";
     modal.dataset.bountyState = bounty?.status || "empty";
-    modal.querySelector(".bounty-current").hidden = composing || !bounty;
-    modal.querySelector(".bounty-delivery").hidden = composing || !bounty || bounty.status === "published";
-    modal.querySelector(".bounty-verification").hidden = composing || !bounty || bounty.status === "published";
-    document.getElementById("bounty-action-accept-btn").hidden = composing || bounty?.status !== "published";
-    document.getElementById("bounty-action-redeem-btn").hidden = composing || bounty?.status !== "accepted";
+    const cur = modal.querySelector(".bounty-current"), del = modal.querySelector(".bounty-delivery"), ver = modal.querySelector(".bounty-verification");
+    if (cur)
+      cur.hidden = !bounty;
+    if (del)
+      del.hidden = !bounty || bounty.status === "published";
+    if (ver)
+      ver.hidden = true;
+    const acceptBtn = document.getElementById("bounty-action-accept-btn");
+    if (acceptBtn)
+      acceptBtn.hidden = bounty?.status !== "published";
+    const submitMailBtn = document.getElementById("bounty-action-submit-mail-btn");
+    if (submitMailBtn)
+      submitMailBtn.hidden = bounty?.status !== "accepted";
+    const redeemBtn = document.getElementById("bounty-action-redeem-btn");
+    if (redeemBtn)
+      redeemBtn.hidden = true;
     const toggle = document.getElementById("bounty-compose-toggle");
-    toggle.hidden = !bounty;
-    toggle.textContent = composing ? "\u8FD4\u56DE\u5F53\u524D\u5951\u7EA6" : "\uFF0B \u53D1\u5E03\u65B0\u5951\u7EA6";
-    toggle.setAttribute("aria-expanded", String(composing));
-    toggle.setAttribute("aria-controls", form.id);
+    if (toggle)
+      toggle.hidden = true;
     const history = document.getElementById("domain-bounty-history");
-    history.hidden = !getDomainState().bounties.length;
+    if (history)
+      history.hidden = !getDomainState().bounties.length;
     const badge = document.getElementById("bounty-modal-status-badge");
-    if (composing)
-      badge.textContent = "\u62DF\u5B9A\u65B0\u5951\u7EA6";
+    if (badge) {
+      badge.textContent = !bounty ? "\u7B49\u5F85\u5BB6\u957F\u53D1\u699C" : bounty.status === "published" ? "\u{1F4E9} \u5F85\u63A5\u53D7\u6311\u6218" : bounty.status === "redeemed" ? "\u{1F3C6} \u5DF2\u53D1\u5956\u5165\u6210\u5C31\u9986" : bounty.submittedAt ? "\u{1F4E8} \u5DF2\u6C47\u603B\u53D1\u90AE\u4EF6 \xB7 \u5F85\u5BB6\u957F\u53D1\u5956" : "\u2694\uFE0F \u6311\u6218\u8FDB\u884C\u4E2D";
+    }
   }
   toggleBountyPublishForm = function() {
-    const form = document.getElementById("bounty-publish-form-box");
-    if (!form)
-      return;
-    form.style.display = window2.BOUNTY_STATE && form.style.display !== "none" ? "none" : "flex";
-    if (form.style.display === "none")
-      renderBountyModalAndBillboard();
-    else
-      syncBountyDialogPresentation();
-    if (form.style.display !== "none")
-      document.getElementById("bounty-new-title")?.focus({ preventScroll: true });
+    showIslandToast("\u60AC\u8D4F\u5951\u7EA6\u7531\u7238\u7238\u5988\u5988\u901A\u8FC7\u90AE\u4EF6\u53D1\u5E03\uFF0C\u8BF7\u70B9\u51FB\u300C\u6536\u53D6\u5BB6\u957F\u60AC\u8D4F\u90AE\u4EF6\u300D\u67E5\u6536\u3002");
+    syncBountyDialogPresentation();
   };
   const bountyPresentationSelect = selectDomainBounty, bountyPresentationSubmit = submitNewParentBounty;
   selectDomainBounty = function(...args) {
@@ -22430,6 +22464,13 @@ function bootPrototypeRuntime() {
     });
     markMailSendResult(state, localMessageId, res);
     if (res && res.ok) {
+      if (msg.bountyId && msg.action === "submit") {
+        const linkedBounty = (state.bounties || []).find((b) => b.id === msg.bountyId);
+        if (linkedBounty && linkedBounty.status === "accepted") {
+          linkedBounty.submittedAt = msg.sentAt || (/* @__PURE__ */ new Date()).toISOString();
+          linkedBounty.submittedMailId = msg.remoteMessageId || msg.id;
+        }
+      }
       domainEvent("mail.sent", msg.id, "\u5BC4\u51FA\u4E00\u5C01\u4EB2\u5B50\u90AE\u4EF6\u300A" + msg.displaySubject + "\u300B", { threadId: msg.threadId, bountyId: msg.bountyId || null });
       showIslandToast("\u{1F4EE} \u90AE\u4EF6\u5DF2\u901A\u8FC7\u81EA\u5EFA\u4E2D\u7EE7\u771F\u5B9E\u53D1\u51FA\uFF01");
     } else {
@@ -22607,24 +22648,65 @@ function bootPrototypeRuntime() {
     }
     host.innerHTML = statusBanner + (box.lastSyncError ? '<p class="batch-error">\u6700\u8FD1\u6536\u4FE1\u63D0\u793A\uFF1A' + escapeIslandText(box.lastSyncError) + "</p>" : "") + '<div class="mailbox-toolbar">' + growthAction("\u270D\uFE0F \u5199\u4E00\u5C01\u4FE1", "openComposeFamilyMail()") + growthAction("\u{1F504} \u6536\u53D6\u5BB6\u957F\u90AE\u4EF6", "syncFamilyMailboxInbox()", true) + growthAction("\u2699\uFE0F \u914D\u7F6E\u4E2D\u7EE7\u90AE\u7BB1", "openFamilyMailSettings()", true) + '</div><div class="mailbox-filter-tabs">' + tabs.map(([k, l]) => '<button type="button" class="modal-3d-btn parchment" aria-pressed="' + (familyMailUiState.filter === k) + '" onclick="setFamilyMailFilter(' + escapeIslandText(JSON.stringify(k)) + ')">' + escapeIslandText(l) + "</button>").join("") + '</div><div class="mailbox-split"><aside class="mailbox-thread-list">' + threadListHtml + '</aside><section class="mailbox-detail-pane">' + detailHtml + "</section></div>";
   }
+  function saveBountyChildSummary(value) {
+    const b = window2.BOUNTY_STATE;
+    if (!b || b.status !== "accepted")
+      return;
+    b.childSummary = String(value || "");
+    notifyIslandStateChanged();
+  }
+  function bountyPeriodRecords(bounty) {
+    if (!bounty)
+      return [];
+    const start = bounty.acceptedDate || bounty.createdDate || domainDate2();
+    const end = bounty.endDate || domainDate2();
+    const all = (getDomainState().records || []).filter((r) => r && r.date >= start && r.date <= (domainDate2() > end ? domainDate2() : end) && !r.bountyId);
+    const matching = bounty.pavilionId ? all.filter((r) => r.pavilionId === bounty.pavilionId) : all;
+    return matching.length ? matching : all;
+  }
+  function submitBountySummaryEmail() {
+    return openBountySubmissionMail();
+  }
   function openBountySubmissionMail() {
     const b = window2.BOUNTY_STATE;
     if (!b)
       return false;
     const media = Array.isArray(b.evidence) ? b.evidence : [];
-    if (!media.length) {
-      showIslandToast("\u5148\u4E0A\u4F20\u6311\u6218\u5B9E\u6D4B\u7167\u7247\u6216\u89C6\u9891\uFF0C\u518D\u53D1\u90AE\u4EF6\u4EA4\u5377\u7ED9\u5BB6\u957F\u54E6\uFF01");
+    const summary = String(b.childSummary || document.getElementById("bounty-child-summary-input")?.value || "").trim();
+    const periodRecs = bountyPeriodRecords(b);
+    if (!media.length && !summary && !periodRecs.length) {
+      showIslandToast("\u8BF7\u5148\u4E0A\u4F20\u6311\u6218\u5B9E\u6D4B\u7167\u7247/\u89C6\u9891/\u8BED\u97F3\uFF0C\u6216\u5199\u51E0\u53E5\u6210\u679C\u603B\u7ED3\uFF0C\u518D\u6C47\u603B\u53D1\u7ED9\u5BB6\u957F\u54E6\uFF01");
       return false;
     }
+    const totalMin = Math.floor(periodRecs.reduce((s, r) => s + (Number(r.focusSeconds) || 0), 0) / 60);
+    const passedCount = periodRecs.filter((r) => r.validated).length;
+    const recLines = periodRecs.slice(-10).map((r) => "- " + r.date + " " + r.title + (r.validated ? "\uFF08\u5DF2\u8FBE\u6807\uFF09" : "\uFF08\u771F\u5B9E\u5C1D\u8BD5\uFF09") + (r.reflection ? "\uFF1A" + String(r.reflection).slice(0, 60) : ""));
+    const today = domainDate2();
+    const isDue = today >= (b.endDate || today);
     const existingThread = familyMailboxState().threads.find((t) => t.bountyId === b.id);
+    const bodyLines = [
+      "\u7238\u7238\u5988\u5988\u597D\uFF01",
+      isDue ? "\u5951\u7EA6\u65F6\u95F4\u5DF2\u5230\uFF08" + (b.acceptedDate || b.createdDate) + " \uFF5E " + b.endDate + "\uFF09\uFF0C\u6211\u628A\u8FD9\u6B21\u60AC\u8D4F\u6311\u6218\u7684\u5168\u90E8\u6210\u679C\u6C47\u603B\u53D1\u7ED9\u4F60\u4EEC\u9A8C\u6536\uFF1A" : "\u6211\u5B8C\u6210\u4E86\u8FD9\u6B21\u60AC\u8D4F\u6311\u6218\u300A" + b.title + "\u300B\uFF08\u539F\u5B9A\u5230\u671F " + b.endDate + "\uFF09\uFF0C\u63D0\u524D\u628A\u6210\u679C\u6C47\u603B\u53D1\u7ED9\u4F60\u4EEC\u9A8C\u6536\uFF1A",
+      "",
+      "\u3010\u5951\u7EA6\u4FE1\u606F\u3011",
+      "- \u6311\u6218\u4E3B\u9898\uFF1A" + b.title,
+      "- \u9A8C\u6536\u6807\u51C6\uFF1A" + b.criteria,
+      "- \u7EA6\u5B9A\u5FC3\u613F\u5956\u52B1\uFF1A" + (b.reward || "\u5171\u540C\u7EA6\u5B9A"),
+      "- \u4E0A\u4F20\u7269\u8BC1\u9644\u4EF6\uFF1A" + media.length + " \u4EFD",
+      "- \u671F\u95F4\u76F8\u5173\u6253\u5361\uFF1A" + periodRecs.length + " \u6B21\uFF08\u8FBE\u6807 " + passedCount + " \u6B21\uFF0C\u7D2F\u8BA1\u4E13\u6CE8 " + totalMin + " \u5206\u949F\uFF09",
+      ...summary ? ["", "\u3010\u6211\u7684\u6210\u679C\u603B\u7ED3\u3011", summary] : [],
+      ...recLines.length ? ["", "\u3010\u671F\u95F4\u771F\u5B9E\u6253\u5361\u8BB0\u5F55\u3011", ...recLines] : [],
+      "",
+      "\u8BF7\u7238\u7238\u5988\u5988\u5BA1\u9605\u540E\u76F4\u63A5\u56DE\u590D\u8FD9\u5C01\u90AE\u4EF6\u786E\u8BA4\u662F\u5426\u5B8C\u6210\u5E76\u53D1\u653E\u5956\u52B1\uFF08\u5982\u786E\u8BA4\u901A\u8FC7\uFF0C\u56DE\u590D\u9F13\u52B1\u5BC4\u8BED\u5373\u53EF\uFF1B\u82E5\u9700\u6307\u5B9A\u5956\u52B1\u540D\u79F0\u53EF\u5199\u201C\u5956\u52B1\uFF1Axxx\u201D\uFF1B\u82E5\u8FD8\u9700\u52AA\u529B\u53EF\u5199\u201C\u672A\u5B8C\u6210\u201D\u5E76\u8BF4\u660E\u5EFA\u8BAE\uFF09\u3002"
+    ];
     return openComposeFamilyMail({
-      dialogTitle: "\u{1F4EE} \u53D1\u90AE\u4EF6\u4EA4\u5377\u8BF7\u5BB6\u957F\u6838\u9A8C \xB7 " + b.title,
+      dialogTitle: "\u{1F4EE} \u6C47\u603B\u60AC\u8D4F\u6210\u679C\u53D1\u9001\u5230\u5BB6\u957F\u90AE\u7BB1 \xB7 " + b.title,
       category: "bounty",
       bountyId: b.id,
       threadId: existingThread?.id || "",
       action: "submit",
-      subject: "\u60AC\u8D4F\u4EA4\u5377\u8BF7\u6838\u9A8C\uFF1A" + b.title,
-      body: "\u7238\u7238\u5988\u5988\u597D\uFF01\n\u6211\u5DF2\u7ECF\u5B8C\u6210\u4E86\u4EB2\u5B50\u60AC\u8D4F\u6311\u6218\u300A" + b.title + "\u300B\uFF08\u9A8C\u6536\u6807\u51C6\uFF1A" + b.criteria + "\uFF09\u3002\n\u672C\u90AE\u4EF6\u9644\u4E0A\u4E86 " + media.length + " \u4EFD\u5B9E\u6D4B\u7269\u8BC1\uFF0C\u8BF7\u5E2E\u6211\u770B\u770B\u5E76\u76F4\u63A5\u56DE\u590D\u8FD9\u5C01\u90AE\u4EF6\u7ED9\u6211\u9F13\u52B1\u5BC4\u8BED\uFF0C\u6536\u5230\u56DE\u4FE1\u540E\u6211\u5C31\u53EF\u4EE5\u5728\u6210\u957F\u5C9B\u4E0A\u76D6\u6233\u5151\u73B0\u5FC3\u613F\u5566\uFF01",
+      subject: "\u60AC\u8D4F\u6210\u679C\u6C47\u603B\u8BF7\u6838\u9A8C\uFF1A" + b.title,
+      body: bodyLines.join("\n"),
       media: [...media]
     });
   }
@@ -22632,18 +22714,25 @@ function bootPrototypeRuntime() {
     const b = window2.BOUNTY_STATE;
     if (!b)
       return false;
-    if (b.status === "published" && typeof acceptBountyDemo === "function")
-      acceptBountyDemo();
+    if (b.status === "published") {
+      if (typeof acceptParentBounty === "function")
+        acceptParentBounty();
+      else if (typeof acceptBountyDemo === "function")
+        acceptBountyDemo();
+    }
     const existingThread = familyMailboxState().threads.find((t) => t.bountyId === b.id);
     return openComposeFamilyMail({
-      dialogTitle: "\u{1F4EE} \u63ED\u699C\u56DE\u4FE1\u544A\u77E5\u5BB6\u957F \xB7 " + b.title,
+      dialogTitle: "\u{1F4EE} \u56DE\u4FE1\u544A\u77E5\u7238\u7238\u5988\u5988\u6211\u5DF2\u63A5\u53D7\u6311\u6218 \xB7 " + b.title,
       category: "bounty",
       bountyId: b.id,
       threadId: existingThread?.id || "",
       action: "accept",
-      subject: "\u6211\u5DF2\u63ED\u699C\u5E94\u6218\uFF1A" + b.title,
-      body: "\u7238\u7238\u5988\u5988\u597D\uFF01\n\u6211\u51B3\u5B9A\u63A5\u53D7\u8FD9\u6B21\u4EB2\u5B50\u60AC\u8D4F\u6311\u6218\u300A" + b.title + "\u300B\uFF08\u5FC3\u613F\u5956\u52B1\uFF1A" + (b.reward || "\u5171\u540C\u7EA6\u5B9A") + "\uFF0C\u671F\u9650\u81F3 " + b.endDate + "\uFF09\uFF0C\u505A\u597D\u540E\u4F1A\u53D1\u90AE\u4EF6\u4EA4\u5377\uFF01"
+      subject: "\u6211\u5DF2\u63A5\u53D7\u60AC\u8D4F\u6311\u6218\uFF1A" + b.title,
+      body: "\u7238\u7238\u5988\u5988\u597D\uFF01\n\u6211\u5DF2\u7ECF\u5728\u5E73\u677F\u4E0A\u63A5\u53D7\u4E86\u8FD9\u6B21\u60AC\u8D4F\u6311\u6218\u300A" + b.title + "\u300B\uFF08\u9A8C\u6536\u6807\u51C6\uFF1A" + b.criteria + "\uFF1B\u7EA6\u5B9A\u5FC3\u613F\uFF1A" + (b.reward || "\u5171\u540C\u7EA6\u5B9A") + "\uFF1B\u5230\u671F\u65E5\uFF1A" + b.endDate + "\uFF09\u3002\n\u6311\u6218\u671F\u95F4\u6211\u4F1A\u8BA4\u771F\u7559\u75D5\uFF0C\u5230\u671F\u540E\u628A\u5168\u90E8\u6210\u679C\u6C47\u603B\u53D1\u90AE\u4EF6\u7ED9\u4F60\u4EEC\u9A8C\u6536\uFF01"
     });
+  }
+  function claimBountyRewardFromMail(messageId) {
+    return adoptParentReplyForBounty(messageId);
   }
   function adoptParentReplyForBounty(messageId) {
     const state = getDomainState(), box = familyMailboxState(), msg = box.messages.find((m) => m.id === messageId);
@@ -22655,11 +22744,16 @@ function bootPrototypeRuntime() {
       return false;
     }
     if (bounty.status !== "accepted") {
-      showIslandToast("\u8FD9\u6761\u60AC\u8D4F\u5951\u7EA6\u5F53\u524D\u4E0D\u5728\u5F85\u6838\u9A8C\u72B6\u6001\u3002");
+      showIslandToast("\u8FD9\u6761\u60AC\u8D4F\u5951\u7EA6\u5F53\u524D\u4E0D\u5728\u5F85\u53D1\u5956\u72B6\u6001\u3002");
+      return false;
+    }
+    const parsed = parseBountyDecisionFromMail(msg, bounty.reward);
+    if (parsed.decision === "needs_work") {
+      showIslandToast("\u5BB6\u957F\u56DE\u4FE1\u63D0\u793A\u8FD8\u9700\u8981\u518D\u52AA\u529B\u4E00\u4E0B\uFF0C\u5148\u8865\u5145\u65B0\u6210\u679C\u518D\u91CD\u65B0\u53D1\u90AE\u4EF6\u9A8C\u6536\u5427\uFF01");
       return false;
     }
     if (!(bounty.evidence || []).length) {
-      showIslandToast("\u8BF7\u5148\u4E0A\u4F20\u6311\u6218\u5B9E\u6D4B\u7269\u8BC1\uFF0C\u518D\u91C7\u7EB3\u5BB6\u957F\u90AE\u4EF6\u5BC4\u8BED\u6838\u51C6\u3002");
+      showIslandToast("\u8BF7\u5148\u5728\u5951\u7EA6\u4E2D\u9644\u5E26\u81F3\u5C11\u4E00\u4EFD\u5B9E\u6D4B\u6210\u679C\u7269\u8BC1\uFF0C\u518D\u9886\u53D6\u5956\u52B1\u6C89\u6DC0\u5230\u6210\u5C31\u9986\u3002");
       return false;
     }
     closeGrowthDialog("family-mailbox-dialog");
@@ -22668,16 +22762,29 @@ function bootPrototypeRuntime() {
     const commentEl = document.getElementById("bounty-parent-comment-input");
     const confirmEl = document.getElementById("domain-parent-confirm");
     if (commentEl)
-      commentEl.value = (msg.body || msg.displaySubject || "\u5BB6\u957F\u90AE\u4EF6\u5DF2\u6838\u51C6").slice(0, 300);
+      commentEl.value = parsed.comment.slice(0, 300);
     if (confirmEl)
       confirmEl.checked = true;
     bounty.verifiedByEmailId = msg.remoteMessageId || msg.id;
     bounty.verifiedByEmailFrom = msg.from || msg.senderName || "";
+    bounty.awardedReward = parsed.awardedReward;
+    bounty.reward = parsed.awardedReward;
     msg.read = true;
     msg.adoptedForBountyId = bounty.id;
     const done = completeBountyDemo();
-    if (done)
-      showIslandToast("\u{1F389} \u5DF2\u91C7\u7EB3\u5BB6\u957F\u6765\u4FE1\u5BC4\u8BED\u5B8C\u6210\u76D6\u6233\u5151\u73B0\uFF01");
+    if (done) {
+      const award = (window2.ACHIEVEMENT_STATE?.cultivationItems || []).find((a) => a.id === bounty.achievementId || a.bountyId === bounty.id);
+      if (award) {
+        award.title = "\u{1F381} " + parsed.awardedReward + " \xB7 " + bounty.title;
+        award.reward = parsed.awardedReward;
+        award.verifiedByEmailId = bounty.verifiedByEmailId;
+        award.verifiedByEmailFrom = bounty.verifiedByEmailFrom;
+        award.issuer = (msg.senderName || "\u5BB6\u957F") + "\uFF08\u90AE\u4EF6\u6838\u51C6\u53D1\u5956\uFF1A" + (msg.from || "\u5BB6\u957F\u90AE\u7BB1") + "\uFF09";
+        award.desc = "\u3010\u5BB6\u957F\u90AE\u4EF6\u53D1\u5956\u3011" + parsed.awardedReward + "\n\u3010\u5BB6\u957F\u9F13\u52B1\u5BC4\u8BED\u3011" + parsed.comment;
+        notifyIslandStateChanged();
+      }
+      showIslandToast("\u{1F389} \u5956\u52B1\u300A" + parsed.awardedReward + "\u300B\u5DF2\u901A\u8FC7\u5BB6\u957F\u90AE\u4EF6\u53D1\u653E\u5E76\u6C89\u6DC0\u5230\u6210\u5C31\u9986\uFF01");
+    }
     return done;
   }
   function adoptBountyProposalFromMail(messageId) {
@@ -22694,11 +22801,13 @@ function bootPrototypeRuntime() {
       days: parsed.days,
       createdDate: today,
       endDate: domainShift(today, Math.max(0, parsed.days - 1)),
-      pavilionId: "cultivation",
-      pavilionLabel: "\u4FEE\u8EAB\u9601",
+      pavilionId: parsed.pavilionId || "cultivation",
+      pavilionLabel: parsed.pavilionLabel || "\u4FEE\u8EAB\u9601",
       status: "published",
       evidence: [],
+      childSummary: "",
       sourceMailMessageId: msg.remoteMessageId || msg.id,
+      sourceMailFrom: msg.from || msg.senderName || "",
       mailThreadId: msg.threadId
     };
     state.bounties.unshift(bounty);
@@ -22715,16 +22824,56 @@ function bootPrototypeRuntime() {
     selectDomainBounty(bounty.id);
     closeGrowthDialog("family-mailbox-dialog");
     openBountyModal();
-    showIslandToast("\u2694\uFE0F \u5DF2\u6839\u636E\u5BB6\u957F\u6765\u4FE1\u751F\u6210\u60AC\u8D4F\u5951\u7EA6\uFF0C\u73B0\u5728\u53EF\u4EE5\u70B9\u51FB\u63ED\u699C\u5E94\u6218\uFF01");
+    showIslandToast("\u{1F4E9} \u5DF2\u62C6\u5F00\u7238\u7238\u5988\u5988\u7684\u60AC\u8D4F\u6765\u4FE1\uFF01\u70B9\u4E0B\u65B9\u6309\u94AE\u5373\u53EF\u63A5\u53D7\u6311\u6218\u3002");
     return bounty;
   }
   function renderBountyMailPanel() {
     const modal = document.getElementById("bounty-modal-backdrop");
     if (!modal)
       return;
-    const body = modal.querySelector(".bounty-modal-body") || modal.querySelector(".bounty-verification")?.parentElement;
+    const body = document.getElementById("bounty-modal-body") || modal.querySelector(".bounty-dialog-body");
     if (!body)
       return;
+    const box = familyMailboxState(), cfg = familyMailConfig();
+    const proposalsBox = document.getElementById("bounty-incoming-proposals");
+    const proposals = (box.messages || []).filter((m) => m.direction === "inbound" && m.isNewBountyProposal && !m.adoptedForBountyId);
+    if (proposalsBox) {
+      proposalsBox.hidden = !proposals.length;
+      proposalsBox.innerHTML = proposals.length ? "<h3>\u{1F4E9} \u7238\u7238\u5988\u5988\u53D1\u6765\u4E86\u65B0\u7684\u60AC\u8D4F\u5951\u7EA6\uFF08" + proposals.length + " \u5C01\uFF09</h3>" + proposals.map((m) => {
+        const p = parseBountyProposalFromMail(m);
+        return '<article class="bounty-proposal-card"><strong>\u2694\uFE0F ' + escapeIslandText(p.title) + '</strong><p class="growth-muted">\u53D1\u4EF6\u5BB6\u957F\uFF1A' + escapeIslandText(m.senderName || "\u5BB6\u957F") + (m.from ? "\uFF08" + escapeIslandText(m.from) + "\uFF09" : "") + " \xB7 \u671F\u9650 " + p.days + " \u5929 \xB7 \u5FC3\u613F\u5956\u52B1\uFF1A" + escapeIslandText(p.reward) + "</p><p>" + escapeIslandText(p.criteria) + "</p>" + growthAction("\u{1F4E5} \u62C6\u5F00\u5E76\u6536\u4E0B\u8FD9\u4EFD\u60AC\u8D4F\u5951\u7EA6", "adoptBountyProposalFromMail(" + JSON.stringify(m.id) + ")") + "</article>";
+      }).join("") : "";
+    }
+    const b = window2.BOUNTY_STATE;
+    const emptyGuide = document.getElementById("bounty-empty-email-guide");
+    if (emptyGuide) {
+      emptyGuide.hidden = !!b;
+      emptyGuide.innerHTML = !b ? '<div class="bounty-empty-card"><h3>\u{1F4EC} \u7B49\u5F85\u7238\u7238\u5988\u5988\u901A\u8FC7\u90AE\u4EF6\u53D1\u5E03\u60AC\u8D4F\u5951\u7EA6</h3><p>\u5E73\u677F\u7AEF\u53EA\u4F9B\u5B69\u5B50\u63A5\u53D7\u6311\u6218\u3001\u6C47\u603B\u6210\u679C\u53D1\u90AE\u4EF6\u548C\u9886\u53D6\u5956\u52B1\uFF0C\u4E0D\u5728\u5E73\u677F\u4E0A\u81EA\u884C\u53D1\u5E03\u60AC\u8D4F\u54E6\u3002</p><div class="mailbox-toolbar">' + growthAction("\u{1F504} \u6536\u53D6\u5BB6\u957F\u60AC\u8D4F\u90AE\u4EF6", "syncFamilyMailboxInbox({reopenBounty:true})") + growthAction("\u2699\uFE0F \u914D\u7F6E\u81EA\u5EFA\u90AE\u4EF6\u4E2D\u7EE7", "openFamilyMailSettings()", true) + growthAction("\u{1F4EE} \u6253\u5F00\u4EB2\u5B50\u4FE1\u7BB1", "closeBountyModal();openFamilyMailbox('bounty')", true) + '</div><details class="child-optional"><summary>\u{1F4D6} \u7ED9\u7238\u7238\u5988\u5988\u770B\uFF1A\u53D1\u90AE\u4EF6\u53D1\u5E03\u60AC\u8D4F\u7684\u683C\u5F0F</summary><p class="growth-muted">\u5BB6\u957F\u7528\u81EA\u5DF1\u7684\u90AE\u7BB1\u7ED9\u5B69\u5B50\u90AE\u7BB1\u53D1\u4FE1\uFF0C\u4E3B\u9898\u4EE5 <code>\u60AC\u8D4F\uFF1A</code> \u5F00\u5934\u5373\u53EF\u81EA\u52A8\u8BC6\u522B\uFF1A</p><pre class="bounty-mail-template">\u4E3B\u9898\uFF1A\u60AC\u8D4F\uFF1A\u8FDE\u7EED7\u5929\u72EC\u7ACB\u6574\u7406\u4E66\u684C\n\n\u9A8C\u6536\u6807\u51C6\uFF1A\u6BCF\u5929\u665A\u996D\u540E10\u5206\u949F\u5185\u6574\u7406\u5B8C\u6BD5\u5E76\u62CD\u7167\n\u5FC3\u613F\u5956\u52B1\uFF1A\u5468\u672B\u5168\u5BB6\u53BB\u81EA\u7136\u535A\u7269\u9986\u7814\u5B66\n\u671F\u9650\uFF1A7\u5929\n\u573A\u9986\uFF1A\u4FEE\u8EAB\u9601</pre></details></div>' : "";
+    }
+    const deadlineEl = document.getElementById("bounty-deadline-banner");
+    const periodEl = document.getElementById("bounty-period-records-preview");
+    if (b && deadlineEl) {
+      const today = domainDate2(), leftDays = diffGanttDays(today, b.endDate || today);
+      if (b.status === "redeemed") {
+        deadlineEl.innerHTML = '<div class="mail-relay-pill is-ready">\u{1F3C6} \u7238\u7238\u5988\u5988\u5DF2\u786E\u8BA4\u5B8C\u6210\u5E76\u53D1\u653E\u5956\u52B1\uFF1A<strong>' + escapeIslandText(b.awardedReward || b.reward) + "</strong>\uFF08\u5DF2\u6C89\u6DC0\u5230\u6210\u5C31\u9986\uFF09</div>";
+      } else if (b.status === "accepted" && b.submittedAt) {
+        deadlineEl.innerHTML = '<div class="mail-relay-pill is-ready">\u{1F4E8} \u6210\u679C\u6C47\u603B\u90AE\u4EF6\u5DF2\u53D1\u51FA\uFF08' + escapeIslandText(b.submittedAt.slice(0, 16).replace("T", " ")) + "\uFF09\uFF0C\u8BF7\u7B49\u5F85\u7238\u7238\u5988\u5988\u56DE\u4FE1\u786E\u8BA4\u5E76\u53D1\u653E\u5956\u52B1\uFF01</div>";
+      } else if (b.status === "accepted" && leftDays <= 0) {
+        deadlineEl.innerHTML = '<div class="mail-relay-pill is-due">\u23F0 \u5951\u7EA6\u65F6\u95F4\u5230\u5566\uFF01\u5FEB\u628A\u8FD9\u671F\u95F4\u7684\u7167\u7247\u3001\u603B\u7ED3\u548C\u6253\u5361\u6210\u679C\u4E00\u952E\u6C47\u603B\u53D1\u9001\u5230\u5BB6\u957F\u90AE\u7BB1\u5427\uFF01</div>';
+      } else if (b.status === "accepted") {
+        deadlineEl.innerHTML = '<div class="mail-relay-pill is-warn">\u23F3 \u6311\u6218\u8FDB\u884C\u4E2D \xB7 \u8DDD\u79BB\u5951\u7EA6\u5230\u671F\uFF08' + escapeIslandText(b.endDate) + "\uFF09\u8FD8\u6709 " + leftDays + " \u5929\uFF08\u63D0\u524D\u5B8C\u6210\u4E5F\u53EF\u4EE5\u6C47\u603B\u53D1\u9001\uFF09</div>";
+      } else {
+        deadlineEl.innerHTML = '<div class="mail-relay-pill is-warn">\u{1F4E9} \u8FD9\u662F\u7238\u7238\u5988\u5988\u53D1\u6765\u7684\u60AC\u8D4F\u5951\u7EA6\uFF0C\u70B9\u4E0B\u65B9\u300C\u63A5\u53D7\u6311\u6218\u5E76\u56DE\u4FE1\u300D\u5C31\u5F00\u59CB\u8BA1\u65F6\uFF01</div>';
+      }
+    } else if (deadlineEl) {
+      deadlineEl.innerHTML = "";
+    }
+    if (b && periodEl && b.status !== "published") {
+      const recs = bountyPeriodRecords(b), totalMin = Math.floor(recs.reduce((s, r) => s + (Number(r.focusSeconds) || 0), 0) / 60);
+      periodEl.innerHTML = '<p class="growth-muted">\u{1F4CA} \u5951\u7EA6\u671F\u95F4\u81EA\u52A8\u6C47\u603B\u5230\u7684\u76F8\u5173\u6253\u5361\u8BB0\u5F55\uFF1A<strong>' + recs.length + " \u6761</strong>\uFF08\u7D2F\u8BA1\u4E13\u6CE8 " + totalMin + " \u5206\u949F\uFF09\uFF0C\u70B9\u51FB\u300C\u6C47\u603B\u6210\u679C\u53D1\u7ED9\u5BB6\u957F\u300D\u4F1A\u81EA\u52A8\u5199\u5165\u6210\u679C\u6C47\u603B\u90AE\u4EF6\u3002</p>";
+    } else if (periodEl) {
+      periodEl.innerHTML = "";
+    }
     let panel = document.getElementById("bounty-mail-panel");
     if (!panel) {
       panel = document.createElement("section");
@@ -22736,19 +22885,27 @@ function bootPrototypeRuntime() {
       else
         body.appendChild(panel);
     }
-    const b = window2.BOUNTY_STATE;
-    if (!b || modal.dataset.composing === "true") {
+    if (!b) {
       panel.hidden = true;
       return;
     }
     panel.hidden = false;
-    const box = familyMailboxState(), cfg = familyMailConfig();
     const msgs = (box.messages || []).filter((m) => m.bountyId === b.id).sort((a, b2) => String(b2.createdAt || "").localeCompare(String(a.createdAt || "")));
-    const parentReplies = msgs.filter((m) => m.direction === "inbound");
-    panel.innerHTML = '<div class="bounty-mail-head"><div><h4>\u{1F4EE} \u60AC\u8D4F\u5951\u7EA6 \xB7 \u4EB2\u5B50\u5F80\u6765\u90AE\u4EF6\uFF08' + msgs.length + " \u5C01\uFF09</h4><small>" + (cfg.configured ? "\u5DF2\u5BF9\u63A5\u81EA\u5EFA\u90AE\u4EF6\u4E2D\u7EE7\uFF1A" + escapeIslandText(cfg.childEmail) + " \u21C4 " + escapeIslandText(cfg.parentEmail) : "\u672A\u914D\u7F6E\u81EA\u5EFA\u4E2D\u7EE7\u65F6\u4ECD\u53EF\u672C\u5730\u5199\u4FE1\u6682\u5B58\u6216\u672C\u673A\u5171\u540C\u786E\u8BA4") + '</small></div><div class="bounty-mail-actions">' + (b.status === "published" ? growthAction("\u{1F4EE} \u63ED\u699C\u5E76\u5199\u4FE1\u544A\u77E5\u5BB6\u957F", "acceptBountyAndComposeMail()") : "") + (b.status === "accepted" ? growthAction("\u{1F4EE} \u53D1\u90AE\u4EF6\u4EA4\u5377\u8BF7\u5BB6\u957F\u6838\u9A8C", "openBountySubmissionMail()") : "") + growthAction("\u{1F504} \u6536\u53D6\u5BB6\u957F\u56DE\u4FE1", "syncFamilyMailboxInbox({reopenBounty:true})", true) + growthAction("\u2699\uFE0F \u914D\u7F6E\u4E2D\u7EE7\u90AE\u7BB1", "openFamilyMailSettings()", true) + growthAction("\u6253\u5F00\u4EB2\u5B50\u4FE1\u7BB1", "closeBountyModal();openFamilyMailbox('bounty')", true) + "</div></div>" + (b.verifiedByEmailId ? '<p class="mail-relay-pill is-ready">\u2705 \u672C\u5951\u7EA6\u5DF2\u5173\u8054\u5BB6\u957F\u6838\u51C6\u90AE\u4EF6\uFF08ID: ' + escapeIslandText(b.verifiedByEmailId) + "\uFF09</p>" : "") + (msgs.length ? '<div class="bounty-mail-list">' + msgs.slice(0, 5).map((m) => {
+    const parentReplies = msgs.filter((m) => m.direction === "inbound" && !m.isNewBountyProposal);
+    const latestReply = parentReplies[0] || null;
+    const latestDecision = latestReply ? parseBountyDecisionFromMail(latestReply, b.reward) : null;
+    let decisionCardHtml = "";
+    if (b.status === "redeemed") {
+      decisionCardHtml = '<div class="bounty-award-box is-claimed"><h4>\u{1F3C6} \u5BB6\u957F\u90AE\u4EF6\u5956\u52B1\u5DF2\u6C89\u6DC0\u5230\u6210\u5C31\u9986</h4><p>\u53D1\u653E\u5956\u52B1\uFF1A<strong>' + escapeIslandText(b.awardedReward || b.reward) + "</strong></p><p>\u5BB6\u957F\u5BC4\u8BED\uFF1A" + escapeIslandText(b.parentComment || "\u5DF2\u6838\u51C6\u901A\u8FC7") + "</p>" + (b.verifiedByEmailId ? '<small class="growth-muted">\u90AE\u4EF6\u51ED\u8BC1 ID\uFF1A' + escapeIslandText(b.verifiedByEmailId) + "</small>" : "") + '<div class="mailbox-toolbar" style="margin-top:8px;">' + growthAction("\u{1F3C6} \u53BB\u6210\u5C31\u9986\u770B\u770B\u8FD9\u4EFD\u5956\u52B1", "closeBountyModal();enterSecondaryWorkspace('achieve','specialized')") + "</div></div>";
+    } else if (b.status === "accepted" && latestReply && latestDecision?.decision === "approved") {
+      decisionCardHtml = '<div class="bounty-award-box is-ready"><h4>\u{1F389} \u7238\u7238\u5988\u5988\u56DE\u4FE1\u786E\u8BA4\u4F60\u5B8C\u6210\u4E86\u6311\u6218\uFF0C\u5E76\u53D1\u653E\u4E86\u5956\u52B1\uFF01</h4><p>\u53D1\u653E\u5956\u52B1\uFF1A<strong>' + escapeIslandText(latestDecision.awardedReward) + "</strong></p><p>\u5BB6\u957F\u56DE\u4FE1\uFF1A" + escapeIslandText(latestDecision.comment) + '</p><small class="growth-muted">\u53D1\u4EF6\u5BB6\u957F\uFF1A' + escapeIslandText(latestReply.senderName || "\u5BB6\u957F") + (latestReply.from ? "\uFF08" + escapeIslandText(latestReply.from) + "\uFF09" : "") + " \xB7 " + escapeIslandText(latestReply.date) + '</small><div class="mailbox-toolbar" style="margin-top:8px;">' + growthAction("\u{1F3C6} \u9886\u53D6\u5956\u52B1\u5E76\u6C89\u6DC0\u5230\u6210\u5C31\u9986", "claimBountyRewardFromMail(" + JSON.stringify(latestReply.id) + ")") + "</div></div>";
+    } else if (b.status === "accepted" && latestReply && latestDecision?.decision === "needs_work") {
+      decisionCardHtml = '<div class="bounty-award-box is-feedback"><h4>\u{1F4AC} \u7238\u7238\u5988\u5988\u7684\u90AE\u4EF6\u53CD\u9988\uFF1A\u518D\u52A0\u628A\u52B2\u5C31\u80FD\u62FF\u5956\uFF01</h4><p>' + escapeIslandText(latestDecision.comment) + '</p><p class="growth-muted">\u8865\u5145\u65B0\u6210\u679C\u7167\u7247\u6216\u603B\u7ED3\u540E\uFF0C\u53EF\u4EE5\u518D\u6B21\u70B9\u51FB\u300C\u6C47\u603B\u6210\u679C\u53D1\u7ED9\u5BB6\u957F\u300D\u7533\u8BF7\u6838\u9A8C\u3002</p></div>';
+    }
+    panel.innerHTML = '<div class="bounty-mail-head"><div><h4>\u{1F4EE} \u60AC\u8D4F\u5951\u7EA6 \xB7 \u4EB2\u5B50\u5F80\u6765\u90AE\u4EF6\uFF08' + msgs.length + " \u5C01\uFF09</h4><small>" + (cfg.configured ? "\u81EA\u5EFA\u4E2D\u7EE7\uFF1A" + escapeIslandText(cfg.childEmail) + " \u21C4 " + escapeIslandText(cfg.parentEmail) : "\u8BF7\u5148\u70B9\u4E0A\u65B9\u300C\u914D\u7F6E\u4E2D\u7EE7\u90AE\u7BB1\u300D\u586B\u5199\u81EA\u5EFA\u4E2D\u7EE7\u4E0E\u53CC\u65B9\u90AE\u7BB1") + '</small></div><div class="bounty-mail-actions">' + growthAction("\u{1F504} \u6536\u53D6\u5BB6\u957F\u6838\u51C6\u90AE\u4EF6", "syncFamilyMailboxInbox({reopenBounty:true})", true) + growthAction("\u6253\u5F00\u4EB2\u5B50\u4FE1\u7BB1", "closeBountyModal();openFamilyMailbox('bounty')", true) + "</div></div>" + decisionCardHtml + (msgs.length ? '<div class="bounty-mail-list">' + msgs.slice(0, 5).map((m) => {
       const st = mailStatusMeta[m.status] || { icon: "\u2709\uFE0F", label: m.status };
-      return '<article class="bounty-mail-item is-' + escapeIslandText(m.direction) + '"><div class="mailbox-msg-head"><strong>' + (m.direction === "inbound" ? "\u{1F4E9} \u5BB6\u957F\u6765\u4FE1" : "\u{1F4E4} \u6211\u53D1\u51FA\u7684\u90AE\u4EF6") + " \xB7 " + escapeIslandText(m.displaySubject || m.subject) + "</strong><span>" + st.icon + " " + escapeIslandText(st.label) + "</span></div><p>" + escapeIslandText(String(m.body || "").slice(0, 180)) + "</p>" + (m.direction === "inbound" && b.status === "accepted" ? growthAction("\u{1F4DC} \u91C7\u7EB3\u8FD9\u5C01\u5BB6\u957F\u6765\u4FE1\u5BC4\u8BED\u5E76\u6838\u51C6\u76D6\u6233", "adoptParentReplyForBounty(" + JSON.stringify(m.id) + ")") : "") + (["queued", "failed"].includes(m.status) ? growthAction("\u{1F504} \u91CD\u8BD5\u53D1\u9001", "dispatchLocalMailMessage(" + JSON.stringify(m.id) + ")", true) : "") + "</article>";
-    }).join("") + "</div>" : '<p class="growth-muted">\u8FD9\u6761\u60AC\u8D4F\u8FD8\u6CA1\u6709\u5F80\u6765\u90AE\u4EF6\u3002\u63ED\u699C\u6216\u4E0A\u4F20\u5B9E\u6D4B\u7269\u8BC1\u540E\uFF0C\u70B9\u4E0A\u65B9\u6309\u94AE\u5373\u53EF\u76F4\u63A5\u53D1\u90AE\u4EF6\u7ED9\u7238\u7238\u5988\u5988\uFF0C\u6536\u5230\u56DE\u4FE1\u540E\u70B9\u300C\u91C7\u7EB3\u5BB6\u957F\u6765\u4FE1\u5BC4\u8BED\u5E76\u6838\u51C6\u76D6\u6233\u300D\u3002</p>') + (parentReplies.length === 0 && b.status === "accepted" ? '<p class="growth-muted">\u63D0\u793A\uFF1A\u5BB6\u957F\u76F4\u63A5\u56DE\u590D\u4E3B\u9898\u542B [YI-BOUNTY:' + escapeIslandText(b.id) + "] \u7684\u90AE\u4EF6\u5373\u53EF\u81EA\u52A8\u5173\u8054\u5230\u8FD9\u91CC\u3002</p>" : "");
+      return '<article class="bounty-mail-item is-' + escapeIslandText(m.direction) + '"><div class="mailbox-msg-head"><strong>' + (m.direction === "inbound" ? "\u{1F4E9} \u5BB6\u957F\u6765\u4FE1" : "\u{1F4E4} \u6211\u53D1\u51FA\u7684\u90AE\u4EF6") + " \xB7 " + escapeIslandText(m.displaySubject || m.subject) + "</strong><span>" + st.icon + " " + escapeIslandText(st.label) + "</span></div><p>" + escapeIslandText(String(m.body || "").slice(0, 180)) + "</p>" + (["queued", "failed"].includes(m.status) ? growthAction("\u{1F504} \u91CD\u8BD5\u53D1\u9001", "dispatchLocalMailMessage(" + JSON.stringify(m.id) + ")", true) : "") + "</article>";
+    }).join("") + "</div>" : '<p class="growth-muted">\u8FD9\u6761\u60AC\u8D4F\u8FD8\u6CA1\u6709\u5F80\u6765\u90AE\u4EF6\u3002\u63A5\u53D7\u6311\u6218\u6216\u5230\u671F\u540E\u70B9\u51FB\u300C\u6C47\u603B\u6210\u679C\u53D1\u7ED9\u5BB6\u957F\u300D\uFF0C\u5BB6\u957F\u56DE\u590D\u786E\u8BA4\u5373\u53EF\u53D1\u653E\u5956\u52B1\u5165\u6210\u5C31\u9986\u3002</p>');
   }
   function openShareItemByMail(preset = {}) {
     return openComposeFamilyMail({
@@ -26824,6 +26981,8 @@ function bootPrototypeRuntime() {
     window2.markThreadRead = markThreadRead;
   if (typeof parseBountyProposalFromMail === "function")
     window2.parseBountyProposalFromMail = parseBountyProposalFromMail;
+  if (typeof parseBountyDecisionFromMail === "function")
+    window2.parseBountyDecisionFromMail = parseBountyDecisionFromMail;
   if (typeof normalizeGrowthState === "function")
     window2.normalizeGrowthState = normalizeGrowthState;
   if (typeof validateGrowthObservation === "function")
@@ -27360,10 +27519,18 @@ function bootPrototypeRuntime() {
     window2.selectFamilyMailThread = selectFamilyMailThread;
   if (typeof renderFamilyMailboxBody === "function")
     window2.renderFamilyMailboxBody = renderFamilyMailboxBody;
+  if (typeof saveBountyChildSummary === "function")
+    window2.saveBountyChildSummary = saveBountyChildSummary;
+  if (typeof bountyPeriodRecords === "function")
+    window2.bountyPeriodRecords = bountyPeriodRecords;
+  if (typeof submitBountySummaryEmail === "function")
+    window2.submitBountySummaryEmail = submitBountySummaryEmail;
   if (typeof openBountySubmissionMail === "function")
     window2.openBountySubmissionMail = openBountySubmissionMail;
   if (typeof acceptBountyAndComposeMail === "function")
     window2.acceptBountyAndComposeMail = acceptBountyAndComposeMail;
+  if (typeof claimBountyRewardFromMail === "function")
+    window2.claimBountyRewardFromMail = claimBountyRewardFromMail;
   if (typeof adoptParentReplyForBounty === "function")
     window2.adoptParentReplyForBounty = adoptParentReplyForBounty;
   if (typeof adoptBountyProposalFromMail === "function")

@@ -211,21 +211,38 @@ export default async function({evaluate}){
     window.closeGrowthDialog('family-mail-settings-dialog');
     out.inPluginRelaySettingsWorks=relayTested===true&&mockRelayCfg.configured===true&&mockRelayCfg.relayBaseUrl==='https://relay.test';
 
-    const bountyImg=await window.__saveIslandAttachment(new File(['evidence-bytes'],'bounty-proof.jpg',{type:'image/jpeg'}));
-    const emailBounty={id:'bounty-email-1',title:'连续七天自己整理书包',criteria:'每天睡前拍照留痕',reward:'周末天文馆露营',pavilionId:'cultivation',pavilionLabel:'修身阁',status:'accepted',createdDate:today,acceptedDate:today,endDate:window.domainShift(today,6),evidence:[{id:'ev-mail-1',name:'bounty-proof.jpg',path:bountyImg.path,type:'image',mime:'image/jpeg',size:14}]};
-    liveState.bounties.unshift(emailBounty);
-    window.selectDomainBounty(emailBounty.id);window.openBountyModal();
-    window.openBountySubmissionMail();
-    const sentMsg=await window.submitComposeFamilyMail();
-    out.bountyEmailSentWithAttachment=sentMsg?.status==='sent'&&sentPayloads.length===1&&sentPayloads[0].subject.includes('[YI-BOUNTY:bounty-email-1]')&&sentPayloads[0].attachments?.length===1&&!!sentPayloads[0].attachments[0].contentBase64;
+    // Parent sends new bounty proposal via email -> child unpacks on tablet (no tablet publish UI!) -> accepts -> sends summary -> parent first gives needs_work feedback -> parent approves with reward -> precipitates to Achievement Hall
+    window.BOUNTY_STATE=null;
+    window.openBountyModal();
+    out.tabletHidesBountyPublish=document.getElementById('bounty-compose-toggle')?.hidden===true&&document.getElementById('bounty-publish-form-box')?.hidden===true&&document.querySelector('#bounty-modal-backdrop .bounty-verification')?.hidden===true;
 
-    // Parent replies via email -> child fetches -> adopts parent reply to redeem bounty
-    mockInboxQueue.push({remoteMessageId:'<parent-ok-1@mail>',inReplyTo:sentMsg.remoteMessageId,from:'parent@test.local',to:'kid@test.local',senderName:'爸爸',subject:'Re: 悬赏交卷 [YI-BOUNTY:bounty-email-1]',text:'爸爸收到照片啦，书包整理得超级整齐，周末天文馆走起！',receivedAt:new Date().toISOString()});
+    mockInboxQueue.push({remoteMessageId:'<parent-publish-1@mail>',from:'parent@test.local',to:'kid@test.local',senderName:'妈妈',subject:'悬赏：连续七天自己整理书包',text:'验收标准：每天睡前拍照留痕\\n心愿奖励：周末天文馆露营\\n期限：7天\\n场馆：修身阁',receivedAt:new Date().toISOString()});
+    await window.syncFamilyMailboxInbox({reopenBounty:true,silent:true});
+    const proposalMsg=liveState.growth.mailbox.messages.find(m=>m.remoteMessageId==='<parent-publish-1@mail>');
+    const emailBounty=window.adoptBountyProposalFromMail(proposalMsg.id);
+    window.acceptBountyAndComposeMail();
+    await window.submitComposeFamilyMail();
+    const bountyImg=await window.__saveIslandAttachment(new File(['evidence-bytes'],'bounty-proof.jpg',{type:'image/jpeg'}));
+    emailBounty.evidence=[{id:'ev-mail-1',name:'bounty-proof.jpg',path:bountyImg.path,type:'image',mime:'image/jpeg',size:14}];
+    window.saveBountyChildSummary('这七天我每天睡前都自己把书包和书桌整理好啦！');
+    window.submitBountySummaryEmail();
+    const sentMsg=await window.submitComposeFamilyMail();
+    out.bountyEmailSentWithAttachment=sentMsg?.status==='sent'&&emailBounty.submittedAt&&sentPayloads.at(-1).subject.includes('[YI-BOUNTY:'+emailBounty.id+']')&&sentPayloads.at(-1).text.includes('每天睡前都自己把书包')&&sentPayloads.at(-1).attachments?.length===1&&!!sentPayloads.at(-1).attachments[0].contentBase64;
+
+    // Parent first sends needs_work feedback -> cannot claim reward yet
+    mockInboxQueue.push({remoteMessageId:'<parent-reject-1@mail>',inReplyTo:sentMsg.remoteMessageId,from:'parent@test.local',to:'kid@test.local',senderName:'爸爸',subject:'Re: 悬赏成果汇总 [YI-BOUNTY:'+emailBounty.id+']',text:'暂未达标，再补拍一张书桌全景照哦！',receivedAt:new Date(Date.now()+1000).toISOString()});
+    await window.syncFamilyMailboxInbox({reopenBounty:true,silent:true});
+    const rejectMsg=liveState.growth.mailbox.messages.find(m=>m.remoteMessageId==='<parent-reject-1@mail>');
+    out.bountyRejectBlocksReward=window.claimBountyRewardFromMail(rejectMsg.id)===false&&emailBounty.status==='accepted';
+
+    // Parent then approves & awards reward via email -> child claims -> reward precipitates into Achievement Hall
+    mockInboxQueue.push({remoteMessageId:'<parent-ok-1@mail>',inReplyTo:sentMsg.remoteMessageId,from:'parent@test.local',to:'kid@test.local',senderName:'爸爸',subject:'Re: 悬赏成果汇总 [YI-BOUNTY:'+emailBounty.id+']',text:'爸爸收到全景照啦，书包书桌超级整齐！\\n奖励：周末天文馆星空露营',receivedAt:new Date(Date.now()+2000).toISOString()});
     const fetchRes=await window.syncFamilyMailboxInbox({reopenBounty:true,silent:true});
     const parentReply=liveState.growth.mailbox.messages.find(m=>m.remoteMessageId==='<parent-ok-1@mail>');
-    const redeemedByMail=window.adoptParentReplyForBounty(parentReply.id);
+    const redeemedByMail=window.claimBountyRewardFromMail(parentReply.id);
     window.closeBountyModal();
-    out.bountyRedeemedFromParentEmail=fetchRes.ok&&fetchRes.added===1&&redeemedByMail!==false&&emailBounty.status==='redeemed'&&emailBounty.verifiedByEmailId==='<parent-ok-1@mail>'&&emailBounty.parentComment.includes('超级整齐');
+    const mintedAward=window.ACHIEVEMENT_STATE.cultivationItems.find(a=>a.bountyId===emailBounty.id);
+    out.bountyRedeemedFromParentEmail=fetchRes.ok&&fetchRes.added===1&&redeemedByMail!==false&&emailBounty.status==='redeemed'&&emailBounty.verifiedByEmailId==='<parent-ok-1@mail>'&&mintedAward?.reward==='周末天文馆星空露营'&&mintedAward?.title.includes('周末天文馆星空露营');
 
     // 23. 7yo voice/photo capture in Inquiry Pool without long typing
     window.openInquiryModal();

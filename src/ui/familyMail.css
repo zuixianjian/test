@@ -11,6 +11,17 @@
 }
 .mail-relay-pill.is-ready { background: #eff7e6; border: 1.5px solid #b8d59f; color: #345c26; }
 .mail-relay-pill.is-warn { background: #fff6e0; border: 1.5px solid #e6c57a; color: #7a4b10; }
+.mail-relay-pill.is-due { background: #fff1e6; border: 1.5px solid #e78a52; color: #9c3812; font-weight: 800; }
+.bounty-toolbar-mail-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bounty-proposal-card { padding: 12px 14px; border-radius: 14px; border: 1.5px solid #e5b864; background: #fffaf0; margin-top: 8px; }
+.bounty-proposal-card strong { display: block; font-size: 15px; color: #5a3824; margin-bottom: 4px; }
+.bounty-empty-card { text-align: left; }
+.bounty-empty-card h3 { margin: 0 0 6px; color: #5a3824; }
+.bounty-mail-template { margin: 8px 0 0; padding: 10px 12px; border-radius: 10px; background: #fbf6e8; border: 1px dashed #d3be94; color: #5a3824; font-size: 12px; white-space: pre-wrap; line-height: 1.6; }
+.bounty-award-box { padding: 13px 15px; border-radius: 14px; margin: 10px 0 12px; border: 1.5px solid #b6d69d; background: #f2fae9; color: #2f5522; }
+.bounty-award-box h4 { margin: 0 0 6px; font-size: 15px; }
+.bounty-award-box p { margin: 4px 0; font-size: 13.5px; line-height: 1.6; }
+.bounty-award-box.is-feedback { border-color: #e6bf73; background: #fff8e8; color: #74480e; }
 .mailbox-toolbar, .mailbox-filter-tabs, .mail-compose-actions, .mailbox-detail-actions, .mailbox-msg-actions, .bounty-mail-actions {
   display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px;
 }
