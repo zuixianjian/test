@@ -30,17 +30,26 @@ export function normalizeMailbox(value = {}) {
 export function extractMailTags(subject = '', metadata = {}) {
   const text = String(subject || '');
   const bountyMatch = text.match(/\[YI-BOUNTY:([A-Za-z0-9_-]+)\]/i);
+  const principleMatch = text.match(/\[YI-PRINCIPLE:([A-Za-z0-9_-]+)\]/i);
   const threadMatch = text.match(/\[YI-THREAD:([A-Za-z0-9_-]+)\]/i);
   const actionMatch = text.match(/\[YI-ACTION:([a-z_-]+)\]/i);
   const bountyId = String(metadata?.bountyId || (bountyMatch ? bountyMatch[1] : '')).trim();
+  const principleId = String(metadata?.principleId || (principleMatch ? principleMatch[1] : '')).trim();
   const threadId = String(metadata?.threadId || (threadMatch ? threadMatch[1] : '')).trim();
   const action = String(metadata?.action || (actionMatch ? actionMatch[1] : '')).trim().toLowerCase();
   const isNewBountyProposal = bountyId.toUpperCase() === 'NEW' || action === 'publish' || /^\s*(?:悬赏|亲子挑战)[:：]/.test(text);
+  const isPrincipleProposal = !isNewBountyProposal && !bountyId && (
+    principleId.toUpperCase() === 'NEW' ||
+    action === 'principle_propose' ||
+    /^\s*(?:家风传递|家风|行为规范|规范)[:：]/.test(text)
+  );
   return {
     bountyId: bountyId.toUpperCase() === 'NEW' ? '' : bountyId,
+    principleId: principleId.toUpperCase() === 'NEW' ? '' : principleId,
     threadId,
     action,
-    isNewBountyProposal
+    isNewBountyProposal,
+    isPrincipleProposal
   };
 }
 
@@ -165,7 +174,7 @@ export function ingestRemoteInboxMessages(state, remoteMessages = [], at = new D
     const displaySubject = rawSubject.replace(/\s*\[YI-[A-Z]+:[^\]]+\]/gi, '').trim() || rawSubject;
     const category = Object.prototype.hasOwnProperty.call(mailCategoryMeta, raw.category)
       ? raw.category
-      : (tags.bountyId || tags.isNewBountyProposal ? 'bounty' : 'share');
+      : (tags.bountyId || tags.isNewBountyProposal ? 'bounty' : (tags.principleId || tags.isPrincipleProposal ? 'principle' : 'share'));
     const receivedAt = String(raw.receivedAt || raw.date || at);
     const validDate = /^\d{4}-\d{2}-\d{2}/.test(receivedAt) ? receivedAt.slice(0, 10) : domainDate(new Date(at));
     if (!thread) {
@@ -192,8 +201,11 @@ export function ingestRemoteInboxMessages(state, remoteMessages = [], at = new D
       status: 'received',
       category,
       bountyId: tags.bountyId || thread.bountyId || '',
-      action: tags.action || (tags.isNewBountyProposal ? 'publish' : ''),
+      action: tags.action || (tags.isNewBountyProposal ? 'publish' : (tags.isPrincipleProposal ? 'principle_propose' : '')),
       isNewBountyProposal: Boolean(tags.isNewBountyProposal && !tags.bountyId),
+      isPrincipleProposal: Boolean(tags.isPrincipleProposal && !tags.principleId),
+      principleId: tags.principleId || '',
+      adoptedForPrincipleId: '',
       from: String(raw.from || '').trim(),
       to: String(raw.to || '').trim(),
       senderName: String(raw.senderName || '爸爸妈妈').trim(),
@@ -272,5 +284,38 @@ export function parseBountyDecisionFromMail(message, fallbackReward = '') {
     decision: rejected ? 'needs_work' : 'approved',
     awardedReward: awardedReward.slice(0, 120),
     comment: text || subject || '家长已通过邮件确认完成并发放奖励'
+  };
+}
+
+export function parsePrincipleProposalFromMail(message) {
+  const text = String(message?.body || '').trim();
+  const rawSubj = String(message?.displaySubject || message?.subject || '').trim();
+  const titleLine = rawSubj.replace(/^\s*(?:Re:|回复[:：]|家风传递[:：]|家风[:：]|行为规范[:：]|规范[:：])+/gi, '').trim();
+  const grab = (labels) => {
+    for (const label of labels) {
+      const m = text.match(new RegExp(`(?:^|\\n)\\s*${label}\\s*[:：]\\s*(.+)`));
+      if (m && m[1].trim()) return m[1].trim();
+    }
+    return '';
+  };
+  const stepText = grab(['分类', '条目', '归类', '维度']) + ' ' + rawSubj;
+  const stepMap = [
+    ['家风', 'jiafeng'], ['格物', 'gewu'], ['致知', 'zhizhi'], ['诚意', 'chengyi'],
+    ['正心', 'zhengxin'], ['修身', 'xiushen'], ['齐家', 'qijia'], ['治国', 'zhiguo'], ['平天下', 'pingtianxia']
+  ];
+  let step = 'xiushen';
+  for (const [kw, key] of stepMap) {
+    if (stepText.includes(kw)) { step = key; break; }
+  }
+  const title = (grab(['名称', '标题', '规范', '家风']) || titleLine || '家长邮件约定的行为规范').slice(0, 40);
+  const statement = (grab(['内容', '约定', '要求', '做法']) || text || title).slice(0, 800);
+  const reason = grab(['原因', '寄语', '说明', '意义']).slice(0, 500);
+  return {
+    title,
+    statement,
+    step,
+    reason,
+    senderName: String(message?.senderName || '爸爸妈妈').trim(),
+    from: String(message?.from || '').trim()
   };
 }

@@ -121,7 +121,15 @@ triggerGlobalCheckinClosedLoop=function(input){
   delete state.drafts[task.id];const project=state.projects.find(p=>p.id===source.projectId);project.completedDays=[...new Set(state.records.filter(r=>r.projectId===project.id).map(r=>r.date))];
   domainEvent('checkin.completed',record.id,'完成《'+source.title+'》：实际专注 '+Math.floor(record.focusSeconds/60)+' 分钟，物证 '+record.media.length+' 项',{projectId:project.id,nodeId:source.id,recordId:record.id});
   const note=window.NOTE_STATE;for(const media of record.media)if(!note.mediaList.some(m=>m.id===media.id))note.mediaList.push({...media,sourceRecordId:record.id});
-  note.todayFocusMinutes=state.records.filter(r=>r.date===domainDate()&&r.validated===true).reduce((sum,r)=>sum+r.focusSeconds,0)/60;saveCurrentProjectCanvasSnapshot();refreshDomainProjections();notifyIslandStateChanged();syncDomainMilestones();showIslandToast('太棒啦！这次打卡已经存进成长记录啦。');return record;
+  note.todayFocusMinutes=state.records.filter(r=>r.date===domainDate()&&r.validated===true).reduce((sum,r)=>sum+r.focusSeconds,0)/60;saveCurrentProjectCanvasSnapshot();refreshDomainProjections();notifyIslandStateChanged();syncDomainMilestones();
+  const pOrigin=standard.cardPayload?.principleOrigin;
+  const linkedPrinciple=pOrigin&&typeof principleItem==='function'?principleItem(pOrigin.id):null;
+  if(linkedPrinciple&&!linkedPrinciple.archived&&typeof principleStage==='function'&&principleStage(linkedPrinciple)==='probation'){
+    showIslandToast('🎉 考察实践已完成！可进入行为规范页点击「通过实践验证 · 转入正式目录」。');
+  }else{
+    showIslandToast('太棒啦！这次打卡已经存进成长记录啦。');
+  }
+  return record;
 };
 closeExecCardPopupView=function(){saveExecutionDraft();evidenceSession=null;const container=document.getElementById('exec-popup-task-view');if(container){delete container.dataset.activeCheckinType;container.replaceChildren();}originalCloseExec();};
 function syncDomainMilestones(){

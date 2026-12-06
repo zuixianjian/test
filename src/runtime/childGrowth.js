@@ -84,11 +84,10 @@ function saveGrowthWeekReview(){
   const item={id:previous?.id||domainId('week-review'),weekStart,date:domainDate(),updatedAt:new Date().toISOString(),...values,sourceRefs:sources.map(s=>({kind:s.kind,id:s.id,date:s.date})),versions:[...(previous?.versions||[]),...(previous?[{...previous,versions:undefined}]:[])]};
   if(index>=0)data.weeklyReviews.splice(index,1,item);else data.weeklyReviews.unshift(item);
   domainEvent('growth.week-reviewed',item.id,'留下本周自己的发现');closeGrowthDialog('growth-week-dialog');showIslandToast('这次回看已记录。');
-  growthDialog('growth-week-bridge','🌱 本周发现已存好 · 顺手沉淀一下？',
-    '<p>你刚记录了这一周的真实发现。如果有哪一条特别想记住的好做法，可以顺手收进你的《个人行为规范》，或寄一封信分享给爸爸妈妈（都可以直接跳过）。</p>'
+  growthDialog('growth-week-bridge','🌱 本周发现已存好 · 分享给爸爸妈妈？',
+    '<p>你刚记录了这一周的真实发现。可以顺手寄一封信分享给爸爸妈妈，也可以直接关闭。</p>'
     +'<div class="mailbox-toolbar">'
-    +growthAction('📜 顺手收进《行为规范》','openPrincipleFromWeekReview('+JSON.stringify(item.id)+')')
-    +growthAction('📮 把本周发现寄给爸爸妈妈','closeGrowthDialog(\'growth-week-bridge\');openShareItemByMail('+JSON.stringify({category:'share',dialogTitle:'📮 把本周成长发现寄给爸爸妈妈',subject:'这一周（'+weekStart+' 起）我的成长发现',body:'爸爸妈妈好！这是我这一周的真实发现：\n\n'+[values.noticed&&'我的发现：'+values.noticed,values.changed&&'想法的变化：'+values.changed,values.next&&'接下来想试：'+values.next].filter(Boolean).join('\n')})+')',true)
+    +growthAction('📮 把本周发现寄给爸爸妈妈','closeGrowthDialog(\'growth-week-bridge\');openShareItemByMail('+JSON.stringify({category:'share',dialogTitle:'📮 把本周成长发现寄给爸爸妈妈',subject:'这一周（'+weekStart+' 起）我的成长发现',body:'爸爸妈妈好！这是我这一周的真实发现：\n\n'+[values.noticed&&'我的发现：'+values.noticed,values.changed&&'想法的变化：'+values.changed,values.next&&'接下来想试：'+values.next].filter(Boolean).join('\n')})+')')
     +growthAction('不用啦，先关闭','closeGrowthDialog(\'growth-week-bridge\')',true)
     +'</div>');
   return item;

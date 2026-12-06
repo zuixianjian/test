@@ -103,55 +103,71 @@ export default async function({evaluate}){
     const treeBtn=document.getElementById('launcher-btn-tree');
     out.behaviorCodeVisibleInSimple=!!treeBtn&&getComputedStyle(treeBtn).display!=='none'&&treeBtn.textContent.includes('行为规范');
 
-    // 12. Entering tree renders 8-chapter storybook layout with child-friendly explanations & collapsible quotes
+    // 12. Entering tree renders 9 categories (《大学》八目 + 家风传递) with ZERO in-module creation buttons
     window.enterSecondaryWorkspace('tree','specialized');
     const chapterCards=document.querySelectorAll('#principles-workspace .principle-chapter-card');
     const classicFolds=document.querySelectorAll('#principles-workspace .principle-classic-fold');
     const footerText=document.querySelector('#principles-workspace .principles-footer-bar')?.textContent||'';
-    out.behaviorCodeEightChapters=chapterCards.length===8&&classicFolds.length>=8&&footerText.includes('家庭约定')&&footerText.includes('三纲八目');
+    const treeHeroText=document.querySelector('#principles-workspace .principles-book-hero')?.textContent||'';
+    const treeTopActionHidden=document.getElementById('ws-top-action-btn')?.hidden===true;
+    const noInModuleAddButtons=!treeHeroText.includes('古籍寻答')&&!document.querySelector('#principles-workspace [onclick*="openPrincipleEditor"]')&&!document.querySelector('#principles-workspace [onclick*="openPrincipleClassicFlow"]')&&treeTopActionHidden;
+    out.behaviorCodeNineCategoriesAndNoAddBtn=chapterCards.length===9&&!!document.querySelector('#principles-workspace .principle-chapter-card[data-step="jiafeng"]')&&classicFolds.length>=9&&footerText.includes('家庭约定')&&footerText.includes('家风导读')&&noInModuleAddButtons;
 
-    // 13. Single-chapter view switches cleanly with Prev/Next navigation
-    window.setPrincipleStepFilter('gewu');
+    // 13. Single-chapter view switches cleanly with Prev/Next navigation (including 家风传递)
+    window.setPrincipleStepFilter('jiafeng');
     const singleBanner=document.querySelector('.principle-single-banner')?.textContent||'';
-    out.behaviorCodeSingleChapter=singleBanner.includes('格物')&&singleBanner.includes('全景');
+    out.behaviorCodeSingleChapter=singleBanner.includes('家风传递')&&singleBanner.includes('全景');
     window.setPrincipleStepFilter('all');
 
-    // 14. Source 1: Classics Inquiry + Practice -> Personal Behavior Code
-    window.INQUIRY_POOL_STATE.unshift({id:'inq-test-1',date:today,cat:'情绪自控',question:'遇到不会的题想发脾气怎么办？',classic:'《大学》：有所忿懥，则不得其正。',classicFull:'《大学》：身有所忿懥，则不得其正。',guide:'先深呼吸三次，等心情平静后再拆步骤。',resolutionStatus:'resolved'});
-    window.openPrincipleFromInquiry('inq-test-1');
-    document.getElementById('principle-title').value='生气前先深呼吸三次';
-    document.getElementById('principle-statement').value='遇到难题想发脾气时，先停下来深呼吸三次，心情平静了再把题目拆成小步来做。';
-    const classicNorm=window.submitPersonalPrinciple();
-    out.classicFlowSavesOrigin=!!classicNorm&&classicNorm.formationOrigin==='classics_practice'&&classicNorm.sourceRefs.some(r=>r.kind==='inquiry'&&r.id==='inq-test-1')&&classicNorm.classicQuote.includes('忿懥');
-    const openedInquiry=window.openManagedHistoryItem('inquiry:inq-test-1');
-    out.classicSourceLinkOpensInquiry=openedInquiry===true&&getComputedStyle(document.getElementById('inquiry-pool-modal')).display!=='none';
-    window.closeInquiryModal();
-
-    // 15. Source 2: 4 Planning Modules Real Experience -> Inductive Behavior Code
+    // 14. Source 1: Planning view review card -> "📜 沉淀到行为规范" -> enters Probation (考察期), blocked from formal until practice verified
     s.records.push({id:'rec-study-1',projectId:proj.id,nodeId:'txt-1',pavilionId:'study',title:'把错题抄进错题本',date:today,validated:true,outcome:'completed',reflection:'把错因写出来后，第二次就没再错了'});
-    window.openPrincipleModuleFlow('study');
-    window.togglePrincipleModulePick('record:rec-study-1',true);
-    window.submitPrincipleModuleSelection();
+    const revForPrinciple=window.domainNode({id:'rev-to-principle',nodeType:'review',title:'错题项目复盘',plannedDate:today,frequency:'once',isCheckinNode:true,description:'回看错题本习惯的效果',improvementList:[{id:'imp-p1',actionItem:'错题写清错因再重做一遍',isChecked:true}]},proj);
+    s.nodesByProject[proj.id].push(revForPrinciple);
+    window.PROJECT_CANVAS_STORE[proj.id]={nodes:s.nodesByProject[proj.id],edges:[]};
+    window.enterTertiaryWorkspace(proj.id);
+    const reviewCardHasPrincipleBtn=!!document.querySelector('#rev-to-principle [onclick*="openPrincipleFromReviewNode"]');
+    window.openPrincipleFromReviewNode(revForPrinciple.id);
     document.getElementById('principle-title').value='错题要写清错因再重做一遍';
     document.getElementById('principle-statement').value='每次在校史馆发现错题，都要先写出为什么错，隔一天再独立重做一遍。';
     const moduleNorm=window.submitPersonalPrinciple();
+    const blockedBeforePractice=window.promotePersonalPrincipleToFormal(moduleNorm.id)===false;
+    // Arrange & complete real practice verification -> promote to formal directory
+    window.openPrincipleAction(moduleNorm.id);
+    document.getElementById('principle-action-title').value='用错因法重做三道错题';
+    document.getElementById('principle-action-date').value=today;
+    const practiceRef=window.submitPrincipleAction();
     window.closeGrowthDialog('principle-detail');
-    const treeText=document.getElementById('principles-workspace')?.textContent||'';
-    out.moduleFlowSavesOrigin=!!moduleNorm&&moduleNorm.formationOrigin==='module_summary'&&moduleNorm.sourcePavilion==='study'&&moduleNorm.sourceRefs.some(r=>r.kind==='record'&&r.id==='rec-study-1')&&treeText.includes('校史馆归纳');
+    window.openDomainTask(practiceRef.nodeId+'@'+today);
+    document.querySelector('#exec-popup-task-view .domain-custom-value').value='画图重推三道错题全做对了';
+    window.submitRealExecution();
+    window.closeExecCardPopupView();
+    const promotedNorm=window.promotePersonalPrincipleToFormal(moduleNorm.id);
+    window.closeGrowthDialog('principle-detail');
+    out.reviewCardToProbationAndFormalWorks=reviewCardHasPrincipleBtn&&!!moduleNorm&&moduleNorm.formationOrigin==='module_summary'&&moduleNorm.sourcePavilion==='study'&&blockedBeforePractice&&!!promotedNorm&&promotedNorm.stage==='formal'&&promotedNorm.verifiedRecordIds.length>=1;
 
-    // 16. Great Learning bilingual guide modal opens cleanly
+    // 15. Source 2: Parent email agreement -> 家风传递 -> enters Probation (考察期)
+    window.ingestRemoteInboxMessages(s,[{remoteMessageId:'<parent-jiafeng-e2e@mail>',from:'dad@test.local',to:'kid@test.local',senderName:'爸爸',subject:'家风：答应家人的事一定做到',text:'内容：答应爸爸妈妈和同学的事认真做到，遇到困难提前说。\\n原因：诚实守信是我们家最重要的家风。',receivedAt:new Date().toISOString()}]);
+    window.enterSecondaryWorkspace('tree','specialized');
+    const incomingBannerText=document.getElementById('principles-incoming-mail')?.textContent||'';
+    const heritageMsg=s.growth.mailbox.messages.find(m=>m.remoteMessageId==='<parent-jiafeng-e2e@mail>');
+    const parentNorm=window.adoptPrincipleProposalFromMail(heritageMsg.id);
+    window.closeGrowthDialog('principle-detail');
+    out.parentEmailToProbationWorks=incomingBannerText.includes('答应家人的事一定做到')&&!!parentNorm&&parentNorm.formationOrigin==='parent_email'&&parentNorm.step==='jiafeng'&&parentNorm.stage==='probation';
+
+    // 16. Great Learning & family heritage guide modal opens cleanly (read-only, no create button)
     window.openPrincipleClassicsGuide();
     const guideText=document.getElementById('principle-classics-guide')?.textContent||'';
-    out.classicsGuideOpens=guideText.includes('三纲领')&&guideText.includes('格物')&&guideText.includes('平天下');
+    const guideNoCreate=!document.querySelector('#principle-classics-guide [onclick*="openPrincipleEditor"]');
+    out.classicsGuideOpens=guideText.includes('三纲领')&&guideText.includes('格物')&&guideText.includes('家风传递')&&guideNoCreate;
     window.closeGrowthDialog('principle-classics-guide');
 
-    // 17. Vault Markdown export includes formation_origin & persists cleanly across hydrate
+    // 17. Vault Markdown export includes stage, formation_origin & 家风传递, and persists cleanly across hydrate
     await window.__auditStorage.syncRuntimeToVault();
     const principleMdFiles=[...window.__auditFiles.entries()].filter(([k])=>k.includes('个人行为规范')&&k.endsWith('.md')).map(([,v])=>String(v));
-    out.principleMarkdownHasOrigin=principleMdFiles.some(t=>t.includes('formation_origin: "classics_practice"'))&&principleMdFiles.some(t=>t.includes('formation_origin: "module_summary"'));
+    out.principleMarkdownHasOrigin=principleMdFiles.some(t=>t.includes('formation_origin: "parent_email"')&&t.includes('stage: "probation"')&&t.includes('家风传递'))&&principleMdFiles.some(t=>t.includes('formation_origin: "module_summary"')&&t.includes('stage: "formal"'));
     await window.__auditStorage.hydrateRuntimeFromVault();
     const restoredPrinciples=window.getDomainState().growth.principles;
-    out.principlesPersistAfterHydrate=restoredPrinciples.some(p=>p.id===classicNorm.id&&p.formationOrigin==='classics_practice')&&restoredPrinciples.some(p=>p.id===moduleNorm.id&&p.formationOrigin==='module_summary'&&p.sourcePavilion==='study');
+    out.principlesPersistAfterHydrate=restoredPrinciples.some(p=>p.id===parentNorm.id&&p.formationOrigin==='parent_email'&&p.step==='jiafeng'&&p.stage==='probation')&&restoredPrinciples.some(p=>p.id===moduleNorm.id&&p.formationOrigin==='module_summary'&&p.stage==='formal');
 
     // 18. Home quick actions & More menu have zero duplicate buttons with bottom launcher
     window.switchMainSection('island');window.switchHomeGlobalView('exec');window.refreshGrowthHome();

@@ -231,6 +231,7 @@ async function syncFamilyMailboxInbox(options = {}) {
   updateMailboxLauncherBadge();
   refreshOpenMailViews();
   if (options.reopenBounty && document.getElementById('bounty-modal-backdrop')?.style.display !== 'none') renderBountyModalAndBillboard();
+  if (options.refreshPrinciples && typeof refreshPrincipleList === 'function') refreshPrincipleList();
   if (!options.silent) showIslandToast(added.length ? '📩 收到 ' + added.length + ' 封家长新邮件！' : '已检查收件箱，暂时没有新邮件。');
   return { ok: true, added: added.length };
 }
@@ -238,6 +239,7 @@ function refreshOpenMailViews() {
   updateMailboxLauncherBadge();
   if (document.getElementById('family-mailbox-dialog')) renderFamilyMailboxBody();
   if (document.getElementById('bounty-modal-backdrop')?.style.display !== 'none') renderBountyMailPanel();
+  if (document.getElementById('principles-workspace') && typeof refreshPrincipleList === 'function') refreshPrincipleList();
 }
 function renderFamilyMailDraftMedia() {
   const box = document.getElementById('family-mail-draft-media');
@@ -376,6 +378,7 @@ function renderFamilyMailboxBody() {
         const st = mailStatusMeta[m.status] || { icon: '✉️', label: m.status };
         const canAdoptBounty = m.direction === 'inbound' && linkedBounty && linkedBounty.status === 'accepted';
         const canCreateBounty = m.direction === 'inbound' && m.isNewBountyProposal && !m.adoptedForBountyId;
+        const canAdoptPrinciple = m.direction === 'inbound' && m.isPrincipleProposal && !m.adoptedForPrincipleId;
         return '<article class="mailbox-msg-card is-' + escapeIslandText(m.direction) + '">'
           + '<div class="mailbox-msg-head"><strong>' + (m.direction === 'inbound' ? '📩 ' + escapeIslandText(m.senderName || '家长') : '📤 ' + escapeIslandText(m.senderName || '我') + ' → ' + escapeIslandText(m.recipientName || '家长')) + '</strong><span class="mailbox-status-pill is-' + escapeIslandText(m.status) + '">' + st.icon + ' ' + escapeIslandText(st.label) + '</span></div>'
           + '<small class="growth-muted">' + escapeIslandText((m.date || '') + (m.remoteMessageId ? ' · 邮件ID ' + m.remoteMessageId.slice(0, 24) : '')) + '</small>'
@@ -386,6 +389,7 @@ function renderFamilyMailboxBody() {
           + (['queued', 'failed'].includes(m.status) ? growthAction('🔄 经中继发送 / 重试', 'dispatchLocalMailMessage(' + JSON.stringify(m.id) + ')') : '')
           + (canAdoptBounty ? growthAction('📜 采纳这封家长来信寄语并核准悬赏', 'adoptParentReplyForBounty(' + JSON.stringify(m.id) + ')') : '')
           + (canCreateBounty ? growthAction('⚔️ 收到悬赏来信 · 生成契约并揭榜', 'adoptBountyProposalFromMail(' + JSON.stringify(m.id) + ')') : '')
+          + (canAdoptPrinciple ? growthAction('🤝 同意规范约定 · 收进考察期', 'adoptPrincipleProposalFromMail(' + JSON.stringify(m.id) + ')') : '')
           + '</div></article>';
       }).join('')
       + '</div>';

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {normalizeGrowthState,growthWeekSources} from '../src/core/growth.mjs';
-import {savePersonalPrinciple,createPrinciplePractice} from '../src/core/principles.mjs';
+import {savePersonalPrinciple,createPrinciplePractice,promotePrincipleToFormal,principleStage} from '../src/core/principles.mjs';
 import {historyEntries} from '../src/core/batch.mjs';
 
 const date='2026-12-02',state={growth:normalizeGrowthState(),projects:[],nodesByProject:{},records:[]},source={key:'observation:source',kind:'observation',id:'source',date,title:'真实经历',status:'recorded'},input={title:'了解之后再判断',statement:'我愿意先看看依据',step:'gewu',sourceKeys:[source.key]};
@@ -20,10 +20,20 @@ assert.equal(createPrinciplePractice(state,next.id,next.revisionId,{id:'same-req
 assert.throws(()=>createPrinciplePractice(state,next.id,next.revisionId,{id:'bad-date',title:'新的行动',date:'2026-12-01'},date),/日期/);assert.equal(state.projects.length,1);
 next.archived=true;assert.throws(()=>createPrinciplePractice(state,next.id,next.revisionId,{id:'archived',title:'不能静默派发',date},date),/收起/);
 assert.ok(growthWeekSources(state,{historyEntries:[]},date).some(e=>e.kind==='principle'&&e.id===next.id));assert.ok(historyEntries(state,{historyEntries:[]},{}).some(e=>e.kind==='principle'&&e.id===next.id));
-const classicSrc={key:'inquiry:inq-1',kind:'inquiry',id:'inq-1',date,title:'和同学吵架怎么冷静',status:'recorded'};
-const fromClassic=savePersonalPrinciple(state,{title:'生气先深呼吸',statement:'遇到不开心先深呼吸五下再说话',step:'zhengxin',classicQuote:'身有所忿懥，则不得其正。',sourceKeys:[classicSrc.key]},[classicSrc],null,date+'T14:00:00');
-assert.equal(fromClassic.formationOrigin,'classics_practice');assert.equal(fromClassic.classicQuote,'身有所忿懥，则不得其正。');
 const modSrc={key:'record:rec-1',kind:'record',id:'rec-1',date,title:'数学错题重推',topic:'study',status:'passed'};
 const fromModule=savePersonalPrinciple(state,{title:'难题先自己想透',statement:'做题卡住先画图重推，不急着翻答案',step:'gewu',sourceKeys:[modSrc.key]},[modSrc],null,date+'T15:00:00');
 assert.equal(fromModule.formationOrigin,'module_summary');assert.equal(fromModule.sourcePavilion,'study');assert.equal(fromModule.sourceRefs[0].pavilionId,'study');
-console.log('PASS: personal source identities, atomic validation, immutable understanding versions, stale guards, explicit action idempotency and shared history/week sources');
+assert.equal(principleStage(fromModule),'probation');
+
+// Probation gate: cannot promote to formal without real validated practice record
+assert.throws(()=>promotePrincipleToFormal(state,fromModule.id),/实践打卡/);
+const pAction=createPrinciplePractice(state,fromModule.id,fromModule.revisionId,{id:'verify-req-1',title:'画图重推三道难题',date},date);
+assert.throws(()=>promotePrincipleToFormal(state,fromModule.id),/实践打卡/);
+state.records.push({id:'rec-verify-1',projectId:pAction.project.id,nodeId:pAction.node.id,date,validated:true,outcome:'passed'});
+const promoted=promotePrincipleToFormal(state,fromModule.id,'已完成画图重推实践',date+'T16:00:00');
+assert.equal(promoted.promoted,true);assert.equal(principleStage(fromModule),'formal');assert.ok(fromModule.verifiedRecordIds.includes('rec-verify-1'));
+
+// Source 2: Parent email agreement + 家风传递 category
+const fromParent=savePersonalPrinciple(state,{title:'诚实守信、答应就做到',statement:'答应家人和同学的事要做到，做不到提前沟通',step:'jiafeng',formationOrigin:'parent_email',sourceMailMessageId:'<parent-jiafeng-1@mail>',sourceMailFrom:'dad@example.com'},[],null,date+'T17:00:00');
+assert.equal(fromParent.step,'jiafeng');assert.equal(fromParent.formationOrigin,'parent_email');assert.equal(principleStage(fromParent),'probation');
+console.log('PASS: personal source identities, atomic validation, immutable understanding versions, stale guards, explicit action idempotency, probation verification gate, family heritage category and shared history/week sources');

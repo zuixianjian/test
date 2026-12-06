@@ -11710,6 +11710,19 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root .principles-book-hero-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .youth-island-plugin-root .principles-vermilion-seal,
 .youth-island-plugin-root .principle-stamp{display:inline-flex;align-items:center;padding:3px 10px;border-radius:8px;border:1.5px solid #c9624c;background:#fff1ed;color:#9f2f1e;font-size:12px;font-weight:800;letter-spacing:.5px;white-space:nowrap}
+.youth-island-plugin-root .principle-stamp.is-probation{border-color:#d4922a;background:#fff6dc;color:#8c5406}
+.youth-island-plugin-root .principle-stamp.is-archived{border-color:#9e9b8f;background:#f3f2ed;color:#5c584e}
+.youth-island-plugin-root .principles-stage-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 6px}
+.youth-island-plugin-root .principles-incoming-banner{margin:14px 0;padding:14px 16px;border-radius:16px;background:#fff7e2;border:2px solid #d7a146;display:flex;flex-direction:column;gap:10px}
+.youth-island-plugin-root .principles-incoming-banner h3{margin:0;font-size:16px;color:#6c3f08}
+.youth-island-plugin-root .principle-incoming-card{padding:12px 14px;border-radius:12px;background:#fffdf6;border:1.5px solid #dfbe82}
+.youth-island-plugin-root .principle-probation-hint{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;margin-bottom:12px;border-radius:14px;background:#fff6dc;border:1.5px solid #d4922a;color:#6c3f08;font-size:14px}
+.youth-island-plugin-root .principle-probation-box{margin:14px 0;padding:14px 16px;border-radius:14px;background:#fff6dc;border:1.5px solid #d4922a;color:#5a3824}
+.youth-island-plugin-root .principle-probation-box.is-formal{background:#eef7e6;border-color:#8cb870;color:#264c1f}
+.youth-island-plugin-root .principle-probation-box h4{margin:0 0 6px;font-size:15px}
+.youth-island-plugin-root .principle-probation-box p{margin:0 0 8px;font-size:14px;line-height:1.6}
+.youth-island-plugin-root .principle-origin-pill.is-parent_email{background:#eef4ff;border-color:#93b4e8;color:#1f4884}
+.youth-island-plugin-root .node-footer-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .youth-island-plugin-root .principles-origin-strip{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0 10px}
 .youth-island-plugin-root .principles-origin-chips,
 .youth-island-plugin-root .principles-status-switch{display:flex;flex-wrap:wrap;gap:8px;align-items:center}

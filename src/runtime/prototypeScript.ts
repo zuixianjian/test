@@ -12186,17 +12186,26 @@ function normalizeMailbox(value = {}) {
 function extractMailTags(subject = '', metadata = {}) {
   const text = String(subject || '');
   const bountyMatch = text.match(/\[YI-BOUNTY:([A-Za-z0-9_-]+)\]/i);
+  const principleMatch = text.match(/\[YI-PRINCIPLE:([A-Za-z0-9_-]+)\]/i);
   const threadMatch = text.match(/\[YI-THREAD:([A-Za-z0-9_-]+)\]/i);
   const actionMatch = text.match(/\[YI-ACTION:([a-z_-]+)\]/i);
   const bountyId = String(metadata?.bountyId || (bountyMatch ? bountyMatch[1] : '')).trim();
+  const principleId = String(metadata?.principleId || (principleMatch ? principleMatch[1] : '')).trim();
   const threadId = String(metadata?.threadId || (threadMatch ? threadMatch[1] : '')).trim();
   const action = String(metadata?.action || (actionMatch ? actionMatch[1] : '')).trim().toLowerCase();
   const isNewBountyProposal = bountyId.toUpperCase() === 'NEW' || action === 'publish' || /^\s*(?:悬赏|亲子挑战)[:：]/.test(text);
+  const isPrincipleProposal = !isNewBountyProposal && !bountyId && (
+    principleId.toUpperCase() === 'NEW' ||
+    action === 'principle_propose' ||
+    /^\s*(?:家风传递|家风|行为规范|规范)[:：]/.test(text)
+  );
   return {
     bountyId: bountyId.toUpperCase() === 'NEW' ? '' : bountyId,
+    principleId: principleId.toUpperCase() === 'NEW' ? '' : principleId,
     threadId,
     action,
-    isNewBountyProposal
+    isNewBountyProposal,
+    isPrincipleProposal
   };
 }
 
@@ -12321,7 +12330,7 @@ function ingestRemoteInboxMessages(state, remoteMessages = [], at = new Date().t
     const displaySubject = rawSubject.replace(/\s*\[YI-[A-Z]+:[^\]]+\]/gi, '').trim() || rawSubject;
     const category = Object.prototype.hasOwnProperty.call(mailCategoryMeta, raw.category)
       ? raw.category
-      : (tags.bountyId || tags.isNewBountyProposal ? 'bounty' : 'share');
+      : (tags.bountyId || tags.isNewBountyProposal ? 'bounty' : (tags.principleId || tags.isPrincipleProposal ? 'principle' : 'share'));
     const receivedAt = String(raw.receivedAt || raw.date || at);
     const validDate = /^\d{4}-\d{2}-\d{2}/.test(receivedAt) ? receivedAt.slice(0, 10) : domainDate(new Date(at));
     if (!thread) {
@@ -12348,8 +12357,11 @@ function ingestRemoteInboxMessages(state, remoteMessages = [], at = new Date().t
       status: 'received',
       category,
       bountyId: tags.bountyId || thread.bountyId || '',
-      action: tags.action || (tags.isNewBountyProposal ? 'publish' : ''),
+      action: tags.action || (tags.isNewBountyProposal ? 'publish' : (tags.isPrincipleProposal ? 'principle_propose' : '')),
       isNewBountyProposal: Boolean(tags.isNewBountyProposal && !tags.bountyId),
+      isPrincipleProposal: Boolean(tags.isPrincipleProposal && !tags.principleId),
+      principleId: tags.principleId || '',
+      adoptedForPrincipleId: '',
       from: String(raw.from || '').trim(),
       to: String(raw.to || '').trim(),
       senderName: String(raw.senderName || '爸爸妈妈').trim(),
@@ -12428,6 +12440,39 @@ function parseBountyDecisionFromMail(message, fallbackReward = '') {
     decision: rejected ? 'needs_work' : 'approved',
     awardedReward: awardedReward.slice(0, 120),
     comment: text || subject || '家长已通过邮件确认完成并发放奖励'
+  };
+}
+
+function parsePrincipleProposalFromMail(message) {
+  const text = String(message?.body || '').trim();
+  const rawSubj = String(message?.displaySubject || message?.subject || '').trim();
+  const titleLine = rawSubj.replace(/^\s*(?:Re:|回复[:：]|家风传递[:：]|家风[:：]|行为规范[:：]|规范[:：])+/gi, '').trim();
+  const grab = (labels) => {
+    for (const label of labels) {
+      const m = text.match(new RegExp(`(?:^|\\n)\\s*${label}\\s*[:：]\\s*(.+)`));
+      if (m && m[1].trim()) return m[1].trim();
+    }
+    return '';
+  };
+  const stepText = grab(['分类', '条目', '归类', '维度']) + ' ' + rawSubj;
+  const stepMap = [
+    ['家风', 'jiafeng'], ['格物', 'gewu'], ['致知', 'zhizhi'], ['诚意', 'chengyi'],
+    ['正心', 'zhengxin'], ['修身', 'xiushen'], ['齐家', 'qijia'], ['治国', 'zhiguo'], ['平天下', 'pingtianxia']
+  ];
+  let step = 'xiushen';
+  for (const [kw, key] of stepMap) {
+    if (stepText.includes(kw)) { step = key; break; }
+  }
+  const title = (grab(['名称', '标题', '规范', '家风']) || titleLine || '家长邮件约定的行为规范').slice(0, 40);
+  const statement = (grab(['内容', '约定', '要求', '做法']) || text || title).slice(0, 800);
+  const reason = grab(['原因', '寄语', '说明', '意义']).slice(0, 500);
+  return {
+    title,
+    statement,
+    step,
+    reason,
+    senderName: String(message?.senderName || '爸爸妈妈').trim(),
+    from: String(message?.from || '').trim()
   };
 }
 
@@ -12566,16 +12611,22 @@ function generateGrowthYearbookMarkdown(state,note,achievements={},year=domainDa
 
 
 
-// Modern, child-friendly Great Learning structure; norms grow from classics+practice, 4 planning modules, and daily life.
+// Personal Behavior Code (个人行为规范):
+// Categories: 《大学》八目 + 家风传递.
+// Strict 2 sources: (1) Planning module reflection/experience summary, (2) Parent-child email agreement.
+// Strict 2-stage lifecycle: every new norm enters Probation (考察期) and only enters Formal directory (正式行为规范目录) after real practice verification.
 const principleGuides=[
   {name:'明明德',icon:'☀️',plain:'发现自己心里好的品质，每天照亮自己',meaning:'认识自己重视的品质，在真实经历中理解它。'},
   {name:'亲民',icon:'🤝',plain:'关心家人和朋友，尊重不一样的想法',meaning:'关心他人，尊重不同想法，与身边的人共同成长。'},
   {name:'止于至善',icon:'🌱',plain:'慢慢做得更好，不害怕改错和求助',meaning:'有方向地改进，也允许调整方法、求助和休息。'}
 ];
 const principleOriginMeta={
-  classics_practice:{icon:'📖',label:'古籍寻答 + 实践',short:'古籍+实践',desc:'从古籍经典里找到启发，在生活中亲身试过以后沉淀成自己的规范'},
-  module_summary:{icon:'🧭',label:'四大模块经历归纳',short:'模块沉淀',desc:'从校史馆、武道馆、思辨馆、修身阁的真实项目与打卡经历中归纳总结'},
-  daily_reflection:{icon:'🌱',label:'日常感悟与约定',short:'日常感悟',desc:'从日常观察、随记或和家人的沟通中慢慢明白的道理'}
+  module_summary:{icon:'🧭',label:'规划模块沉淀',short:'规划沉淀',desc:'从规划视图中的项目复盘、执行记录与成果中归纳沉淀'},
+  parent_email:{icon:'📮',label:'家长邮件约定',short:'家长邮件',desc:'家长通过邮件发来行为规范约定或家风传递，与孩子达成共识后进入考察期'}
+};
+const principleStageMeta={
+  probation:{icon:'🔍',label:'考察期',desc:'初次进入行为规范，需完成至少 1 次真实实践打卡验证后才可转入正式目录'},
+  formal:{icon:'📜',label:'正式行为规范',desc:'已经过真实实践验证，正式收入个人行为规范目录'}
 };
 const principleSteps={
   gewu:{order:1,icon:'🌿',layer:'内圣之基',name:'格物',label:'看看真实发生了什么',childPlain:'仔细观察，弄懂事情为什么会这样',prompt:'哪些是亲眼看到的，哪些是听说或猜测？',classicQuote:'致知在格物，物格而后知至。',lifeExample:'做题卡住时先看清哪一步出错，不急着抄答案。'},
@@ -12585,20 +12636,29 @@ const principleSteps={
   xiushen:{order:5,icon:'🥋',layer:'外王之成',name:'修身',label:'尝试一个愿意的小行动',childPlain:'照顾好身体和作息，每天进步一点点',prompt:'我愿意试什么好习惯？需要什么帮助？',classicQuote:'自天子以至于庶人，壹是皆以修身为本。',lifeExample:'早睡早起、坚持运动、自己收拾书桌和书包。'},
   qijia:{order:6,icon:'🏡',layer:'外王之成',name:'齐家',label:'与家人商量，彼此负责',childPlain:'爱护家人，好好说话并分担小家务',prompt:'我和家人分别需要什么，愿意承担什么？',classicQuote:'身修而后家齐。',lifeExample:'对爸爸妈妈礼貌说话，主动帮忙摆碗筷或收玩具。'},
   zhiguo:{order:7,icon:'🏛️',layer:'外王之成',name:'治国',label:'参与班级和集体事务',childPlain:'在班里守规则，和同学友好商量合作',prompt:'共同的事情怎样商量，怎样照顾不同需要？',classicQuote:'一家仁，一国兴仁；一家让，一国兴让。',lifeExample:'排队不插队，小组合作时认真听同学的想法。'},
-  pingtianxia:{order:8,icon:'🌏',layer:'外王之成',name:'平天下',label:'关心更广的世界',childPlain:'爱护动植物和环境，关心身边的大世界',prompt:'这件事与他人、环境和公共生活有什么关系？',classicQuote:'老吾老以及人之老，幼吾幼以及人之幼。',lifeExample:'珍惜粮食和水，爱护小动物，不乱扔垃圾。'}
+  pingtianxia:{order:8,icon:'🌏',layer:'外王之成',name:'平天下',label:'关心更广的世界',childPlain:'爱护动植物和环境，关心身边的大世界',prompt:'这件事与他人、环境和公共生活有什么关系？',classicQuote:'老吾老以及人之老，幼吾幼以及人之幼。',lifeExample:'珍惜粮食和水，爱护小动物，不乱扔垃圾。'},
+  jiafeng:{order:9,icon:'🏮',layer:'家风传承',name:'家风传递',label:'承接父母叮嘱与好家风',childPlain:'听懂爸爸妈妈传下来的好家风，在生活里试着做到',prompt:'父母和我约定了什么家风？我准备怎样在日常中践行？',classicQuote:'积善之家，必有余庆。',lifeExample:'诚实守信、尊老爱幼、勤俭惜物、答应家人的事认真做到。'}
 };
-function inferPrincipleOrigin(sourceRefs=[],explicitOrigin='',explicitPavilion='',classicQuote=''){
+function principleStage(item){
+  return item?.stage==='formal'?'formal':'probation';
+}
+function principlePracticeRecords(state,item){
+  if(!state||!item||!Array.isArray(item.actionRefs)||!item.actionRefs.length)return [];
+  const records=state.records||[];
+  return records.filter(r=>r&&r.validated===true&&item.actionRefs.some(ref=>ref.projectId===r.projectId&&ref.nodeId===r.nodeId));
+}
+function inferPrincipleOrigin(sourceRefs=[],explicitOrigin='',explicitPavilion='',sourceMailMessageId=''){
   const validOrigins=Object.keys(principleOriginMeta);
   const refs=Array.isArray(sourceRefs)?sourceRefs:[];
   const inferredPavilion=explicitPavilion||refs.find(r=>r.pavilionId)?.pavilionId||'';
   if(validOrigins.includes(explicitOrigin))return {formationOrigin:explicitOrigin,sourcePavilion:inferredPavilion};
-  if(refs.some(r=>r.kind==='inquiry')||String(classicQuote||'').trim())return {formationOrigin:'classics_practice',sourcePavilion:inferredPavilion};
-  if(inferredPavilion||refs.some(r=>r.kind==='record'||r.kind==='achievement'))return {formationOrigin:'module_summary',sourcePavilion:inferredPavilion};
-  return {formationOrigin:'daily_reflection',sourcePavilion:inferredPavilion};
+  if(String(sourceMailMessageId||'').trim())return {formationOrigin:'parent_email',sourcePavilion:inferredPavilion};
+  return {formationOrigin:'module_summary',sourcePavilion:inferredPavilion};
 }
 function personalPrincipleBody(item){
-  const origin=principleOriginMeta[item.formationOrigin]?.label;
-  return [item.statement,origin&&'形成来源：'+origin,item.classicQuote&&'关联古籍：'+item.classicQuote,item.reason&&'我这样想的原因：'+item.reason,item.question&&'还想继续了解：'+item.question].filter(Boolean).join('\n');
+  const origin=principleOriginMeta[item.formationOrigin]?.label||'规划模块沉淀';
+  const stageLabel=principleStage(item)==='formal'?'正式行为规范（已实践验证）':'考察期（待实践验证）';
+  return [item.statement,'当前状态：'+stageLabel,'形成来源：'+origin,item.sourceMailFrom&&'家长邮件：'+item.sourceMailFrom,item.classicQuote&&'关联寄语：'+item.classicQuote,item.reason&&'我这样想的原因：'+item.reason,item.question&&'还想继续了解：'+item.question].filter(Boolean).join('\n');
 }
 function savePersonalPrinciple(state,input,sources,expected=null,at=new Date().toISOString()){
   const items=state.growth.principles||(state.growth.principles=[]),previous=items.find(p=>p.id===input.id);
@@ -12618,12 +12678,29 @@ function savePersonalPrinciple(state,input,sources,expected=null,at=new Date().t
     const old=(previous?.sourceRefs||[]).find(r=>r.kind+':'+r.id===key);if(old)return {...old};
     throw Error('关联的经历已变化，请重新选择来源。');
   });
-  const originInfo=inferPrincipleOrigin(sourceRefs,text('formationOrigin')||(previous?.formationOrigin||''),text('sourcePavilion')||(previous?.sourcePavilion||''),classicQuote);
-  const content={title,statement,reason,question,step,sourceRefs,formationOrigin:originInfo.formationOrigin,sourcePavilion:originInfo.sourcePavilion,classicQuote,media};
+  const sourceMailMessageId=text('sourceMailMessageId')||(previous?.sourceMailMessageId||'');
+  const sourceMailFrom=text('sourceMailFrom')||(previous?.sourceMailFrom||'');
+  const mailThreadId=text('mailThreadId')||(previous?.mailThreadId||'');
+  const originInfo=inferPrincipleOrigin(sourceRefs,text('formationOrigin')||(previous?.formationOrigin||''),text('sourcePavilion')||(previous?.sourcePavilion||''),sourceMailMessageId);
+  const content={title,statement,reason,question,step,sourceRefs,formationOrigin:originInfo.formationOrigin,sourcePavilion:originInfo.sourcePavilion,classicQuote,media,sourceMailMessageId,sourceMailFrom,mailThreadId};
   if(previous&&JSON.stringify(content)===JSON.stringify(Object.fromEntries(Object.keys(content).map(k=>[k,previous[k]]))))return previous;
   const snapshot=previous?Object.fromEntries(['revisionId','date','title','statement','reason','question','step','sourceRefs','formationOrigin','sourcePavilion','classicQuote','media','updatedAt'].map(k=>[k,previous[k]])):null;
-  const item={...previous,...content,id:previous?.id||domainId('principle'),revisionId:domainId('principle-version'),date:domainDate(new Date(at)),createdAt:previous?.createdAt||at,updatedAt:at,archived:previous?.archived||false,versions:[...(previous?.versions||[]),...(snapshot?[snapshot]:[])],actionRefs:previous?.actionRefs||[]};
+  const stage=previous?principleStage(previous):'probation';
+  const item={...previous,...content,id:previous?.id||domainId('principle'),revisionId:domainId('principle-version'),date:domainDate(new Date(at)),createdAt:previous?.createdAt||at,updatedAt:at,stage,verifiedAt:previous?.verifiedAt||null,verifiedRecordIds:Array.isArray(previous?.verifiedRecordIds)?previous.verifiedRecordIds:[],verificationNote:previous?.verificationNote||'',archived:previous?.archived||false,versions:[...(previous?.versions||[]),...(snapshot?[snapshot]:[])],actionRefs:previous?.actionRefs||[]};
   if(previous)items.splice(items.indexOf(previous),1,item);else items.unshift(item);return item;
+}
+function promotePrincipleToFormal(state,id,verificationNote='',at=new Date().toISOString()){
+  const item=(state.growth?.principles||[]).find(p=>p.id===id);
+  if(!item||item.archived)throw Error('这条行为规范不存在或已收起，无法转入正式目录。');
+  const records=principlePracticeRecords(state,item);
+  if(principleStage(item)==='formal')return {item,promoted:false,records};
+  if(!records.length)throw Error('请先为这条考察期规范安排并完成至少 1 次真实实践打卡，通过实践验证后才能进入正式行为规范目录。');
+  item.stage='formal';
+  item.verifiedAt=at;
+  item.verifiedRecordIds=records.map(r=>r.id);
+  item.verificationNote=String(verificationNote||'').trim();
+  item.updatedAt=at;
+  return {item,promoted:true,records};
 }
 function createPrinciplePractice(state,id,revisionId,request,today=domainDate()){
   const item=state.growth.principles.find(p=>p.id===id);if(!item||item.archived||item.revisionId!==revisionId)throw Error('原则已变化或收起，请重新查看再安排尝试。');
@@ -13767,7 +13844,15 @@ triggerGlobalCheckinClosedLoop=function(input){
   delete state.drafts[task.id];const project=state.projects.find(p=>p.id===source.projectId);project.completedDays=[...new Set(state.records.filter(r=>r.projectId===project.id).map(r=>r.date))];
   domainEvent('checkin.completed',record.id,'完成《'+source.title+'》：实际专注 '+Math.floor(record.focusSeconds/60)+' 分钟，物证 '+record.media.length+' 项',{projectId:project.id,nodeId:source.id,recordId:record.id});
   const note=window.NOTE_STATE;for(const media of record.media)if(!note.mediaList.some(m=>m.id===media.id))note.mediaList.push({...media,sourceRecordId:record.id});
-  note.todayFocusMinutes=state.records.filter(r=>r.date===domainDate()&&r.validated===true).reduce((sum,r)=>sum+r.focusSeconds,0)/60;saveCurrentProjectCanvasSnapshot();refreshDomainProjections();notifyIslandStateChanged();syncDomainMilestones();showIslandToast('太棒啦！这次打卡已经存进成长记录啦。');return record;
+  note.todayFocusMinutes=state.records.filter(r=>r.date===domainDate()&&r.validated===true).reduce((sum,r)=>sum+r.focusSeconds,0)/60;saveCurrentProjectCanvasSnapshot();refreshDomainProjections();notifyIslandStateChanged();syncDomainMilestones();
+  const pOrigin=standard.cardPayload?.principleOrigin;
+  const linkedPrinciple=pOrigin&&typeof principleItem==='function'?principleItem(pOrigin.id):null;
+  if(linkedPrinciple&&!linkedPrinciple.archived&&typeof principleStage==='function'&&principleStage(linkedPrinciple)==='probation'){
+    showIslandToast('🎉 考察实践已完成！可进入行为规范页点击「通过实践验证 · 转入正式目录」。');
+  }else{
+    showIslandToast('太棒啦！这次打卡已经存进成长记录啦。');
+  }
+  return record;
 };
 closeExecCardPopupView=function(){saveExecutionDraft();evidenceSession=null;const container=document.getElementById('exec-popup-task-view');if(container){delete container.dataset.activeCheckinType;container.replaceChildren();}originalCloseExec();};
 function syncDomainMilestones(){
@@ -14036,7 +14121,7 @@ function renderPlanningNodeCard(node){
       }).join('');
       if(execList)body+=planningCardSection('✨ 复盘已产出的提升行动','<ol class="node-improvements">'+execList+'</ol>','<span class="node-checkin-lock-mini">来自实测复盘</span>');
     }
-    footer='<span>'+(locked?'🔒 已复盘锁定 · 可派生新计划':'编排后续成长计划')+'</span><button type="button" class="node-primary-action" onclick="'+planningCardAction('deriveNodesFromReflectionCard('+JSON.stringify(node.id)+',event)')+'">🌱 派生后续规划</button>';
+    footer='<span>'+(locked?'🔒 已复盘锁定 · 可沉淀与派生':'复盘沉淀与后续规划')+'</span><div class="node-footer-actions"><button type="button" class="node-secondary-action" onclick="'+planningCardAction('openPrincipleFromReviewNode('+JSON.stringify(node.id)+',event)')+'">📜 沉淀到行为规范</button><button type="button" class="node-primary-action" onclick="'+planningCardAction('deriveNodesFromReflectionCard('+JSON.stringify(node.id)+',event)')+'">🌱 派生后续规划</button></div>';
   }else if(type==='custom'){
     const names={text:'文字',number:'数字',boolean:'是 / 否',date:'日期'},list=p.customFieldsSchema.map(field=>'<div class="node-custom-field"><span>'+escapeIslandText(field.label)+'</span><span class="node-field-kind">'+escapeIslandText(names[field.type]||field.type)+(field.required?' · 必填':' · 选填')+'</span></div>').join('');
     body+=planningCardSection('📋 自定义字段',list||'<p class="node-card-empty">添加需要填报的项目与字段类型。</p>',planningCardListButton(node,'customFieldsSchema','维护字段',locked));
@@ -14046,7 +14131,7 @@ function renderPlanningNodeCard(node){
     footer='<span>资料与想法 · 不计入履约</span><span class="node-footer-chip">规划便签</span>';
   }
   body+=planningCardSettings(node,locked,records.length);
-  return '<article class="a-my-island-work-node-card tertiary-card tertiary-'+legacy+'-card domain-node-card'+(locked?' is-checkin-locked':'')+(getDomainState().navigation?.projects?.[node.projectId]?.collapsedNodeIds?.includes(node.id)?' is-minimized':'')+'" id="'+escapeIslandText(node.id)+'" data-domain-node="true" data-node-type="'+type+'" data-checkin-locked="'+locked+'" data-label="'+escapeIslandText(node.title)+'" data-group-id="'+escapeIslandText(node.groupId||'')+'" data-group-root="'+escapeIslandText(node.groupRoot||'')+'" style="position:absolute;left:'+Number(node.canvasPosition.x)+'px;top:'+Number(node.canvasPosition.y)+'px;width:340px;"><header class="work-node-card-header" ondblclick="'+planningCardAction('toggleTertiaryCardMinimize('+JSON.stringify(node.id)+',event)')+'" title="拖动标题栏移动；双击折叠或展开"><div class="node-card-kicker"><span class="work-node-badge">'+meta[0]+' '+meta[1]+'</span><span class="node-card-status" id="status-text-'+escapeIslandText(node.id)+'">'+status+'</span><button type="button" class="modal-3d-btn parchment planning-node-delete" aria-label="删除节点《'+escapeIslandText(node.title)+'》" onpointerdown="event.stopPropagation()" ondblclick="event.stopPropagation()" onclick="'+planningCardAction('openPlanningNodeDeletion('+JSON.stringify(node.id)+',event)')+'">删除</button><button type="button" class="node-card-collapse-toggle" aria-label="折叠或展开节点" onclick="'+planningCardAction('toggleTertiaryCardMinimize('+JSON.stringify(node.id)+',event)')+'">⌃</button></div><div class="node-card-title-row"><span class="work-node-title">'+escapeIslandText(node.title)+'</span>'+(locked?'<span class="node-title-locked" title="已完成打卡，节点不可编辑">🔒</span>':'<button type="button" class="node-title-edit" aria-label="编辑节点名称" onclick="'+planningCardAction('editPlanningCardTitle('+JSON.stringify(node.id)+',event)')+'">✎</button>')+'</div><p class="node-card-subtitle">'+meta[2]+'</p></header><div class="work-node-body domain-planning-body">'+body+'</div><footer class="node-card-footer">'+footer+'</footer><button type="button" class="work-card-connect-handle" data-card-id="'+escapeIslandText(node.id)+'" aria-label="从此节点连接路线" title="拖向目标节点，或点击选择连线起点" onclick="startOrFinishConnecting(this.dataset.cardId,event)">🔗</button></article>';
+  return '<article class="a-my-island-work-node-card tertiary-card tertiary-'+legacy+'-card domain-node-card'+(locked?' is-checkin-locked':'')+(getDomainState().navigation?.projects?.[node.projectId]?.collapsedNodeIds?.includes(node.id)?' is-minimized':'')+'" id="'+escapeIslandText(node.id)+'" data-domain-node="true" data-node-type="'+type+'" data-checkin-locked="'+locked+'" data-label="'+escapeIslandText(node.title)+'" data-group-id="'+escapeIslandText(node.groupId||'')+'" data-group-root="'+escapeIslandText(node.groupRoot||'')+'" style="position:absolute;left:'+Number(node.canvasPosition?.x||80)+'px;top:'+Number(node.canvasPosition?.y||90)+'px;width:340px;"><header class="work-node-card-header" ondblclick="'+planningCardAction('toggleTertiaryCardMinimize('+JSON.stringify(node.id)+',event)')+'" title="拖动标题栏移动；双击折叠或展开"><div class="node-card-kicker"><span class="work-node-badge">'+meta[0]+' '+meta[1]+'</span><span class="node-card-status" id="status-text-'+escapeIslandText(node.id)+'">'+status+'</span><button type="button" class="modal-3d-btn parchment planning-node-delete" aria-label="删除节点《'+escapeIslandText(node.title)+'》" onpointerdown="event.stopPropagation()" ondblclick="event.stopPropagation()" onclick="'+planningCardAction('openPlanningNodeDeletion('+JSON.stringify(node.id)+',event)')+'">删除</button><button type="button" class="node-card-collapse-toggle" aria-label="折叠或展开节点" onclick="'+planningCardAction('toggleTertiaryCardMinimize('+JSON.stringify(node.id)+',event)')+'">⌃</button></div><div class="node-card-title-row"><span class="work-node-title">'+escapeIslandText(node.title)+'</span>'+(locked?'<span class="node-title-locked" title="已完成打卡，节点不可编辑">🔒</span>':'<button type="button" class="node-title-edit" aria-label="编辑节点名称" onclick="'+planningCardAction('editPlanningCardTitle('+JSON.stringify(node.id)+',event)')+'">✎</button>')+'</div><p class="node-card-subtitle">'+meta[2]+'</p></header><div class="work-node-body domain-planning-body">'+body+'</div><footer class="node-card-footer">'+footer+'</footer><button type="button" class="work-card-connect-handle" data-card-id="'+escapeIslandText(node.id)+'" aria-label="从此节点连接路线" title="拖向目标节点，或点击选择连线起点" onclick="startOrFinishConnecting(this.dataset.cardId,event)">🔗</button></article>';
 }
 
 // Today's coverflow cards share the original five-type design and canonical task instances.
@@ -15276,11 +15361,10 @@ function saveGrowthWeekReview(){
   const item={id:previous?.id||domainId('week-review'),weekStart,date:domainDate(),updatedAt:new Date().toISOString(),...values,sourceRefs:sources.map(s=>({kind:s.kind,id:s.id,date:s.date})),versions:[...(previous?.versions||[]),...(previous?[{...previous,versions:undefined}]:[])]};
   if(index>=0)data.weeklyReviews.splice(index,1,item);else data.weeklyReviews.unshift(item);
   domainEvent('growth.week-reviewed',item.id,'留下本周自己的发现');closeGrowthDialog('growth-week-dialog');showIslandToast('这次回看已记录。');
-  growthDialog('growth-week-bridge','🌱 本周发现已存好 · 顺手沉淀一下？',
-    '<p>你刚记录了这一周的真实发现。如果有哪一条特别想记住的好做法，可以顺手收进你的《个人行为规范》，或寄一封信分享给爸爸妈妈（都可以直接跳过）。</p>'
+  growthDialog('growth-week-bridge','🌱 本周发现已存好 · 分享给爸爸妈妈？',
+    '<p>你刚记录了这一周的真实发现。可以顺手寄一封信分享给爸爸妈妈，也可以直接关闭。</p>'
     +'<div class="mailbox-toolbar">'
-    +growthAction('📜 顺手收进《行为规范》','openPrincipleFromWeekReview('+JSON.stringify(item.id)+')')
-    +growthAction('📮 把本周发现寄给爸爸妈妈','closeGrowthDialog(\'growth-week-bridge\');openShareItemByMail('+JSON.stringify({category:'share',dialogTitle:'📮 把本周成长发现寄给爸爸妈妈',subject:'这一周（'+weekStart+' 起）我的成长发现',body:'爸爸妈妈好！这是我这一周的真实发现：\n\n'+[values.noticed&&'我的发现：'+values.noticed,values.changed&&'想法的变化：'+values.changed,values.next&&'接下来想试：'+values.next].filter(Boolean).join('\n')})+')',true)
+    +growthAction('📮 把本周发现寄给爸爸妈妈','closeGrowthDialog(\'growth-week-bridge\');openShareItemByMail('+JSON.stringify({category:'share',dialogTitle:'📮 把本周成长发现寄给爸爸妈妈',subject:'这一周（'+weekStart+' 起）我的成长发现',body:'爸爸妈妈好！这是我这一周的真实发现：\n\n'+[values.noticed&&'我的发现：'+values.noticed,values.changed&&'想法的变化：'+values.changed,values.next&&'接下来想试：'+values.next].filter(Boolean).join('\n')})+')')
     +growthAction('不用啦，先关闭','closeGrowthDialog(\'growth-week-bridge\')',true)
     +'</div>');
   return item;
@@ -15513,7 +15597,6 @@ renderInquiryPoolList=function(){
     return '<article class="growth-story-card"><h3>'+escapeIslandText(inquiry.question)+'</h3><p>'+escapeIslandText(inquiry.guide||'和可信任的人一起想一想，允许有不同看法。')+'</p>'+(inquiry.classicFull||inquiry.classic?'<details><summary>当时保存的经典参考（可讨论）</summary><p>'+escapeIslandText(inquiry.classicFull||inquiry.classic)+'</p></details>':'')+'<p><strong>'+status+'</strong>'+(progress?' · 行动'+(progress.complete?'已完成，问题是否改善由你决定':'进行中 '+progress.progress+'%'):'')+'</p>'+
       (project?growthAction('看看关联行动','closeInquiryModal();enterTertiaryWorkspace('+JSON.stringify(project.id)+')',true):growthInput('growth-inquiry-action-'+inquiry.id,'如果愿意，我想先试……（也可不建计划）','先观察一件相关的小事')+growthAction('把这个小行动放进计划','convertInquiryToPlan('+JSON.stringify(inquiry.id)+')',true))+
       ((inquiry.media||[]).length?'<div class="mailbox-msg-media">'+(inquiry.media||[]).map(m=>growthAction('📎 '+m.name,'openDomainMedia('+JSON.stringify(m.id)+')',true)).join('')+'</div>':'')+
-      growthAction('📜 沉淀为个人行为规范','openPrincipleFromInquiry('+JSON.stringify(inquiry.id)+')',true)+
       growthAction('📮 寄信和爸爸妈妈一起想','closeInquiryModal();openShareItemByMail('+JSON.stringify({category:'inquiry',dialogTitle:'📮 把这个问题寄给爸爸妈妈一起想',subject:'我想请教一个问题：'+inquiry.question.slice(0,40),body:'爸爸妈妈好！我最近有一个好奇/困惑：\n'+inquiry.question+'\n\n你们是怎么想的呢？',media:inquiry.media||[]})+')',true)+
       '<details><summary>后来有变化吗？</summary><label class="growth-field">我的感受<select id="growth-inquiry-status-'+inquiry.id+'"><option value="">请选择，也可以以后再答</option>'+Object.entries(inquiryFeedbackNames).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label>'+growthInput('growth-inquiry-feedback-'+inquiry.id,'想补充的话（选填）')+growthAction('保存我的反馈','saveInquiryFeedback('+JSON.stringify(inquiry.id)+')')+'</details>'+
       (inquiry.followups||[]).map(f=>'<p class="growth-muted">'+escapeIslandText(f.date+' · '+inquiryFeedbackNames[f.status]+' '+(f.text||''))+'</p>').join('')+'</article>';
@@ -15814,6 +15897,7 @@ async function syncFamilyMailboxInbox(options = {}) {
   updateMailboxLauncherBadge();
   refreshOpenMailViews();
   if (options.reopenBounty && document.getElementById('bounty-modal-backdrop')?.style.display !== 'none') renderBountyModalAndBillboard();
+  if (options.refreshPrinciples && typeof refreshPrincipleList === 'function') refreshPrincipleList();
   if (!options.silent) showIslandToast(added.length ? '📩 收到 ' + added.length + ' 封家长新邮件！' : '已检查收件箱，暂时没有新邮件。');
   return { ok: true, added: added.length };
 }
@@ -15821,6 +15905,7 @@ function refreshOpenMailViews() {
   updateMailboxLauncherBadge();
   if (document.getElementById('family-mailbox-dialog')) renderFamilyMailboxBody();
   if (document.getElementById('bounty-modal-backdrop')?.style.display !== 'none') renderBountyMailPanel();
+  if (document.getElementById('principles-workspace') && typeof refreshPrincipleList === 'function') refreshPrincipleList();
 }
 function renderFamilyMailDraftMedia() {
   const box = document.getElementById('family-mail-draft-media');
@@ -15959,6 +16044,7 @@ function renderFamilyMailboxBody() {
         const st = mailStatusMeta[m.status] || { icon: '✉️', label: m.status };
         const canAdoptBounty = m.direction === 'inbound' && linkedBounty && linkedBounty.status === 'accepted';
         const canCreateBounty = m.direction === 'inbound' && m.isNewBountyProposal && !m.adoptedForBountyId;
+        const canAdoptPrinciple = m.direction === 'inbound' && m.isPrincipleProposal && !m.adoptedForPrincipleId;
         return '<article class="mailbox-msg-card is-' + escapeIslandText(m.direction) + '">'
           + '<div class="mailbox-msg-head"><strong>' + (m.direction === 'inbound' ? '📩 ' + escapeIslandText(m.senderName || '家长') : '📤 ' + escapeIslandText(m.senderName || '我') + ' → ' + escapeIslandText(m.recipientName || '家长')) + '</strong><span class="mailbox-status-pill is-' + escapeIslandText(m.status) + '">' + st.icon + ' ' + escapeIslandText(st.label) + '</span></div>'
           + '<small class="growth-muted">' + escapeIslandText((m.date || '') + (m.remoteMessageId ? ' · 邮件ID ' + m.remoteMessageId.slice(0, 24) : '')) + '</small>'
@@ -15969,6 +16055,7 @@ function renderFamilyMailboxBody() {
           + (['queued', 'failed'].includes(m.status) ? growthAction('🔄 经中继发送 / 重试', 'dispatchLocalMailMessage(' + JSON.stringify(m.id) + ')') : '')
           + (canAdoptBounty ? growthAction('📜 采纳这封家长来信寄语并核准悬赏', 'adoptParentReplyForBounty(' + JSON.stringify(m.id) + ')') : '')
           + (canCreateBounty ? growthAction('⚔️ 收到悬赏来信 · 生成契约并揭榜', 'adoptBountyProposalFromMail(' + JSON.stringify(m.id) + ')') : '')
+          + (canAdoptPrinciple ? growthAction('🤝 同意规范约定 · 收进考察期', 'adoptPrincipleProposalFromMail(' + JSON.stringify(m.id) + ')') : '')
           + '</div></article>';
       }).join('')
       + '</div>';
@@ -16946,9 +17033,14 @@ enterTertiaryWorkspace=function(id,...args){const p=getDomainState().projects.fi
 const modulesConfirmProject=confirmAddNewProject;
 confirmAddNewProject=function(...args){if(Object.values(PAVILION_META).some(m=>m.isDeleted&&m.cat===selectedNewProjCategory)){showIslandToast('所属模块已删除，请先恢复模块或选择其他分类。');return false;}return modulesConfirmProject(...args);};
 
-// Personal Behavior Code (个人行为规范): Great Learning 8-chapter storybook code grown from
-// 1) Classics inquiry + practice, 2) 4 planning modules' real experiences, and 3) daily reflections/family dialogue.
-let principleEditorSession=null,principleActionSession=null,principleListView='active',principleListPage=0,principleDetailSession=null;
+// Personal Behavior Code (个人行为规范):
+// Categories: 《大学》八目 + 家风传递.
+// Strict 2 sources (NO in-module creation entry):
+//   1) Planning view module reflection/records (e.g. review card "沉淀到行为规范" & project summary)
+//   2) Parent-child email agreement ("家风：" / "规范：" parent emails)
+// Strict 2-stage lifecycle:
+//   Every new norm enters Probation (考察期) first, and enters Formal Directory (正式行为规范目录) ONLY after real practice verification.
+let principleEditorSession=null,principleActionSession=null,principleListView='formal',principleListPage=0,principleDetailSession=null;
 let principleStepFilter='all',principleOriginFilter='all',principleModuleSession=null;
 const principleStepKeys=Object.keys(principleSteps);
 const principlePavilionDefaultStep={study:'gewu',dojo:'xiushen',cognition:'zhizhi',cultivation:'chengyi'};
@@ -16958,25 +17050,23 @@ function principleDialog(id,title,content){const modal=moduleManagementDialog(id
 function principleItem(id){return growthData().principles.find(p=>p.id===id);}
 
 function principleAllSources(){
-  const base=currentHistoryEntries().filter(e=>e.kind!=='principle');
-  const inquiries=(window.INQUIRY_POOL_STATE||[]).filter(i=>i&&i.id).map(i=>({
-    key:'inquiry:'+i.id,kind:'inquiry',id:i.id,
-    date:domainValidDate(i.date)?i.date:domainDate(),
-    title:String(i.question||'一次古籍寻答'),
-    topic:'cultivation',
-    pavilionId:'cultivation',
-    body:[i.guide,i.classicFull||i.classic].filter(Boolean).join('\n'),
-    status:i.resolutionStatus==='resolved'?'passed':'recorded',
-    data:i
-  }));
-  return [...base,...inquiries].sort((a,b)=>String(b.date).localeCompare(String(a.date))||a.key.localeCompare(b.key));
+  return currentHistoryEntries().filter(e=>e.kind!=='principle');
 }
 
 function principleOriginBadgeHtml(item){
-  const origin=principleOriginMeta[item.formationOrigin]||principleOriginMeta.daily_reflection;
+  const key=item.formationOrigin==='parent_email'?'parent_email':'module_summary';
+  const origin=principleOriginMeta[key]||principleOriginMeta.module_summary;
   const pav=item.sourcePavilion&&PAVILION_META[item.sourcePavilion];
-  const label=item.formationOrigin==='module_summary'&&pav?(pav.icon+' '+pav.name+'归纳'):(origin.icon+' '+origin.short);
-  return '<span class="principle-origin-pill is-'+escapeIslandText(item.formationOrigin||'daily_reflection')+'">'+escapeIslandText(label)+'</span>';
+  const label=key==='module_summary'&&pav?(pav.icon+' '+pav.name+'沉淀'):(origin.icon+' '+origin.short);
+  return '<span class="principle-origin-pill is-'+escapeIslandText(key)+'">'+escapeIslandText(label)+'</span>';
+}
+
+function principleStageBadgeHtml(item,old=false){
+  if(old)return '<span class="principle-stamp">历史版本</span>';
+  if(item.archived)return '<span class="principle-stamp is-archived">已收起</span>';
+  if(principleStage(item)==='formal')return '<span class="principle-stamp is-formal">📜 正式规范 ✓</span>';
+  const count=principlePracticeRecords(getDomainState(),item).length;
+  return '<span class="principle-stamp is-probation">🔍 考察期'+(count?' · 已实践 '+count+' 次，可转正':' · 待实践验证')+'</span>';
 }
 
 function principleReferenceHtml(ref){
@@ -16987,8 +17077,13 @@ function principleReferenceHtml(ref){
 
 function principleFilteredItems(){
   return (growthData().principles||[]).filter(p=>{
-    if(!!p.archived!==(principleListView==='archived'))return false;
-    if(principleOriginFilter!=='all'&&(p.formationOrigin||'daily_reflection')!==principleOriginFilter)return false;
+    if(principleListView==='archived'){if(!p.archived)return false;}
+    else if(principleListView==='probation'){if(p.archived||principleStage(p)!=='probation')return false;}
+    else {if(p.archived||principleStage(p)!=='formal')return false;}
+    if(principleOriginFilter!=='all'){
+      const normalized=p.formationOrigin==='parent_email'?'parent_email':'module_summary';
+      if(normalized!==principleOriginFilter)return false;
+    }
     return true;
   });
 }
@@ -16999,57 +17094,88 @@ function principlePlanningPavilions(){
   return [...core,...custom].map(id=>({id,meta:PAVILION_META[id]||{name:id,icon:'🧭'}}));
 }
 
+function principleIncomingMailProposals(){
+  if(typeof familyMailboxState!=='function')return [];
+  const box=familyMailboxState();
+  return (box.messages||[]).filter(m=>m&&m.direction==='inbound'&&m.isPrincipleProposal&&!m.adoptedForPrincipleId);
+}
+
 renderTreeSpecializedWorkspace=function(){
   return '<section id="principles-workspace" class="principles-workspace">'
     +'<header class="principles-book-hero">'
     +'  <div class="principles-book-hero-copy">'
-    +'    <div class="principles-book-eyebrow"><span>📜 个人行为规范</span><span class="principles-vermilion-seal">立身之本 · 八目归宗</span></div>'
+    +'    <div class="principles-book-eyebrow"><span>📜 个人行为规范</span><span class="principles-vermilion-seal">八目归宗 · 家风传承</span></div>'
     +'    <h2>我的行为规范法典</h2>'
-    +'    <p>规范不是凭空规定的条文——从<strong>古籍寻答+实践</strong>与<strong>四大模块真实经历</strong>中归纳沉淀，本页专注查阅，不设日常打卡。</p>'
+    +'    <p>本模块不直接凭空新建，只收录两类真实来源：<strong>① 规划模块复盘/经历沉淀</strong>、<strong>② 家长邮件共同约定</strong>。每条规范初次进入均为<strong>考察期</strong>，通过实践验证后方可转入<strong>正式行为规范目录</strong>。</p>'
     +'  </div>'
     +'  <div class="principles-book-hero-actions">'
-    +     principleButton('📖 古籍寻答 + 实践沉淀','openPrincipleClassicFlow()',false)
-    +     principleButton('🧭 四大模块经历归纳','openPrincipleModuleFlow(\'all\')',true)
+    +     principleButton('🔄 收取家长规范邮件','syncFamilyMailboxInbox({refreshPrinciples:true})',true)
     +'  </div>'
     +'</header>'
+    +'<div id="principles-incoming-mail"></div>'
+    +'<div id="principles-stage-bar" class="principles-stage-bar" role="tablist" aria-label="行为规范目录状态"></div>'
     +'<div id="principles-origin-strip" class="principles-origin-strip" role="group" aria-label="按形成来源筛选"></div>'
-    +'<nav id="daxue-eight-tabs" class="principles-eight-tabs" aria-label="《大学》八目导航"></nav>'
+    +'<nav id="daxue-eight-tabs" class="principles-eight-tabs" aria-label="分类维度导航"></nav>'
     +'<div id="principle-list"></div>'
     +'<div id="principle-pages" class="batch-pagination"></div>'
+    +'<details class="principle-classic-fold" style="margin-top:16px;"><summary>📖 如何获得新的行为规范与家风？（仅两类来源 · 先考察后转正）</summary>'
+    +'  <p class="growth-muted">1. <strong>规划视图模块沉淀</strong>：进入任意场馆项目的脑图，在 <strong>📝 评估复盘</strong> 卡片上点「📜 沉淀到行为规范」（或项目结业/执行记录详情中归纳）。<br>'
+    +'  2. <strong>家长邮件约定</strong>：家长通过邮箱给孩子发信，主题以 <code>家风：</code> 或 <code>规范：</code> 开头（例如 <code>家风：诚实守信、答应了就做到</code>），孩子收取邮件达成约定后自动进入考察期。<br>'
+    +'  3. <strong>考察期 → 正式目录</strong>：在考察期规范详情页点击「🧪 安排考察实践」并完成至少 1 次真实实践打卡后，点「✅ 通过实践验证 · 转入正式目录」即可收入正式行为规范目录。</p>'
+    +'</details>'
     +'<footer class="principles-footer-bar">'
     +   principleButton('📜 我们的家庭约定与共同修复','openFamilyPactModal()',true)
-    +   principleButton('🔍 《大学》三纲八目全息导读','openPrincipleClassicsGuide()',true)
+    +   principleButton('🔍 《大学》三纲八目与家风导读','openPrincipleClassicsGuide()',true)
     +'</footer>'
     +'</section>';
-}
+};
 
-function setPrincipleView(view){principleListView=view==='archived'?'archived':'active';principleListPage=0;refreshPrincipleList();}
+function setPrincipleView(view){principleListView=['formal','probation','archived'].includes(view)?view:'formal';principleListPage=0;refreshPrincipleList();}
 function setPrinciplePage(delta){principleListPage+=delta;refreshPrincipleList();}
 function setPrincipleStepFilter(step){principleStepFilter=step==='all'||principleSteps[step]?step:'all';principleListPage=0;refreshPrincipleList();}
 function setPrincipleOriginFilter(origin){principleOriginFilter=origin==='all'||principleOriginMeta[origin]?origin:'all';principleListPage=0;refreshPrincipleList();}
 
+function principleRenderIncomingProposals(){
+  const host=document.getElementById('principles-incoming-mail');if(!host)return;
+  const proposals=principleIncomingMailProposals();
+  if(!proposals.length){host.innerHTML='';return;}
+  host.innerHTML='<section class="principles-incoming-banner"><h3>📩 收到爸爸妈妈发来的行为规范 / 家风约定（'+proposals.length+' 封）</h3>'
+    +proposals.map(m=>{
+      const parsed=parsePrincipleProposalFromMail(m),step=principleSteps[parsed.step]||principleSteps.jiafeng;
+      return '<article class="principle-incoming-card"><div class="principle-norm-top"><strong>'+step.icon+' '+escapeIslandText(parsed.title)+'</strong><span class="principle-origin-pill is-parent_email">📮 '+escapeIslandText(parsed.senderName)+' · 归入'+escapeIslandText(step.name)+'</span></div>'
+        +'<p class="principle-norm-text">'+escapeIslandText(parsed.statement)+'</p>'
+        +(parsed.reason?'<p class="growth-muted">家长寄语：'+escapeIslandText(parsed.reason)+'</p>':'')
+        +'<div class="principles-toolbar">'+principleButton('🤝 同意约定 · 收进考察期','adoptPrincipleProposalFromMail('+JSON.stringify(m.id)+')',false)+'</div></article>';
+    }).join('')+'</section>';
+}
+
+function principleRenderStageBar(){
+  const bar=document.getElementById('principles-stage-bar');if(!bar)return;
+  const all=growthData().principles||[];
+  const formalCount=all.filter(p=>!p.archived&&principleStage(p)==='formal').length;
+  const probationCount=all.filter(p=>!p.archived&&principleStage(p)==='probation').length;
+  const archivedCount=all.filter(p=>!!p.archived).length;
+  const tab=(key,label,count)=>'<button type="button" class="modal-3d-btn parchment principle-filter-chip" role="tab" aria-selected="'+(principleListView===key)+'" aria-pressed="'+(principleListView===key)+'" onclick="setPrincipleView('+escapeIslandText(JSON.stringify(key))+')">'+escapeIslandText(label)+' <strong>'+count+'</strong></button>';
+  bar.innerHTML=tab('formal','📜 正式行为规范目录',formalCount)+tab('probation','🔍 考察期（待实践验证）',probationCount)+tab('archived','📦 已收起',archivedCount);
+}
+
 function principleRenderOriginStrip(){
   const strip=document.getElementById('principles-origin-strip');if(!strip)return;
   const all=growthData().principles||[];
-  const active=all.filter(p=>!p.archived),archived=all.filter(p=>!!p.archived);
-  const pool=principleListView==='archived'?archived:active;
-  const countBy=key=>pool.filter(p=>(p.formationOrigin||'daily_reflection')===key).length;
+  const pool=all.filter(p=>principleListView==='archived'?!!p.archived:(!p.archived&&principleStage(p)===principleListView));
+  const countBy=key=>pool.filter(p=>(p.formationOrigin==='parent_email'?'parent_email':'module_summary')===key).length;
   const chip=(key,label,count)=>'<button type="button" class="modal-3d-btn parchment principle-filter-chip" aria-pressed="'+(principleOriginFilter===key)+'" onclick="setPrincipleOriginFilter('+escapeIslandText(JSON.stringify(key))+')">'+escapeIslandText(label)+' <strong>'+count+'</strong></button>';
   strip.innerHTML='<div class="principles-origin-chips">'
     +chip('all','📜 全部来源',pool.length)
-    +chip('classics_practice','📖 古籍+实践',countBy('classics_practice'))
-    +chip('module_summary','🧭 四大模块归纳',countBy('module_summary'))
-    +chip('daily_reflection','🌱 日常感悟',countBy('daily_reflection'))
-    +'</div><div class="principles-status-switch">'
-    +'<button type="button" class="modal-3d-btn parchment principle-filter-chip" aria-pressed="'+(principleListView==='active')+'" onclick="setPrincipleView(\'active\')">生效中 '+active.length+'</button>'
-    +'<button type="button" class="modal-3d-btn parchment principle-filter-chip" aria-pressed="'+(principleListView==='archived')+'" onclick="setPrincipleView(\'archived\')">已收起 '+archived.length+'</button>'
+    +chip('module_summary','🧭 规划模块沉淀',countBy('module_summary'))
+    +chip('parent_email','📮 家长邮件约定',countBy('parent_email'))
     +'</div>';
 }
 
 function principleRenderEightTabs(items){
   const tabs=document.getElementById('daxue-eight-tabs');if(!tabs)return;
   const pill=(key,label,count)=>'<button type="button" class="modal-3d-btn parchment principle-eight-pill" aria-pressed="'+(principleStepFilter===key)+'" onclick="setPrincipleStepFilter('+escapeIslandText(JSON.stringify(key))+')">'+escapeIslandText(label)+(count?' <span class="principle-pill-count">'+count+'</span>':'')+'</button>';
-  tabs.innerHTML=pill('all','📜 八目全景',items.length)+principleStepKeys.map(key=>{
+  tabs.innerHTML=pill('all','📜 全部维度',items.length)+principleStepKeys.map(key=>{
     const s=principleSteps[key],count=items.filter(p=>p.step===key).length;
     return pill(key,s.icon+' '+s.order+'.'+s.name,count);
   }).join('');
@@ -17057,22 +17183,28 @@ function principleRenderEightTabs(items){
 
 function principleCardCompactHtml(p){
   return '<article class="principle-norm-item" onclick="openPersonalPrinciple('+escapeIslandText(JSON.stringify(p.id))+')">'
-    +'<div class="principle-norm-top"><strong>'+escapeIslandText(p.title)+'</strong><span class="principle-stamp">已确立 ✓</span></div>'
+    +'<div class="principle-norm-top"><strong>'+escapeIslandText(p.title)+'</strong>'+principleStageBadgeHtml(p)+'</div>'
     +'<p class="principle-norm-text">'+escapeIslandText(p.statement.slice(0,90))+(p.statement.length>90?'…':'')+'</p>'
-    +'<div class="principle-norm-meta">'+principleOriginBadgeHtml(p)+'<span>'+escapeIslandText(p.date)+'</span><span>'+p.sourceRefs.length+' 条经历 · '+p.actionRefs.length+' 次实践</span></div>'
+    +'<div class="principle-norm-meta">'+principleOriginBadgeHtml(p)+'<span>'+escapeIslandText(p.date)+'</span><span>'+p.sourceRefs.length+' 条经历 · '+p.actionRefs.length+' 次考察实践</span></div>'
     +'</article>';
 }
 
 function refreshPrincipleList(){
   const list=document.getElementById('principle-list');if(!list)return;
+  principleRenderIncomingProposals();
+  principleRenderStageBar();
   const items=principleFilteredItems();
   principleRenderOriginStrip();
   principleRenderEightTabs(items);
   const pagesEl=document.getElementById('principle-pages');
+  const probationWaiting=(growthData().principles||[]).filter(p=>!p.archived&&principleStage(p)==='probation').length;
+  const stageHint=(principleListView==='formal'&&!items.length&&probationWaiting>0)
+    ? '<div class="principle-probation-hint"><span>🔍 当前有 <strong>'+probationWaiting+'</strong> 条规范正在考察期等待实践验证，完成实践后即可转入正式目录。</span>'+principleButton('查看考察期规范','setPrincipleView(\'probation\')',true)+'</div>'
+    : '';
 
   if(principleStepFilter==='all'){
     if(pagesEl)pagesEl.innerHTML='';
-    list.innerHTML='<div class="principles-eight-grid">'+principleStepKeys.map(key=>{
+    list.innerHTML=stageHint+'<div class="principles-eight-grid">'+principleStepKeys.map(key=>{
       const s=principleSteps[key],stepItems=items.filter(p=>p.step===key);
       return '<section class="principle-chapter-card" data-step="'+key+'">'
         +'<header class="principle-chapter-head">'
@@ -17080,89 +17212,83 @@ function refreshPrincipleList(){
         +'  <span class="principle-chapter-badge">'+(stepItems.length?stepItems.length+' 条规范':'待沉淀')+'</span>'
         +'</header>'
         +'<p class="principle-child-plain">'+escapeIslandText(s.childPlain)+'</p>'
-        +'<details class="principle-classic-fold"><summary>📜 读一句《大学》原话</summary><blockquote>“'+escapeIslandText(s.classicQuote)+'”</blockquote><p class="growth-muted">生活小例子：'+escapeIslandText(s.lifeExample)+'</p></details>'
+        +'<details class="principle-classic-fold"><summary>📜 读一句导读原话</summary><blockquote>“'+escapeIslandText(s.classicQuote)+'”</blockquote><p class="growth-muted">生活小例子：'+escapeIslandText(s.lifeExample)+'</p></details>'
         +'<div class="principle-chapter-items">'
-        +  (stepItems.length?stepItems.slice(0,3).map(principleCardCompactHtml).join('')+(stepItems.length>3?'<p class="growth-muted">还有 '+(stepItems.length-3)+' 条，点下方“看这一目”查看全部。</p>':''):'<p class="principle-chapter-empty">还没有归入“'+escapeIslandText(s.name)+'”的规范，可以从古籍实践或四大模块经历里慢慢沉淀。</p>')
+        +  (stepItems.length?stepItems.slice(0,3).map(principleCardCompactHtml).join('')+(stepItems.length>3?'<p class="growth-muted">还有 '+(stepItems.length-3)+' 条，点下方“看这一目”查看全部。</p>':''):'<p class="principle-chapter-empty">'+(principleListView==='formal'?'还没有通过实践验证并收入“'+escapeIslandText(s.name)+'”的正式规范。':'“'+escapeIslandText(s.name)+'”当前没有该状态下的记录。')+'</p>')
         +'</div>'
         +'<footer class="principle-chapter-foot">'
         +  principleButton('📖 看这一目','setPrincipleStepFilter('+JSON.stringify(key)+')',true)
-        +  principleButton('＋ 沉淀到这一目','openPrincipleEditor(\'\',\'\','+JSON.stringify(key)+')',true)
         +'</footer>'
         +'</section>';
     }).join('')+'</div>';
     return;
   }
 
-  const s=principleSteps[principleStepFilter],stepIdx=principleStepKeys.indexOf(principleStepFilter);
-  const prevKey=principleStepKeys[(stepIdx+7)%8],nextKey=principleStepKeys[(stepIdx+1)%8];
+  const s=principleSteps[principleStepFilter],stepIdx=principleStepKeys.indexOf(principleStepFilter),totalSteps=principleStepKeys.length;
+  const prevKey=principleStepKeys[(stepIdx+totalSteps-1)%totalSteps],nextKey=principleStepKeys[(stepIdx+1)%totalSteps];
   const stepItems=items.filter(p=>p.step===principleStepFilter);
   const pages=Math.max(1,Math.ceil(stepItems.length/8));principleListPage=Math.max(0,Math.min(principleListPage,pages-1));
-  list.innerHTML='<div class="principles-single-stage">'
+  list.innerHTML=stageHint+'<div class="principles-single-stage">'
     +'<section class="principle-single-banner">'
     +'  <div class="principle-single-top">'
     +'    <div><span class="principle-chapter-layer">'+escapeIslandText(s.layer)+' · 第'+s.order+'目</span><h3>'+s.icon+' '+escapeIslandText(s.name)+' · '+escapeIslandText(s.label)+'</h3><p class="principle-child-plain">'+escapeIslandText(s.childPlain)+'</p></div>'
     +'    <div class="principle-single-nav">'+principleButton('◀️ '+principleSteps[prevKey].name,'setPrincipleStepFilter('+JSON.stringify(prevKey)+')',true)+principleButton('📜 全景','setPrincipleStepFilter(\'all\')',true)+principleButton(principleSteps[nextKey].name+' ▶️','setPrincipleStepFilter('+JSON.stringify(nextKey)+')',true)+'</div>'
     +'  </div>'
-    +'  <details class="principle-classic-fold"><summary>📜 《大学》原话与生活小例子</summary><blockquote>“'+escapeIslandText(s.classicQuote)+'”</blockquote><p>生活小例子：'+escapeIslandText(s.lifeExample)+'</p></details>'
+    +'  <details class="principle-classic-fold"><summary>📜 导读原话与生活小例子</summary><blockquote>“'+escapeIslandText(s.classicQuote)+'”</blockquote><p>生活小例子：'+escapeIslandText(s.lifeExample)+'</p></details>'
     +'</section>'
-    +(stepItems.length?stepItems.slice(principleListPage*8,(principleListPage+1)*8).map(p=>'<article class="principle-card">'
-      +'<div class="principle-norm-top"><div class="principle-norm-meta">'+principleOriginBadgeHtml(p)+'<small>'+escapeIslandText(p.date)+'</small></div><span class="principle-stamp">'+(p.archived?'已收起':'已确立 ✓')+'</span></div>'
-      +'<h3>'+escapeIslandText(p.title)+'</h3>'
-      +'<p class="principle-story">'+escapeIslandText(p.statement)+'</p>'
-      +(p.classicQuote?'<blockquote class="principle-inline-quote">📜 '+escapeIslandText(p.classicQuote)+'</blockquote>':'')
-      +'<p class="growth-muted">'+p.sourceRefs.length+' 条关联经历 · '+p.actionRefs.length+' 次实践行动</p>'
-      +'<div class="principles-toolbar">'+principleButton('详阅与回看','openPersonalPrinciple('+JSON.stringify(p.id)+')',true)+(!p.archived?principleButton('安排一次小实践','openPrincipleAction('+JSON.stringify(p.id)+')',true):'')+'</div>'
-      +'</article>').join('')
-      :'<div class="note-card-box principle-empty-stage"><p>这一目还没有沉淀下来的行为规范。可以从下面的真实源头里慢慢归纳：</p><div class="principles-toolbar">'+principleButton('📖 古籍寻答 + 实践沉淀','openPrincipleClassicFlow('+JSON.stringify(principleStepFilter)+')',false)+principleButton('🧭 四大模块经历归纳','openPrincipleModuleFlow(\'all\','+JSON.stringify(principleStepFilter)+')',true)+principleButton('✏️ 直接写一条归入这一目','openPrincipleEditor(\'\',\'\','+JSON.stringify(principleStepFilter)+')',true)+'</div></div>')
+    +(stepItems.length?stepItems.slice(principleListPage*8,(principleListPage+1)*8).map(p=>{
+      const practiceCount=principlePracticeRecords(getDomainState(),p).length,isProbation=!p.archived&&principleStage(p)==='probation';
+      return '<article class="principle-card">'
+        +'<div class="principle-norm-top"><div class="principle-norm-meta">'+principleOriginBadgeHtml(p)+'<small>'+escapeIslandText(p.date)+'</small></div>'+principleStageBadgeHtml(p)+'</div>'
+        +'<h3>'+escapeIslandText(p.title)+'</h3>'
+        +'<p class="principle-story">'+escapeIslandText(p.statement)+'</p>'
+        +(p.classicQuote?'<blockquote class="principle-inline-quote">📜 '+escapeIslandText(p.classicQuote)+'</blockquote>':'')
+        +'<p class="growth-muted">'+p.sourceRefs.length+' 条关联经历 · '+p.actionRefs.length+' 次安排实践 · '+practiceCount+' 次已验证打卡</p>'
+        +'<div class="principles-toolbar">'
+        +  principleButton('详阅与回看','openPersonalPrinciple('+JSON.stringify(p.id)+')',true)
+        +  (!p.archived?principleButton(isProbation?'🧪 安排考察实践':'安排巩固实践','openPrincipleAction('+JSON.stringify(p.id)+')',true):'')
+        +  (isProbation&&practiceCount>0?principleButton('✅ 通过实践验证 · 转入正式目录','promotePersonalPrincipleToFormal('+JSON.stringify(p.id)+')',false):'')
+        +'</div>'
+        +'</article>';
+    }).join('')
+      :'<div class="note-card-box principle-empty-stage"><p>'+(principleListView==='formal'?'这一目还没有通过实践验证的正式规范。请先从规划模块的复盘卡片沉淀，或接收家长邮件约定进入考察期，完成实践验证后即可转入正式目录。':'这一目当前没有该状态下的行为规范。')+'</p></div>')
     +'</div>';
   if(pagesEl)pagesEl.innerHTML=pages>1?(principleButton('上一页','setPrinciplePage(-1)')+'<span>第 '+(principleListPage+1)+' / '+pages+' 页</span>'+principleButton('下一页','setPrinciplePage(1)')):'';
 }
 
 function openPrincipleClassicsGuide(){
-  principleDialog('principle-classics-guide','《大学》三纲八目 · 儿童双语导读',
-    '<p>《大学》用“三纲八目”帮助我们从认识自己开始，一步步成长为诚实、勇敢、关心家人与世界的人。八目可以从任何一目开始，不是打分表。</p>'
+  principleDialog('principle-classics-guide','《大学》三纲八目与家风传递 · 导读',
+    '<p>个人行为规范由《大学》八目与「家风传递」九个维度构成：所有规范均来自规划模块真实复盘沉淀或家长邮件共同约定，先进入考察期，经过实践验证后再收入正式目录。</p>'
     +'<h3>三纲领 · 成长的三个方向</h3>'
     +'<div class="principle-guides">'+principleGuides.map(g=>'<article><strong>'+g.icon+' '+escapeIslandText(g.name)+'</strong><p class="principle-child-plain">'+escapeIslandText(g.plain)+'</p><p class="growth-muted">'+escapeIslandText(g.meaning)+'</p></article>').join('')+'</div>'
-    +'<h3>八条目 · 行为规范的八大维度</h3>'
-    +'<div class="principle-step-grid">'+principleStepKeys.map(key=>{const s=principleSteps[key];return '<article><span class="principle-chapter-layer">'+escapeIslandText(s.layer)+'</span><h3>'+s.icon+' '+s.order+'.'+escapeIslandText(s.name)+'</h3><p class="principle-child-plain">'+escapeIslandText(s.childPlain)+'</p><details class="principle-classic-fold"><summary>原话与例子</summary><blockquote>“'+escapeIslandText(s.classicQuote)+'”</blockquote><p>'+escapeIslandText(s.lifeExample)+'</p></details><div class="principles-toolbar">'+principleButton('看这一目','closeGrowthDialog(\'principle-classics-guide\');setPrincipleStepFilter('+JSON.stringify(key)+')',true)+principleButton('从这里沉淀规范','closeGrowthDialog(\'principle-classics-guide\');openPrincipleEditor(\'\',\'\','+JSON.stringify(key)+',\'classics_practice\')',true)+'</div></article>';}).join('')+'</div>'
-    +'<p class="growth-muted">原典参考：<a href="https://www.edb.gov.hk/attachment/tc/curriculum-development/kla/chi-edu/resources/secondary-edu/lang/culture/B001.pdf" target="_blank" rel="noopener noreferrer">《大学》节录与讨论资料</a></p>');
+    +'<h3>九大分类维度（八目 + 家风传递）</h3>'
+    +'<div class="principle-step-grid">'+principleStepKeys.map(key=>{const s=principleSteps[key];return '<article><span class="principle-chapter-layer">'+escapeIslandText(s.layer)+'</span><h3>'+s.icon+' '+s.order+'.'+escapeIslandText(s.name)+'</h3><p class="principle-child-plain">'+escapeIslandText(s.childPlain)+'</p><details class="principle-classic-fold"><summary>原话与例子</summary><blockquote>“'+escapeIslandText(s.classicQuote)+'”</blockquote><p>'+escapeIslandText(s.lifeExample)+'</p></details><div class="principles-toolbar">'+principleButton('看这一目','closeGrowthDialog(\'principle-classics-guide\');setPrincipleStepFilter('+JSON.stringify(key)+')',true)+'</div></article>';}).join('')+'</div>');
 }
 
-function openPrincipleClassicFlow(defaultStep='xiushen'){
-  const inquiries=window.INQUIRY_POOL_STATE||[],state=getDomainState();
-  const rows=inquiries.map(inq=>{
-    const project=inq.linkedProjectId&&state.projects.find(p=>p.id===inq.linkedProjectId);
-    const records=project?state.records.filter(r=>r.projectId===project.id):[];
-    return '<article class="principle-source">'
-      +'<small>'+escapeIslandText((inq.date||domainDate())+' · '+(inq.cat||'古籍寻答')+(records.length?' · 已实践 '+records.length+' 次':''))+'</small>'
-      +'<h4>'+escapeIslandText(inq.question)+'</h4>'
-      +(inq.classicFull||inq.classic?'<blockquote class="principle-inline-quote">📜 '+escapeIslandText(inq.classicFull||inq.classic)+'</blockquote>':'')
-      +'<p class="growth-muted">'+escapeIslandText(inq.guide||'')+'</p>'
-      +principleButton('📜 把这次寻答与实践沉淀为规范','closeGrowthDialog(\'principle-classic-flow\');openPrincipleFromInquiry('+JSON.stringify(inq.id)+','+JSON.stringify(defaultStep)+')',false)
-      +'</article>';
-  }).join('');
-  principleDialog('principle-classic-flow','📖 古籍寻答 + 实践沉淀',
-    '<p>遇到困惑时，先在古籍里找启发、在生活中试一试，再把真正认同的收获沉淀为一条行为规范。</p>'
-    +'<div class="principles-toolbar">'
-    +  principleButton('❓ 去古籍寻答（问道池）','closeGrowthDialog(\'principle-classic-flow\');openInquiryModal()',true)
-    +  principleButton('✏️ 刚读完古籍，直接记一条规范','closeGrowthDialog(\'principle-classic-flow\');openPrincipleEditor(\'\',\'\','+JSON.stringify(defaultStep)+',\'classics_practice\')',false)
-    +'</div>'
-    +'<h3>我记下的古籍寻答与实践（'+inquiries.length+'条）</h3>'
-    +(rows||'<p class="growth-muted">还没有在“古籍寻答”里记下问题。可以先去记一个困惑，或者直接点击上方按钮写下刚从古籍中明白的道理。</p>'));
-}
-
-function openPrincipleFromInquiry(inquiryId,defaultStep=''){
-  const inq=(window.INQUIRY_POOL_STATE||[]).find(i=>i.id===inquiryId);if(!inq)return false;
-  if(typeof closeInquiryModal==='function')closeInquiryModal();
-  const state=getDomainState(),keys=['inquiry:'+inq.id];
-  if(inq.linkedProjectId){
-    state.records.filter(r=>r.projectId===inq.linkedProjectId).slice(0,5).forEach(r=>keys.push('record:'+r.id));
+// Source 1: Planning view review card -> Principle (enters probation)
+function openPrincipleFromReviewNode(nodeId,event){
+  event?.stopPropagation();
+  const node=getDomainNode(nodeId);
+  if(!node||node.nodeType!=='review'){showIslandToast('找不到对应的复盘节点。');return false;}
+  const state=getDomainState(),project=state.projects.find(p=>p.id===node.projectId);
+  const projRecords=(state.records||[]).filter(r=>r.projectId===node.projectId);
+  const reviewRec=[...projRecords].reverse().find(r=>r.nodeId===node.id&&r.validated===true)||[...projRecords].reverse().find(r=>r.nodeId===node.id);
+  const keys=[];
+  if(reviewRec)keys.push('record:'+reviewRec.id);
+  for(const r of projRecords){
+    const k='record:'+r.id;
+    if(!keys.includes(k)&&keys.length<8)keys.push(k);
   }
-  const catStep={'同伴交往':'qijia','情绪自控':'zhengxin','学业毅力':'gewu','生活自律':'xiushen','观察世界':'gewu','辨别信息':'zhizhi','选择与责任':'chengyi'}[inq.cat]||defaultStep||'zhengxin';
-  const quote=String(inq.classicFull||inq.classic||'').slice(0,280);
-  return openPrincipleEditor('',keys,catStep,'classics_practice','cultivation',quote);
+  const pav=project?.pavilion||node.pavilionId||'';
+  const step=principlePavilionDefaultStep[pav]||'xiushen';
+  const improvements=(reviewRec?.improvementList||node.cardPayload?.improvementList||[]).map(i=>i.actionItem).filter(Boolean);
+  const suggestedStatement=[reviewRec?.reflection||node.cardPayload?.description||'',improvements.length?'我准备坚持的做法：'+improvements.join('；'):''].filter(Boolean).join('\n');
+  const suggestedTitle=((project?.title?project.title+' · ':'')+node.title).slice(0,40);
+  growthData().principleDraft=null;
+  return openPrincipleEditor('',keys,step,'module_summary',pav,'',{title:suggestedTitle,statement:suggestedStatement});
 }
 
+// Source 1: Planning view module induction (called from Gantt/Project workspace)
 function openPrincipleModuleFlow(pavilionId='all',defaultStep='',filterProjectId=''){
   const preSelected=new Set();
   if(filterProjectId){
@@ -17174,21 +17300,74 @@ function openPrincipleModuleFlow(pavilionId='all',defaultStep='',filterProjectId
   }
   principleModuleSession={pavilion:pavilionId||'all',selected:preSelected,query:'',defaultStep:defaultStep||'',filterProjectId:filterProjectId||''};
   const proj=filterProjectId?getDomainState().projects.find(p=>p.id===filterProjectId):null;
-  principleDialog('principle-module-flow',proj?'🧭 从项目《'+proj.title+'》归纳行为规范':'🧭 从四大模块经历归纳行为规范',
-    '<p>'+(proj?'已自动为你勾选了该项目里的 '+preSelected.size+' 条真实打卡/成果记录，可以直接调整后归纳成一条个人行为规范。':'先选一个成长场馆，勾出让你有收获的打卡、尝试、复盘或成果，再归纳成一条自己的行为规范。')+'</p>'
+  principleDialog('principle-module-flow',proj?'🧭 从项目《'+proj.title+'》沉淀行为规范':'🧭 从规划模块经历沉淀行为规范',
+    '<p>'+(proj?'已自动为你勾选了该项目里的 '+preSelected.size+' 条真实打卡/成果记录，确认后将进入行为规范「🔍 考察期」，待实践验证通过后收入正式目录。':'勾选规划模块里让你有收获的打卡、复盘或成果记录，沉淀为一条考察期行为规范。')+'</p>'
     +'<div id="principle-module-tabs" class="principles-origin-chips"></div>'
     +'<label class="growth-field">找一条经历<input id="principle-module-query" type="search" placeholder="输入关键词搜索…" oninput="filterPrincipleModuleFlow()"></label>'
     +'<div id="principle-module-items"></div>'
-    +'<div class="principles-toolbar"><span id="principle-module-count" class="growth-muted"></span>'+principleButton('✨ 归纳所选经历为行为规范','submitPrincipleModuleSelection()',false)+'</div>');
+    +'<div class="principles-toolbar"><span id="principle-module-count" class="growth-muted"></span>'+principleButton('✨ 沉淀所选经历到考察期','submitPrincipleModuleSelection()',false)+'</div>');
   renderPrincipleModuleFlow();
   return true;
 }
-function openPrincipleFromWeekReview(weekId){
-  const review=growthData().weeklyReviews.find(w=>w.id===weekId);if(!review)return false;
-  closeGrowthDialog('growth-week-bridge');closeGrowthDialog('growth-week-dialog');
-  const keys=['week:'+review.id,...(review.sourceRefs||[]).slice(0,5).map(r=>r.kind+':'+r.id)];
-  return openPrincipleEditor('',keys,'xiushen','daily_reflection');
+
+// Source 2: Parent email agreement -> Principle (enters probation)
+function adoptPrincipleProposalFromMail(messageId){
+  const state=getDomainState(),box=familyMailboxState(),msg=(box.messages||[]).find(m=>m.id===messageId);
+  if(!msg){showIslandToast('没有找到这封家长规范邮件。');return false;}
+  if(msg.adoptedForPrincipleId){
+    const existing=principleItem(msg.adoptedForPrincipleId);
+    if(existing){closeGrowthDialog('family-mailbox-dialog');openPersonalPrinciple(existing.id);return existing;}
+  }
+  const parsed=parsePrincipleProposalFromMail(msg);
+  let item;
+  try{
+    item=savePersonalPrinciple(state,{
+      title:parsed.title,
+      statement:parsed.statement,
+      reason:parsed.reason||('与'+parsed.senderName+'通过邮件达成的行为规范约定'),
+      step:parsed.step,
+      formationOrigin:'parent_email',
+      sourceMailMessageId:msg.remoteMessageId||msg.id,
+      sourceMailFrom:parsed.from||parsed.senderName,
+      mailThreadId:msg.threadId||'',
+      media:Array.isArray(msg.media)?[...msg.media]:[]
+    },principleAllSources());
+  }catch(error){
+    showIslandToast(error.message);return false;
+  }
+  msg.adoptedForPrincipleId=item.id;
+  msg.principleId=item.id;
+  msg.read=true;
+  const thread=(box.threads||[]).find(t=>t.id===msg.threadId);
+  if(thread){thread.category='principle';thread.unreadCount=(box.messages||[]).filter(m=>m.threadId===thread.id&&m.direction==='inbound'&&!m.read).length;}
+  domainEvent('principle.adopted-from-mail',item.id,'与家长通过邮件达成行为规范约定《'+item.title+'》（进入考察期）',{principleId:item.id,mailId:msg.id});
+  if(typeof updateMailboxLauncherBadge==='function')updateMailboxLauncherBadge();
+  closeGrowthDialog('family-mailbox-dialog');
+  principleListView='probation';
+  refreshPrincipleList();
+  openPersonalPrinciple(item.id);
+  showIslandToast('🤝 已与家长达成约定，《'+item.title+'》已进入考察期，完成实践验证后即可转入正式目录！');
+  return item;
 }
+
+function promotePersonalPrincipleToFormal(id){
+  const state=getDomainState();
+  let res;
+  try{
+    res=promotePrincipleToFormal(state,id,'已完成真实实践打卡，通过实践验证转入正式行为规范目录');
+  }catch(error){
+    showIslandToast(error.message);return false;
+  }
+  if(res.promoted){
+    domainEvent('principle.promoted',id,'行为规范《'+res.item.title+'》通过实践验证，正式收入行为规范目录',{principleId:id,recordIds:res.records.map(r=>r.id)});
+  }
+  principleListView='formal';
+  refreshPrincipleList();
+  openPersonalPrinciple(id);
+  showIslandToast('🎉 恭喜！《'+res.item.title+'》已通过实践验证，正式收入个人行为规范目录！');
+  return res.item;
+}
+
 function renderPrincipleDraftMedia(){
   const box=document.getElementById('principle-draft-media');if(!box)return;
   const list=principleEditorSession?.media||[];
@@ -17232,7 +17411,7 @@ function renderPrincipleModuleFlow(){
   list.innerHTML=shown.slice(0,40).map(e=>{
     const pavId=e.data?.pavilionId||e.data?.projectType||e.topic,pav=PAVILION_META[pavId]||{name:pavId,icon:'🧭'};
     return '<label class="batch-select-row principle-module-row"><input type="checkbox"'+(s.selected.has(e.key)?' checked':'')+' onchange="togglePrincipleModulePick('+escapeIslandText(JSON.stringify(e.key))+',this.checked)"><span><small>'+escapeIslandText(e.date+' · '+pav.icon+' '+pav.name+' · '+(historyKindNames[e.kind]||'经历'))+'</small><strong>'+escapeIslandText(e.title.slice(0,80))+'</strong>'+(e.body?'<em>'+escapeIslandText(e.body.slice(0,80))+'</em>':'')+'</span></label>';
-  }).join('')||'<p class="growth-muted">这个模块还没有留下的打卡、尝试或成果记录。完成任务或复盘后，它们会自动出现在这里供你归纳。</p>';
+  }).join('')||'<p class="growth-muted">这个模块还没有留下的打卡、尝试或成果记录。完成任务或复盘后，它们会自动出现在这里供你沉淀。</p>';
   const count=document.getElementById('principle-module-count');if(count)count.textContent='已选 '+s.selected.size+' 条经历';
 }
 
@@ -17249,44 +17428,45 @@ function submitPrincipleModuleSelection(){
   return openPrincipleEditor('',keys,step,'module_summary',pav);
 }
 
-function openPrincipleEditor(id='',sourceKey='',step='xiushen',formationOrigin='',sourcePavilion='',classicQuote=''){
+function openPrincipleEditor(id='',sourceKey='',step='xiushen',formationOrigin='module_summary',sourcePavilion='',classicQuote='',prefill={}){
   const item=id?principleItem(id):null;if(id&&!item)return false;
-  const saved=growthData().principleDraft,previous=saved&&(saved.id||'')===id?saved:null;
+  const saved=growthData().principleDraft,previous=saved&&(saved.id||'')===id&&!prefill?.title&&!prefill?.statement?saved:null;
   const initKeys=Array.isArray(sourceKey)?sourceKey:(sourceKey?[sourceKey]:[]);
+  const resolvedOrigin=(item?.formationOrigin||formationOrigin)==='parent_email'?'parent_email':'module_summary';
   const draft=previous||{
-    id,title:item?.title||'',statement:item?.statement||'',reason:item?.reason||'',question:item?.question||'',
+    id,title:item?.title||prefill?.title||'',statement:item?.statement||prefill?.statement||'',reason:item?.reason||prefill?.reason||'',question:item?.question||'',
     step:item?.step||(principleSteps[step]?step:'xiushen'),
-    formationOrigin:item?.formationOrigin||formationOrigin||'',
+    formationOrigin:resolvedOrigin,
     sourcePavilion:item?.sourcePavilion||sourcePavilion||'',
     classicQuote:item?.classicQuote||classicQuote||'',
+    sourceMailMessageId:item?.sourceMailMessageId||'',
+    sourceMailFrom:item?.sourceMailFrom||'',
+    mailThreadId:item?.mailThreadId||'',
     media:Array.isArray(item?.media)?[...item.media]:[],
     sourceKeys:(item?.sourceRefs||[]).map(r=>r.kind+':'+r.id),
     expected:item?JSON.stringify(item):null
   };
   for(const k of initKeys)if(k&&!draft.sourceKeys.includes(k))draft.sourceKeys.push(k);
-  if(formationOrigin&&!item)draft.formationOrigin=formationOrigin;
-  if(sourcePavilion&&!item)draft.sourcePavilion=sourcePavilion;
-  if(classicQuote&&!draft.classicQuote)draft.classicQuote=classicQuote;
-  const effectiveOrigin=draft.formationOrigin||inferPrincipleOrigin(draft.sourceKeys.map(k=>({kind:k.split(':')[0],pavilionId:draft.sourcePavilion})),'',draft.sourcePavilion,draft.classicQuote).formationOrigin;
-  principleEditorSession={...draft,formationOrigin:effectiveOrigin,sourceKeys:[...draft.sourceKeys],media:[...(draft.media||[])],query:'',page:0};
+  principleEditorSession={...draft,sourceKeys:[...draft.sourceKeys],media:[...(draft.media||[])],query:'',page:0};
 
   const pavilions=principlePlanningPavilions();
-  const modal=principleDialog('principle-editor',item?'修订我的行为规范':'沉淀一条个人行为规范',
-    '<div class="growth-two-col">'
-    +'<label class="growth-field">这条规范从哪里来？<select id="principle-origin" onchange="refreshPrincipleOriginField()">'+Object.entries(principleOriginMeta).map(([k,m])=>'<option value="'+k+'"'+(principleEditorSession.formationOrigin===k?' selected':'')+'>'+escapeIslandText(m.icon+' '+m.label)+'</option>').join('')+'</select></label>'
-    +'<label class="growth-field">归入《大学》哪一目？<select id="principle-step" onchange="refreshPrinciplePrompt()">'+principleStepKeys.map(key=>{const s=principleSteps[key];return '<option value="'+key+'"'+(draft.step===key?' selected':'')+'>'+s.icon+' '+s.order+'.'+s.name+' · '+s.label+'</option>';}).join('')+'</select></label>'
+  const originMeta=principleOriginMeta[principleEditorSession.formationOrigin]||principleOriginMeta.module_summary;
+  const modal=principleDialog('principle-editor',item?'修订我的行为规范':'沉淀一条行为规范（进入考察期）',
+    '<p class="mail-relay-pill is-warn">'+(item?'当前状态：'+(principleStage(item)==='formal'?'📜 正式行为规范':'🔍 考察期（需实践验证后转正）'):'🔍 初次沉淀将先进入「考察期」，完成真实实践打卡验证后方可收入正式行为规范目录。')+'</p>'
+    +'<div class="growth-two-col">'
+    +'<label class="growth-field">形成来源<input id="principle-origin-display" type="text" value="'+escapeIslandText(originMeta.icon+' '+originMeta.label)+'" disabled><input id="principle-origin" type="hidden" value="'+escapeIslandText(principleEditorSession.formationOrigin)+'"></label>'
+    +'<label class="growth-field">归入哪个分类维度？<select id="principle-step" onchange="refreshPrinciplePrompt()">'+principleStepKeys.map(key=>{const s=principleSteps[key];return '<option value="'+key+'"'+(draft.step===key?' selected':'')+'>'+s.icon+' '+s.order+'.'+s.name+' · '+s.label+'</option>';}).join('')+'</select></label>'
     +'</div>'
     +'<p id="principle-prompt" class="growth-prompt"></p>'
-    +'<label id="principle-pavilion-wrap" class="growth-field"'+(principleEditorSession.formationOrigin==='module_summary'?'':' hidden')+'>归纳自哪个模块？（选填）<select id="principle-pavilion" onchange="capturePrincipleDraft()"><option value="">综合多个模块 / 先不选</option>'+pavilions.map(p=>'<option value="'+escapeIslandText(p.id)+'"'+(principleEditorSession.sourcePavilion===p.id?' selected':'')+'>'+escapeIslandText(p.meta.icon+' '+p.meta.name)+'</option>').join('')+'</select></label>'
+    +'<label id="principle-pavilion-wrap" class="growth-field"'+(principleEditorSession.formationOrigin==='module_summary'?'':' hidden')+'>来自哪个规划模块？（选填）<select id="principle-pavilion" onchange="capturePrincipleDraft()"><option value="">综合多个模块 / 先不选</option>'+pavilions.map(p=>'<option value="'+escapeIslandText(p.id)+'"'+(principleEditorSession.sourcePavilion===p.id?' selected':'')+'>'+escapeIslandText(p.meta.icon+' '+p.meta.name)+'</option>').join('')+'</select></label>'
     +growthInput('principle-title','给这条规范起个名字（选填，留空自动取名）',draft.title,'text')
-    +growthInput('principle-statement','我想守住的行为规范 / 明白的道理（或直接录一段语音/拍照片）：',draft.statement)
+    +growthInput('principle-statement','我想守住的行为规范 / 家风做法（或直接录一段语音/拍照片）：',draft.statement)
     +'<section class="mail-compose-media"><h4>🎙️ 语音说出规范或拍一张手写/画作卡片（选填）</h4>'+mediaPickerControls('principle','image/*,video/*,audio/*')+'<div id="principle-draft-media"></div></section>'
-    +'<details'+(draft.classicQuote||principleEditorSession.formationOrigin==='classics_practice'?' open':'')+'><summary>📜 关联的古籍启发（选填）</summary>'+growthInput('principle-classic','触动我的古籍原话或出处（选填）',draft.classicQuote,'text')+'</details>'
     +'<details><summary>💭 为什么这样定？还有什么疑问？（选填）</summary>'+growthInput('principle-reason','为什么这样定？',draft.reason)+growthInput('principle-question','还想继续了解什么？',draft.question)+'</details>'
-    +'<details'+(principleEditorSession.sourceKeys.length?' open':'')+'><summary>🔗 关联真实经历 / 古籍寻答（已选 '+principleEditorSession.sourceKeys.length+' 条）</summary><label class="growth-field">找一条经历<input id="principle-source-query" type="search" oninput="filterPrincipleSources()"></label><div id="principle-sources"></div><div id="principle-source-pages" class="batch-pagination"></div></details>'
+    +'<details'+(principleEditorSession.sourceKeys.length?' open':'')+'><summary>🔗 关联规划经历（已选 '+principleEditorSession.sourceKeys.length+' 条）</summary><label class="growth-field">找一条经历<input id="principle-source-query" type="search" oninput="filterPrincipleSources()"></label><div id="principle-sources"></div><div id="principle-source-pages" class="batch-pagination"></div></details>'
     +'<p class="growth-muted">修改会保留之前的版本；关闭保留草稿。这是你自己的行为规范，不会自动改写家庭共同约定。</p>'
     +'<p id="principle-error" role="alert"></p>'
-    +principleButton('📜 确立并保存这条规范','submitPersonalPrinciple()',false));
+    +principleButton(item?'💾 保存修订':'🔍 存入考察期（待实践验证）','submitPersonalPrinciple()',false));
   modal.addEventListener('input',capturePrincipleDraft);modal.addEventListener('change',capturePrincipleDraft);
   refreshPrinciplePrompt();renderPrincipleSources();renderPrincipleDraftMedia();capturePrincipleDraft();
   if(item&&draft.expected!==JSON.stringify(item)){
@@ -17296,16 +17476,10 @@ function openPrincipleEditor(id='',sourceKey='',step='xiushen',formationOrigin='
   return true;
 }
 
-function refreshPrincipleOriginField(){
-  const origin=document.getElementById('principle-origin')?.value;
-  const wrap=document.getElementById('principle-pavilion-wrap');
-  if(wrap)wrap.hidden=origin!=='module_summary';
-  capturePrincipleDraft();
-}
 function reloadPrincipleEditor(id){growthData().principleDraft=null;return openPrincipleEditor(id);}
 function capturePrincipleDraft(){
   if(!principleEditorSession||!document.getElementById('principle-editor'))return;
-  for(const [field,id] of [['title','principle-title'],['statement','principle-statement'],['reason','principle-reason'],['question','principle-question'],['step','principle-step'],['formationOrigin','principle-origin'],['sourcePavilion','principle-pavilion'],['classicQuote','principle-classic']]){
+  for(const [field,id] of [['title','principle-title'],['statement','principle-statement'],['reason','principle-reason'],['question','principle-question'],['step','principle-step'],['formationOrigin','principle-origin'],['sourcePavilion','principle-pavilion']]){
     const el=document.getElementById(id);if(el)principleEditorSession[field]=el.value;
   }
   growthData().principleDraft=JSON.parse(JSON.stringify(principleEditorSession));notifyIslandStateChanged();
@@ -17330,12 +17504,16 @@ function submitPersonalPrinciple(){
     if(statement?.value.trim())title.value=statement.value.trim().slice(0,40);
     else if(principleEditorSession?.media?.length)title.value='语音或手写行为规范（'+domainDate()+'）';
   }
+  const isNew=!principleEditorSession?.id;
   capturePrincipleDraft();let item;
   try{item=savePersonalPrinciple(getDomainState(),principleEditorSession,principleAllSources(),principleEditorSession.expected);}
   catch(error){document.getElementById('principle-error').textContent=error.message;return false;}
   growthData().principleDraft=null;principleEditorSession=null;closeGrowthDialog('principle-editor');
-  domainEvent('principle.saved',item.id,'确立一条个人行为规范：《'+item.title+'》',{principleId:item.id});
-  refreshPrincipleList();openPersonalPrinciple(item.id);showIslandToast('好啦！这条个人行为规范已收入你的八目法典。');return item;
+  domainEvent('principle.saved',item.id,(isNew?'新增考察期行为规范：《':'修订个人行为规范：《')+item.title+'》',{principleId:item.id});
+  if(isNew)principleListView='probation';
+  refreshPrincipleList();openPersonalPrinciple(item.id);
+  showIslandToast(isNew?'🔍 已存入「考察期」，安排并完成实践验证后即可转入正式行为规范目录！':'✅ 个人行为规范修订已保存。');
+  return item;
 }
 
 function openPersonalPrinciple(id,revisionId=''){
@@ -17343,76 +17521,90 @@ function openPersonalPrinciple(id,revisionId=''){
   const value=revisionId&&revisionId!==item.revisionId?item.versions.find(v=>v.revisionId===revisionId):item;
   if(!value){showIslandToast('没有找到当时的规范版本。');return false;}
   principleDetailSession={id,revisionId};const old=value!==item,s=principleSteps[value.step]||principleSteps.xiushen;
+  const stage=principleStage(item),practiceRecs=principlePracticeRecords(getDomainState(),item);
+  let probationPanel='';
+  if(!old&&!item.archived){
+    if(stage==='probation'){
+      probationPanel='<section class="principle-probation-box">'
+        +'<h4>🔍 考察期实践验证进度</h4>'
+        +(practiceRecs.length
+          ? '<p>🎉 这条考察期规范已完成 <strong>'+practiceRecs.length+'</strong> 次真实实践打卡，满足转正条件！</p><div class="principles-toolbar">'+principleButton('✅ 通过实践验证 · 转入正式行为规范目录','promotePersonalPrincipleToFormal('+JSON.stringify(id)+')',false)+principleButton('🧪 再安排一次实践','openPrincipleAction('+JSON.stringify(id)+')',true)+'</div>'
+          : '<p>每条行为规范初次进入都需先经过考察期：请先点下方按钮安排一次真实实践并在首页完成打卡，验证通过后才能转入正式行为规范目录。</p><div class="principles-toolbar">'+principleButton('🧪 安排考察实践','openPrincipleAction('+JSON.stringify(id)+')',false)+'</div>')
+        +'</section>';
+    }else{
+      probationPanel='<section class="principle-probation-box is-formal">'
+        +'<h4>📜 已收入正式行为规范目录</h4>'
+        +'<p>已通过 <strong>'+Math.max(practiceRecs.length,(item.verifiedRecordIds||[]).length)+'</strong> 次真实实践验证'+(item.verifiedAt?'（转正时间：'+escapeIslandText(item.verifiedAt.slice(0,10))+'）':'')+'。</p>'
+        +'</section>';
+    }
+  }
   principleDialog('principle-detail',old?'实践发生时的规范版本':'📜 个人行为规范 · 详阅',
-    '<div class="principle-norm-top"><div class="principle-norm-meta">'+principleOriginBadgeHtml(value)+'<span>'+s.icon+' 第'+s.order+'目 · '+escapeIslandText(s.name)+'</span><span>'+escapeIslandText(value.date)+'</span></div><span class="principle-stamp">'+(old?'历史版本':item.archived?'已收起':'已确立 ✓')+'</span></div>'
+    '<div class="principle-norm-top"><div class="principle-norm-meta">'+principleOriginBadgeHtml(value)+'<span>'+s.icon+' 第'+s.order+'目 · '+escapeIslandText(s.name)+'</span><span>'+escapeIslandText(value.date)+'</span></div>'+principleStageBadgeHtml(item,old)+'</div>'
     +'<h3>'+escapeIslandText(value.title)+'</h3>'
     +'<p class="principle-child-plain">'+escapeIslandText(s.childPlain)+'</p>'
     +'<p class="principle-story">'+escapeIslandText(value.statement)+'</p>'
+    +(item.sourceMailFrom?'<p class="growth-muted">📮 家长邮件约定来源：'+escapeIslandText(item.sourceMailFrom)+'</p>':'')
     +((value.media||[]).length?'<div class="mailbox-msg-media">'+(value.media||[]).map(m=>principleButton('📎 '+m.name,'openDomainMedia('+JSON.stringify(m.id)+')',true)).join('')+'</div>':'')
-    +(value.classicQuote?'<blockquote class="principle-inline-quote">📜 古籍启发：'+escapeIslandText(value.classicQuote)+'</blockquote>':'')
+    +(value.classicQuote?'<blockquote class="principle-inline-quote">📜 寄语：'+escapeIslandText(value.classicQuote)+'</blockquote>':'')
     +(value.reason?'<h3>为什么这样定</h3><p class="principle-story">'+escapeIslandText(value.reason)+'</p>':'')
     +(value.question?'<h3>还想继续了解</h3><p>'+escapeIslandText(value.question)+'</p>':'')
+    +probationPanel
     +'<div class="principles-toolbar">'
     +  (old?principleButton('看看现在的规范','openPersonalPrinciple('+JSON.stringify(id)+')')
         :principleButton('回看并修订','openPrincipleEditor('+JSON.stringify(id)+')')
-        +(!item.archived?principleButton('愿意试一个小实践','openPrincipleAction('+JSON.stringify(id)+')'):'')
-        +principleButton('📮 寄信请爸爸妈妈见证','closeGrowthDialog(\'principle-detail\');openShareItemByMail('+JSON.stringify({category:'principle',dialogTitle:'📮 把这条行为规范寄给爸爸妈妈见证',subject:'我确立了一条个人行为规范：《'+value.title+'》',body:'爸爸妈妈好！\n我根据自己的经历和思考，在《大学》八目“'+s.name+'”下确立了一条新的个人行为规范：\n\n《'+value.title+'》\n'+value.statement+(value.classicQuote?'\n\n古籍启发：'+value.classicQuote:'')+'\n\n写信告诉你们，请帮我一起见证！',media:value.media||[]})+')',true)
+        +(!item.archived&&stage==='formal'?principleButton('安排巩固实践','openPrincipleAction('+JSON.stringify(id)+')'):'')
+        +principleButton('📮 寄信告知爸爸妈妈','closeGrowthDialog(\'principle-detail\');openShareItemByMail('+JSON.stringify({category:'principle',dialogTitle:'📮 把这条行为规范寄给爸爸妈妈',subject:'行为规范进展汇报：《'+value.title+'》（'+(stage==='formal'?'已转入正式目录':'考察期实践中')+'）',body:'爸爸妈妈好！\n关于我们在「'+s.name+'」下确立的个人行为规范《'+value.title+'》（当前状态：'+(stage==='formal'?'正式行为规范 · 已通过实践验证':'考察期 · 正在实践验证中')+'）：\n\n'+value.statement+'\n\n写信和你们分享我的进展！',media:value.media||[]})+')',true)
         +principleButton(item.archived?'恢复这条规范':'先收起来','archivePersonalPrinciple('+JSON.stringify(id)+','+!item.archived+')'))
     +'</div>'
-    +'<h3>沉淀来源（古籍寻答 / 四大模块经历）</h3>'+((value.sourceRefs||[]).map(principleReferenceHtml).join('')||'<p class="growth-muted">还没有关联来源，以后可以随时补充。</p>')
-    +'<h3>真实实践与记录</h3>'+((item.actionRefs||[]).filter(r=>!old||r.principleRevisionId===revisionId).map(r=>principleButton('查看实践与原始记录','openPrincipleActionHistory('+JSON.stringify(id)+','+JSON.stringify(r.requestId)+')')).join('')||'<p class="growth-muted">还没有安排实践小行动。只留在这里时常翻看也可以。</p>')
+    +'<h3>沉淀来源</h3>'+((value.sourceRefs||[]).map(principleReferenceHtml).join('')||(item.sourceMailFrom?'<p class="growth-muted">来自家长邮件约定（'+escapeIslandText(item.sourceMailFrom)+'）。</p>':'<p class="growth-muted">来自规划模块沉淀。</p>'))
+    +'<h3>考察与实践记录</h3>'+((item.actionRefs||[]).filter(r=>!old||r.principleRevisionId===revisionId).map(r=>principleButton('查看实践与原始记录','openPrincipleActionHistory('+JSON.stringify(id)+','+JSON.stringify(r.requestId)+')')).join('')||'<p class="growth-muted">还没有安排考察实践行动。点击上方「🧪 安排考察实践」去试一次吧。</p>')
     +(!old&&item.versions.length?'<details><summary>之前的修订版本 · '+item.versions.length+' 版</summary>'+item.versions.map(v=>principleButton(v.date+' · '+v.title,'openPersonalPrinciple('+JSON.stringify(id)+','+JSON.stringify(v.revisionId)+')')).join('')+'</details>':''));
   return true;
 }
 
 function archivePersonalPrinciple(id,archived){const item=principleItem(id);if(!item)return false;item.archived=archived;item.lifecycleUpdatedAt=new Date().toISOString();domainEvent(archived?'principle.archived':'principle.restored',id,archived?'暂时收起一条个人行为规范':'恢复一条个人行为规范');refreshPrincipleList();openPersonalPrinciple(id);return true;}
-function openPrincipleAction(id){if(!planningWriteAllowed())return false;const item=principleItem(id);if(!item||item.archived)return false;principleActionSession={id,revisionId:item.revisionId,requestId:domainId('principle-practice')};principleDialog('principle-action','安排一次实践小行动','<p>来自行为规范：'+escapeIslandText(item.title)+'</p><p>会放进“修身阁”计划里，做完后可回来看真实记录，不会自动变成强迫打分。</p>'+growthInput('principle-action-title','我愿意先试一件什么小事？','','text')+growthInput('principle-action-date','准备哪一天试一试？',domainDate(),'date')+'<p id="principle-action-error" role="alert"></p>'+principleButton('放入我的计划','submitPrincipleAction()',false));document.getElementById('principle-action-date').min=domainDate();return true;}
-function submitPrincipleAction(){if(!principleActionSession||!planningWriteAllowed())return false;const s=principleActionSession;let result;try{result=createPrinciplePractice(getDomainState(),s.id,s.revisionId,{id:s.requestId,title:document.getElementById('principle-action-title').value,date:document.getElementById('principle-action-date').value});}catch(error){document.getElementById('principle-action-error').textContent=error.message;return false;}if(result.created){window.PROJECT_CANVAS_STORE[result.project.id]={nodes:[result.node],edges:[],cardsHtml:''};domainEvent('principle.practice-planned',s.id,'从个人行为规范安排一次实践小行动',{projectId:result.project.id,nodeId:result.node.id,principleId:s.id});}closeGrowthDialog('principle-action');principleActionSession=null;refreshDomainProjections();renderGanttChart();if(typeof updatePavilionBadges==='function')updatePavilionBadges();openPersonalPrinciple(s.id);return result.reference;}
-function openPrincipleActionHistory(id,requestId){const item=principleItem(id),ref=item?.actionRefs.find(r=>r.requestId===requestId);if(!ref)return false;const state=getDomainState(),project=state.projects.find(p=>p.id===ref.projectId),records=state.records.filter(r=>r.nodeId===ref.nodeId&&r.projectId===ref.projectId),status=!project?'来源项目当前不可用':project.moduleRemoved?'所属模块已删除':project.isArchived?'项目已归档':({paused:'项目已暂停',ended:'已结束探索'}[project.status]||'查看当前规划');principleDialog('principle-action-history','实践与后来的经历','<p>'+escapeIslandText(project?.title||'当时的小行动')+' · '+status+'</p>'+principleButton('看看实践时的规范版本','openPersonalPrinciple('+JSON.stringify(id)+','+JSON.stringify(ref.principleRevisionId)+')')+(project?principleButton('回到行动规划','closeGrowthDialog(\'principle-action-history\');closeGrowthDialog(\'principle-detail\');jumpToDomainSource('+JSON.stringify(ref.projectId)+','+JSON.stringify(ref.nodeId)+')'):'')+records.map(r=>'<article class="principle-source"><p>'+escapeIslandText(r.date+' · '+(r.validated?'✓ 已做好':r.outcome==='attempted'?'一次真实尝试':'以前的记录'))+'</p><p>'+escapeIslandText(r.reflection||'')+'</p>'+principleButton('查看原始记录','openDomainRecord('+JSON.stringify(r.id)+')')+'</article>').join('')+(records.length?'':'<p>还没有实际记录。可以从首页开始做，也可以先暂停这个计划。</p>'));return true;}
-function saveJournalAsPrincipleSource(){const entry=sealDomainJournal();if(!entry)return false;return openPrincipleEditor('','journal:'+entry.id,'zhengxin','daily_reflection');}
+function openPrincipleAction(id){if(!planningWriteAllowed())return false;const item=principleItem(id);if(!item||item.archived)return false;principleActionSession={id,revisionId:item.revisionId,requestId:domainId('principle-practice')};principleDialog('principle-action',principleStage(item)==='probation'?'🧪 安排考察期实践验证':'安排一次实践小行动','<p>来自行为规范：'+escapeIslandText(item.title)+'</p><p>会放进“修身阁”计划里；在首页完成这次真实实践打卡后，即可回到规范详情页通过验证转入正式目录。</p>'+growthInput('principle-action-title','我准备怎么实践验证这条规范？','','text')+growthInput('principle-action-date','准备哪一天实践？',domainDate(),'date')+'<p id="principle-action-error" role="alert"></p>'+principleButton('放入修身阁计划','submitPrincipleAction()',false));document.getElementById('principle-action-date').min=domainDate();return true;}
+function submitPrincipleAction(){if(!principleActionSession||!planningWriteAllowed())return false;const s=principleActionSession;let result;try{result=createPrinciplePractice(getDomainState(),s.id,s.revisionId,{id:s.requestId,title:document.getElementById('principle-action-title').value,date:document.getElementById('principle-action-date').value});}catch(error){document.getElementById('principle-action-error').textContent=error.message;return false;}if(result.created){window.PROJECT_CANVAS_STORE[result.project.id]={nodes:[result.node],edges:[],cardsHtml:''};domainEvent('principle.practice-planned',s.id,'为行为规范安排考察实践行动',{projectId:result.project.id,nodeId:result.node.id,principleId:s.id});}closeGrowthDialog('principle-action');principleActionSession=null;refreshDomainProjections();renderGanttChart();if(typeof updatePavilionBadges==='function')updatePavilionBadges();openPersonalPrinciple(s.id);return result.reference;}
+function openPrincipleActionHistory(id,requestId){const item=principleItem(id),ref=item?.actionRefs.find(r=>r.requestId===requestId);if(!ref)return false;const state=getDomainState(),project=state.projects.find(p=>p.id===ref.projectId),records=state.records.filter(r=>r.nodeId===ref.nodeId&&r.projectId===ref.projectId),status=!project?'来源项目当前不可用':project.moduleRemoved?'所属模块已删除':project.isArchived?'项目已归档':({paused:'项目已暂停',ended:'已结束探索'}[project.status]||'查看当前规划');principleDialog('principle-action-history','考察实践与原始记录','<p>'+escapeIslandText(project?.title||'当时的小行动')+' · '+status+'</p>'+principleButton('看看实践时的规范版本','openPersonalPrinciple('+JSON.stringify(id)+','+JSON.stringify(ref.principleRevisionId)+')')+(project?principleButton('回到行动规划','closeGrowthDialog(\'principle-action-history\');closeGrowthDialog(\'principle-detail\');jumpToDomainSource('+JSON.stringify(ref.projectId)+','+JSON.stringify(ref.nodeId)+')'):'')+records.map(r=>'<article class="principle-source"><p>'+escapeIslandText(r.date+' · '+(r.validated?'✓ 已通过实践打卡':r.outcome==='attempted'?'一次真实尝试':'以前的记录'))+'</p><p>'+escapeIslandText(r.reflection||'')+'</p>'+principleButton('查看原始记录','openDomainRecord('+JSON.stringify(r.id)+')')+'</article>').join('')+(records.length?'':'<p>还没有实际记录。可以从首页开始做这次考察实践，完成后即可回行为规范页转正。</p>'));return true;}
 
-const principlesObservationContent=observationContent;
-observationContent=function(item){return principlesObservationContent(item)+principleButton('📜 沉淀为个人行为规范','openPrincipleEditor(\'\','+JSON.stringify('observation:'+item.id)+',\'gewu\',\'daily_reflection\')');};
+// Planning record detail bridge (only for planning module records!)
 const principlesOpenRecord=openDomainRecord;
 openDomainRecord=function(id){
   const result=principlesOpenRecord(id);
   if(result){
     const r=getDomainState().records.find(r=>r.id===id),origin=r.sourceSnapshot?.cardPayload?.principleOrigin,pav=r.pavilionId||'',step=principlePavilionDefaultStep[pav]||'gewu',body=document.querySelector('#growth-record-dialog .growth-sheet-body');
-    body.insertAdjacentHTML('beforeend',principleButton('📜 归纳为个人行为规范','openPrincipleEditor(\'\','+JSON.stringify('record:'+id)+','+JSON.stringify(step)+',\'module_summary\','+JSON.stringify(pav)+')')+(origin?principleButton('回看当时的行为规范','openPersonalPrinciple('+JSON.stringify(origin.id)+','+JSON.stringify(origin.revisionId)+')'):''));
+    if(body){
+      const btnHtml=(r.projectId?principleButton('📜 沉淀为考察期行为规范','openPrincipleEditor(\'\','+JSON.stringify('record:'+id)+','+JSON.stringify(step)+',\'module_summary\','+JSON.stringify(pav)+')'):'')
+        +(origin?principleButton('回看对应的行为规范','openPersonalPrinciple('+JSON.stringify(origin.id)+','+JSON.stringify(origin.revisionId)+')'):'');
+      if(btnHtml)body.insertAdjacentHTML('beforeend',btnHtml);
+    }
   }
   return result;
 };
-const principlesRenderJournal=renderNoteSpecializedWorkspace;
-renderNoteSpecializedWorkspace=function(...args){const html=principlesRenderJournal(...args),i=html.lastIndexOf('</section>');return html.slice(0,i)+'<div class="principles-journal-link">'+principleButton('📜 保存这天日记并沉淀为行为规范','saveJournalAsPrincipleSource()')+'</div>'+html.slice(i);};
 const principlesRenderExecution=renderDomainExecution;
-renderDomainExecution=function(node,saved,...args){const result=principlesRenderExecution(node,saved,...args),origin=(saved?.sourceSnapshot?.cardPayload||node?.cardPayload)?.principleOrigin;if(origin)(document.querySelector('.island-real-execution-entry')||document.querySelector('.island-real-execution-form'))?.insertAdjacentHTML('afterbegin','<div class="principle-execution-origin">'+principleButton('📜 回看这个行动来自的行为规范','openPersonalPrinciple('+JSON.stringify(origin.id)+','+JSON.stringify(origin.revisionId)+')')+'</div>');return result;};
-const principlesPortfolioDetail=portfolioDetailHtml;
-portfolioDetailHtml=function(entry){
-  const html=principlesPortfolioDetail(entry),i=html.lastIndexOf('</article>');
-  const pav=entry.raw?.projectType||entry.sourceSnapshot?.data?.pavilionId||'';
-  const origin=pav?'module_summary':'daily_reflection',step=principlePavilionDefaultStep[pav]||'xiushen';
-  return html.slice(0,i)+principleButton('📜 沉淀为个人行为规范','openPrincipleEditor(\'\','+JSON.stringify(entry.key)+','+JSON.stringify(step)+','+JSON.stringify(origin)+','+JSON.stringify(pav)+')')+html.slice(i);
-};
+renderDomainExecution=function(node,saved,...args){const result=principlesRenderExecution(node,saved,...args),origin=(saved?.sourceSnapshot?.cardPayload||node?.cardPayload)?.principleOrigin;if(origin)(document.querySelector('.island-real-execution-entry')||document.querySelector('.island-real-execution-form'))?.insertAdjacentHTML('afterbegin','<div class="principle-execution-origin">'+principleButton('📜 回看这个考察实践来自的行为规范','openPersonalPrinciple('+JSON.stringify(origin.id)+','+JSON.stringify(origin.revisionId)+')')+'</div>');return result;};
+
 const principlesRenderWorkspace=renderWorkspaceContent;
 renderWorkspaceContent=function(...args){
   const result=principlesRenderWorkspace(...args),active=currentWsPavilion==='tree';
   document.getElementById('secondary-workspace-view')?.classList.toggle('is-principles',active);
   const button=document.getElementById('ws-top-action-btn');
-  if(button&&active){
-    button.removeAttribute('onclick');
-    button.onclick=()=>openPrincipleModuleFlow('all');
-    button.title='从四大模块或古籍沉淀一条行为规范';
-    const label=button.querySelector('.a-my-island-graph-tool-label');if(label)label.textContent='沉淀规范';
-  }else if(button&&currentWsPavilion==='note'){
-    button.removeAttribute('onclick');
-    button.onclick=()=>{const editor=document.getElementById('note-journal-textarea');if(editor){editor.scrollIntoView({block:'center'});editor.focus();}else openGrowthJournalDate(domainDate());};
-    button.title='直接写今天的日记';
-    const label=button.querySelector('.a-my-island-graph-tool-label');if(label)label.textContent='写日记';
+  if(button){
+    button.hidden=active;
+    if(active){
+      button.removeAttribute('onclick');
+      button.onclick=null;
+    }else if(currentWsPavilion==='note'){
+      button.removeAttribute('onclick');
+      button.onclick=()=>{const editor=document.getElementById('note-journal-textarea');if(editor){editor.scrollIntoView({block:'center'});editor.focus();}else openGrowthJournalDate(domainDate());};
+      button.title='直接写今天的日记';
+      const label=button.querySelector('.a-my-island-graph-tool-label');if(label)label.textContent='写日记';
+    }
   }
   refreshPrincipleList();return result;
 };
 const principlesRestoreViews=restoreBusinessViews;
-restoreBusinessViews=function(...args){const result=principlesRestoreViews(...args);if(PAVILION_META.tree){PAVILION_META.tree.name='个人行为规范';PAVILION_META.tree.specializedTitle='个人行为规范 · 《大学》八目法典';}refreshPrincipleList();return result;};
+restoreBusinessViews=function(...args){const result=principlesRestoreViews(...args);if(PAVILION_META.tree){PAVILION_META.tree.name='个人行为规范';PAVILION_META.tree.specializedTitle='个人行为规范 · 八目法典与家风传承';}refreshPrincipleList();return result;};
 
 // A selection is always one card, including when its form fields receive focus.
 let planningNodeDeletePreview=null;
@@ -18021,10 +18213,9 @@ function renderWeekendPlanningWizard() {
 
   const createdNames = (s.createdProjects || []).map(p => '《' + p.title + '》').join('、');
   host.innerHTML = stepper
-    + '<div class="weekend-step-card"><h3>💌 收尾仪式：沉淀规范或写一封周末家书</h3>'
+    + '<div class="weekend-step-card"><h3>💌 收尾仪式：写一封周末家书</h3>'
     + (createdNames ? '<p class="mail-relay-pill is-ready">✅ 已为下周安排：' + escapeIslandText(createdNames) + '</p>' : '<p class="growth-muted">周末共规划可以很轻盈：哪怕只聊了十分钟，也已经很棒了。</p>')
     + '<div class="mailbox-toolbar">'
-    + growthAction('📜 从本周经历沉淀一条《行为规范》', 'closeGrowthDialog(\'weekend-planning-wizard\');openPrincipleModuleFlow(\'all\')', true)
     + growthAction('📮 给爸爸妈妈写一封周末家书', 'closeGrowthDialog(\'weekend-planning-wizard\');openShareItemByMail(' + JSON.stringify({ category: 'share', dialogTitle: '📮 周末小岛家书', subject: '周末小岛共规划与本周分享（' + today + '）', body: '爸爸妈妈好！\n这周我一共留下了 ' + weekRecords.length + ' 次真实打卡记录，累计专注 ' + weekFocus + ' 分钟。' + (createdNames ? '\n下周我准备聚焦这几件小事：' + createdNames + '。' : '') + '\n\n我想对你们说：' }) + ')')
     + growthAction('完成本次周末共规划', 'closeGrowthDialog(\'weekend-planning-wizard\')', true)
     + '</div></div>';
@@ -18544,6 +18735,7 @@ window.addEventListener('youth-island:domain-event',()=>{
   if (typeof markThreadRead === "function") (window as any).markThreadRead = markThreadRead;
   if (typeof parseBountyProposalFromMail === "function") (window as any).parseBountyProposalFromMail = parseBountyProposalFromMail;
   if (typeof parseBountyDecisionFromMail === "function") (window as any).parseBountyDecisionFromMail = parseBountyDecisionFromMail;
+  if (typeof parsePrincipleProposalFromMail === "function") (window as any).parsePrincipleProposalFromMail = parsePrincipleProposalFromMail;
   if (typeof normalizeGrowthState === "function") (window as any).normalizeGrowthState = normalizeGrowthState;
   if (typeof validateGrowthObservation === "function") (window as any).validateGrowthObservation = validateGrowthObservation;
   if (typeof growthWeekStart === "function") (window as any).growthWeekStart = growthWeekStart;
@@ -18551,9 +18743,12 @@ window.addEventListener('youth-island:domain-event',()=>{
   if (typeof repairCanClose === "function") (window as any).repairCanClose = repairCanClose;
   if (typeof buildGrowthComparisons === "function") (window as any).buildGrowthComparisons = buildGrowthComparisons;
   if (typeof generateGrowthYearbookMarkdown === "function") (window as any).generateGrowthYearbookMarkdown = generateGrowthYearbookMarkdown;
+  if (typeof principleStage === "function") (window as any).principleStage = principleStage;
+  if (typeof principlePracticeRecords === "function") (window as any).principlePracticeRecords = principlePracticeRecords;
   if (typeof inferPrincipleOrigin === "function") (window as any).inferPrincipleOrigin = inferPrincipleOrigin;
   if (typeof personalPrincipleBody === "function") (window as any).personalPrincipleBody = personalPrincipleBody;
   if (typeof savePersonalPrinciple === "function") (window as any).savePersonalPrinciple = savePersonalPrinciple;
+  if (typeof promotePrincipleToFormal === "function") (window as any).promotePrincipleToFormal = promotePrincipleToFormal;
   if (typeof createPrinciplePractice === "function") (window as any).createPrinciplePractice = createPrinciplePractice;
   if (typeof normalizePortfolio === "function") (window as any).normalizePortfolio = normalizePortfolio;
   if (typeof portfolioDefaultTheme === "function") (window as any).portfolioDefaultTheme = portfolioDefaultTheme;
@@ -18941,22 +19136,26 @@ window.addEventListener('youth-island:domain-event',()=>{
   if (typeof principleItem === "function") (window as any).principleItem = principleItem;
   if (typeof principleAllSources === "function") (window as any).principleAllSources = principleAllSources;
   if (typeof principleOriginBadgeHtml === "function") (window as any).principleOriginBadgeHtml = principleOriginBadgeHtml;
+  if (typeof principleStageBadgeHtml === "function") (window as any).principleStageBadgeHtml = principleStageBadgeHtml;
   if (typeof principleReferenceHtml === "function") (window as any).principleReferenceHtml = principleReferenceHtml;
   if (typeof principleFilteredItems === "function") (window as any).principleFilteredItems = principleFilteredItems;
   if (typeof principlePlanningPavilions === "function") (window as any).principlePlanningPavilions = principlePlanningPavilions;
+  if (typeof principleIncomingMailProposals === "function") (window as any).principleIncomingMailProposals = principleIncomingMailProposals;
   if (typeof setPrincipleView === "function") (window as any).setPrincipleView = setPrincipleView;
   if (typeof setPrinciplePage === "function") (window as any).setPrinciplePage = setPrinciplePage;
   if (typeof setPrincipleStepFilter === "function") (window as any).setPrincipleStepFilter = setPrincipleStepFilter;
   if (typeof setPrincipleOriginFilter === "function") (window as any).setPrincipleOriginFilter = setPrincipleOriginFilter;
+  if (typeof principleRenderIncomingProposals === "function") (window as any).principleRenderIncomingProposals = principleRenderIncomingProposals;
+  if (typeof principleRenderStageBar === "function") (window as any).principleRenderStageBar = principleRenderStageBar;
   if (typeof principleRenderOriginStrip === "function") (window as any).principleRenderOriginStrip = principleRenderOriginStrip;
   if (typeof principleRenderEightTabs === "function") (window as any).principleRenderEightTabs = principleRenderEightTabs;
   if (typeof principleCardCompactHtml === "function") (window as any).principleCardCompactHtml = principleCardCompactHtml;
   if (typeof refreshPrincipleList === "function") (window as any).refreshPrincipleList = refreshPrincipleList;
   if (typeof openPrincipleClassicsGuide === "function") (window as any).openPrincipleClassicsGuide = openPrincipleClassicsGuide;
-  if (typeof openPrincipleClassicFlow === "function") (window as any).openPrincipleClassicFlow = openPrincipleClassicFlow;
-  if (typeof openPrincipleFromInquiry === "function") (window as any).openPrincipleFromInquiry = openPrincipleFromInquiry;
+  if (typeof openPrincipleFromReviewNode === "function") (window as any).openPrincipleFromReviewNode = openPrincipleFromReviewNode;
   if (typeof openPrincipleModuleFlow === "function") (window as any).openPrincipleModuleFlow = openPrincipleModuleFlow;
-  if (typeof openPrincipleFromWeekReview === "function") (window as any).openPrincipleFromWeekReview = openPrincipleFromWeekReview;
+  if (typeof adoptPrincipleProposalFromMail === "function") (window as any).adoptPrincipleProposalFromMail = adoptPrincipleProposalFromMail;
+  if (typeof promotePersonalPrincipleToFormal === "function") (window as any).promotePersonalPrincipleToFormal = promotePersonalPrincipleToFormal;
   if (typeof renderPrincipleDraftMedia === "function") (window as any).renderPrincipleDraftMedia = renderPrincipleDraftMedia;
   if (typeof removePrincipleDraftMedia === "function") (window as any).removePrincipleDraftMedia = removePrincipleDraftMedia;
   if (typeof setPrincipleModuleTab === "function") (window as any).setPrincipleModuleTab = setPrincipleModuleTab;
@@ -18965,7 +19164,6 @@ window.addEventListener('youth-island:domain-event',()=>{
   if (typeof renderPrincipleModuleFlow === "function") (window as any).renderPrincipleModuleFlow = renderPrincipleModuleFlow;
   if (typeof submitPrincipleModuleSelection === "function") (window as any).submitPrincipleModuleSelection = submitPrincipleModuleSelection;
   if (typeof openPrincipleEditor === "function") (window as any).openPrincipleEditor = openPrincipleEditor;
-  if (typeof refreshPrincipleOriginField === "function") (window as any).refreshPrincipleOriginField = refreshPrincipleOriginField;
   if (typeof reloadPrincipleEditor === "function") (window as any).reloadPrincipleEditor = reloadPrincipleEditor;
   if (typeof capturePrincipleDraft === "function") (window as any).capturePrincipleDraft = capturePrincipleDraft;
   if (typeof refreshPrinciplePrompt === "function") (window as any).refreshPrinciplePrompt = refreshPrinciplePrompt;
@@ -18979,7 +19177,6 @@ window.addEventListener('youth-island:domain-event',()=>{
   if (typeof openPrincipleAction === "function") (window as any).openPrincipleAction = openPrincipleAction;
   if (typeof submitPrincipleAction === "function") (window as any).submitPrincipleAction = submitPrincipleAction;
   if (typeof openPrincipleActionHistory === "function") (window as any).openPrincipleActionHistory = openPrincipleActionHistory;
-  if (typeof saveJournalAsPrincipleSource === "function") (window as any).saveJournalAsPrincipleSource = saveJournalAsPrincipleSource;
   if (typeof selectPlanningNode === "function") (window as any).selectPlanningNode = selectPlanningNode;
   if (typeof planningNodeDeletionImpact === "function") (window as any).planningNodeDeletionImpact = planningNodeDeletionImpact;
   if (typeof openPlanningNodeDeletion === "function") (window as any).openPlanningNodeDeletion = openPlanningNodeDeletion;

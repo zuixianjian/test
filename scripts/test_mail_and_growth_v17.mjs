@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { composeMailMessage, markMailSendResult, ingestRemoteInboxMessages, parseBountyProposalFromMail, parseBountyDecisionFromMail } from '../src/core/mail.mjs';
+import { composeMailMessage, markMailSendResult, ingestRemoteInboxMessages, parseBountyProposalFromMail, parseBountyDecisionFromMail, parsePrincipleProposalFromMail } from '../src/core/mail.mjs';
 import { buildGrowthComparisons, generateGrowthYearbookMarkdown, normalizeGrowthState } from '../src/core/growth.mjs';
 import { savePersonalPrinciple } from '../src/core/principles.mjs';
 
@@ -54,6 +54,18 @@ assert.equal(approved.decision, 'approved');
 assert.equal(approved.awardedReward, '周末去自然博物馆露营');
 const rejected = parseBountyDecisionFromMail({ body: '还有两天没拍照，暂未达标，再加油一下！', subject: 'Re: 悬赏' }, '默认奖励');
 assert.equal(rejected.decision, 'needs_work');
+
+// 2b. Parent email principle / family heritage proposal parsing
+const heritageAdded = ingestRemoteInboxMessages(state, [
+  { remoteMessageId: '<parent-jiafeng-1@mail>', from: 'parent@example.com', to: 'kid@example.com', senderName: '爸爸', subject: '家风：诚实守信、答应了就做到', text: '内容：答应家人和同学的事要认真做到，遇到困难提前说。\n原因：这是我们家代代相传的好家风。', receivedAt: '2026-12-05T13:00:00.000Z' }
+], '2026-12-05T13:05:00.000Z');
+assert.equal(heritageAdded.length, 1);
+assert.equal(heritageAdded[0].isPrincipleProposal, true);
+assert.equal(heritageAdded[0].category, 'principle');
+const parsedHeritage = parsePrincipleProposalFromMail(heritageAdded[0]);
+assert.equal(parsedHeritage.step, 'jiafeng');
+assert.equal(parsedHeritage.title, '诚实守信、答应了就做到');
+assert.ok(parsedHeritage.statement.includes('提前说'));
 
 // 3. Voice/photo-backed personal principle without long typing
 const voiceNorm = savePersonalPrinciple(state, {

@@ -159,10 +159,9 @@ function renderWeekendPlanningWizard() {
 
   const createdNames = (s.createdProjects || []).map(p => '《' + p.title + '》').join('、');
   host.innerHTML = stepper
-    + '<div class="weekend-step-card"><h3>💌 收尾仪式：沉淀规范或写一封周末家书</h3>'
+    + '<div class="weekend-step-card"><h3>💌 收尾仪式：写一封周末家书</h3>'
     + (createdNames ? '<p class="mail-relay-pill is-ready">✅ 已为下周安排：' + escapeIslandText(createdNames) + '</p>' : '<p class="growth-muted">周末共规划可以很轻盈：哪怕只聊了十分钟，也已经很棒了。</p>')
     + '<div class="mailbox-toolbar">'
-    + growthAction('📜 从本周经历沉淀一条《行为规范》', 'closeGrowthDialog(\'weekend-planning-wizard\');openPrincipleModuleFlow(\'all\')', true)
     + growthAction('📮 给爸爸妈妈写一封周末家书', 'closeGrowthDialog(\'weekend-planning-wizard\');openShareItemByMail(' + JSON.stringify({ category: 'share', dialogTitle: '📮 周末小岛家书', subject: '周末小岛共规划与本周分享（' + today + '）', body: '爸爸妈妈好！\n这周我一共留下了 ' + weekRecords.length + ' 次真实打卡记录，累计专注 ' + weekFocus + ' 分钟。' + (createdNames ? '\n下周我准备聚焦这几件小事：' + createdNames + '。' : '') + '\n\n我想对你们说：' }) + ')')
     + growthAction('完成本次周末共规划', 'closeGrowthDialog(\'weekend-planning-wizard\')', true)
     + '</div></div>';
