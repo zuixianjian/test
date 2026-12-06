@@ -1241,7 +1241,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.7.5 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">1.7.6 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -1935,7 +1935,7 @@ var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-pr
     <div class="a-my-island-plugin-launcher-separator" aria-hidden="true"></div>
 
     <!-- \u7C7B\u522B 4: \u5C0F\u5C9B\u7CFB\u7EDF\u8BBE\u7F6E\u4E2D\u5FC3 (\u70B9\u51FB\u5C55\u5F00/\u6298\u53E0 4 \u5927\u4E13\u5C5E\u7CFB\u7EDF\u8BBE\u7F6E\u9762\u677F) -->
-    <button class="a-my-island-plugin-launcher-button is-island-controls" id="launcher-btn-settings" onclick="toggleIslandControlsGroup()" title="\u5C55\u5F00\u6216\u6536\u8D77\u5C0F\u5C9B\u8BBE\u7F6E" aria-expanded="false">
+    <button class="a-my-island-plugin-launcher-button is-island-controls" id="launcher-btn-settings" onclick="toggleIslandControlsGroup()" title="\u5C55\u5F00\u6216\u6536\u8D77\u73AF\u5883\u8BBE\u7F6E" aria-expanded="false">
       <span class="a-my-island-plugin-launcher-icon">
         <svg viewBox="0 0 64 64" aria-hidden="true">
           <path d="M27 8h10l2 7 6 3 7-2 5 9-5 5v7l5 5-5 9-7-2-6 3-2 7H27l-2-7-6-3-7 2-5-9 5-5v-7l-5-5 5-9 7 2 6-3 2-7Z" fill="#f3b85c" stroke="#75481f" stroke-width="4" stroke-linejoin="round"/>
@@ -1943,7 +1943,7 @@ var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-pr
           <circle cx="32" cy="33" r="4" fill="#71ad64"/>
         </svg>
       </span>
-      <span class="a-my-island-plugin-launcher-label">\u5C0F\u5C9B\u8BBE\u7F6E</span>
+      <span class="a-my-island-plugin-launcher-label">\u73AF\u5883\u8BBE\u7F6E</span>
     </button>
 
     <!-- \u9644\u5C5E\u5B50\u8BBE\u7F6E\u6309\u94AE (\u9ED8\u8BA4\u6536\u7EB3\u9690\u85CF\uFF0C\u70B9\u51FB\u5C0F\u5C9B\u8BBE\u7F6E\u5C55\u5F00) -->
