@@ -30,8 +30,21 @@ renderBountyModalAndBillboard=function(){
     if(b.status==='redeemed'){if(comment)comment.value=b.parentComment;if(confirmation)confirmation.checked=true;set('bounty-action-redeem-btn','disabled',true);}
   }
   const names={published:'待接受挑战',accepted:'挑战进行中',achieved:'已达标·待收奖',redeemed:'已完结·已收奖',unmet:'未达标·已结案'};
+  const shortNames={published:'待接受',accepted:'进行中',achieved:'已达标待收奖',redeemed:'已完结',unmet:'未达标'};
+  const allBounties=getDomainState().bounties||[];
+  const statusRank={achieved:0,accepted:1,published:2,redeemed:3,unmet:4};
+  const sortedBounties=[...allBounties].sort((a,b2)=>(statusRank[a.status]??9)-(statusRank[b2.status]??9));
+  const switcher=document.getElementById('bounty-multi-switcher');
+  if(switcher){
+    switcher.hidden=sortedBounties.length<=1;
+    if(sortedBounties.length>1){
+      const activeCnt=sortedBounties.filter(x=>['published','accepted','achieved'].includes(x.status)).length;
+      switcher.innerHTML='<span class="bounty-multi-switcher-label">📌 切换悬赏（共 '+sortedBounties.length+' 项'+(activeCnt?' · '+activeCnt+' 项待处理':'')+'）：</span>'
+        +sortedBounties.map(item=>'<button type="button" class="bounty-switch-pill is-'+escapeIslandText(item.status||'published')+'" aria-pressed="'+(item.id===id)+'" onclick="selectDomainBounty('+escapeIslandText(JSON.stringify(item.id))+')">'+escapeIslandText(String(item.title||'悬赏').slice(0,14)+' · '+(shortNames[item.status]||item.status))+'</button>').join('');
+    }else switcher.innerHTML='';
+  }
   const hist=document.getElementById('domain-bounty-history');
-  if(hist)hist.innerHTML='<h3>契约记录</h3><div class="bounty-history-grid">'+getDomainState().bounties.map(item=>'<button type="button" class="bounty-history-item" aria-pressed="'+(item.id===id)+'" onclick="selectDomainBounty('+escapeIslandText(JSON.stringify(item.id))+')"><span>'+escapeIslandText(item.title)+'</span><small>'+escapeIslandText(names[item.status]||item.status)+'</small></button>').join('')+'</div>';
+  if(hist)hist.innerHTML='<h3>契约记录（共 '+sortedBounties.length+' 项）</h3><div class="bounty-history-grid">'+sortedBounties.map(item=>'<button type="button" class="bounty-history-item" aria-pressed="'+(item.id===id)+'" onclick="selectDomainBounty('+escapeIslandText(JSON.stringify(item.id))+')"><span>'+escapeIslandText(item.title)+'</span><small>'+escapeIslandText(names[item.status]||item.status)+'</small></button>').join('')+'</div>';
   bountyDialogLastId=id;syncBountyDialogPresentation();
 };
 const bountyDialogOpen=openBountyModal,bountyDialogClose=closeBountyModal;
@@ -71,9 +84,12 @@ function syncBountyDialogPresentation(){
   }
   const homeTimer=document.getElementById('home-bounty-timer');
   if(homeTimer&&bounty){
-    if(bounty.status==='achieved')homeTimer.textContent='✅ 家长核验已达标 · 收到奖励后请回信完结';
-    else if(bounty.status==='unmet')homeTimer.textContent='❌ 家长核验未达标 · 已结案';
-    else if(bounty.status==='redeemed')homeTimer.textContent='🏆 已完结 · 已确认收到奖励';
+    const activeCount=(getDomainState().bounties||[]).filter(x=>['published','accepted','achieved'].includes(x.status)).length;
+    const multiNote=activeCount>1?(' · 共 '+activeCount+' 项悬赏待处理'):'';
+    if(bounty.status==='achieved')homeTimer.textContent='✅ 家长核验已达标 · 收到奖励后请回信完结'+multiNote;
+    else if(bounty.status==='unmet')homeTimer.textContent='❌ 家长核验未达标 · 已结案'+multiNote;
+    else if(bounty.status==='redeemed')homeTimer.textContent='🏆 已完结 · 已确认收到奖励'+multiNote;
+    else if(multiNote&&!homeTimer.textContent.includes('项悬赏'))homeTimer.textContent+=multiNote;
   }
   syncBountyStepBar(bounty);
 }

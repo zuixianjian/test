@@ -2,6 +2,7 @@
   <div class="bounty-dialog-window" onclick="event.stopPropagation()">
     <header class="bounty-dialog-header"><div class="bounty-heading"><span class="bounty-heading-mark" aria-hidden="true">🏅</span><div><h2 id="bounty-dialog-title">亲子悬赏契约</h2><p>邮件发榜 · 场馆立项规划 · 汇总成果核验 · 达标收奖回信完结</p></div></div><button type="button" class="bounty-close" aria-label="关闭悬赏契约" onclick="closeBountyModal()">✕</button></header>
     <div class="bounty-dialog-toolbar"><span id="bounty-modal-status-badge">等待家长发榜</span><div class="bounty-toolbar-mail-btns"><button type="button" class="modal-3d-btn parchment" onclick="syncFamilyMailboxInbox({reopenBounty:true})">🔄 收取家长悬赏邮件</button><button type="button" class="modal-3d-btn parchment" onclick="openFamilyMailSettings()">⚙️ 配置中继邮箱</button><button type="button" id="bounty-compose-toggle" onclick="toggleBountyPublishForm()" hidden>＋ 发布新契约</button></div></div>
+    <nav id="bounty-multi-switcher" class="bounty-multi-switcher" aria-label="切换悬赏契约" hidden></nav>
     <div id="bounty-modal-body" class="bounty-dialog-body">
       <section id="bounty-incoming-proposals" class="bounty-panel bounty-proposals" hidden></section>
       <section id="bounty-empty-email-guide" class="bounty-panel bounty-empty-guide" hidden></section>

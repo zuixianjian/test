@@ -535,6 +535,15 @@ function linkProjectToBounty(bountyId, projectId) {
   const pid = projectId || document.getElementById('bounty-link-project-select')?.value || '';
   const proj = (state.projects || []).find(p => p.id === pid && !p.moduleRemoved);
   if (!b || !proj) { showIslandToast('请先选择一个有效项目。'); return false; }
+  const ownerBounty = (state.bounties || []).find(x => x.id !== b.id && (x.linkedProjectId === proj.id || proj.sourceBountyId === x.id));
+  if (ownerBounty) {
+    showIslandToast('项目《' + proj.title + '》已绑定给悬赏《' + ownerBounty.title + '》，每个项目只能对应一个悬赏契约。');
+    return false;
+  }
+  if (b.linkedProjectId && b.linkedProjectId !== proj.id) {
+    const oldProj = (state.projects || []).find(p => p.id === b.linkedProjectId);
+    if (oldProj && oldProj.sourceBountyId === b.id) oldProj.sourceBountyId = '';
+  }
   b.linkedProjectId = proj.id;
   b.linkedProjectTitle = proj.title;
   proj.sourceBountyId = b.id;
@@ -551,9 +560,16 @@ function bountyPeriodRecords(bounty) {
   if (linked) {
     return (state.records || []).filter(r => r && r.projectId === linked.id && !r.bountyId);
   }
+  const otherBountyProjectIds = new Set();
+  for (const other of state.bounties || []) {
+    if (other && other.id !== bounty.id && other.linkedProjectId) otherBountyProjectIds.add(other.linkedProjectId);
+  }
+  for (const p of state.projects || []) {
+    if (p && p.sourceBountyId && p.sourceBountyId !== bounty.id) otherBountyProjectIds.add(p.id);
+  }
   const start = bounty.acceptedDate || bounty.createdDate || domainDate();
   const end = bounty.endDate || domainDate();
-  const all = (state.records || []).filter(r => r && r.date >= start && r.date <= (domainDate() > end ? domainDate() : end) && !r.bountyId);
+  const all = (state.records || []).filter(r => r && !r.bountyId && (!r.projectId || !otherBountyProjectIds.has(r.projectId)) && r.date >= start && r.date <= (domainDate() > end ? domainDate() : end));
   const matching = bounty.pavilionId ? all.filter(r => r.pavilionId === bounty.pavilionId) : all;
   return matching.length ? matching : all;
 }
@@ -661,8 +677,9 @@ function acceptBountyAndComposeMail() {
 function markBountyAchievedFromMail(messageId) {
   const state = getDomainState(), box = familyMailboxState(), msg = box.messages.find(m => m.id === messageId);
   if (!msg) return false;
-  const bounty = state.bounties.find(b => b.id === msg.bountyId) || window.BOUNTY_STATE;
-  if (!bounty) { showIslandToast('没有找到对应的悬赏契约。'); return false; }
+  const targetBountyId = String(msg.bountyId || '').trim();
+  const bounty = targetBountyId ? state.bounties.find(b => b.id === targetBountyId) : null;
+  if (!bounty) { showIslandToast('这封邮件未关联到具体的悬赏契约（缺少悬赏标识），为防误操作已拦截。'); return false; }
   if (bounty.status !== 'accepted') { showIslandToast('这条悬赏契约当前不在待家长核验状态。'); return false; }
   const parsed = parseBountyDecisionFromMail(msg, bounty.reward);
   if (parsed.decision === 'needs_work') {
@@ -692,8 +709,9 @@ function markBountyAchievedFromMail(messageId) {
 function markBountyUnmetFromMail(messageId) {
   const state = getDomainState(), box = familyMailboxState(), msg = box.messages.find(m => m.id === messageId);
   if (!msg) return false;
-  const bounty = state.bounties.find(b => b.id === msg.bountyId) || window.BOUNTY_STATE;
-  if (!bounty) { showIslandToast('没有找到对应的悬赏契约。'); return false; }
+  const targetBountyId = String(msg.bountyId || '').trim();
+  const bounty = targetBountyId ? state.bounties.find(b => b.id === targetBountyId) : null;
+  if (!bounty) { showIslandToast('这封邮件未关联到具体的悬赏契约（缺少悬赏标识），为防误操作已拦截。'); return false; }
   if (bounty.status !== 'accepted') { showIslandToast('这条悬赏契约当前不在待家长核验状态。'); return false; }
   const parsed = parseBountyDecisionFromMail(msg, bounty.reward);
   bounty.status = 'unmet';
@@ -903,7 +921,8 @@ function renderBountyMailPanel() {
         + growthAction('🗺️ 打开项目脑图继续规划/查看', 'closeBountyModal();enterTertiaryWorkspace(' + JSON.stringify(p.id) + ')', b.status !== 'accepted')
         + '</div>';
     } else if (b.status === 'accepted') {
-      const candidates = (getDomainState().projects || []).filter(p => !p.moduleRemoved && !p.isArchived && p.pavilion === pavId);
+      const boundProjectIds = new Set((getDomainState().bounties || []).filter(x => x && x.id !== b.id && x.linkedProjectId).map(x => x.linkedProjectId));
+      const candidates = (getDomainState().projects || []).filter(p => !p.moduleRemoved && !p.isArchived && p.pavilion === pavId && (!p.sourceBountyId || p.sourceBountyId === b.id) && !boundProjectIds.has(p.id));
       projGuide.innerHTML = '<h3>🧭 下一步：在「' + escapeIslandText(pavName) + '」创建项目并规划任务</h3>'
         + '<p class="growth-muted">接受悬赏后，请先在对应的成长场馆建立项目并规划目标、日常任务与目标评估；项目结束后回到这里即可一键把执行记录与目标达成情况汇总发给家长！</p>'
         + '<div class="mailbox-toolbar">'

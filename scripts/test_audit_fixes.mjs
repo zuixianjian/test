@@ -636,6 +636,28 @@ export default async function({evaluate}){
     window.closeGrowthDialog('family-mailbox-dialog');
     out.parentMailFormatGuideSendsAllTemplates=settingsHasGuideBtn&&!!guideSentMsg&&guideSentMsg.status==='sent'&&guidePayload?.to==='parent@test.local'&&guidePayload?.subject.includes('家长邮件交互格式手册')&&!guidePayload?.subject.includes('[YI-THREAD:')&&!guidePayload?.subject.includes('[YI-ACTION:')&&guidePayload?.text.includes('家风：')&&guidePayload?.text.includes('悬赏：')&&guidePayload?.text.includes('验收标准：')&&guidePayload?.text.includes('奖励：')&&mailboxHasGuideBtn&&mailboxThreeCategoriesOnly&&mailboxLayoutClean&&composeGuideBody.includes('家庭约定：')&&composeGuideBody.includes('未完成');
 
+    // 39. Multi-bounty concurrency hardening: top switcher bar, home active count, strict 1:1 project binding, record isolation, and reject unlinked verification mail
+    const mbState=window.getDomainState();
+    const mbA={id:'mb-a',title:'多悬赏A整理书桌',criteria:'连续三天',reward:'看电影',days:3,createdDate:today,acceptedDate:today,endDate:window.domainShift(today,2),pavilionId:'cultivation',pavilionLabel:'修身阁',status:'accepted',evidence:[]};
+    const mbB={id:'mb-b',title:'多悬赏B早睡早起',criteria:'连续五天',reward:'去公园',days:5,createdDate:today,acceptedDate:today,endDate:window.domainShift(today,4),pavilionId:'cultivation',pavilionLabel:'修身阁',status:'accepted',evidence:[]};
+    mbState.bounties.unshift(mbA,mbB);
+    const mbProjA=window.createProjectForBounty(mbA.id,false);
+    mbState.records.push({id:'mb-rec-a1',projectId:mbProjA.id,nodeId:'mb-n1',pavilionId:'cultivation',title:'A悬赏专属打卡',date:today,validated:true,outcome:'passed',reflection:'只属于悬赏A'});
+    window.selectDomainBounty(mbB.id);
+    window.openBountyModal();
+    const switcherVisible=document.getElementById('bounty-multi-switcher')?.hidden===false&&document.querySelectorAll('#bounty-multi-switcher .bounty-switch-pill').length>=2;
+    const homeShowsMultiCount=(document.getElementById('home-bounty-timer')?.textContent||'').includes('项悬赏待处理');
+    const duplicateBindRejected=window.linkProjectToBounty(mbB.id,mbProjA.id)===false&&!mbB.linkedProjectId;
+    const mbBRecords=window.bountyPeriodRecords(mbB);
+    const noCrossLeakToB=!mbBRecords.some(r=>r.id==='mb-rec-a1');
+    // Unlinked parent email (missing bountyId) must NOT fall back to currently open mbB!
+    const orphanMail={id:'orphan-mail-1',remoteMessageId:'<orphan@mail>',threadId:'t-orphan',direction:'inbound',status:'received',category:'share',bountyId:'',from:'parent@test.local',to:'kid@test.local',senderName:'爸爸',subject:'随口夸奖',body:'做得很好！',date:today,createdAt:new Date().toISOString()};
+    mbState.growth.mailbox.messages.push(orphanMail);
+    const orphanAchievedBlocked=window.markBountyAchievedFromMail(orphanMail.id)===false&&mbB.status==='accepted';
+    const orphanUnmetBlocked=window.markBountyUnmetFromMail(orphanMail.id)===false&&mbB.status==='accepted';
+    window.closeBountyModal();
+    out.multiBountyIsolationAndSwitcherWorks=switcherVisible&&homeShowsMultiCount&&duplicateBindRejected&&noCrossLeakToB&&orphanAchievedBlocked&&orphanUnmetBlocked;
+
     return out;
   })()`);
 
