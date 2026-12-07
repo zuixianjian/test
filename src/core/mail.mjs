@@ -378,15 +378,22 @@ export function parsePrincipleProposalFromMail(message) {
     return '';
   };
   const firstBodyLine = text.split(/\r?\n/).map(s => s.trim()).find(Boolean) || '';
-  const stepText = grab(['分类', '条目', '归类', '维度']) + ' ' + rawSubj + ' ' + firstBodyLine;
+  const explicitStepText = grab(['分类', '条目', '归类', '维度']);
+  const fallbackStepText = rawSubj + ' ' + firstBodyLine;
   const stepMap = [
     ['家风', 'jiafeng'], ['家庭约定', 'jiafeng'], ['约定', 'jiafeng'], ['格物', 'gewu'], ['致知', 'zhizhi'], ['诚意', 'chengyi'],
     ['正心', 'zhengxin'], ['修身', 'xiushen'], ['齐家', 'qijia'], ['治国', 'zhiguo'], ['平天下', 'pingtianxia']
   ];
-  let step = 'xiushen';
+  let step = '';
   for (const [kw, key] of stepMap) {
-    if (stepText.includes(kw)) { step = key; break; }
+    if (explicitStepText && explicitStepText.includes(kw)) { step = key; break; }
   }
+  if (!step) {
+    for (const [kw, key] of stepMap) {
+      if (fallbackStepText.includes(kw)) { step = key; break; }
+    }
+  }
+  if (!step) step = 'xiushen';
   const bodyTitleFallback = firstBodyLine
     .replace(/^(?:\s*(?:Subject|主题|标题)\s*[:：]\s*)+/gi, '')
     .replace(/^(?:\s*(?:[【\[]\s*(?:家风传承|家风传递|家风|家庭约定|约定|行为规范|规范)\s*[】\]]|(?:家风传承|家风传递|家风|家庭约定|约定|行为规范|规范)\s*[:：])\s*)+/gi, '')
@@ -464,7 +471,7 @@ export function buildParentMailFormatGuide(cfg = {}) {
     '========================================',
     `1. 请务必使用绑定家长邮箱（${parentEmail}）发信至（${childEmail}），中继服务才能准确识别收取。`,
     '2. 回复悬赏交卷邮件时，请不要删掉主题末尾的 [YI-BOUNTY:...] 标签；普通家书直接回复即可。',
-    '3. 邮件中附带的照片、语音或鼓励文字，孩子均可在平板端直接查看。'
+    '3. 家长来信中的文字鼓励、核验结论和家风建议，孩子均可在平板端直接查看（孩子发出的照片、语音与视频附件家长可在邮箱内查收）。'
   ].join('\n');
   return { subject, body, category: 'share' };
 }

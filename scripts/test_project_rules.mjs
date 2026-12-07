@@ -59,4 +59,17 @@ syncProjectDerivedDates(autoProj,[autoDaily,autoEval]);
 assert.equal(autoProj.startDate,'2026-12-05');assert.equal(autoProj.endDate,'2026-12-15');
 syncProjectDerivedDates(autoProj,[]);
 assert.equal(autoProj.startDate,'');assert.equal(autoProj.endDate,'');
+// Legacy recurring node without node.endDate must NOT bloat when a far-future once card is added and then removed
+const bloatProj={id:'bloat',pavilion:'study',startDate:'2026-12-01',endDate:'2026-12-07'};
+const legacyDaily=domainNode({id:'ld1',nodeType:'habit',plannedDate:'2026-12-01',frequency:'daily'},bloatProj);
+assert.equal(legacyDaily.endDate,'');
+const farOnce=domainNode({id:'fo1',nodeType:'review',plannedDate:'2026-12-31',frequency:'once'},bloatProj);
+syncProjectDerivedDates(bloatProj,[legacyDaily,farOnce]);
+assert.equal(legacyDaily.endDate,'2026-12-07');assert.equal(bloatProj.endDate,'2026-12-31');
+syncProjectDerivedDates(bloatProj,[legacyDaily]);
+assert.equal(bloatProj.endDate,'2026-12-07');
+// Gantt timeline cells must NOT mark unmet evaluate records as completed
+const evalU=domainNode({id:'eu1',nodeType:'evaluate',plannedDate:'2026-12-02',frequency:'once'},p);
+const unmetCell=projectTimelineCells(p,[evalU],[{id:'ru1',projectId:p.id,nodeId:evalU.id,taskInstanceId:evalU.id+'@2026-12-02',scheduledDate:'2026-12-02',date:'2026-12-02',validated:true,outcome:'unmet',goalAchieved:false}],range);
+assert.equal(unmetCell[1].completed,0);
 console.log('PASS: module identity isolation, complete project states, lifecycle guards, partial and late execution, mindmap-driven cycle/progress and full-range timeline scales');

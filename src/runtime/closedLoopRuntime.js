@@ -114,17 +114,32 @@ function updateDomainNode(id,key,value){const node=getDomainNode(id);if(!node)re
   if(key==='plannedMinutes'&&(!Number.isFinite(Number(value))||Number(value)<0||Number(value)>120)){showIslandToast('时长为0～120分钟');return;}
   recordDomainHistory();
   if(['title','frequency','plannedDate','endDate','isCheckinNode'].includes(key)){
-    node[key]=value;
+    node[key]=key==='frequency'&&node.nodeType==='evaluate'?'once':value;
     if(key==='frequency'){
-      if(value==='once')node.endDate='';
+      if(node.frequency==='once')node.endDate='';
       else if(!domainValidDate(node.endDate)||(domainValidDate(node.plannedDate)&&node.endDate<node.plannedDate))node.endDate=domainShift(node.plannedDate||domainDate(),6);
     }else if(key==='plannedDate'&&node.frequency!=='once'){
       if(!domainValidDate(node.endDate)||node.endDate<value)node.endDate=domainShift(value,6);
+    }else if(key==='isCheckinNode'&&!value){
+      const projNodes=getDomainState().nodesByProject[node.projectId]||[];
+      const affected=[];
+      for(const other of projNodes){
+        if(other.id!==node.id&&Array.isArray(other.dependencies)&&other.dependencies.includes(node.id)){
+          other.dependencies=other.dependencies.filter(depId=>depId!==node.id);
+          affected.push(other.title);
+        }
+      }
+      if(affected.length){
+        const edges=(window.TERTIARY_EDGES||window.PROJECT_CANVAS_STORE[node.projectId]?.edges||[]).filter(e=>!(e.sourceId===node.id&&['前置','依赖','阻塞'].includes(e.type)));
+        window.TERTIARY_EDGES=edges;
+        if(window.PROJECT_CANVAS_STORE[node.projectId])window.PROJECT_CANVAS_STORE[node.projectId].edges=edges;
+        showIslandToast('已自动解除下游节点的前置依赖：'+affected.join('、'));
+      }
     }
   }else{node.cardPayload[key]=key==='plannedMinutes'?Number(value):value;}
   node.updatedAt=new Date().toISOString();
   if(project)syncProjectDerivedDates(project,getDomainState().nodesByProject[node.projectId]||[]);
-  if(['frequency','plannedDate','endDate'].includes(key)&&window.currentTertiaryProjId===node.projectId)renderDomainCanvas(node.projectId);
+  if(['frequency','plannedDate','endDate','isCheckinNode'].includes(key)&&window.currentTertiaryProjId===node.projectId)renderDomainCanvas(node.projectId);
   else refreshPlanningCardSummary(id);
   saveCurrentProjectCanvasSnapshot();refreshDomainProjections();notifyIslandStateChanged();
 }
@@ -197,7 +212,7 @@ function editDomainList(id,key){
 }
 
 function openDomainEditor(title,text,onSave){document.getElementById('domain-editor')?.remove();const modal=document.createElement('div');modal.id='domain-editor';modal.className='domain-modal';modal.innerHTML='<div class="note-card-box"><h3>'+escapeIslandText(title)+'</h3><textarea id="domain-editor-text" style="width:100%;min-height:240px;"></textarea><div id="domain-editor-error" role="alert"></div><button class="ui-btn primary" id="domain-editor-save">保存</button><button class="ui-btn" onclick="document.getElementById(\'domain-editor\').remove()">取消</button></div>';document.querySelector('.youth-island-plugin-root')?.appendChild(modal)||document.body.appendChild(modal);modal.querySelector('textarea').value=text;modal.querySelector('#domain-editor-save').onclick=()=>{try{onSave(modal.querySelector('textarea').value);modal.remove();notifyIslandStateChanged();}catch(error){modal.querySelector('#domain-editor-error').textContent=error.message;}};}
-createTertiaryCustomPlanningCard=function(config){const state=getDomainState(),project=state.projects.find(p=>p.id===window.currentTertiaryProjId);if(!project){showIslandToast('请先选择项目再新增节点');return null;}recordDomainHistory();const nodes=state.nodesByProject[project.id]||(state.nodesByProject[project.id]=[]);const node=domainNode({...config,plannedDate:config.plannedDate||domainDefaultNodeDate(project)},project);node.canvasPosition=config.canvasPosition||{x:80+(nodes.length%3)*400,y:90+Math.floor(nodes.length/3)*440};nodes.push(node);syncProjectDerivedDates(project,nodes);renderDomainCanvas(project.id);saveCurrentProjectCanvasSnapshot();refreshDomainProjections();domainEvent('node.created',node.id,'新增规划节点《'+node.title+'》',{projectId:project.id});return document.getElementById(node.id);};
+createTertiaryCustomPlanningCard=function(config){const state=getDomainState(),project=state.projects.find(p=>p.id===window.currentTertiaryProjId);if(!project){showIslandToast('请先选择项目再新增节点');return null;}recordDomainHistory();const nodes=state.nodesByProject[project.id]||(state.nodesByProject[project.id]=[]);const node=domainNode({...config,plannedDate:config.plannedDate||domainDefaultNodeDate(project)},project);node.canvasPosition=config.canvasPosition||{x:80+(nodes.length%3)*400,y:90+Math.floor(nodes.length/3)*440};nodes.push(node);if(node.dependencies.length){const store=window.PROJECT_CANVAS_STORE[project.id]||(window.PROJECT_CANVAS_STORE[project.id]={nodes,edges:[],cardsHtml:''});store.edges=Array.isArray(store.edges)?store.edges:[];for(const sourceId of node.dependencies){if(!store.edges.some(e=>e.sourceId===sourceId&&e.targetId===node.id&&['前置','依赖','阻塞'].includes(e.type)))store.edges.push({id:domainId('edge'),sourceId,targetId:node.id,type:'前置',label:'前置完成'});}window.TERTIARY_EDGES=store.edges;}syncProjectDerivedDates(project,nodes);renderDomainCanvas(project.id);saveCurrentProjectCanvasSnapshot();refreshDomainProjections();domainEvent('node.created',node.id,'新增规划节点《'+node.title+'》',{projectId:project.id});return document.getElementById(node.id);};
 buildStarterCanvasForProject=function(project){const today=domainDate();const a=domainNode({id:'projnode-'+project.id+'-1',archetype:'goal',title:project.title+' · 阶段验收',plannedDate:today,isCheckinNode:false,evidenceType:'text'},project),b=domainNode({id:'projnode-'+project.id+'-2',archetype:'drill',title:project.title+' · 实训',plannedDate:today,duration:20,evidenceType:'photo'},project),c=domainNode({id:'projnode-'+project.id+'-3',archetype:'review',title:project.title+' · 复盘',plannedDate:today,dependencies:[b.id],evidenceType:'text'},project);a.canvasPosition={x:80,y:90};b.canvasPosition={x:480,y:90};c.canvasPosition={x:880,y:90};return {nodes:[a,b,c],edges:[{id:domainId('edge'),sourceId:b.id,targetId:c.id,label:'前置完成',type:'前置'}],cardsHtml:''};};
 handleTertiaryDeleteNode=function(id,scope='node'){return deletePlanningNode(id,scope);};
 

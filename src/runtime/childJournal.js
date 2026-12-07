@@ -55,7 +55,7 @@ sealDomainJournal=function(draft=false){
   if(!draft&&!text.trim()&&!working.media?.length&&working.mood==null&&working.energy==null){showIslandToast('写一句话、选一个感受或留下一段录音就可以。');return false;}
   if(mediaJobs.has('journal:'+date)){showIslandToast('附件还在保存，请稍等。');return false;}
   const index=note.historyEntries.findIndex(e=>e.date===date),previous=note.historyEntries[index];
-  const content={text,mood:working.mood??null,energy:working.energy??null,media:working.media||[],autoLogs:working.autoLogs||[],draft};
+  const content={text,mood:working.mood??null,energy:working.energy??null,media:(working.media||[]).map(m=>({...m})),autoLogs:(working.autoLogs||[]).map(l=>typeof l==='object'&&l?{...l}:l),draft};
   if(previous&&JSON.stringify(content)===JSON.stringify(Object.fromEntries(Object.keys(content).map(key=>[key,previous[key]]))))return previous;
   const entry={...content,id:previous?.id||'entry-'+date,date,updatedAt:new Date().toISOString(),subjectiveSource:'child',versions:[...(previous?.versions||[]),...(previous?[{...previous,versions:undefined}]:[])]};
   if(index>=0)note.historyEntries.splice(index,1,entry);else note.historyEntries.unshift(entry);

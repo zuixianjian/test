@@ -744,6 +744,51 @@ export default async function({evaluate}){
     window.closeAddProjectModal();
     out.v220CardDerivedProjectDatesWork=modalHidesManualDates&&createdAutoProjOk&&autoInitialDerived&&creatorShowsEndDate&&createdHabitOk&&expandedByHabit&&expandedByOnceCard&&editShowsDerivedRange;
 
+    // 42. v2.3.0 second-audit fixes: billboard hidden after full renderBountyModalAndBillboard, pre-submission mail blocked, empty bounty project not ended, history date onchange & status names, journal media snapshot isolation, creator edge sync & isCheckinNode dep cleanup, evaluate forced once
+    const s23=window.getDomainState();
+    const bBackup23=[...s23.bounties];
+    s23.bounties=[{id:'v23-done',title:'已完结悬赏',criteria:'完成',reward:'书',days:3,createdDate:today,endDate:today,pavilionId:'study',status:'redeemed',evidence:[]}];
+    window.BOUNTY_STATE=s23.bounties[0];
+    window.renderBountyModalAndBillboard();
+    const billboardReallyHidden=document.getElementById('home-bounty-billboard')?.hidden===true;
+    // Pre-submission encouragement reply must NOT approve a later submission
+    const subTime=new Date(Date.now()+10000).toISOString();
+    const earlyTime=new Date(Date.now()-60000).toISOString();
+    const bPre={id:'v23-pre',title:'交卷前回复防误判',criteria:'测试',reward:'玩具',days:5,createdDate:today,acceptedDate:today,endDate:window.domainShift(today,4),pavilionId:'study',status:'accepted',submittedAt:subTime,evidence:[]};
+    s23.bounties=[bPre,...bBackup23];
+    const earlyMsg={id:'v23-early-msg',remoteMessageId:'<v23-early@mail>',threadId:'t-v23',direction:'inbound',status:'received',category:'bounty',bountyId:bPre.id,from:'parent@test.local',to:'kid@test.local',senderName:'爸爸',subject:'Re: 接受挑战',body:'加油宝贝！',date:today,receivedAt:earlyTime,createdAt:earlyTime};
+    s23.growth.mailbox.messages.push(earlyMsg);
+    const earlyApproveBlocked=window.markBountyAchievedFromMail(earlyMsg.id)===false&&bPre.status==='accepted';
+    // Empty project linked to bounty must NOT be treated as projectEnded on Day 1
+    const emptyLinkedProj={id:'v23-empty-proj',title:'待脑图排期空项目',pavilion:'study',category:'学业攻坚',startDate:'',endDate:'',status:'active',completedDays:[]};
+    s23.projects.push(emptyLinkedProj);s23.nodesByProject[emptyLinkedProj.id]=[];
+    bPre.linkedProjectId=emptyLinkedProj.id;
+    const emptyProjNotEnded=window.bountyProjectExecutionReport(bPre).projectEnded===false;
+    // History date filters have onchange & unmet/manual status names exist
+    window.openGrowthHistory();
+    const histDateBound=document.getElementById('history-from')?.getAttribute('onchange')?.includes('applyHistoryFilters')&&document.getElementById('history-to')?.getAttribute('onchange')?.includes('applyHistoryFilters')&&!!document.querySelector('#history-status option[value="unmet"]')&&!!document.querySelector('#history-status option[value="manual"]');
+    window.closeGrowthDialog('growth-history-dialog');
+    // Journal media snapshot isolation (appending to NOTE_STATE.mediaList does not mutate sealed entry)
+    window.openGrowthJournalDate(today);
+    const jEditor=document.getElementById('note-journal-textarea');
+    if(jEditor)jEditor.value='今天学会了新知识！';
+    window.NOTE_STATE.mediaList=[{id:'jm-1',name:'a.jpg',path:'a.jpg',type:'image'}];
+    const sealed1=window.sealDomainJournal(false);
+    window.NOTE_STATE.mediaList.unshift({id:'jm-2',name:'b.jpg',path:'b.jpg',type:'image'});
+    const journalMediaIsolated=!!sealed1&&sealed1.media.length===1&&window.NOTE_STATE.mediaList.length===2;
+    // Node creation with dependencies creates '前置' edge; unchecking isCheckinNode cleans downstream dependency; evaluate forced once
+    const depProj={id:'v23-dep-proj',title:'依赖连线测试',pavilion:'study',category:'学业攻坚',startDate:today,endDate:today,status:'active',completedDays:[]};
+    const depA=window.domainNode({id:'v23-dep-a',nodeType:'drill',title:'前置节点A',plannedDate:today,frequency:'once',isCheckinNode:true},depProj);
+    s23.projects.push(depProj);s23.nodesByProject[depProj.id]=[depA];window.PROJECT_CANVAS_STORE[depProj.id]={nodes:[depA],edges:[]};
+    window.enterTertiaryWorkspace(depProj.id);
+    window.createTertiaryCustomPlanningCard({id:'v23-dep-b',nodeType:'evaluate',title:'后续评估B',plannedDate:today,frequency:'weekly',dependencies:[depA.id]});
+    const depB=window.getDomainNode('v23-dep-b');
+    const creatorAddedEdge=(window.PROJECT_CANVAS_STORE[depProj.id]?.edges||[]).some(e=>e.sourceId===depA.id&&e.targetId===depB.id&&e.type==='前置');
+    const evalForcedOnce=depB?.frequency==='once';
+    window.updateDomainNode(depA.id,'isCheckinNode',false);
+    const uncheckCleanedDep=!depB.dependencies.includes(depA.id);
+    out.v230SecondAuditFixesWork=billboardReallyHidden&&earlyApproveBlocked&&emptyProjNotEnded&&histDateBound&&journalMediaIsolated&&creatorAddedEdge&&evalForcedOnce&&uncheckCleanedDep;
+
     return out;
   })()`);
 

@@ -46,13 +46,17 @@ export function previewScheduleBatch(state,projectId,ids,request,today=domainDat
     const protectedDates=(state.records||[]).filter(r=>r.projectId===projectId&&r.nodeId===id).map(r=>r.scheduledDate||r.date).filter(d=>domainValidDate(d)&&d>=effectiveFrom).sort();
     if(protectedDates.length){if(domainScheduleAt(node,effectiveFrom).frequency==='once'){skip('单次任务已有真实记录，不批量改写');continue;}effectiveFrom=domainShift(protectedDates.at(-1),1);}
     const first=occurrenceDates(node,project,effectiveFrom,null)[0];
-    if(!first){skip('生效日期之后没有待调整的计划');continue;}
+    const hasExplicitTarget=request.mode==='fixed'&&domainValidDate(request.date);
+    const hasExplicitEnd=domainValidDate(request.endDate);
+    if(!first&&!hasExplicitTarget&&!hasExplicitEnd){skip('生效日期之后没有待调整的计划');continue;}
     const curSched=domainScheduleAt(node,effectiveFrom);
-    const target=request.mode==='fixed'?request.date:domainShift(first,Number(request.days)),frequency=request.frequency||curSched.frequency;
+    const anchorDate=first||(hasExplicitTarget?request.date:effectiveFrom);
+    const target=request.mode==='fixed'?request.date:domainShift(anchorDate,Number(request.days)),frequency=node.nodeType==='evaluate'?'once':(request.frequency||curSched.frequency);
     const currentEnd=domainNodeEndDate({...node,...curSched},project);
     let nextEnd='';
     if(frequency!=='once'){
-      if(domainValidDate(request.endDate))nextEnd=request.endDate;
+      if(hasExplicitEnd)nextEnd=request.endDate;
+      else if(curSched.frequency==='once')nextEnd=domainShift(target,6);
       else if(request.mode==='shift')nextEnd=domainValidDate(currentEnd)?domainShift(currentEnd,Number(request.days)):domainShift(target,6);
       else nextEnd=domainValidDate(currentEnd)?currentEnd:domainShift(target,6);
     }
@@ -62,7 +66,7 @@ export function previewScheduleBatch(state,projectId,ids,request,today=domainDat
     const base=node.scheduleVersions?.length?node.scheduleVersions:[{effectiveFrom:baseEffective,plannedDate:node.plannedDate,endDate:node.endDate||'',frequency:node.frequency}];
     const scheduleVersions=[...base.filter(v=>v.effectiveFrom<effectiveFrom),{effectiveFrom,plannedDate:target,endDate:nextEnd,frequency}].map(v=>({...v}));
     const after={plannedDate:target,endDate:nextEnd,frequency,scheduleVersions};
-    changes.push({nodeId:id,title:node.title,effectiveFrom,beforeDate:first,afterDate:target,frequency,beforeCount:occurrenceDates(node,project,effectiveFrom,null).length,afterCount:occurrenceDates({...node,...after},project,effectiveFrom,null).length,after});
+    changes.push({nodeId:id,title:node.title,effectiveFrom,beforeDate:first||node.plannedDate||effectiveFrom,afterDate:target,frequency,beforeCount:occurrenceDates(node,project,effectiveFrom,null).length,afterCount:occurrenceDates({...node,...after},project,effectiveFrom,null).length,after});
   }
   const changed=new Map(changes.map(c=>[c.nodeId,c])),proposed=nodes.map(n=>changed.has(n.id)?{...n,...changed.get(n.id).after}:n),dates=new Map(proposed.map(n=>[n.id,occurrenceDates(n,project,request.fromDate,null)]));
   for(const node of proposed.filter(n=>n.isCheckinNode&&(changed.has(n.id)||(n.dependencies||[]).some(id=>changed.has(id))))){
@@ -70,7 +74,14 @@ export function previewScheduleBatch(state,projectId,ids,request,today=domainDat
       const dep=proposed.find(n=>n.id===dependencyId);if(!dep||!dep.isCheckinNode){errors.push(node.title+'：前置节点缺失或不可执行');continue;}
       const depDates=new Set(dates.get(dep.id));
       const conflict=(dates.get(node.id)||[]).find(date=>{
-        if(domainScheduleAt(dep,date).frequency!=='once')return !depDates.has(date);
+        const depIsOnce=domainScheduleAt(dep,date).frequency==='once';
+        const nodeIsEvalOrOnce=node.nodeType==='evaluate'||domainScheduleAt(node,date).frequency==='once';
+        if(!depIsOnce){
+          if(nodeIsEvalOrOnce){
+            return !state.records?.some(r=>r.nodeId===dep.id&&r.projectId===projectId&&r.validated&&(r.scheduledDate||r.date)<=date)&&!occurrenceDates(dep,project,null,date).length;
+          }
+          return !depDates.has(date);
+        }
         return !state.records?.some(r=>r.nodeId===dep.id&&r.projectId===projectId&&r.validated)&&!occurrenceDates(dep,project,null,date).length;
       });
       if(conflict)errors.push(node.title+'：'+conflict+' 没有可满足的前置计划“'+dep.title+'”，请一起调整相关节点');
@@ -87,6 +98,7 @@ export function historyEntries(state,note,achievements={}){
     ...(state.records||[]).map(r=>item('record',r,r.title,r.pavilionId,r.reflection,r.validated?((r.outcome==='unmet'||r.goalAchieved===false)?'unmet':'passed'):r.outcome==='attempted'?'attempted':'legacy')),
     ...(note.historyEntries||[]).filter(e=>e.text||e.media?.length||e.mood!=null||e.energy!=null).map(e=>item('journal',{...e,id:e.id||'entry-'+e.date},e.text?.slice(0,90)||'影像或感受随记','',e.text,e.draft?'draft':'recorded')),
     ...(state.growth?.weeklyReviews||[]).map(w=>item('week',w,'这一周的发现','',[w.noticed,w.changed,w.next].filter(Boolean).join('\n'),'recorded')),
+    ...(state.inquiries||[]).map(q=>item('inquiry',{...q,id:q.id||q.question,date:domainValidDate(q.date)?q.date:(typeof q.createdAt==='string'?q.createdAt.slice(0,10):'')},q.question||'古籍寻答','cultivation',[q.classicFull||q.classic,q.guide].filter(Boolean).join('\n'),q.resolutionStatus==='resolved'?'passed':'recorded')),
     ...portfolioEntries(achievements,state).map(portfolioExportEntry)
   ].filter(e=>domainValidDate(e.date)).sort((a,b)=>b.date.localeCompare(a.date)||a.key.localeCompare(b.key));
 }

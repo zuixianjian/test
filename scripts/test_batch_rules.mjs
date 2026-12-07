@@ -29,4 +29,17 @@ assert.ok(collectionItemMarkdown(entries.find(e=>e.kind==='record'),{[media.path
 const zip=buildStoredZip([{name:'index.md',data:'123456789'},{name:'media/中文.bin',data:Uint8Array.from([0,1,2,255])}]);
 assert.equal(new DataView(zip.buffer).getUint32(14,true),0xcbf43926);assert.equal(new DataView(zip.buffer).getUint32(zip.length-22,true),0x06054b50);assert.throws(()=>buildStoredZip([{name:'../outside',data:'x'}]));assert.throws(()=>buildStoredZip([{name:'file',data:'long'}],10));
 fs.mkdirSync('scratch/batch-validation',{recursive:true});fs.writeFileSync('scratch/batch-validation/unit-export.zip',zip);
+// Overdue scheduleVersions node can be rescheduled via mode='fixed', once->daily auto-sets endDate, and evaluate depending on weekdays can move to weekend
+const overdueVer=domainNode({id:'ov',nodeType:'drill',title:'逾期改期',plannedDate:'2026-11-20',frequency:'once',scheduleVersions:[{effectiveFrom:'2026-11-20',plannedDate:'2026-11-20',frequency:'once'}]},p);
+const ovRes=previewScheduleBatch({projects:[p],nodesByProject:{p:[overdueVer]},records:[],bounties:[]},'p',['ov'],{mode:'fixed',date:'2026-12-05',fromDate:today},today);
+assert.equal(ovRes.errors.length,0);assert.equal(ovRes.changes.length,1);assert.equal(ovRes.changes[0].afterDate,'2026-12-05');
+const toRecRes=previewScheduleBatch({projects:[p],nodesByProject:{p:[overdueVer]},records:[],bounties:[]},'p',['ov'],{mode:'fixed',date:'2026-12-05',fromDate:today,frequency:'daily'},today);
+assert.equal(toRecRes.errors.length,0);assert.equal(toRecRes.changes[0].after.endDate,'2026-12-11');
+const wkDep=domainNode({id:'wkd',nodeType:'habit',title:'工作日践行',plannedDate:'2026-12-01',endDate:'2026-12-04',frequency:'weekdays'},p);
+const satEval=domainNode({id:'sate',nodeType:'evaluate',title:'周六评估',plannedDate:'2026-12-04',frequency:'once',dependencies:['wkd']},p);
+const satRes=previewScheduleBatch({projects:[p],nodesByProject:{p:[wkDep,satEval]},records:[],bounties:[]},'p',['sate'],{mode:'fixed',date:'2026-12-05',fromDate:today},today);
+assert.equal(satRes.errors.length,0);
+// History entries include dated inquiries
+const inqEntries=historyEntries({growth:{observations:[]},records:[],inquiries:[{id:'inq-1',date:today,question:'为什么天空是蓝色的？',classic:'格物致知'}]},{historyEntries:[]},{});
+assert.equal(inqEntries.filter(e=>e.kind==='inquiry').length,1);
 console.log('PASS: reusable planning identities, effective-date scheduling, protected facts, dependency conflicts, history scopes, media deduplication and portable ZIP CRC');

@@ -42,7 +42,8 @@ function planningCardSettings(node,locked=false,recordsCount=0){
   let fields=(locked?'<p class="node-lock-notice">🔒 该一次性节点已完成打卡，所有规划参数与打卡记录均已锁定，不可更改。</p>':(recordsCount?'<p class="node-lock-notice">🔒 历史 '+recordsCount+' 条已打卡记录已永久锁定，下方修改仅影响未来未执行日期。</p>':''))
     +'<label>节点名称'+planningCardInput(node,'title',node.title,'text','maxlength="30"',locked)+'</label>';
   if(node.nodeType!=='text'){
-    fields+='<div class="node-setting-grid"><label>'+(node.frequency==='once'?'计划日期':'开始日期')+planningCardInput(node,'plannedDate',node.plannedDate,'date','',locked)+'</label><label>执行频次<select data-node-field="frequency"'+dis+' onchange="'+planningCardAction('updateDomainNode('+JSON.stringify(node.id)+',"frequency",this.value)')+'">'+Object.entries(frequencyNames).map(([key,name])=>'<option value="'+key+'"'+(key===node.frequency?' selected':'')+'>'+name+'</option>').join('')+'</select></label></div>';
+    const freqOpts=node.nodeType==='evaluate'?{once:'一次性'}:frequencyNames;
+    fields+='<div class="node-setting-grid"><label>'+(node.frequency==='once'?'计划日期':'开始日期')+planningCardInput(node,'plannedDate',node.plannedDate,'date','',locked)+'</label><label>执行频次<select data-node-field="frequency"'+(locked||node.nodeType==='evaluate'?' disabled':'')+' onchange="'+planningCardAction('updateDomainNode('+JSON.stringify(node.id)+',"frequency",this.value)')+'">'+Object.entries(freqOpts).map(([key,name])=>'<option value="'+key+'"'+(key===node.frequency?' selected':'')+'>'+name+'</option>').join('')+'</select></label></div>';
     if(node.frequency!=='once'){
       fields+='<div class="node-setting-grid"><label>循环结束日期'+planningCardInput(node,'endDate',effEnd,'date','',locked)+'</label><small style="align-self:end;color:#78644d;">项目起止时间会自动同步卡片日期</small></div>';
     }

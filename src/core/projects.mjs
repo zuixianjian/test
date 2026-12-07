@@ -35,7 +35,13 @@ export function projectMindmapPlanSpan(project,nodes=[]){
 }
 export function syncProjectDerivedDates(project,nodes=[]){
   if(!project)return project;
-  const span=projectMindmapPlanSpan(project,nodes);
+  const list=nodes||[];
+  for(const n of list){
+    if(n&&n.status!=='archived'&&n.nodeType!=='text'&&n.frequency&&n.frequency!=='once'&&!domainValidDate(n.endDate)&&domainValidDate(n.plannedDate)){
+      n.endDate=domainValidDate(project.endDate)&&project.endDate>=n.plannedDate?project.endDate:domainShift(n.plannedDate,6);
+    }
+  }
+  const span=projectMindmapPlanSpan({...project,endDate:''},list);
   if(span.fromMindmap){
     project.startDate=span.startDate;
     project.endDate=span.endDate;
@@ -56,7 +62,11 @@ export function projectState(project,nodes=[],records=[],today=domainDate()){
   else if(result.complete){key='done';reason='全部执行节点的计划实例均已通过验收，可归档。';}
   else if(!required.length){key='planned';reason='还没有执行节点；进入脑图添加卡片后自动确定项目周期。';}
   else if(required.some(node=>!occurrenceDates(node,project).length)){key='planned';reason='有执行节点未能排入有效日期，请完善卡片的开始/结束日期与频次。';}
-  else if(domainValidDate(effEnd)&&today>effEnd){key='adjustment';reason='卡片计划周期已结束且尚未完成，请进入脑图调整卡片日期，或结束这次探索。';}
+  else if(domainValidDate(effEnd)&&today>effEnd){
+    const hasLockedUnmetEval=required.some(n=>n.nodeType==='evaluate'&&records.some(r=>r.projectId===project.id&&r.nodeId===n.id&&r.validated===true&&(r.goalAchieved===false||r.outcome==='unmet')));
+    key='adjustment';
+    reason=hasLockedUnmetEval?'目标评估结论为未达成且已锁定；请完成项目复盘派生新一轮计划，或结束这次探索。':'卡片计划周期已结束且尚未完成，请进入脑图调整卡片日期，或结束这次探索。';
+  }
   else if((domainValidDate(effStart)&&today<effStart)||!facts.length){key='pending';reason=domainValidDate(effStart)&&today<effStart?'已安排脑图计划，等待开始。':'已有执行计划，还没有保存真实执行或尝试。';}
   else {key='exec';reason='已有真实执行或尝试，还有计划实例尚未完成。';}
   return {...result,planStartDate:span.startDate,planEndDate:span.endDate,planDays:span.days,planFromMindmap:span.fromMindmap,key,status:projectStateLabels[key],reason,hasStarted:!!facts.length};
@@ -95,7 +105,7 @@ export function projectTimelineRange(projects,records=[],today=domainDate(),node
   return {start,end,unit,unitLabel:{day:'天',week:'周',month:'月',year:'年'}[unit],buckets};
 }
 export function projectTimelineCells(project,nodes,records,range){
-  const facts=records.filter(r=>r.projectId===project.id),valid=new Set(facts.filter(r=>r.validated===true).map(r=>r.nodeId+'|'+(r.taskInstanceId||taskInstanceId(r.nodeId,r.scheduledDate||r.date))));
+  const facts=records.filter(r=>r.projectId===project.id),valid=new Set(facts.filter(r=>r.validated===true&&r.goalAchieved!==false&&r.outcome!=='unmet').map(r=>r.nodeId+'|'+(r.taskInstanceId||taskInstanceId(r.nodeId,r.scheduledDate||r.date))));
   const span=projectMindmapPlanSpan(project,nodes),spanStart=span.startDate||project.startDate,spanEnd=span.endDate||project.endDate;
   const cells=range.buckets.map(bucket=>({...bucket,planned:0,completed:0,recordIds:[],actual:0,inside:Boolean(spanStart&&spanEnd&&bucket.end>=spanStart&&bucket.start<=spanEnd)}));
   const index=date=>{let left=0,right=cells.length-1;while(left<=right){const middle=(left+right)>>1,c=cells[middle];if(date<c.start)right=middle-1;else if(date>c.end)left=middle+1;else return middle;}return -1;};

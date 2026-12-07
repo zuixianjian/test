@@ -13668,7 +13668,7 @@ select.island-select-native { display:none!important; }
 </style>
 </head>
 <body>
-<div class="global-header product-contract-banner" data-product-contract="3">2.2.2 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
+<div class="global-header product-contract-banner" data-product-contract="3">2.3.0 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
   <!-- 顶部主控导航栏 (设备控制与主模态切换) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -28088,7 +28088,8 @@ function domainNode(config, project) {
   const map={image:'photo',timer:'none',composite:'photo'};
   const now=new Date().toISOString();
   const plannedDate=domainValidDate(config.plannedDate)?config.plannedDate:(domainValidDate(project?.startDate)?project.startDate:domainDate());
-  const frequency=['once','daily','weekdays','weekly','workday'].includes(config.frequency||payload.frequency)?(config.frequency||payload.frequency):'once';
+  const rawFreq=config.frequency||payload.frequency;
+  const frequency=type==='evaluate'?'once':(['once','daily','weekdays','weekly','workday'].includes(rawFreq)?rawFreq:'once');
   const rawEndDate=config.endDate||payload.endDate||'';
   const endDate=frequency==='once'?'':(domainValidDate(rawEndDate)&&rawEndDate>=plannedDate?rawEndDate:'');
   return { id:config.id||config.nodeId||domainId('node'), projectId:project.id,pavilionId:project.pavilion,title:String(config.title||'新节点').trim(),nodeType:type,
@@ -28307,7 +28308,13 @@ function projectMindmapPlanSpan(project,nodes=[]){
 }
 function syncProjectDerivedDates(project,nodes=[]){
   if(!project)return project;
-  const span=projectMindmapPlanSpan(project,nodes);
+  const list=nodes||[];
+  for(const n of list){
+    if(n&&n.status!=='archived'&&n.nodeType!=='text'&&n.frequency&&n.frequency!=='once'&&!domainValidDate(n.endDate)&&domainValidDate(n.plannedDate)){
+      n.endDate=domainValidDate(project.endDate)&&project.endDate>=n.plannedDate?project.endDate:domainShift(n.plannedDate,6);
+    }
+  }
+  const span=projectMindmapPlanSpan({...project,endDate:''},list);
   if(span.fromMindmap){
     project.startDate=span.startDate;
     project.endDate=span.endDate;
@@ -28328,7 +28335,11 @@ function projectState(project,nodes=[],records=[],today=domainDate()){
   else if(result.complete){key='done';reason='全部执行节点的计划实例均已通过验收，可归档。';}
   else if(!required.length){key='planned';reason='还没有执行节点；进入脑图添加卡片后自动确定项目周期。';}
   else if(required.some(node=>!occurrenceDates(node,project).length)){key='planned';reason='有执行节点未能排入有效日期，请完善卡片的开始/结束日期与频次。';}
-  else if(domainValidDate(effEnd)&&today>effEnd){key='adjustment';reason='卡片计划周期已结束且尚未完成，请进入脑图调整卡片日期，或结束这次探索。';}
+  else if(domainValidDate(effEnd)&&today>effEnd){
+    const hasLockedUnmetEval=required.some(n=>n.nodeType==='evaluate'&&records.some(r=>r.projectId===project.id&&r.nodeId===n.id&&r.validated===true&&(r.goalAchieved===false||r.outcome==='unmet')));
+    key='adjustment';
+    reason=hasLockedUnmetEval?'目标评估结论为未达成且已锁定；请完成项目复盘派生新一轮计划，或结束这次探索。':'卡片计划周期已结束且尚未完成，请进入脑图调整卡片日期，或结束这次探索。';
+  }
   else if((domainValidDate(effStart)&&today<effStart)||!facts.length){key='pending';reason=domainValidDate(effStart)&&today<effStart?'已安排脑图计划，等待开始。':'已有执行计划，还没有保存真实执行或尝试。';}
   else {key='exec';reason='已有真实执行或尝试，还有计划实例尚未完成。';}
   return {...result,planStartDate:span.startDate,planEndDate:span.endDate,planDays:span.days,planFromMindmap:span.fromMindmap,key,status:projectStateLabels[key],reason,hasStarted:!!facts.length};
@@ -28367,7 +28378,7 @@ function projectTimelineRange(projects,records=[],today=domainDate(),nodesByProj
   return {start,end,unit,unitLabel:{day:'天',week:'周',month:'月',year:'年'}[unit],buckets};
 }
 function projectTimelineCells(project,nodes,records,range){
-  const facts=records.filter(r=>r.projectId===project.id),valid=new Set(facts.filter(r=>r.validated===true).map(r=>r.nodeId+'|'+(r.taskInstanceId||taskInstanceId(r.nodeId,r.scheduledDate||r.date))));
+  const facts=records.filter(r=>r.projectId===project.id),valid=new Set(facts.filter(r=>r.validated===true&&r.goalAchieved!==false&&r.outcome!=='unmet').map(r=>r.nodeId+'|'+(r.taskInstanceId||taskInstanceId(r.nodeId,r.scheduledDate||r.date))));
   const span=projectMindmapPlanSpan(project,nodes),spanStart=span.startDate||project.startDate,spanEnd=span.endDate||project.endDate;
   const cells=range.buckets.map(bucket=>({...bucket,planned:0,completed:0,recordIds:[],actual:0,inside:Boolean(spanStart&&spanEnd&&bucket.end>=spanStart&&bucket.start<=spanEnd)}));
   const index=date=>{let left=0,right=cells.length-1;while(left<=right){const middle=(left+right)>>1,c=cells[middle];if(date<c.start)right=middle-1;else if(date>c.end)left=middle+1;else return middle;}return -1;};
@@ -28760,15 +28771,22 @@ function parsePrincipleProposalFromMail(message) {
     return '';
   };
   const firstBodyLine = text.split(/\r?\n/).map(s => s.trim()).find(Boolean) || '';
-  const stepText = grab(['分类', '条目', '归类', '维度']) + ' ' + rawSubj + ' ' + firstBodyLine;
+  const explicitStepText = grab(['分类', '条目', '归类', '维度']);
+  const fallbackStepText = rawSubj + ' ' + firstBodyLine;
   const stepMap = [
     ['家风', 'jiafeng'], ['家庭约定', 'jiafeng'], ['约定', 'jiafeng'], ['格物', 'gewu'], ['致知', 'zhizhi'], ['诚意', 'chengyi'],
     ['正心', 'zhengxin'], ['修身', 'xiushen'], ['齐家', 'qijia'], ['治国', 'zhiguo'], ['平天下', 'pingtianxia']
   ];
-  let step = 'xiushen';
+  let step = '';
   for (const [kw, key] of stepMap) {
-    if (stepText.includes(kw)) { step = key; break; }
+    if (explicitStepText && explicitStepText.includes(kw)) { step = key; break; }
   }
+  if (!step) {
+    for (const [kw, key] of stepMap) {
+      if (fallbackStepText.includes(kw)) { step = key; break; }
+    }
+  }
+  if (!step) step = 'xiushen';
   const bodyTitleFallback = firstBodyLine
     .replace(/^(?:\s*(?:Subject|主题|标题)\s*[:：]\s*)+/gi, '')
     .replace(/^(?:\s*(?:[【\[]\s*(?:家风传承|家风传递|家风|家庭约定|约定|行为规范|规范)\s*[】\]]|(?:家风传承|家风传递|家风|家庭约定|约定|行为规范|规范)\s*[:：])\s*)+/gi, '')
@@ -28846,7 +28864,7 @@ function buildParentMailFormatGuide(cfg = {}) {
     '========================================',
     `1. 请务必使用绑定家长邮箱（${parentEmail}）发信至（${childEmail}），中继服务才能准确识别收取。`,
     '2. 回复悬赏交卷邮件时，请不要删掉主题末尾的 [YI-BOUNTY:...] 标签；普通家书直接回复即可。',
-    '3. 邮件中附带的照片、语音或鼓励文字，孩子均可在平板端直接查看。'
+    '3. 家长来信中的文字鼓励、核验结论和家风建议，孩子均可在平板端直接查看（孩子发出的照片、语音与视频附件家长可在邮箱内查收）。'
   ].join('\n');
   return { subject, body, category: 'share' };
 }
@@ -29040,7 +29058,8 @@ function principleVerificationProgress(state,item){
     for(let i=structuredRefs.length-1;i>=0;i--){
       const ref=structuredRefs[i];
       const practiceRecs=records.filter(r=>r&&r.validated===true&&r.projectId===ref.projectId&&r.nodeId===ref.nodeId);
-      const evalRecs=ref.evalNodeId?records.filter(r=>r&&r.validated===true&&r.projectId===ref.projectId&&r.nodeId===ref.evalNodeId):[];
+      const projEvalIds=new Set([ref.evalNodeId,...((state.nodesByProject?.[ref.projectId]||[]).filter(n=>n&&n.nodeType==='evaluate').map(n=>n.id))].filter(Boolean));
+      const evalRecs=projEvalIds.size?records.filter(r=>r&&r.validated===true&&r.projectId===ref.projectId&&projEvalIds.has(r.nodeId)):[];
       const reviewRecs=ref.reviewNodeId?records.filter(r=>r&&r.validated===true&&r.projectId===ref.projectId&&r.nodeId===ref.reviewNodeId):[];
       const requiredCount=Math.max(1,Number(ref.requiredPracticeCount)||1);
       const practiceMet=practiceRecs.length>=requiredCount;
@@ -29050,7 +29069,7 @@ function principleVerificationProgress(state,item){
       const ready=practiceMet&&evalPassed&&reviewDone;
       const missingReasons=[];
       if(!practiceMet)missingReasons.push('长期践行打卡（已完成 '+practiceRecs.length+'/'+requiredCount+' 次）');
-      if(!evalPassed)missingReasons.push(evalFailed?'考察达标评估（上次评估未达标，需继续践行后重新评估）':'考察达标评估（待评估达标）');
+      if(!evalPassed)missingReasons.push(evalFailed?'考察达标评估（上次评估未达标，请完成复盘后安排新一轮验证计划）':'考察达标评估（待评估达标）');
       if(!reviewDone)missingReasons.push('验证复盘沉淀（待完成复盘总结）');
       const recordIds=[...new Set([...practiceRecs,...evalRecs,...reviewRecs].map(r=>r.id))];
       const summary={mode:'structured',ready,ref,projectId:ref.projectId,goalNodeId:ref.goalNodeId||'',practiceNodeId:ref.nodeId,evalNodeId:ref.evalNodeId||'',reviewNodeId:ref.reviewNodeId||'',days:Number(ref.verificationDays)||7,frequency:ref.frequency||'daily',practiceCount:practiceRecs.length,requiredCount,practiceMet,evalPassed,evalFailed,reviewDone,recordIds,missingReasons};
@@ -29343,13 +29362,17 @@ function previewScheduleBatch(state,projectId,ids,request,today=domainDate()){
     const protectedDates=(state.records||[]).filter(r=>r.projectId===projectId&&r.nodeId===id).map(r=>r.scheduledDate||r.date).filter(d=>domainValidDate(d)&&d>=effectiveFrom).sort();
     if(protectedDates.length){if(domainScheduleAt(node,effectiveFrom).frequency==='once'){skip('单次任务已有真实记录，不批量改写');continue;}effectiveFrom=domainShift(protectedDates.at(-1),1);}
     const first=occurrenceDates(node,project,effectiveFrom,null)[0];
-    if(!first){skip('生效日期之后没有待调整的计划');continue;}
+    const hasExplicitTarget=request.mode==='fixed'&&domainValidDate(request.date);
+    const hasExplicitEnd=domainValidDate(request.endDate);
+    if(!first&&!hasExplicitTarget&&!hasExplicitEnd){skip('生效日期之后没有待调整的计划');continue;}
     const curSched=domainScheduleAt(node,effectiveFrom);
-    const target=request.mode==='fixed'?request.date:domainShift(first,Number(request.days)),frequency=request.frequency||curSched.frequency;
+    const anchorDate=first||(hasExplicitTarget?request.date:effectiveFrom);
+    const target=request.mode==='fixed'?request.date:domainShift(anchorDate,Number(request.days)),frequency=node.nodeType==='evaluate'?'once':(request.frequency||curSched.frequency);
     const currentEnd=domainNodeEndDate({...node,...curSched},project);
     let nextEnd='';
     if(frequency!=='once'){
-      if(domainValidDate(request.endDate))nextEnd=request.endDate;
+      if(hasExplicitEnd)nextEnd=request.endDate;
+      else if(curSched.frequency==='once')nextEnd=domainShift(target,6);
       else if(request.mode==='shift')nextEnd=domainValidDate(currentEnd)?domainShift(currentEnd,Number(request.days)):domainShift(target,6);
       else nextEnd=domainValidDate(currentEnd)?currentEnd:domainShift(target,6);
     }
@@ -29359,7 +29382,7 @@ function previewScheduleBatch(state,projectId,ids,request,today=domainDate()){
     const base=node.scheduleVersions?.length?node.scheduleVersions:[{effectiveFrom:baseEffective,plannedDate:node.plannedDate,endDate:node.endDate||'',frequency:node.frequency}];
     const scheduleVersions=[...base.filter(v=>v.effectiveFrom<effectiveFrom),{effectiveFrom,plannedDate:target,endDate:nextEnd,frequency}].map(v=>({...v}));
     const after={plannedDate:target,endDate:nextEnd,frequency,scheduleVersions};
-    changes.push({nodeId:id,title:node.title,effectiveFrom,beforeDate:first,afterDate:target,frequency,beforeCount:occurrenceDates(node,project,effectiveFrom,null).length,afterCount:occurrenceDates({...node,...after},project,effectiveFrom,null).length,after});
+    changes.push({nodeId:id,title:node.title,effectiveFrom,beforeDate:first||node.plannedDate||effectiveFrom,afterDate:target,frequency,beforeCount:occurrenceDates(node,project,effectiveFrom,null).length,afterCount:occurrenceDates({...node,...after},project,effectiveFrom,null).length,after});
   }
   const changed=new Map(changes.map(c=>[c.nodeId,c])),proposed=nodes.map(n=>changed.has(n.id)?{...n,...changed.get(n.id).after}:n),dates=new Map(proposed.map(n=>[n.id,occurrenceDates(n,project,request.fromDate,null)]));
   for(const node of proposed.filter(n=>n.isCheckinNode&&(changed.has(n.id)||(n.dependencies||[]).some(id=>changed.has(id))))){
@@ -29367,7 +29390,14 @@ function previewScheduleBatch(state,projectId,ids,request,today=domainDate()){
       const dep=proposed.find(n=>n.id===dependencyId);if(!dep||!dep.isCheckinNode){errors.push(node.title+'：前置节点缺失或不可执行');continue;}
       const depDates=new Set(dates.get(dep.id));
       const conflict=(dates.get(node.id)||[]).find(date=>{
-        if(domainScheduleAt(dep,date).frequency!=='once')return !depDates.has(date);
+        const depIsOnce=domainScheduleAt(dep,date).frequency==='once';
+        const nodeIsEvalOrOnce=node.nodeType==='evaluate'||domainScheduleAt(node,date).frequency==='once';
+        if(!depIsOnce){
+          if(nodeIsEvalOrOnce){
+            return !state.records?.some(r=>r.nodeId===dep.id&&r.projectId===projectId&&r.validated&&(r.scheduledDate||r.date)<=date)&&!occurrenceDates(dep,project,null,date).length;
+          }
+          return !depDates.has(date);
+        }
         return !state.records?.some(r=>r.nodeId===dep.id&&r.projectId===projectId&&r.validated)&&!occurrenceDates(dep,project,null,date).length;
       });
       if(conflict)errors.push(node.title+'：'+conflict+' 没有可满足的前置计划“'+dep.title+'”，请一起调整相关节点');
@@ -29384,6 +29414,7 @@ function historyEntries(state,note,achievements={}){
     ...(state.records||[]).map(r=>item('record',r,r.title,r.pavilionId,r.reflection,r.validated?((r.outcome==='unmet'||r.goalAchieved===false)?'unmet':'passed'):r.outcome==='attempted'?'attempted':'legacy')),
     ...(note.historyEntries||[]).filter(e=>e.text||e.media?.length||e.mood!=null||e.energy!=null).map(e=>item('journal',{...e,id:e.id||'entry-'+e.date},e.text?.slice(0,90)||'影像或感受随记','',e.text,e.draft?'draft':'recorded')),
     ...(state.growth?.weeklyReviews||[]).map(w=>item('week',w,'这一周的发现','',[w.noticed,w.changed,w.next].filter(Boolean).join('\n'),'recorded')),
+    ...(state.inquiries||[]).map(q=>item('inquiry',{...q,id:q.id||q.question,date:domainValidDate(q.date)?q.date:(typeof q.createdAt==='string'?q.createdAt.slice(0,10):'')},q.question||'古籍寻答','cultivation',[q.classicFull||q.classic,q.guide].filter(Boolean).join('\n'),q.resolutionStatus==='resolved'?'passed':'recorded')),
     ...portfolioEntries(achievements,state).map(portfolioExportEntry)
   ].filter(e=>domainValidDate(e.date)).sort((a,b)=>b.date.localeCompare(a.date)||a.key.localeCompare(b.key));
 }
@@ -30122,17 +30153,32 @@ function updateDomainNode(id,key,value){const node=getDomainNode(id);if(!node)re
   if(key==='plannedMinutes'&&(!Number.isFinite(Number(value))||Number(value)<0||Number(value)>120)){showIslandToast('时长为0～120分钟');return;}
   recordDomainHistory();
   if(['title','frequency','plannedDate','endDate','isCheckinNode'].includes(key)){
-    node[key]=value;
+    node[key]=key==='frequency'&&node.nodeType==='evaluate'?'once':value;
     if(key==='frequency'){
-      if(value==='once')node.endDate='';
+      if(node.frequency==='once')node.endDate='';
       else if(!domainValidDate(node.endDate)||(domainValidDate(node.plannedDate)&&node.endDate<node.plannedDate))node.endDate=domainShift(node.plannedDate||domainDate(),6);
     }else if(key==='plannedDate'&&node.frequency!=='once'){
       if(!domainValidDate(node.endDate)||node.endDate<value)node.endDate=domainShift(value,6);
+    }else if(key==='isCheckinNode'&&!value){
+      const projNodes=getDomainState().nodesByProject[node.projectId]||[];
+      const affected=[];
+      for(const other of projNodes){
+        if(other.id!==node.id&&Array.isArray(other.dependencies)&&other.dependencies.includes(node.id)){
+          other.dependencies=other.dependencies.filter(depId=>depId!==node.id);
+          affected.push(other.title);
+        }
+      }
+      if(affected.length){
+        const edges=(window.TERTIARY_EDGES||window.PROJECT_CANVAS_STORE[node.projectId]?.edges||[]).filter(e=>!(e.sourceId===node.id&&['前置','依赖','阻塞'].includes(e.type)));
+        window.TERTIARY_EDGES=edges;
+        if(window.PROJECT_CANVAS_STORE[node.projectId])window.PROJECT_CANVAS_STORE[node.projectId].edges=edges;
+        showIslandToast('已自动解除下游节点的前置依赖：'+affected.join('、'));
+      }
     }
   }else{node.cardPayload[key]=key==='plannedMinutes'?Number(value):value;}
   node.updatedAt=new Date().toISOString();
   if(project)syncProjectDerivedDates(project,getDomainState().nodesByProject[node.projectId]||[]);
-  if(['frequency','plannedDate','endDate'].includes(key)&&window.currentTertiaryProjId===node.projectId)renderDomainCanvas(node.projectId);
+  if(['frequency','plannedDate','endDate','isCheckinNode'].includes(key)&&window.currentTertiaryProjId===node.projectId)renderDomainCanvas(node.projectId);
   else refreshPlanningCardSummary(id);
   saveCurrentProjectCanvasSnapshot();refreshDomainProjections();notifyIslandStateChanged();
 }
@@ -30205,7 +30251,7 @@ function editDomainList(id,key){
 }
 
 function openDomainEditor(title,text,onSave){document.getElementById('domain-editor')?.remove();const modal=document.createElement('div');modal.id='domain-editor';modal.className='domain-modal';modal.innerHTML='<div class="note-card-box"><h3>'+escapeIslandText(title)+'</h3><textarea id="domain-editor-text" style="width:100%;min-height:240px;"></textarea><div id="domain-editor-error" role="alert"></div><button class="ui-btn primary" id="domain-editor-save">保存</button><button class="ui-btn" onclick="document.getElementById(\'domain-editor\').remove()">取消</button></div>';document.querySelector('.youth-island-plugin-root')?.appendChild(modal)||document.body.appendChild(modal);modal.querySelector('textarea').value=text;modal.querySelector('#domain-editor-save').onclick=()=>{try{onSave(modal.querySelector('textarea').value);modal.remove();notifyIslandStateChanged();}catch(error){modal.querySelector('#domain-editor-error').textContent=error.message;}};}
-createTertiaryCustomPlanningCard=function(config){const state=getDomainState(),project=state.projects.find(p=>p.id===window.currentTertiaryProjId);if(!project){showIslandToast('请先选择项目再新增节点');return null;}recordDomainHistory();const nodes=state.nodesByProject[project.id]||(state.nodesByProject[project.id]=[]);const node=domainNode({...config,plannedDate:config.plannedDate||domainDefaultNodeDate(project)},project);node.canvasPosition=config.canvasPosition||{x:80+(nodes.length%3)*400,y:90+Math.floor(nodes.length/3)*440};nodes.push(node);syncProjectDerivedDates(project,nodes);renderDomainCanvas(project.id);saveCurrentProjectCanvasSnapshot();refreshDomainProjections();domainEvent('node.created',node.id,'新增规划节点《'+node.title+'》',{projectId:project.id});return document.getElementById(node.id);};
+createTertiaryCustomPlanningCard=function(config){const state=getDomainState(),project=state.projects.find(p=>p.id===window.currentTertiaryProjId);if(!project){showIslandToast('请先选择项目再新增节点');return null;}recordDomainHistory();const nodes=state.nodesByProject[project.id]||(state.nodesByProject[project.id]=[]);const node=domainNode({...config,plannedDate:config.plannedDate||domainDefaultNodeDate(project)},project);node.canvasPosition=config.canvasPosition||{x:80+(nodes.length%3)*400,y:90+Math.floor(nodes.length/3)*440};nodes.push(node);if(node.dependencies.length){const store=window.PROJECT_CANVAS_STORE[project.id]||(window.PROJECT_CANVAS_STORE[project.id]={nodes,edges:[],cardsHtml:''});store.edges=Array.isArray(store.edges)?store.edges:[];for(const sourceId of node.dependencies){if(!store.edges.some(e=>e.sourceId===sourceId&&e.targetId===node.id&&['前置','依赖','阻塞'].includes(e.type)))store.edges.push({id:domainId('edge'),sourceId,targetId:node.id,type:'前置',label:'前置完成'});}window.TERTIARY_EDGES=store.edges;}syncProjectDerivedDates(project,nodes);renderDomainCanvas(project.id);saveCurrentProjectCanvasSnapshot();refreshDomainProjections();domainEvent('node.created',node.id,'新增规划节点《'+node.title+'》',{projectId:project.id});return document.getElementById(node.id);};
 buildStarterCanvasForProject=function(project){const today=domainDate();const a=domainNode({id:'projnode-'+project.id+'-1',archetype:'goal',title:project.title+' · 阶段验收',plannedDate:today,isCheckinNode:false,evidenceType:'text'},project),b=domainNode({id:'projnode-'+project.id+'-2',archetype:'drill',title:project.title+' · 实训',plannedDate:today,duration:20,evidenceType:'photo'},project),c=domainNode({id:'projnode-'+project.id+'-3',archetype:'review',title:project.title+' · 复盘',plannedDate:today,dependencies:[b.id],evidenceType:'text'},project);a.canvasPosition={x:80,y:90};b.canvasPosition={x:480,y:90};c.canvasPosition={x:880,y:90};return {nodes:[a,b,c],edges:[{id:domainId('edge'),sourceId:b.id,targetId:c.id,label:'前置完成',type:'前置'}],cardsHtml:''};};
 handleTertiaryDeleteNode=function(id,scope='node'){return deletePlanningNode(id,scope);};
 
@@ -30251,6 +30297,7 @@ function syncExecPopupHeaderMeta(nodeType,title,breadcrumb){
 function openDomainTask(key) {
   const task=resolveDomainTask(key);if(!task){showIslandToast('找不到对应任务，请刷新任务列表');return false;}
   if(task.historical)return openDomainRecord(task.recordId);
+  if(task.bountyId&&typeof openBountyModal==='function'&&typeof selectDomainBounty==='function'){selectDomainBounty(task.bountyId);openBountyModal();return true;}
   if(['blocked','scheduled'].includes(task.status)){showIslandToast('这件事还没到日子，或者要先做完前面的事哦');return false;}
   saveExecutionDraft();
   switchMainSection('island');switchHomeGlobalView('exec');
@@ -30275,7 +30322,7 @@ function renderProjectExecutionSummaryHtml(projectId,currentNode){
   const state=getDomainState(),project=state.projects.find(p=>p.id===projectId);
   if(!project)return '';
   const allRecords=(state.records||[]).filter(r=>r.projectId===projectId&&r.nodeId!==currentNode.id);
-  const passed=allRecords.filter(r=>r.validated===true),attempts=allRecords.filter(r=>r.outcome==='attempted');
+  const passed=allRecords.filter(r=>r.validated===true&&r.goalAchieved!==false&&r.outcome!=='unmet'),attempts=allRecords.filter(r=>r.outcome==='attempted');
   const totalMin=Math.floor(allRecords.reduce((s,r)=>s+(Number(r.focusSeconds)||0),0)/60);
   const coveredDays=new Set(allRecords.map(r=>r.date).filter(Boolean)).size;
   const projectNodes=state.nodesByProject[projectId]||[];
@@ -30386,7 +30433,7 @@ triggerGlobalCheckinClosedLoop=function(input){
       return false;
     }
   }
-  const existing=state.records.find(r=>r.taskInstanceId===task.id&&r.validated===true);if(existing)return existing;
+  const existing=state.records.find(r=>r.validated===true&&(r.taskInstanceId===task.id||(task.nodeId&&domainRecordMatchesOccurrence(r,task.nodeId,task.date))));if(existing)return existing;
   if(task.bountyId){const b=state.bounties.find(x=>x.id===task.bountyId);if(!input.media?.some(m=>m.path&&['image','video'].includes(m.type))){showIslandToast('请先交一张照片或一段视频再提交哦');return false;}const merged=[...(b.evidence||[])];for(const m of input.media)if(!merged.some(old=>old.id===m.id))merged.push({...m});b.evidence=merged;b.evidencePath=merged[0].path;b.evidenceName=merged[0].name;b.evidenceUploaded=true;b.childReport=input.reflection||'';delete state.drafts[task.id];invalidateBountyVerification(b.id);domainEvent('bounty.evidence',b.id,'悬赏物证已交付，等待家长核验');renderBountyModalAndBillboard();showIslandToast('作品交好啦！请爸爸妈妈看看并写句鼓励吧。');return {id:domainId('submission'),...input,validated:false,pendingParentReview:true};}
   const source=getDomainNode(task.nodeId);if(!source)return false;
   const standard=evidenceSession?.taskId===task.id?(evidenceSession.planningNode||source):source;
@@ -30451,7 +30498,7 @@ completeCheckinPageCard=submitRealExecution;handleExecPopupMainCheckin=submitRea
 showWeekTaskDetail=function(el){const task=resolveDomainTask(el.dataset.id||el.dataset.taskInstanceId);if(!task){showIslandToast('任务已调整，请刷新');return;}const row=taskForCalendar(task),modal=document.getElementById('task-detail-inspector-modal');for(const [id,value] of [['td-modal-title',task.title],['td-modal-pavilion-badge',row.pavilionBadge],['td-modal-instruction',row.instruction],['td-modal-evidence-content',row.evidence||'尚未提交'],['td-modal-reflection-content',row.reflection||'尚未提交'],['td-modal-time',row.time],['td-modal-duration',row.duration]]){const target=document.getElementById(id);if(target)target.textContent=value;}const actions=document.getElementById('td-modal-actions-right');actions.innerHTML='<button class="ui-btn primary" onclick="closeTaskDetailModal();openDomainTask(\''+task.id+'\')">'+(task.status==='completed'?'查看执行原件':'前往同一任务执行')+'</button>';modal.style.display='flex';};
 toggleExecPopupProjectNodesView=function(){const id=evidenceSession?.projectId;if(!id){showIslandToast('此契约没有规划项目');return;}const taskView=document.getElementById('exec-popup-task-view'),projectView=document.getElementById('exec-popup-project-view');isExecProjectNodesViewActive=!isExecProjectNodesViewActive;taskView.style.display=isExecProjectNodesViewActive?'none':'flex';projectView.style.display=isExecProjectNodesViewActive?'flex':'none';if(isExecProjectNodesViewActive)renderExecProjectAssociatedNodes();};
 renderExecProjectAssociatedNodes=function(){const id=evidenceSession?.projectId,state=getDomainState(),container=document.getElementById('exec-project-cards-container');if(!container||!id)return;container.innerHTML=(state.nodesByProject[id]||[]).map(n=>'<div class="note-card-box"><h4>'+escapeIslandText(n.title)+'</h4><p>'+escapeIslandText(n.cardPayload.description)+'</p><p>前置：'+escapeIslandText(n.dependencies.map(dep=>getDomainNode(dep)?.title||dep).join('、')||'无')+'</p><button class="ui-btn" onclick="jumpToDomainSource(\''+id+'\',\''+n.id+'\')">查看源节点</button></div>').join('');document.getElementById('exec-project-svg-lines-group')?.replaceChildren();document.getElementById('exec-project-labels-layer')?.replaceChildren();};
-function jumpToDomainSource(projectId,nodeId){closeExecCardPopupView();enterTertiaryWorkspace(projectId);const card=document.getElementById(nodeId);selectPlanningNode(card);if(card){card.style.boxShadow='0 0 0 4px #f59e0b';window.tertiaryPanX=40-parseFloat(card.style.left);window.tertiaryPanY=60-parseFloat(card.style.top);applyTertiaryTransform();}}
+function jumpToDomainSource(projectId,nodeId){closeExecCardPopupView();enterTertiaryWorkspace(projectId);const card=document.getElementById(nodeId);selectPlanningNode(card);if(card){card.style.boxShadow='0 0 0 4px #f59e0b';const z=window.tertiaryZoom||1;window.tertiaryPanX=40-parseFloat(card.style.left)*z;window.tertiaryPanY=60-parseFloat(card.style.top)*z;applyTertiaryTransform();}}
 deriveNodesFromReflectionCard=function(id,event){event?.stopPropagation();const node=getDomainNode(id);if(!node||node.nodeType!=='review')return false;if(evidenceSession?.nodeId===id&&!evidenceSession.saved){showIslandToast('请先保存复盘与提升行动');return false;}recordDomainHistory();const state=getDomainState(),project=state.projects.find(p=>p.id===node.projectId),nodes=state.nodesByProject[project.id];node.groupId=node.groupId||domainId('group');node.groupRoot=node.id;let count=0;for(const item of node.cardPayload.improvementList.filter(x=>x.isChecked!==false)){if(item.derivedNodeId&&nodes.some(n=>n.id===item.derivedNodeId))continue;const plannedDate=project.startDate>domainDate()?project.startDate:domainDate();if(project.endDate<plannedDate)project.endDate=plannedDate;const child=domainNode({title:item.actionItem.slice(0,30),archetype:'drill',duration:20,evidenceType:'photo',plannedDate,groupId:node.groupId,groupRoot:node.id,description:item.actionItem},project);child.canvasPosition={x:node.canvasPosition.x+400,y:node.canvasPosition.y+count*400};item.derivedNodeId=child.id;nodes.push(child);const store=window.PROJECT_CANVAS_STORE[project.id]||(window.PROJECT_CANVAS_STORE[project.id]={nodes,edges:[],cardsHtml:''});store.edges=Array.isArray(store.edges)?store.edges:[];store.edges.push({id:domainId('edge'),sourceId:node.id,targetId:child.id,type:'派生',label:'提升行动'});count++;}syncProjectDerivedDates(project,nodes);renderDomainCanvas(project.id);saveCurrentProjectCanvasSnapshot();refreshDomainProjections();if(count)domainEvent('review.derived',id,'从复盘派生 '+count+' 项实训',{projectId:project.id});else showIslandToast('选中提升项已派生，无需重复创建');return count;};
 depositGoalToAchievement=function(id,event){event?.stopPropagation();const node=getDomainNode(id);if(!node||!['goal','evaluate'].includes(node.nodeType))return false;const state=getDomainState(),record=[...state.records].reverse().find(r=>r.nodeId===id&&r.validated);if(!record){openGoalAcceptance(id);return false;}if(record.goalAchieved===false||record.outcome==='unmet'){showIslandToast('本次目标评估结论为「未达成」，暂不收录为成就；请先通过项目复盘改进，下次达成后再沉淀哦。');return false;}if(node.achievementId&&window.ACHIEVEMENT_STATE.cultivationItems.some(a=>a.id===node.achievementId)){openAchievementDetailModal('cultivation',node.achievementId);return true;}const award=precipitateGoalAchievement(node,record);if(!award)return false;if(node.projectId&&window.currentTertiaryProjId===node.projectId)renderDomainCanvas(node.projectId);if(evidenceSession?.nodeId===node.id&&evidenceSession.saved)renderDomainExecution(node,record,{});notifyIslandStateChanged();showIslandToast('🏆 已将《'+award.title+'》沉淀到成就馆「'+(award.projectTypeLabel||'荣誉')+'」分类！');return true;};
 renderCultivationGroupsHtml=function(items){const keys=[...new Set(['study','dojo','cognition','cultivation',...Object.keys(PAVILION_META).filter(k=>k.startsWith('custom-')),...items.map(x=>x.projectType).filter(k=>k!=='treasury')])];return '<div class="achieve-projects-grid">'+keys.map(key=>{const meta=PAVILION_META[key]||{name:key,icon:'🏆'},list=items.filter(x=>x.projectType===key).sort((a,b)=>b.date.localeCompare(a.date));return '<section class="achieve-grid-cabinet"><h3>'+escapeIslandText(meta.icon+' '+meta.name)+' · '+list.length+'项</h3>'+list.map(a=>'<div class="achieve-compact-tile"><strong>'+escapeIslandText(a.title)+'</strong><p>'+escapeIslandText(a.date)+'</p><button class="ui-btn" onclick="openAchievementDetailModal(\'cultivation\',\''+a.id+'\')">原件与指标</button><button class="ui-btn" onclick="jumpFromAchieveToProjectWorkspace(\''+a.projectType+'\',\''+a.id+'\')">定位源项目</button></div>').join('')+'</section>';}).join('')+'</div>';};
@@ -30488,7 +30535,8 @@ recordLiveTreasuryTransaction=function(){
   treasury.ledger.unshift(record);amountEl.value='';const desc=document.getElementById('treasury-tx-desc-input');if(desc)desc.value='';updateTreasuryLiveDOM();
   domainEvent('treasury.recorded',record.id,(type==='income'?'零用金收入':'零用金支出')+' ¥'+amount.toFixed(2)+' · '+note);showIslandToast('真实收支已记入账本');return record;
 };
-renderTreasuryLedgerRows=function(rows){return rows.length?rows.map(r=>'<tr><td>'+escapeIslandText(String(r.time||'').replace('T',' ').slice(0,16))+'</td><td>'+(r.type==='income'?'收到':'花了')+'</td><td>'+escapeIslandText(r.category)+'</td><td>¥'+Number(r.amount).toFixed(2)+'</td><td>¥'+Number(r.balanceAfter).toFixed(2)+'</td><td>'+escapeIslandText(r.note)+(r.proof?'<br>备注：'+escapeIslandText(r.proof):'')+'</td></tr>').join(''):'<tr><td colspan="6">还没有记过零用钱</td></tr>';};
+function formatLocalLedgerTime(value){const s=String(value||'');if(!s)return '';const d=new Date(s);if(!Number.isFinite(d.getTime()))return s.replace('T',' ').slice(0,16);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+renderTreasuryLedgerRows=function(rows){return rows.length?rows.map(r=>'<tr><td>'+escapeIslandText(formatLocalLedgerTime(r.time))+'</td><td>'+(r.type==='income'?'收到':'花了')+'</td><td>'+escapeIslandText(r.category)+'</td><td>¥'+Number(r.amount).toFixed(2)+'</td><td>¥'+Number(r.balanceAfter).toFixed(2)+'</td><td>'+escapeIslandText(r.note)+(r.proof?'<br>备注：'+escapeIslandText(r.proof):'')+'</td></tr>').join(''):'<tr><td colspan="6">还没有记过零用钱</td></tr>';};
 const domainOldRenderBounty=renderBountyModalAndBillboard;
 renderBountyModalAndBillboard=function(){domainOldRenderBounty();const b=window.BOUNTY_STATE;if(b){const days=Math.max(0,diffGanttDays(domainDate(),b.endDate||domainDate()));const target=document.getElementById('home-bounty-timer');if(target)target.textContent='到期 '+b.endDate+' · 剩余'+days+'天';}const redeem=document.getElementById('bounty-action-redeem-btn');if(redeem&&!document.getElementById('domain-parent-confirm')){const label=document.createElement('label');label.innerHTML='<input type="checkbox" id="domain-parent-confirm">家长已核验实物证据与验收标准';redeem.parentElement.prepend(label);}const body=document.getElementById('bounty-modal-body');if(body){let history=document.getElementById('domain-bounty-history');if(!history){history=document.createElement('div');history.id='domain-bounty-history';body.appendChild(history);}history.innerHTML='<h4>历史契约</h4>'+getDomainState().bounties.map(item=>'<button class="ui-btn" onclick="selectDomainBounty(\''+item.id+'\')">'+escapeIslandText(item.title)+' · '+escapeIslandText(item.status)+'</button>').join('');}};
 function selectDomainBounty(id){window.BOUNTY_STATE=getDomainState().bounties.find(b=>b.id===id)||null;renderBountyModalAndBillboard();}
@@ -30512,7 +30560,7 @@ function openFamilyProfile(){const family=getDomainState().family;document.getEl
 function saveFamilyProfile(){const child=document.getElementById('domain-child').value.trim(),guardians=document.getElementById('domain-guardians').value.trim(),clauses=document.getElementById('domain-clauses').value.split('\n').map(x=>x.trim()).filter(Boolean);if(!child||!guardians||!clauses.length||!document.getElementById('domain-family-signed').checked){showIslandToast('请填写双方姓名和条款，并共同确认签署');return false;}const old=getDomainState().family;getDomainState().family={childName:child,guardianNames:guardians,version:(old.version||0)+1,signedAt:new Date().toISOString(),clauses:clauses.map(text=>({id:old.clauses.find(c=>c.text===text)?.id||domainId('clause'),text})),versions:[...(old.versions||[]),...(old.signedAt?[{...old,versions:undefined}]:[])]};document.getElementById('domain-family-editor').remove();openFamilyPactModal();domainEvent('family.signed',String(getDomainState().family.version),'亲子共同签署公约版本 '+getDomainState().family.version);return true;}
 openFamilyPactModal=function(){const modal=document.getElementById('family-pact-modal'),f=getDomainState().family;modal.innerHTML='<div class="note-card-box domain-pact-sheet"><h2>亲子公约 · '+(f.signedAt?'第'+f.version+'版':'尚未签署')+'</h2><p>孩子：'+escapeIslandText(f.childName||'未填写')+'；监护人：'+escapeIslandText(f.guardianNames||'未填写')+'</p><p>签署时间：'+escapeIslandText(f.signedAt||'尚无共同签署记录')+'</p><ol>'+f.clauses.map(c=>'<li>'+escapeIslandText(c.text)+'</li>').join('')+'</ol><button class="ui-btn" onclick="openFamilyProfile()">维护家庭档案与条款</button><button class="ui-btn" onclick="printFamilyPact()">导出公约档案</button><section id="pact-violation-console"><h3>亲子共同确认 · 违约事实与补救</h3><select id="pact-violation-clause">'+f.clauses.map(c=>'<option value="'+c.id+'">'+escapeIslandText(c.text)+'</option>').join('')+'</select><input id="pact-violation-reason" placeholder="客观事实"><label><input type="checkbox" id="pact-violation-confirm-chk">双方已平静核实事实</label><button class="ui-btn" onclick="submitPactViolationAdjudication()">登记并派发七日补救</button><div id="pact-violation-history-list">'+window.USER_PROFILE_STATE.violationRecords.map(r=>'<p>'+escapeIslandText(r.reason)+' · '+escapeIslandText(r.time||r.date)+'</p>').join('')+'</div></section><button class="ui-btn" onclick="closeFamilyPactModal()">关闭</button></div>';modal.style.display='flex';};
 renderTreeSpecializedWorkspace=function(){const f=getDomainState().family;return '<div class="note-card-box"><h2>已共同确立的行为规范</h2><p>'+(f.signedAt?'公约版本 '+f.version+'，双方共同签署于 '+escapeIslandText(f.signedAt):'尚未共同确立家庭条款。经典资料可供讨论，不代表已签署。')+'</p><ol>'+f.clauses.map(c=>'<li>'+escapeIslandText(c.text)+'</li>').join('')+'</ol><button class="ui-btn" onclick="openFamilyPactModal()">公约全文与共同裁决</button><button class="ui-btn" onclick="openDaxuePhilosophyModal()">经典参考资料</button></div>';};
-submitPactViolationAdjudication=function(){const s=getDomainState(),f=s.family,reason=document.getElementById('pact-violation-reason')?.value.trim(),clauseId=document.getElementById('pact-violation-clause')?.value,clause=f.clauses.find(c=>c.id===clauseId);if(!f.signedAt||!clause||!reason||!document.getElementById('pact-violation-confirm-chk')?.checked){showIslandToast('请先共同确立条款，再核实事实并确认');return false;}const id=domainId('violation'),project={id:domainId('project'),title:'七日修身弥补 · '+clause.text.slice(0,12),pavilion:'cultivation',category:'修身立宪',desc:reason,startDate:domainDate(),endDate:domainShift(domainDate(),6),completedDays:[],isArchived:false,sourceViolationId:id};s.projects.push(project);const node=domainNode({title:'每日慎独践行与复盘',archetype:'habit',frequency:'daily',evidenceType:'text',checklistItems:['核验已约定条款：'+clause.text,'落实当天改善行动'],description:reason},project);s.nodesByProject[project.id]=[node];window.PROJECT_CANVAS_STORE[project.id]={nodes:[node],edges:[],cardsHtml:''};const record={id,date:domainDate(),time:new Date().toISOString(),clauseId,clause:clause.text,reason,familyVersion:f.version,remedyProjectId:project.id};window.USER_PROFILE_STATE.violationRecords.unshift(record);window.USER_PROFILE_STATE.violationCount=window.USER_PROFILE_STATE.violationRecords.length;domainEvent('pact.violation',id,'共同确认违约并派发七日补救：'+reason,{projectId:project.id});refreshDomainProjections();openFamilyPactModal();return record;};
+submitPactViolationAdjudication=function(){const s=getDomainState(),f=s.family,reason=document.getElementById('pact-violation-reason')?.value.trim(),clauseId=document.getElementById('pact-violation-clause')?.value,clause=f.clauses.find(c=>c.id===clauseId);if(!f.signedAt||!clause||!reason||!document.getElementById('pact-violation-confirm-chk')?.checked){showIslandToast('请先共同确立条款，再核实事实并确认');return false;}const id=domainId('violation'),project={id:domainId('project'),title:'七日修身弥补 · '+clause.text.slice(0,12),pavilion:'cultivation',category:'修身立宪',desc:reason,startDate:domainDate(),endDate:domainShift(domainDate(),6),completedDays:[],isArchived:false,sourceViolationId:id};s.projects.push(project);const node=domainNode({title:'每日慎独践行与复盘',archetype:'habit',plannedDate:domainDate(),endDate:domainShift(domainDate(),6),frequency:'daily',evidenceType:'text',checklistItems:['核验已约定条款：'+clause.text,'落实当天改善行动'],description:reason},project);s.nodesByProject[project.id]=[node];window.PROJECT_CANVAS_STORE[project.id]={nodes:[node],edges:[],cardsHtml:''};const record={id,date:domainDate(),time:new Date().toISOString(),clauseId,clause:clause.text,reason,familyVersion:f.version,remedyProjectId:project.id};window.USER_PROFILE_STATE.violationRecords.unshift(record);window.USER_PROFILE_STATE.violationCount=window.USER_PROFILE_STATE.violationRecords.length;domainEvent('pact.violation',id,'共同确认违约并派发七日补救：'+reason,{projectId:project.id});refreshDomainProjections();openFamilyPactModal();return record;};
 
 renderGanttChart=function(){return renderProjectWorkspace();};
 const domainDataGantt=renderGanttChart;
@@ -30644,7 +30692,8 @@ function planningCardSettings(node,locked=false,recordsCount=0){
   let fields=(locked?'<p class="node-lock-notice">🔒 该一次性节点已完成打卡，所有规划参数与打卡记录均已锁定，不可更改。</p>':(recordsCount?'<p class="node-lock-notice">🔒 历史 '+recordsCount+' 条已打卡记录已永久锁定，下方修改仅影响未来未执行日期。</p>':''))
     +'<label>节点名称'+planningCardInput(node,'title',node.title,'text','maxlength="30"',locked)+'</label>';
   if(node.nodeType!=='text'){
-    fields+='<div class="node-setting-grid"><label>'+(node.frequency==='once'?'计划日期':'开始日期')+planningCardInput(node,'plannedDate',node.plannedDate,'date','',locked)+'</label><label>执行频次<select data-node-field="frequency"'+dis+' onchange="'+planningCardAction('updateDomainNode('+JSON.stringify(node.id)+',"frequency",this.value)')+'">'+Object.entries(frequencyNames).map(([key,name])=>'<option value="'+key+'"'+(key===node.frequency?' selected':'')+'>'+name+'</option>').join('')+'</select></label></div>';
+    const freqOpts=node.nodeType==='evaluate'?{once:'一次性'}:frequencyNames;
+    fields+='<div class="node-setting-grid"><label>'+(node.frequency==='once'?'计划日期':'开始日期')+planningCardInput(node,'plannedDate',node.plannedDate,'date','',locked)+'</label><label>执行频次<select data-node-field="frequency"'+(locked||node.nodeType==='evaluate'?' disabled':'')+' onchange="'+planningCardAction('updateDomainNode('+JSON.stringify(node.id)+',"frequency",this.value)')+'">'+Object.entries(freqOpts).map(([key,name])=>'<option value="'+key+'"'+(key===node.frequency?' selected':'')+'>'+name+'</option>').join('')+'</select></label></div>';
     if(node.frequency!=='once'){
       fields+='<div class="node-setting-grid"><label>循环结束日期'+planningCardInput(node,'endDate',effEnd,'date','',locked)+'</label><small style="align-self:end;color:#78644d;">项目起止时间会自动同步卡片日期</small></div>';
     }
@@ -30909,7 +30958,8 @@ function renderNodeCreatorCard(){
     const options=(getDomainState().nodesByProject[project.id]||[]).filter(n=>n.isCheckinNode&&n.status!=='archived');
     const effEnd=d.frequency==='once'?'':(domainValidDate(d.endDate)&&d.endDate>=d.plannedDate?d.endDate:domainShift(d.plannedDate||domainDate(),6));
     const dateSpan=d.frequency!=='once'&&effEnd?(d.plannedDate+'～'+effEnd):(d.plannedDate||'未排期');
-    html+='<details class="node-creator-settings"'+(d.settingsOpen?' open':'')+'><summary>哪天做、需要留下什么 <span>'+escapeIslandText(dateSpan)+' · '+({once:'一次性',daily:'每日',weekdays:'工作日',weekly:'每周'}[d.frequency])+'</span></summary><div class="node-creator-settings-body"><div class="node-creator-field-grid">'+nodeCreatorField('plannedDate',d.frequency==='once'?'计划日期':'开始日期',d.plannedDate,{type:'date'})+nodeCreatorOptions('frequency','多久做一次',d.frequency,{once:'一次性',daily:'每日',weekdays:'工作日',weekly:'每周'},'onchange="handleNodeCreatorFrequencyChange()"')+'</div>'+(d.frequency!=='once'?'<div class="node-creator-field-grid">'+nodeCreatorField('endDate','循环结束日期',effEnd,{type:'date'})+'<span class="growth-muted" style="align-self:end;font-size:12px;">项目起止时间会自动同步卡片日期</span></div>':'')+'<div class="node-creator-field-grid"><label class="node-creator-execution"><input type="checkbox" data-creator-field="isCheckinNode"'+(d.isCheckinNode?' checked':'')+'>放到今天要做的事</label>'+nodeCreatorOptions('evidenceType','需要留下什么',d.evidenceType,{none:'无需附件',text:'文字说明',photo:'照片',video:'视频',audio:'音频'})+'</div><fieldset class="node-creator-dependencies" data-creator-dependencies><legend>需要先做完哪些事（选填）</legend>'+[...options,...d.dependencies.filter(id=>!options.some(n=>n.id===id)).map(id=>({id,title:getDomainNode(id)?.title||'已经移除的安排'}))].map(n=>'<label><input type="checkbox" data-creator-dependency value="'+escapeIslandText(n.id)+'"'+(d.dependencies.includes(n.id)?' checked':'')+'>'+escapeIslandText(n.title)+'</label>').join('')+'<p>没有先后顺序，就不用选。</p></fieldset></div></details>';
+    const freqOptions=type==='evaluate'?{once:'一次性'}:{once:'一次性',daily:'每日',weekdays:'工作日',weekly:'每周'};
+    html+='<details class="node-creator-settings"'+(d.settingsOpen?' open':'')+'><summary>哪天做、需要留下什么 <span>'+escapeIslandText(dateSpan)+' · '+({once:'一次性',daily:'每日',weekdays:'工作日',weekly:'每周'}[d.frequency])+'</span></summary><div class="node-creator-settings-body"><div class="node-creator-field-grid">'+nodeCreatorField('plannedDate',d.frequency==='once'?'计划日期':'开始日期',d.plannedDate,{type:'date'})+nodeCreatorOptions('frequency','多久做一次',type==='evaluate'?'once':d.frequency,freqOptions,'onchange="handleNodeCreatorFrequencyChange()"')+'</div>'+(type!=='evaluate'&&d.frequency!=='once'?'<div class="node-creator-field-grid">'+nodeCreatorField('endDate','循环结束日期',effEnd,{type:'date'})+'<span class="growth-muted" style="align-self:end;font-size:12px;">项目起止时间会自动同步卡片日期</span></div>':'')+'<div class="node-creator-field-grid"><label class="node-creator-execution"><input type="checkbox" data-creator-field="isCheckinNode"'+(d.isCheckinNode?' checked':'')+'>放到今天要做的事</label>'+nodeCreatorOptions('evidenceType','需要留下什么',d.evidenceType,{none:'无需附件',text:'文字说明',photo:'照片',video:'视频',audio:'音频'})+'</div><fieldset class="node-creator-dependencies" data-creator-dependencies><legend>需要先做完哪些事（选填）</legend>'+[...options,...d.dependencies.filter(id=>!options.some(n=>n.id===id)).map(id=>({id,title:getDomainNode(id)?.title||'已经移除的安排'}))].map(n=>'<label><input type="checkbox" data-creator-dependency value="'+escapeIslandText(n.id)+'"'+(d.dependencies.includes(n.id)?' checked':'')+'>'+escapeIslandText(n.title)+'</label>').join('')+'<p>没有先后顺序，就不用选。</p></fieldset></div></details>';
   }
   panel.dataset.nodeType=type;panel.setAttribute('aria-labelledby','node-creator-tab-'+type);panel.innerHTML=html;
   document.querySelectorAll('#modal-tertiary-add-node [data-creator-type]').forEach(tab=>{const active=tab.dataset.creatorType===type;tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;});
@@ -31483,8 +31533,7 @@ switchHomeGlobalView=function(view){
   restoringCanvasViewport=true;try{canvasSwitchHome(view);if(currentGlobalView==='plan'&&canvasValidViewport(saved))writePlanViewport(saved);}finally{restoringCanvasViewport=false;}
   if(stage)stage.dataset.canvasMode=currentGlobalView;
 };
-const canvasRenderBounty=renderBountyModalAndBillboard;
-renderBountyModalAndBillboard=function(){canvasRenderBounty();const billboard=document.getElementById('home-bounty-billboard');if(billboard)billboard.hidden=!window.BOUNTY_STATE;};
+// Home bounty billboard visibility is managed solely by syncBountyDialogPresentation() in bountyDialog.js.
 function writeMindmapViewport(v){window.tertiaryPanX=v.x;window.tertiaryPanY=v.y;window.tertiaryZoom=v.zoom;applyTertiaryTransform();positionCanvasEdgePopover();}
 function zoomCanvasViewport(stage,read,write,factor){if(stage){stage._cancelCanvasWheel?.();write(canvasZoomAt(read(),factor,{x:stage.clientWidth/2,y:stage.clientHeight/2}));}}
 zoomIslandCanvas=function(factor){zoomCanvasViewport(document.getElementById('island-canvas-stage'),readPlanViewport,writePlanViewport,factor);};
@@ -32318,7 +32367,7 @@ renderHomeExecutionQueue=function(...args){growthHomeQueue(...args);refreshGrowt
 const growthRestoreViews=restoreBusinessViews;
 restoreBusinessViews=function(){growthRestoreViews();const note=window.NOTE_STATE;if(!note.subjectiveSchemaVersion){note.currentMood=null;note.currentEnergy=null;note.subjectiveSchemaVersion=1;}growthData();refreshGrowthHome();};
 const growthMediaList=allDomainMedia;
-allDomainMedia=function(){const data=growthData(),note=window.NOTE_STATE;return [...growthMediaList(),...getHighlightDraftMedia(),...(data.draft?.media||[]),...data.observations.flatMap(o=>o.media||[]),...(data.principles||[]).flatMap(p=>[...(p.media||[]),...(p.versions||[]).flatMap(v=>v.media||[])]),...(window.INQUIRY_POOL_STATE||[]).flatMap(i=>i.media||[]),...(window.__inquiryDraftMedia||[]),...Object.values(note.historyDrafts||{}).flatMap(d=>d.media||[]),...note.historyEntries.flatMap(e=>(e.versions||[]).flatMap(v=>v.media||[]))];};
+allDomainMedia=function(){const data=growthData(),note=window.NOTE_STATE;return [...growthMediaList(),...getHighlightDraftMedia(),...(data.draft?.media||[]),...(data.principleDraft?.media||[]),...(typeof principleEditorSession!=='undefined'&&principleEditorSession?.media?principleEditorSession.media:[]),...data.observations.flatMap(o=>o.media||[]),...(data.principles||[]).flatMap(p=>[...(p.media||[]),...(p.versions||[]).flatMap(v=>v.media||[])]),...(window.INQUIRY_POOL_STATE||[]).flatMap(i=>i.media||[]),...(window.__inquiryDraftMedia||[]),...Object.values(note.historyDrafts||{}).flatMap(d=>d.media||[]),...note.historyEntries.flatMap(e=>(e.versions||[]).flatMap(v=>v.media||[]))];};
 const growthInspectDate=inspectMonthDate;
 inspectMonthDate=function(...args){growthInspectDate(...args);const date=window.activeDomainInspectorDate,container=document.getElementById('domain-actual-deliveries');if(!container)return;
   const entries=currentHistoryEntries().filter(entry=>entry.date===date);
@@ -32385,7 +32434,7 @@ sealDomainJournal=function(draft=false){
   if(!draft&&!text.trim()&&!working.media?.length&&working.mood==null&&working.energy==null){showIslandToast('写一句话、选一个感受或留下一段录音就可以。');return false;}
   if(mediaJobs.has('journal:'+date)){showIslandToast('附件还在保存，请稍等。');return false;}
   const index=note.historyEntries.findIndex(e=>e.date===date),previous=note.historyEntries[index];
-  const content={text,mood:working.mood??null,energy:working.energy??null,media:working.media||[],autoLogs:working.autoLogs||[],draft};
+  const content={text,mood:working.mood??null,energy:working.energy??null,media:(working.media||[]).map(m=>({...m})),autoLogs:(working.autoLogs||[]).map(l=>typeof l==='object'&&l?{...l}:l),draft};
   if(previous&&JSON.stringify(content)===JSON.stringify(Object.fromEntries(Object.keys(content).map(key=>[key,previous[key]]))))return previous;
   const entry={...content,id:previous?.id||'entry-'+date,date,updatedAt:new Date().toISOString(),subjectiveSource:'child',versions:[...(previous?.versions||[]),...(previous?[{...previous,versions:undefined}]:[])]};
   if(index>=0)note.historyEntries.splice(index,1,entry);else note.historyEntries.unshift(entry);
@@ -32498,6 +32547,7 @@ convertInquiryToPlan=function(id){
   const action=document.getElementById('growth-inquiry-action-'+inquiry.id)?.value.trim()||'先观察一件相关的小事';
   const project={id:domainId('project'),title:('试一试 · '+inquiry.question).slice(0,30),desc:'来自自己的问题：'+inquiry.question,pavilion:'cultivation',category:'修身立宪',startDate:domainDate(),endDate:domainShift(domainDate(),6),sourceInquiryId:inquiry.id,completedDays:[],isArchived:false,createdAt:new Date().toISOString()};
   const node=domainNode({title:action.slice(0,30),nodeType:'custom',plannedDate:domainDate(),evidenceType:'none',description:action,customFieldsSchema:[{key:'observation',label:'我实际试了什么或观察到了什么',type:'text',required:true}]},project);
+  syncProjectDerivedDates(project,[node]);
   state.projects.push(project);state.nodesByProject[project.id]=[node];window.PROJECT_CANVAS_STORE[project.id]={nodes:[node],edges:[],cardsHtml:''};inquiry.converted=true;inquiry.linkedProjectId=project.id;if(!['resolved','resting'].includes(inquiry.resolutionStatus))inquiry.resolutionStatus='practicing';closeInquiryModal();refreshDomainProjections();if(typeof updatePavilionBadges==='function')updatePavilionBadges();enterTertiaryWorkspace(project.id);domainEvent('inquiry.converted',inquiry.id,'把自己的一个小行动放进计划',{projectId:project.id});return project.id;
 };
 function saveInquiryFeedback(id){
@@ -32529,8 +32579,9 @@ openFamilyPactModal=function(){
 submitPactViolationAdjudication=function(){
   const state=getDomainState(),f=state.family,reason=document.getElementById('pact-violation-reason')?.value.trim(),clause=f.clauses.find(c=>c.id===document.getElementById('pact-violation-clause')?.value),action=document.getElementById('pact-remedy-action')?.value.trim(),days=Number(document.getElementById('pact-remedy-days')?.value??1);
   if(!f.signedAt||!clause||!reason||!action||!Number.isInteger(days)||days<1||days>30||!document.getElementById('pact-violation-confirm-chk')?.checked){showIslandToast('请共同确认事实、具体改善行动和1～30天的安排。');return false;}
-  const id=domainId('repair'),project={id:domainId('project'),title:('一起改善 · '+action).slice(0,30),pavilion:'cultivation',category:'修身立宪',desc:reason,startDate:domainDate(),endDate:domainShift(domainDate(),days-1),completedDays:[],isArchived:false,sourceViolationId:id};
-  const node=domainNode({title:action.slice(0,30),nodeType:'habit',frequency:days===1?'once':'daily',evidenceType:'none',description:'责任主体：'+(clauseActorNames[clause.actor]||'孩子')+'。'+reason,checklistItems:[action]},project);
+  const id=domainId('repair'),repairEnd=domainShift(domainDate(),days-1),project={id:domainId('project'),title:('一起改善 · '+action).slice(0,30),pavilion:'cultivation',category:'修身立宪',desc:reason,startDate:domainDate(),endDate:repairEnd,completedDays:[],isArchived:false,sourceViolationId:id};
+  const node=domainNode({title:action.slice(0,30),nodeType:'habit',plannedDate:domainDate(),endDate:days===1?'':repairEnd,frequency:days===1?'once':'daily',evidenceType:'none',description:'责任主体：'+(clauseActorNames[clause.actor]||'孩子')+'。'+reason,checklistItems:[action]},project);
+  syncProjectDerivedDates(project,[node]);
   state.projects.push(project);state.nodesByProject[project.id]=[node];window.PROJECT_CANVAS_STORE[project.id]={nodes:[node],edges:[],cardsHtml:''};
   const record={id,date:domainDate(),time:new Date().toISOString(),clauseId:clause.id,clause:clause.text,actor:clause.actor||'child',reason,familyVersion:f.version,remedyProjectId:project.id,repairStatus:'planned'};window.USER_PROFILE_STATE.violationRecords.unshift(record);window.USER_PROFILE_STATE.violationCount=window.USER_PROFILE_STATE.violationRecords.length;domainEvent('family.repair-planned',id,'共同约定了一个改善行动',{projectId:project.id});refreshDomainProjections();if(typeof updatePavilionBadges==='function')updatePavilionBadges();openFamilyPactModal();return record;
 };
@@ -33164,7 +33215,7 @@ function bountyProjectExecutionReport(bounty) {
   const latestEval = evalRecords.length ? evalRecords[evalRecords.length - 1] : null;
   const goalOutcome = latestEval ? (latestEval.goalAchieved === true ? 'achieved' : 'unmet') : 'pending';
   const totalMinutes = Math.floor(records.reduce((s, r) => s + (Number(r.focusSeconds) || 0), 0) / 60);
-  const passedCount = records.filter(r => r.validated === true).length;
+  const passedCount = records.filter(r => r.validated === true && r.goalAchieved !== false && r.outcome !== 'unmet').length;
   const seenPaths = new Set();
   const media = [];
   for (const m of [...(bounty?.evidence || []), ...records.flatMap(r => r.media || [])]) {
@@ -33172,7 +33223,7 @@ function bountyProjectExecutionReport(bounty) {
     seenPaths.add(m.path);
     media.push(m);
   }
-  const projectEnded = !!(project && (project.isArchived || project.status === 'ended' || progress?.complete || domainDate() > (project.endDate || '')));
+  const projectEnded = !!(project && (project.isArchived || project.status === 'ended' || progress?.complete || (domainValidDate(project.endDate) && domainDate() > project.endDate)));
   return { project, progress, records, evalNodes, evalRecords, latestEval, goalOutcome, reviewRecords, totalMinutes, passedCount, media, projectEnded };
 }
 function submitBountySummaryEmail() {
@@ -33198,7 +33249,7 @@ function openBountySubmissionMail() {
   } else if (report.project) {
     goalLines.push('- 关联项目尚未提交目标评估节点记录（请参考下方执行记录核验）');
   }
-  const recLines = report.records.slice(-15).map(r => '- ' + r.date + ' ' + r.title + (r.validated ? '（已验收' + (r.focusSeconds ? ' · ' + Math.round(r.focusSeconds / 60) + '分钟' : '') + '）' : '（真实尝试）') + (r.reflection ? '：' + String(r.reflection).slice(0, 70) : ''));
+  const recLines = report.records.slice(-15).map(r => '- ' + r.date + ' ' + r.title + (r.validated ? ((r.goalAchieved === false || r.outcome === 'unmet') ? '（评估未达成）' : '（已验收' + (r.focusSeconds ? ' · ' + Math.round(r.focusSeconds / 60) + '分钟' : '') + '）') : '（真实尝试）') + (r.reflection ? '：' + String(r.reflection).slice(0, 70) : ''));
   const today = domainDate();
   const isDue = today >= (b.endDate || today) || report.projectEnded;
   const existingThread = familyMailboxState().threads.find(t => t.bountyId === b.id);
@@ -33253,6 +33304,15 @@ function acceptBountyAndComposeMail() {
     body: '爸爸妈妈好！\n我已经在平板上接受了这次悬赏挑战《' + b.title + '》（验收标准：' + b.criteria + '；约定心愿：' + (b.reward || '共同约定') + '；到期日：' + b.endDate + '）。\n接下来我会在「' + pavName + '」创建项目并规划具体任务，项目结束后把执行记录和目标达成情况汇总发邮件给你们核验！'
   });
 }
+function isPostSubmissionBountyReply(bounty, msg) {
+  if (!bounty || !msg || msg.direction !== 'inbound' || msg.isNewBountyProposal) return false;
+  if (!bounty.submittedAt) return false;
+  if (bounty.submittedMailId && msg.inReplyTo && msg.inReplyTo === bounty.submittedMailId) return true;
+  const msgTs = Date.parse(msg.receivedAt || msg.createdAt || '');
+  const subTs = Date.parse(bounty.submittedAt);
+  if (Number.isFinite(msgTs) && Number.isFinite(subTs) && msgTs < subTs - 1000) return false;
+  return true;
+}
 function markBountyAchievedFromMail(messageId) {
   const state = getDomainState(), box = familyMailboxState(), msg = box.messages.find(m => m.id === messageId);
   if (!msg) return false;
@@ -33262,6 +33322,10 @@ function markBountyAchievedFromMail(messageId) {
   if (bounty.status !== 'accepted') { showIslandToast('这条悬赏契约当前不在待家长核验状态。'); return false; }
   if (!bounty.submittedAt) {
     showIslandToast('请先点击「汇总成果发给家长」提交项目成果，待家长核验回复后再标记已达标。');
+    return false;
+  }
+  if (!isPostSubmissionBountyReply(bounty, msg)) {
+    showIslandToast('这封家长来信早于本次成果汇总提交时间，请等待家长对最新成果汇总的核验回复。');
     return false;
   }
   const parsed = parseBountyDecisionFromMail(msg, bounty.reward);
@@ -33300,6 +33364,14 @@ function markBountyUnmetFromMail(messageId) {
   if (!bounty) { showIslandToast('这封邮件未关联到具体的悬赏契约（缺少悬赏标识），为防误操作已拦截。'); return false; }
   if (bounty.status !== 'accepted') { showIslandToast('这条悬赏契约当前不在待家长核验状态。'); return false; }
   const parsed = parseBountyDecisionFromMail(msg, bounty.reward);
+  if (bounty.submittedAt && !isPostSubmissionBountyReply(bounty, msg)) {
+    showIslandToast('这封家长来信早于本次成果汇总提交时间，请等待家长对最新成果汇总的核验回复。');
+    return false;
+  }
+  if (!bounty.submittedAt && parsed.decision !== 'needs_work') {
+    showIslandToast('这封家长来信并非未达标核验结论。');
+    return false;
+  }
   bounty.status = 'unmet';
   bounty.verifiedByEmailId = msg.remoteMessageId || msg.id;
   bounty.verifiedByEmailFrom = msg.from || msg.senderName || '';
@@ -33515,8 +33587,9 @@ function renderBountyMailPanel() {
         : report.goalOutcome === 'unmet' ? '🏁 目标评估：❌ 未达标'
         : '🏁 目标评估：⏳ 待评估';
       const pStateLabel = p.isArchived ? '已归档' : ({ paused: '已暂停', ended: '已结束' }[p.status] || '进行中');
+      const pSpanText = p.startDate && p.endDate ? (p.startDate + ' ～ ' + p.endDate) : '待脑图排期';
       projGuide.innerHTML = '<h3>🧭 关联场馆项目与执行情况</h3>'
-        + '<p><strong>' + escapeIslandText((PAVILION_META[p.pavilion]?.icon || '🧭') + ' ' + pavName + ' · 《' + p.title + '》') + '</strong>（' + escapeIslandText(p.startDate + ' ～ ' + p.endDate + ' · ' + pStateLabel) + '）</p>'
+        + '<p><strong>' + escapeIslandText((PAVILION_META[p.pavilion]?.icon || '🧭') + ' ' + pavName + ' · 《' + p.title + '》') + '</strong>（' + escapeIslandText(pSpanText + ' · ' + pStateLabel) + '）</p>'
         + '<p class="growth-muted">节点验收进度：<strong>' + (prog?.progress ?? 0) + '%</strong>（' + (prog?.completedNodesCount ?? 0) + '/' + (prog?.totalNodesCount ?? 0) + ' 节点） · 执行记录 <strong>' + report.records.length + '</strong> 条（累计专注 ' + report.totalMinutes + ' 分钟，物证 ' + report.media.length + ' 份） · ' + evalBadge + '</p>'
         + '<div class="mailbox-toolbar">'
         + growthAction('🗺️ 打开项目脑图继续规划/查看', 'closeBountyModal();enterTertiaryWorkspace(' + JSON.stringify(p.id) + ')', b.status !== 'accepted')
@@ -33532,7 +33605,7 @@ function renderBountyMailPanel() {
         + growthAction('🧭 前往「' + pavName + '」手动新建项目', 'closeBountyModal();enterSecondaryWorkspace(' + JSON.stringify(pavId) + ',\'gantt\')', true)
         + '</div>'
         + (candidates.length
-          ? '<div class="bounty-project-link-row"><select id="bounty-link-project-select">' + candidates.map(p => '<option value="' + escapeIslandText(p.id) + '">' + escapeIslandText(p.title + '（' + p.startDate + ' ～ ' + p.endDate + '）') + '</option>').join('') + '</select>' + growthAction('🔗 关联此项目', 'linkProjectToBounty(' + JSON.stringify(b.id) + ')', true) + '</div>'
+          ? '<div class="bounty-project-link-row"><select id="bounty-link-project-select">' + candidates.map(p => '<option value="' + escapeIslandText(p.id) + '">' + escapeIslandText(p.title + '（' + (p.startDate && p.endDate ? p.startDate + ' ～ ' + p.endDate : '待脑图排期') + '）') + '</option>').join('') + '</select>' + growthAction('🔗 关联此项目', 'linkProjectToBounty(' + JSON.stringify(b.id) + ')', true) + '</div>'
           : '');
     } else {
       projGuide.hidden = true;
@@ -33582,7 +33655,7 @@ function renderBountyMailPanel() {
   if (!b) { panel.hidden = true; return; }
   panel.hidden = false;
   const msgs = (box.messages || []).filter(m => m.bountyId === b.id).sort((a, b2) => String(b2.createdAt || '').localeCompare(String(a.createdAt || '')));
-  const parentReplies = msgs.filter(m => m.direction === 'inbound' && !m.isNewBountyProposal);
+  const parentReplies = msgs.filter(m => m.direction === 'inbound' && !m.isNewBountyProposal && (!b.submittedAt || isPostSubmissionBountyReply(b, m)));
   const latestReply = parentReplies[0] || null;
   const latestDecision = latestReply ? parseBountyDecisionFromMail(latestReply, b.reward) : null;
 
@@ -33688,7 +33761,7 @@ function openBatchScheduleManager(){
   const lockedCount=allCheckinNodes.length-nodes.length;
   const span=projectMindmapPlanSpan(project,getDomainState().nodesByProject[project.id]||[]);
   const cycleDesc=span.fromMindmap?(span.startDate+' ～ '+span.endDate):'由卡片日期自动决定';
-  growthDialog('batch-schedule-dialog','批量调整未来计划','<p>'+escapeIslandText(project.title)+' · '+cycleDesc+'</p><p>先选择节点，再预览影响。已有真实记录的日期保留原计划，不能批量标为已完成。'+(lockedCount?'（已自动隐藏 '+lockedCount+' 个已完成打卡并锁定的节点）':'')+'</p><div class="batch-select-tools">'+growthAction('选择下列全部节点','selectAllBatchSchedule(true)',true)+growthAction('取消选择','selectAllBatchSchedule(false)',true)+'<span id="batch-schedule-count" aria-live="polite">已选0项</span></div><div class="batch-object-list">'+(nodes.map(n=>batchSelectionLabel(n.id,'<strong>'+escapeIslandText(n.title)+'</strong><small>'+escapeIslandText(n.plannedDate+(n.frequency!=='once'&&n.endDate?'～'+n.endDate:''))+' · '+escapeIslandText(n.frequency)+'</small>','toggleBatchScheduleNode('+JSON.stringify(n.id)+',this.checked)',false,'data-batch-node')).join('')||'<p class="growth-muted">当前没有待调整的未完成节点。</p>')+'</div><div class="growth-two-col">'+growthInput('batch-schedule-from','从哪一天开始生效',domainDate(),'date')+'<label class="growth-field">未来执行频次<select id="batch-schedule-frequency"><option value="">保持各自的频次</option><option value="once">一次性</option><option value="daily">每日</option><option value="weekdays">工作日</option><option value="weekly">每周</option></select></label></div><label class="growth-field">调整方式<select id="batch-schedule-mode"><option value="shift">按天数整体移动</option><option value="fixed">统一设置下一次计划日</option></select></label><div class="growth-two-col">'+growthInput('batch-schedule-days','移动天数（正数后移，负数提前）',1,'number')+growthInput('batch-schedule-date','统一的新计划日',domainDate(),'date')+'</div>'+growthAction('预览调整','previewBatchSchedule()')+'<div id="batch-schedule-preview" role="status"></div>');
+  growthDialog('batch-schedule-dialog','批量调整未来计划','<p>'+escapeIslandText(project.title)+' · '+cycleDesc+'</p><p>先选择节点，再预览影响。已有真实记录的日期保留原计划，不能批量标为已完成。'+(lockedCount?'（已自动隐藏 '+lockedCount+' 个已完成打卡并锁定的节点）':'')+'</p><div class="batch-select-tools">'+growthAction('选择下列全部节点','selectAllBatchSchedule(true)',true)+growthAction('取消选择','selectAllBatchSchedule(false)',true)+'<span id="batch-schedule-count" aria-live="polite">已选0项</span></div><div class="batch-object-list">'+(nodes.map(n=>batchSelectionLabel(n.id,'<strong>'+escapeIslandText(n.title)+'</strong><small>'+escapeIslandText(n.plannedDate+(n.frequency!=='once'&&n.endDate?'～'+n.endDate:''))+' · '+escapeIslandText(n.frequency)+'</small>','toggleBatchScheduleNode('+JSON.stringify(n.id)+',this.checked)',false,'data-batch-node')).join('')||'<p class="growth-muted">当前没有待调整的未完成节点。</p>')+'</div><div class="growth-two-col">'+growthInput('batch-schedule-from','从哪一天开始生效',domainDate(),'date')+'<label class="growth-field">未来执行频次<select id="batch-schedule-frequency"><option value="">保持各自的频次</option><option value="once">一次性</option><option value="daily">每日</option><option value="weekdays">工作日</option><option value="weekly">每周</option></select></label></div><label class="growth-field">调整方式<select id="batch-schedule-mode"><option value="shift">按天数整体移动</option><option value="fixed">统一设置下一次计划日</option></select></label><div class="growth-two-col">'+growthInput('batch-schedule-days','移动天数（正数后移，负数提前）',1,'number')+growthInput('batch-schedule-date','统一的新计划日',domainDate(),'date')+'</div>'+growthInput('batch-schedule-end','循环结束日期（选填，留空则按原规则推算）','','date')+growthAction('预览调整','previewBatchSchedule()')+'<div id="batch-schedule-preview" role="status"></div>');
   document.getElementById('batch-schedule-from').min=domainDate();return true;
 }
 function invalidateBatchSchedulePreview(event){if(event.target.matches('input:not([type=checkbox]),select')){if(batchScheduleSession)batchScheduleSession.preview=null;document.getElementById('batch-schedule-preview')?.replaceChildren();}}
@@ -33696,7 +33769,7 @@ function toggleBatchScheduleNode(id,checked){const s=batchScheduleSession;if(!s)
 function selectAllBatchSchedule(checked){document.querySelectorAll('#batch-schedule-dialog [data-batch-node]').forEach(input=>{input.checked=checked;toggleBatchScheduleNode(input.value,checked);});}
 function previewBatchSchedule(){
   const s=batchScheduleSession;if(!s)return false;
-  const request={fromDate:document.getElementById('batch-schedule-from').value,mode:document.getElementById('batch-schedule-mode').value,days:Number(document.getElementById('batch-schedule-days').value),date:document.getElementById('batch-schedule-date').value,frequency:document.getElementById('batch-schedule-frequency').value};
+  const request={fromDate:document.getElementById('batch-schedule-from').value,mode:document.getElementById('batch-schedule-mode').value,days:Number(document.getElementById('batch-schedule-days').value),date:document.getElementById('batch-schedule-date').value,endDate:document.getElementById('batch-schedule-end')?.value||'',frequency:document.getElementById('batch-schedule-frequency').value};
   s.preview=previewScheduleBatch(getDomainState(),s.projectId,[...s.selected],request);s.preview.ids=[...s.selected];
   const p=s.preview;document.getElementById('batch-schedule-preview').innerHTML='<h3>将调整'+p.changes.length+'项，跳过'+p.skipped.length+'项</h3>'+p.errors.map(text=>'<p class="batch-error">'+escapeIslandText(text)+'</p>').join('')+p.changes.map(c=>'<p>'+escapeIslandText(c.title)+'：'+c.beforeDate+' → '+c.afterDate+'；从 '+c.effectiveFrom+' 生效；未来实例 '+c.beforeCount+' → '+c.afterCount+'</p>').join('')+p.skipped.map(c=>'<p>'+escapeIslandText(c.title)+'：'+escapeIslandText(c.reason)+'</p>').join('')+(!p.errors.length&&p.changes.length?growthAction('确认调整这'+p.changes.length+'项','applyBatchSchedule()'):'');
   return p;
@@ -33850,7 +33923,10 @@ updateDomainNode=function(id,key,value){
   if(typeof isNodeCheckinLocked==='function'&&isNodeCheckinLocked(node)){showIslandToast('该节点已完成打卡，已打卡数据不可更改。');if(node?.projectId&&window.currentTertiaryProjId===node.projectId)renderDomainCanvas(node.projectId);return false;}
   if(!node?.scheduleVersions?.length||!['plannedDate','endDate','frequency'].includes(key))return managementUpdateNode(id,key,value);
   if(!planningWriteAllowed())return false;
-  const request={mode:key==='plannedDate'?'fixed':'shift',date:key==='plannedDate'?value:'',endDate:key==='endDate'?value:'',days:0,fromDate:domainDate(),frequency:key==='frequency'?value:''};
+  const projObj=getDomainState().projects.find(item=>item.id===node.projectId);
+  const curEnd=domainNodeEndDate(node,projObj);
+  const autoEnd=key==='endDate'?value:(key==='plannedDate'&&node.frequency!=='once'&&domainValidDate(value)&&(!domainValidDate(curEnd)||value>curEnd)?domainShift(value,6):'');
+  const request={mode:key==='plannedDate'?'fixed':'shift',date:key==='plannedDate'?value:'',endDate:autoEnd,days:0,fromDate:domainDate(),frequency:key==='frequency'?value:''};
   const preview=previewScheduleBatch(getDomainState(),node.projectId,[id],request);
   if(preview.errors.length||!preview.changes.length){showIslandToast(preview.errors[0]||preview.skipped[0]?.reason||'没有待调整的未来计划');renderDomainCanvas(node.projectId);return false;}
   recordDomainHistory();Object.assign(node,preview.changes[0].after,{updatedAt:new Date().toISOString()});
@@ -33947,6 +34023,9 @@ function applyProjectLifecycleTemplate(){
   const nodes=state.nodesByProject[project.id]||(state.nodesByProject[project.id]=[]);
   const baseY=nodes.length?Math.max(...nodes.map(n=>Number(n.canvasPosition?.y)||0))+560:90;
   let dailyCfg={title:dailyTitle,nodeType:dailyType,plannedDate:dailyStart,endDate:goalDate,frequency:dailyFreq,isCheckinNode:true,canvasPosition:{x:470,y:baseY}};
+  if(occurrenceDates({...dailyCfg,scheduleVersions:[]},project).length<1){
+    return fail('在当前开始日期至评估日期与所选频次下没有可执行打卡日（例如工作日仅含周末），请调整日期或频次。');
+  }
   if(dailyType==='custom'){
     const f1=String(document.getElementById('lc-custom-field')?.value||'今日完成量').trim()||'今日完成量';
     const f2=String(document.getElementById('lc-custom-note')?.value||'').trim();
@@ -33954,7 +34033,9 @@ function applyProjectLifecycleTemplate(){
     if(f2)schema.push({key:domainId('field'),label:f2,type:'text',required:false});
     dailyCfg.cardPayload={description:'从目标分解出的每日数据记录，为目标评估与项目复盘提供依据。',evidenceType:'none',customFieldsSchema:schema};
   }else if(dailyType==='drill'){
-    const mins=Math.max(0,Math.min(120,Number(document.getElementById('lc-drill-minutes')?.value)||15));
+    const rawMins=document.getElementById('lc-drill-minutes')?.value;
+    const parsedMins=rawMins===''||rawMins===undefined||rawMins===null?15:Number(rawMins);
+    const mins=Number.isFinite(parsedMins)?Math.max(0,Math.min(120,parsedMins)):15;
     const ev=document.getElementById('lc-drill-evidence')?.value||'none';
     dailyCfg.cardPayload={description:'从目标分解出的专注练习，按计划留痕。',plannedMinutes:mins,evidenceType:ev};
   }else{
@@ -34001,12 +34082,12 @@ let historyManagementSession=null;
 const HISTORY_MAIL_MAX_ITEMS=50;
 const HISTORY_MAIL_MAX_MEDIA=10;
 const historyKindNames={focus:'专注记录',observation:'观察与发现',record:'执行与尝试',journal:'每日随记',week:'每周回看',principle:'个人行为规范',highlight:'生活收藏',achievement:'成果档案',collection:'从记录收藏',inquiry:'古籍寻答'};
-const historyStatusNames={passed:'已验收通过',attempted:'真实尝试',legacy:'历史未核验',draft:'草稿',recorded:'已记录'};
+const historyStatusNames={passed:'已验收通过',unmet:'评估未达成',attempted:'真实尝试',manual:'手动荣誉档案',legacy:'历史未核验',draft:'草稿',recorded:'已记录'};
 function currentHistoryEntries(){return historyEntries(getDomainState(),window.NOTE_STATE,window.ACHIEVEMENT_STATE);}
 openGrowthHistory=function(){
   historyManagementSession={entries:currentHistoryEntries(),filter:{query:'',from:'',to:'',kind:'all',topic:'all',status:'all'},selected:new Set(),selecting:false,page:0,pageSize:20,exporting:false,exportSnapshot:null};
   const topics=[...new Set(historyManagementSession.entries.map(e=>e.topic).filter(Boolean))];
-  growthDialog('growth-history-dialog','我的成长记录 · 检索与邮件分享','<p>按日期、主题和类型找回经历；勾选想分享的记录后，可直接编辑成邮件发送到爸爸妈妈的邮箱。</p><div class="history-filters"><label class="growth-field">搜索文字<input type="search" id="history-search" placeholder="标题、内容或后来的发现" oninput="applyHistoryFilters()"></label><label class="growth-field">记录类型<select id="history-kind" onchange="applyHistoryFilters()"><option value="all">全部类型</option>'+Object.entries(historyKindNames).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label><label class="growth-field">主题／场馆<select id="history-topic" onchange="applyHistoryFilters()"><option value="all">全部主题</option>'+topics.map(topic=>'<option value="'+escapeIslandText(topic)+'">'+escapeIslandText(growthTopics[topic]||portfolioThemes[topic]?.label||PAVILION_META[topic]?.name||topic)+'</option>').join('')+'</select></label><label class="growth-field">记录状态<select id="history-status" onchange="applyHistoryFilters()"><option value="all">全部状态</option>'+Object.entries(historyStatusNames).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label>'+growthInput('history-from','从哪一天','','date')+growthInput('history-to','到哪一天','','date')+'</div><p id="history-filter-error" role="alert"></p><div class="history-selection-toolbar"><span id="history-selection-count" role="status"></span></div><div id="history-results"></div><div id="history-pagination" class="batch-pagination"></div>');
+  growthDialog('growth-history-dialog','我的成长记录 · 检索与邮件分享','<p>按日期、主题和类型找回经历；勾选想分享的记录后，可直接编辑成邮件发送到爸爸妈妈的邮箱。</p><div class="history-filters"><label class="growth-field">搜索文字<input type="search" id="history-search" placeholder="标题、内容或后来的发现" oninput="applyHistoryFilters()"></label><label class="growth-field">记录类型<select id="history-kind" onchange="applyHistoryFilters()"><option value="all">全部类型</option>'+Object.entries(historyKindNames).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label><label class="growth-field">主题／场馆<select id="history-topic" onchange="applyHistoryFilters()"><option value="all">全部主题</option>'+topics.map(topic=>'<option value="'+escapeIslandText(topic)+'">'+escapeIslandText(growthTopics[topic]||portfolioThemes[topic]?.label||PAVILION_META[topic]?.name||topic)+'</option>').join('')+'</select></label><label class="growth-field">记录状态<select id="history-status" onchange="applyHistoryFilters()"><option value="all">全部状态</option>'+Object.entries(historyStatusNames).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></label>'+growthInput('history-from','从哪一天','','date').replace('<input ','<input onchange="applyHistoryFilters()" ')+growthInput('history-to','到哪一天','','date').replace('<input ','<input onchange="applyHistoryFilters()" ')+'</div><p id="history-filter-error" role="alert"></p><div class="history-selection-toolbar"><span id="history-selection-count" role="status"></span></div><div id="history-results"></div><div id="history-pagination" class="batch-pagination"></div>');
   const filters=document.querySelector('#growth-history-dialog .history-filters'),more=document.createElement('details'),summary=document.createElement('summary'),extra=document.createElement('div');
   more.className='history-more-filters';summary.textContent='更多筛选：日期、主题和状态';extra.className='history-filters';more.append(summary,extra);
   for(const id of ['history-topic','history-status','history-from','history-to']){const label=document.getElementById(id)?.closest('label');if(label)extra.appendChild(label);}
@@ -34187,7 +34268,7 @@ closeGrowthDialog=function(id){if(id==='history-export-dialog'&&historyManagemen
 let portfolioSession=null,portfolioSourceSession=null,portfolioBatchPreview=null;
 function portfolioData(){const s=window.ACHIEVEMENT_STATE;if(!s.portfolio||s.portfolio.schemaVersion!==1||!Array.isArray(s.portfolio.items)||!s.portfolio.notes||typeof s.portfolio.notes!=='object'||Array.isArray(s.portfolio.notes))s.portfolio=normalizePortfolio(s.portfolio);return s.portfolio;}
 function currentPortfolioEntries(){portfolioData();return portfolioEntries(window.ACHIEVEMENT_STATE,getDomainState());}
-function portfolioStatusText(entry){return entry.status==='passed'?'有已验收来源':entry.status==='attempted'?'真实尝试 · 尚未达标':entry.kind==='achievement'?'历史成果档案':entry.status==='legacy'?'历史记录 · 未核验':entry.kind==='collection'?'从已有记录收藏':'自己留下的经历';}
+function portfolioStatusText(entry){return entry.status==='passed'?'有已验收来源':entry.status==='attempted'?'真实尝试 · 尚未达标':entry.status==='manual'?'手动录入荣誉档案':entry.kind==='achievement'?'历史成果档案':entry.status==='legacy'?'历史记录 · 未核验':entry.kind==='collection'?'从已有记录收藏':'自己留下的经历';}
 function portfolioSelect(id,label,options,value){return '<label class="growth-field" for="'+id+'">'+label+'<select id="'+id+'">'+Object.entries(options).map(([key,name])=>'<option value="'+key+'"'+(key===value?' selected':'')+'>'+escapeIslandText(name)+'</option>').join('')+'</select></label>';}
 function portfolioCard(entry){
   const s=portfolioSession,meta=portfolioThemes[entry.theme],cover=entry.media.find(m=>m.type==='image'&&m.path),url=cover&&window.__islandAttachmentUrl?.(cover.path);
@@ -34256,9 +34337,9 @@ function refreshOpenPortfolioItem(key){const e=currentPortfolioEntries().find(e=
 function openPortfolioSourcePicker(){portfolioSourceSession={query:'',kind:'all',page:0,preview:null};growthDialog('portfolio-source-dialog','从已有记录里，挑一件想留下的事','<p>收藏保留来源和当时内容。一次尝试也可以收藏，不会变成验收通过。</p><div class="growth-two-col"><label class="growth-field">搜索记录<input id="portfolio-source-query" type="search" oninput="filterPortfolioSources()"></label>'+portfolioSelect('portfolio-source-kind','记录类型',{all:'全部记录',observation:'观察与发现',record:'执行与尝试',journal:'每日随记',principle:'我的原则'},'all').replace('<select id="portfolio-source-kind">','<select id="portfolio-source-kind" onchange="filterPortfolioSources()">')+'</div><div id="portfolio-source-results"></div><div id="portfolio-source-pages" class="batch-pagination"></div>');renderPortfolioSources();}
 function portfolioSources(){const s=portfolioSourceSession;return filterHistoryEntries(currentHistoryEntries().filter(e=>['observation','record','journal','principle'].includes(e.kind)),{query:s.query,kind:s.kind});}
 function filterPortfolioSources(){Object.assign(portfolioSourceSession,{query:document.getElementById('portfolio-source-query').value,kind:document.getElementById('portfolio-source-kind').value,page:0});renderPortfolioSources();}
-function renderPortfolioSources(){const matches=portfolioSources(),s=portfolioSourceSession;s.page=Math.max(0,Math.min(s.page,Math.ceil(matches.length/12)-1));document.getElementById('portfolio-source-results').innerHTML=matches.slice(s.page*12,(s.page+1)*12).map(e=>'<article class="portfolio-source-card"><small>'+escapeIslandText(e.date+' · '+historyKindNames[e.kind]+' · '+historyStatusNames[e.status])+'</small><h3>'+escapeIslandText(e.title)+'</h3><p>'+escapeIslandText(e.body.slice(0,140))+'</p>'+growthAction('看看并收藏','previewPortfolioSource('+JSON.stringify(e.key)+')',true)+'</article>').join('')||'<p>这里还没有记录。可以先留住一件小事，或到首页记一件事。</p>';document.getElementById('portfolio-source-pages').innerHTML=growthAction('上一页','setPortfolioSourcePage(-1)',true)+'<span>第 '+(s.page+1)+' / '+Math.max(1,Math.ceil(matches.length/12))+' 页</span>'+growthAction('下一页','setPortfolioSourcePage(1)',true);}
+function renderPortfolioSources(){const matches=portfolioSources(),s=portfolioSourceSession;s.page=Math.max(0,Math.min(s.page,Math.ceil(matches.length/12)-1));document.getElementById('portfolio-source-results').innerHTML=matches.slice(s.page*12,(s.page+1)*12).map(e=>'<article class="portfolio-source-card"><small>'+escapeIslandText(e.date+' · '+(historyKindNames[e.kind]||'记录')+' · '+(historyStatusNames[e.status]||'已记录'))+'</small><h3>'+escapeIslandText(e.title)+'</h3><p>'+escapeIslandText(e.body.slice(0,140))+'</p>'+growthAction('看看并收藏','previewPortfolioSource('+JSON.stringify(e.key)+')',true)+'</article>').join('')||'<p>这里还没有记录。可以先留住一件小事，或到首页记一件事。</p>';document.getElementById('portfolio-source-pages').innerHTML=growthAction('上一页','setPortfolioSourcePage(-1)',true)+'<span>第 '+(s.page+1)+' / '+Math.max(1,Math.ceil(matches.length/12))+' 页</span>'+growthAction('下一页','setPortfolioSourcePage(1)',true);}
 function setPortfolioSourcePage(delta){portfolioSourceSession.page+=delta;renderPortfolioSources();}
-function previewPortfolioSource(key){const e=currentHistoryEntries().find(e=>e.key===key);if(!e)return false;portfolioSourceSession.preview={key,fingerprint:JSON.stringify(e.data)};growthDialog('portfolio-source-preview','这件事，想留下吗？','<p>'+escapeIslandText(e.date+' · '+historyStatusNames[e.status])+'</p><h3>'+escapeIslandText(e.title)+'</h3><p class="portfolio-story">'+escapeIslandText(e.body||'保存了影像或感受。')+'</p><p>保留当时内容和来源，不修改原记录或完成进度。</p><p id="portfolio-source-error" role="alert"></p>'+growthAction('收藏这条经历','savePortfolioSource()'));return e;}
+function previewPortfolioSource(key){const e=currentHistoryEntries().find(e=>e.key===key);if(!e)return false;portfolioSourceSession.preview={key,fingerprint:JSON.stringify(e.data)};growthDialog('portfolio-source-preview','这件事，想留下吗？','<p>'+escapeIslandText(e.date+' · '+(historyStatusNames[e.status]||'已记录'))+'</p><h3>'+escapeIslandText(e.title)+'</h3><p class="portfolio-story">'+escapeIslandText(e.body||'保存了影像或感受。')+'</p><p>保留当时内容和来源，不修改原记录或完成进度。</p><p id="portfolio-source-error" role="alert"></p>'+growthAction('收藏这条经历','savePortfolioSource()'));return e;}
 function savePortfolioSource(){const preview=portfolioSourceSession?.preview,e=currentHistoryEntries().find(e=>e.key===preview?.key);if(!e||JSON.stringify(e.data)!==preview.fingerprint){document.getElementById('portfolio-source-error').textContent='原记录已变化，请重新查看后再收藏。';return false;}const result=collectPortfolioSource(window.ACHIEVEMENT_STATE,e);closeGrowthDialog('portfolio-source-preview');closeGrowthDialog('portfolio-source-dialog');if(result.created)domainEvent('portfolio.collected',result.item.id,'收藏一段已有的成长经历');updateAchieveWorkspaceLiveDOM();openPortfolioItem('collection:'+result.item.id);return result.item;}
 function enterPortfolioSelection(){portfolioSession.selecting=true;renderPortfolioResults();}
 function exitPortfolioSelection(){portfolioSession.selecting=false;portfolioSession.selected.clear();renderPortfolioResults();}
@@ -35301,7 +35382,7 @@ function createCompactPages(host,label){
   const resize=new ResizeObserver(schedule),changes=new MutationObserver(schedule),additions=new MutationObserver(()=>{for(const node of [...host.childNodes])if(node!==viewport&&node!==nav)flow.appendChild(node);schedule();});resize.observe(viewport);changes.observe(flow,{childList:true,subtree:true,characterData:true});additions.observe(host,{childList:true});schedule();
   return {refresh:schedule,reveal,reset:()=>{page=0;schedule();},dispose:()=>{disposed=true;cancelAnimationFrame(frame);resize.disconnect();changes.disconnect();additions.disconnect();flow.removeEventListener('focusin',focus);}};
 }
-function installCompactExecution(){
+function installCompactExecution(passedSaved=null){
   const form=document.querySelector('.island-real-execution-form'),entry=form?.querySelector('.island-real-execution-entry'),standard=form?.querySelector('#island-execution-standard');if(!entry||!standard)return;
   form.classList.add('compact-execution');form.dataset.compactView='entry';
   const title=form.querySelector(':scope > h3');if(title){title.hidden=true;document.getElementById('exec-popup-title').title=title.textContent;}
@@ -35311,7 +35392,7 @@ function installCompactExecution(){
   form.prepend(tabs);
   const timer=entry.querySelector('.domain-planning-row'),actions=document.createElement('div'),body=document.createElement('div');actions.className='compact-execution-actions';actions.setAttribute('role','group');actions.setAttribute('aria-label','打卡操作');body.className='compact-execution-fields';
   const isEvaluate=evidenceSession?.planningNode?.nodeType==='evaluate';
-  const savedRecord=evidenceSession?.saved?getDomainState().records.find(r=>r.taskInstanceId===evidenceSession.taskId&&r.validated===true):null;
+  const savedRecord=passedSaved||(evidenceSession?.saved?getDomainState().records.find(r=>r.validated===true&&(r.id===evidenceSession.task?.recordId||r.taskInstanceId===evidenceSession.taskId||(evidenceSession.nodeId&&domainRecordMatchesOccurrence(r,evidenceSession.nodeId,evidenceSession.date)))):null);
   const savedUnmet=Boolean(savedRecord&&(savedRecord.goalAchieved===false||savedRecord.outcome==='unmet'));
   for(const button of [...entry.children].filter(e=>e.matches('button'))){
     button.type='button';
@@ -35335,7 +35416,7 @@ function installCompactExecution(){
   if(errors?.textContent)compactExecutionPages[1].reveal(errors);
 }
 const compactRenderExecution=renderDomainExecution;
-renderDomainExecution=function(...args){compactExecutionPages.forEach(p=>p.dispose());compactExecutionPages=[];const result=compactRenderExecution(...args);installCompactExecution();return result;};
+renderDomainExecution=function(...args){compactExecutionPages.forEach(p=>p.dispose());compactExecutionPages=[];const result=compactRenderExecution(...args);installCompactExecution(args[1]||null);return result;};
 const compactSubmitExecution=submitRealExecution;
 submitRealExecution=function(...args){const result=compactSubmitExecution(...args);if(!result)requestAnimationFrame(()=>{const error=document.getElementById('domain-exec-errors');if(!error?.textContent.trim())return;const form=document.querySelector('.compact-execution');if(form){form.dataset.compactView='entry';form.querySelectorAll('.compact-execution-tabs button').forEach((button,index)=>button.setAttribute('aria-pressed',String(index===0)));}compactExecutionPages[1]?.reveal(error);});return result;};
 const compactCloseExecution=closeExecCardPopupView;
@@ -35705,7 +35786,7 @@ function independentFocusClock(milliseconds){
 const independentFocusPresets=['📖 读书','🎨 画画','🎹 练琴','🏃 运动','✏️ 写字'];
 function checkpointIndependentFocus(){
   const timer=growthData().focusTimer;
-  if(timer?.runningSince){timer.checkpointAt=Date.now();}
+  if(timer&&independentFocusHydratedTimer===timer&&timer.runningSince){timer.checkpointAt=Date.now();}
 }
 function paintIndependentFocusLauncher(timer=growthData().focusTimer){
   const button=document.getElementById('launcher-btn-pomo');if(!button)return;
@@ -35780,6 +35861,13 @@ function openIndependentFocusRecord(id){
   const record=growthData().focusSessions.find(item=>item.id===id);if(!record)return false;
   growthDialog('independent-focus-record','专注记录','<h3>'+escapeIslandText(record.title)+'</h3><p>'+escapeIslandText(record.date)+'</p><p class="independent-focus-clock">'+independentFocusClock(record.focusSeconds*1000)+'</p><p class="growth-muted">这是一次独立专注记录。</p>');return true;
 }
+const quickFocusRestore=restoreBusinessViews;
+restoreBusinessViews=function(...args){
+  const res=quickFocusRestore(...args);
+  independentFocusDraft();
+  paintIndependentFocusLauncher();
+  return res;
+};
 
 // Weekend 15-minute parent-child co-planning wizard: keeps weekday view calm (1-3 focus items) and Sunday planning intentional.
 let weekendWizardState = null;
@@ -35858,20 +35946,24 @@ function commitWeekendPlanningItems() {
       isArchived: false,
       createdAt: new Date().toISOString()
     };
+    const rawMins = item.minutes === '' || item.minutes === undefined || item.minutes === null ? 15 : Number(item.minutes);
+    const safeMins = Number.isFinite(rawMins) ? Math.max(0, Math.min(120, rawMins)) : 15;
     const node = domainNode({
       title: item.title.slice(0, 30),
       nodeType: item.frequency === 'once' ? 'drill' : 'habit',
       frequency: item.frequency,
       plannedDate: start,
+      endDate: item.frequency === 'once' ? '' : end,
       isCheckinNode: true,
       evidenceType: 'none',
       cardPayload: {
         description: '周末亲子一起商量的小计划，认真试一试就好。',
-        plannedMinutes: Math.max(0, Math.min(120, Number(item.minutes) || 15)),
+        plannedMinutes: safeMins,
         evidenceType: 'none',
         checklist: item.frequency === 'once' ? [] : [{ id: domainId('chk'), title: item.title.slice(0, 30), required: true }]
       }
     }, project);
+    syncProjectDerivedDates(project, [node]);
     state.projects.push(project);
     state.nodesByProject[project.id] = [node];
     window.PROJECT_CANVAS_STORE[project.id] = { nodes: [node], edges: [], cardsHtml: '' };

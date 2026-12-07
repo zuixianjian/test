@@ -23,8 +23,7 @@ switchHomeGlobalView=function(view){
   restoringCanvasViewport=true;try{canvasSwitchHome(view);if(currentGlobalView==='plan'&&canvasValidViewport(saved))writePlanViewport(saved);}finally{restoringCanvasViewport=false;}
   if(stage)stage.dataset.canvasMode=currentGlobalView;
 };
-const canvasRenderBounty=renderBountyModalAndBillboard;
-renderBountyModalAndBillboard=function(){canvasRenderBounty();const billboard=document.getElementById('home-bounty-billboard');if(billboard)billboard.hidden=!window.BOUNTY_STATE;};
+// Home bounty billboard visibility is managed solely by syncBountyDialogPresentation() in bountyDialog.js.
 function writeMindmapViewport(v){window.tertiaryPanX=v.x;window.tertiaryPanY=v.y;window.tertiaryZoom=v.zoom;applyTertiaryTransform();positionCanvasEdgePopover();}
 function zoomCanvasViewport(stage,read,write,factor){if(stage){stage._cancelCanvasWheel?.();write(canvasZoomAt(read(),factor,{x:stage.clientWidth/2,y:stage.clientHeight/2}));}}
 zoomIslandCanvas=function(factor){zoomCanvasViewport(document.getElementById('island-canvas-stage'),readPlanViewport,writePlanViewport,factor);};

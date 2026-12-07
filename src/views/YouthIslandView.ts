@@ -311,6 +311,14 @@ export class YouthIslandView extends ItemView {
   }
 
   public async onClose(): Promise<void> {
+    if (!this.disposeRuntime) {
+      if (this.stateChangeHandler) {
+        window.removeEventListener("youth-island:state-changed", this.stateChangeHandler);
+        this.stateChangeHandler = null;
+      }
+      this.contentEl.empty();
+      return;
+    }
     if (this.stateChangeHandler) {
       window.removeEventListener("youth-island:state-changed", this.stateChangeHandler);
       this.stateChangeHandler = null;

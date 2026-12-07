@@ -60,6 +60,7 @@ convertInquiryToPlan=function(id){
   const action=document.getElementById('growth-inquiry-action-'+inquiry.id)?.value.trim()||'先观察一件相关的小事';
   const project={id:domainId('project'),title:('试一试 · '+inquiry.question).slice(0,30),desc:'来自自己的问题：'+inquiry.question,pavilion:'cultivation',category:'修身立宪',startDate:domainDate(),endDate:domainShift(domainDate(),6),sourceInquiryId:inquiry.id,completedDays:[],isArchived:false,createdAt:new Date().toISOString()};
   const node=domainNode({title:action.slice(0,30),nodeType:'custom',plannedDate:domainDate(),evidenceType:'none',description:action,customFieldsSchema:[{key:'observation',label:'我实际试了什么或观察到了什么',type:'text',required:true}]},project);
+  syncProjectDerivedDates(project,[node]);
   state.projects.push(project);state.nodesByProject[project.id]=[node];window.PROJECT_CANVAS_STORE[project.id]={nodes:[node],edges:[],cardsHtml:''};inquiry.converted=true;inquiry.linkedProjectId=project.id;if(!['resolved','resting'].includes(inquiry.resolutionStatus))inquiry.resolutionStatus='practicing';closeInquiryModal();refreshDomainProjections();if(typeof updatePavilionBadges==='function')updatePavilionBadges();enterTertiaryWorkspace(project.id);domainEvent('inquiry.converted',inquiry.id,'把自己的一个小行动放进计划',{projectId:project.id});return project.id;
 };
 function saveInquiryFeedback(id){
@@ -91,8 +92,9 @@ openFamilyPactModal=function(){
 submitPactViolationAdjudication=function(){
   const state=getDomainState(),f=state.family,reason=document.getElementById('pact-violation-reason')?.value.trim(),clause=f.clauses.find(c=>c.id===document.getElementById('pact-violation-clause')?.value),action=document.getElementById('pact-remedy-action')?.value.trim(),days=Number(document.getElementById('pact-remedy-days')?.value??1);
   if(!f.signedAt||!clause||!reason||!action||!Number.isInteger(days)||days<1||days>30||!document.getElementById('pact-violation-confirm-chk')?.checked){showIslandToast('请共同确认事实、具体改善行动和1～30天的安排。');return false;}
-  const id=domainId('repair'),project={id:domainId('project'),title:('一起改善 · '+action).slice(0,30),pavilion:'cultivation',category:'修身立宪',desc:reason,startDate:domainDate(),endDate:domainShift(domainDate(),days-1),completedDays:[],isArchived:false,sourceViolationId:id};
-  const node=domainNode({title:action.slice(0,30),nodeType:'habit',frequency:days===1?'once':'daily',evidenceType:'none',description:'责任主体：'+(clauseActorNames[clause.actor]||'孩子')+'。'+reason,checklistItems:[action]},project);
+  const id=domainId('repair'),repairEnd=domainShift(domainDate(),days-1),project={id:domainId('project'),title:('一起改善 · '+action).slice(0,30),pavilion:'cultivation',category:'修身立宪',desc:reason,startDate:domainDate(),endDate:repairEnd,completedDays:[],isArchived:false,sourceViolationId:id};
+  const node=domainNode({title:action.slice(0,30),nodeType:'habit',plannedDate:domainDate(),endDate:days===1?'':repairEnd,frequency:days===1?'once':'daily',evidenceType:'none',description:'责任主体：'+(clauseActorNames[clause.actor]||'孩子')+'。'+reason,checklistItems:[action]},project);
+  syncProjectDerivedDates(project,[node]);
   state.projects.push(project);state.nodesByProject[project.id]=[node];window.PROJECT_CANVAS_STORE[project.id]={nodes:[node],edges:[],cardsHtml:''};
   const record={id,date:domainDate(),time:new Date().toISOString(),clauseId:clause.id,clause:clause.text,actor:clause.actor||'child',reason,familyVersion:f.version,remedyProjectId:project.id,repairStatus:'planned'};window.USER_PROFILE_STATE.violationRecords.unshift(record);window.USER_PROFILE_STATE.violationCount=window.USER_PROFILE_STATE.violationRecords.length;domainEvent('family.repair-planned',id,'共同约定了一个改善行动',{projectId:project.id});refreshDomainProjections();if(typeof updatePavilionBadges==='function')updatePavilionBadges();openFamilyPactModal();return record;
 };

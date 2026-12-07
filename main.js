@@ -1231,7 +1231,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.2.2 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.3.0 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -14648,7 +14648,8 @@ function bootPrototypeRuntime() {
     const map = { image: "photo", timer: "none", composite: "photo" };
     const now = (/* @__PURE__ */ new Date()).toISOString();
     const plannedDate = domainValidDate2(config.plannedDate) ? config.plannedDate : domainValidDate2(project?.startDate) ? project.startDate : domainDate2();
-    const frequency = ["once", "daily", "weekdays", "weekly", "workday"].includes(config.frequency || payload.frequency) ? config.frequency || payload.frequency : "once";
+    const rawFreq = config.frequency || payload.frequency;
+    const frequency = type === "evaluate" ? "once" : ["once", "daily", "weekdays", "weekly", "workday"].includes(rawFreq) ? rawFreq : "once";
     const rawEndDate = config.endDate || payload.endDate || "";
     const endDate = frequency === "once" ? "" : domainValidDate2(rawEndDate) && rawEndDate >= plannedDate ? rawEndDate : "";
     return {
@@ -14982,7 +14983,13 @@ function bootPrototypeRuntime() {
   function syncProjectDerivedDates(project, nodes = []) {
     if (!project)
       return project;
-    const span = projectMindmapPlanSpan(project, nodes);
+    const list = nodes || [];
+    for (const n of list) {
+      if (n && n.status !== "archived" && n.nodeType !== "text" && n.frequency && n.frequency !== "once" && !domainValidDate2(n.endDate) && domainValidDate2(n.plannedDate)) {
+        n.endDate = domainValidDate2(project.endDate) && project.endDate >= n.plannedDate ? project.endDate : domainShift(n.plannedDate, 6);
+      }
+    }
+    const span = projectMindmapPlanSpan({ ...project, endDate: "" }, list);
     if (span.fromMindmap) {
       project.startDate = span.startDate;
       project.endDate = span.endDate;
@@ -15016,8 +15023,9 @@ function bootPrototypeRuntime() {
       key = "planned";
       reason = "\u6709\u6267\u884C\u8282\u70B9\u672A\u80FD\u6392\u5165\u6709\u6548\u65E5\u671F\uFF0C\u8BF7\u5B8C\u5584\u5361\u7247\u7684\u5F00\u59CB/\u7ED3\u675F\u65E5\u671F\u4E0E\u9891\u6B21\u3002";
     } else if (domainValidDate2(effEnd) && today > effEnd) {
+      const hasLockedUnmetEval = required.some((n) => n.nodeType === "evaluate" && records.some((r) => r.projectId === project.id && r.nodeId === n.id && r.validated === true && (r.goalAchieved === false || r.outcome === "unmet")));
       key = "adjustment";
-      reason = "\u5361\u7247\u8BA1\u5212\u5468\u671F\u5DF2\u7ED3\u675F\u4E14\u5C1A\u672A\u5B8C\u6210\uFF0C\u8BF7\u8FDB\u5165\u8111\u56FE\u8C03\u6574\u5361\u7247\u65E5\u671F\uFF0C\u6216\u7ED3\u675F\u8FD9\u6B21\u63A2\u7D22\u3002";
+      reason = hasLockedUnmetEval ? "\u76EE\u6807\u8BC4\u4F30\u7ED3\u8BBA\u4E3A\u672A\u8FBE\u6210\u4E14\u5DF2\u9501\u5B9A\uFF1B\u8BF7\u5B8C\u6210\u9879\u76EE\u590D\u76D8\u6D3E\u751F\u65B0\u4E00\u8F6E\u8BA1\u5212\uFF0C\u6216\u7ED3\u675F\u8FD9\u6B21\u63A2\u7D22\u3002" : "\u5361\u7247\u8BA1\u5212\u5468\u671F\u5DF2\u7ED3\u675F\u4E14\u5C1A\u672A\u5B8C\u6210\uFF0C\u8BF7\u8FDB\u5165\u8111\u56FE\u8C03\u6574\u5361\u7247\u65E5\u671F\uFF0C\u6216\u7ED3\u675F\u8FD9\u6B21\u63A2\u7D22\u3002";
     } else if (domainValidDate2(effStart) && today < effStart || !facts.length) {
       key = "pending";
       reason = domainValidDate2(effStart) && today < effStart ? "\u5DF2\u5B89\u6392\u8111\u56FE\u8BA1\u5212\uFF0C\u7B49\u5F85\u5F00\u59CB\u3002" : "\u5DF2\u6709\u6267\u884C\u8BA1\u5212\uFF0C\u8FD8\u6CA1\u6709\u4FDD\u5B58\u771F\u5B9E\u6267\u884C\u6216\u5C1D\u8BD5\u3002";
@@ -15076,7 +15084,7 @@ function bootPrototypeRuntime() {
     return { start, end, unit, unitLabel: { day: "\u5929", week: "\u5468", month: "\u6708", year: "\u5E74" }[unit], buckets };
   }
   function projectTimelineCells(project, nodes, records, range) {
-    const facts = records.filter((r) => r.projectId === project.id), valid = new Set(facts.filter((r) => r.validated === true).map((r) => r.nodeId + "|" + (r.taskInstanceId || taskInstanceId(r.nodeId, r.scheduledDate || r.date))));
+    const facts = records.filter((r) => r.projectId === project.id), valid = new Set(facts.filter((r) => r.validated === true && r.goalAchieved !== false && r.outcome !== "unmet").map((r) => r.nodeId + "|" + (r.taskInstanceId || taskInstanceId(r.nodeId, r.scheduledDate || r.date))));
     const span = projectMindmapPlanSpan(project, nodes), spanStart = span.startDate || project.startDate, spanEnd = span.endDate || project.endDate;
     const cells = range.buckets.map((bucket) => ({ ...bucket, planned: 0, completed: 0, recordIds: [], actual: 0, inside: Boolean(spanStart && spanEnd && bucket.end >= spanStart && bucket.start <= spanEnd) }));
     const index = (date) => {
@@ -15480,7 +15488,8 @@ function bootPrototypeRuntime() {
       return "";
     };
     const firstBodyLine = text.split(/\r?\n/).map((s) => s.trim()).find(Boolean) || "";
-    const stepText = grab(["\u5206\u7C7B", "\u6761\u76EE", "\u5F52\u7C7B", "\u7EF4\u5EA6"]) + " " + rawSubj + " " + firstBodyLine;
+    const explicitStepText = grab(["\u5206\u7C7B", "\u6761\u76EE", "\u5F52\u7C7B", "\u7EF4\u5EA6"]);
+    const fallbackStepText = rawSubj + " " + firstBodyLine;
     const stepMap = [
       ["\u5BB6\u98CE", "jiafeng"],
       ["\u5BB6\u5EAD\u7EA6\u5B9A", "jiafeng"],
@@ -15494,13 +15503,23 @@ function bootPrototypeRuntime() {
       ["\u6CBB\u56FD", "zhiguo"],
       ["\u5E73\u5929\u4E0B", "pingtianxia"]
     ];
-    let step2 = "xiushen";
+    let step2 = "";
     for (const [kw, key] of stepMap) {
-      if (stepText.includes(kw)) {
+      if (explicitStepText && explicitStepText.includes(kw)) {
         step2 = key;
         break;
       }
     }
+    if (!step2) {
+      for (const [kw, key] of stepMap) {
+        if (fallbackStepText.includes(kw)) {
+          step2 = key;
+          break;
+        }
+      }
+    }
+    if (!step2)
+      step2 = "xiushen";
     const bodyTitleFallback = firstBodyLine.replace(/^(?:\s*(?:Subject|主题|标题)\s*[:：]\s*)+/gi, "").replace(/^(?:\s*(?:[【\[]\s*(?:家风传承|家风传递|家风|家庭约定|约定|行为规范|规范)\s*[】\]]|(?:家风传承|家风传递|家风|家庭约定|约定|行为规范|规范)\s*[:：])\s*)+/gi, "").trim();
     const title = (grab(["\u540D\u79F0", "\u6807\u9898", "\u89C4\u8303", "\u5BB6\u98CE"]) || titleLine || bodyTitleFallback || "\u5BB6\u957F\u90AE\u4EF6\u7EA6\u5B9A\u7684\u884C\u4E3A\u89C4\u8303").slice(0, 40);
     const statement = (grab(["\u5185\u5BB9", "\u7EA6\u5B9A", "\u8981\u6C42", "\u505A\u6CD5"]) || text || title).slice(0, 800);
@@ -15574,7 +15593,7 @@ function bootPrototypeRuntime() {
       "========================================",
       `1. \u8BF7\u52A1\u5FC5\u4F7F\u7528\u7ED1\u5B9A\u5BB6\u957F\u90AE\u7BB1\uFF08${parentEmail}\uFF09\u53D1\u4FE1\u81F3\uFF08${childEmail}\uFF09\uFF0C\u4E2D\u7EE7\u670D\u52A1\u624D\u80FD\u51C6\u786E\u8BC6\u522B\u6536\u53D6\u3002`,
       "2. \u56DE\u590D\u60AC\u8D4F\u4EA4\u5377\u90AE\u4EF6\u65F6\uFF0C\u8BF7\u4E0D\u8981\u5220\u6389\u4E3B\u9898\u672B\u5C3E\u7684 [YI-BOUNTY:...] \u6807\u7B7E\uFF1B\u666E\u901A\u5BB6\u4E66\u76F4\u63A5\u56DE\u590D\u5373\u53EF\u3002",
-      "3. \u90AE\u4EF6\u4E2D\u9644\u5E26\u7684\u7167\u7247\u3001\u8BED\u97F3\u6216\u9F13\u52B1\u6587\u5B57\uFF0C\u5B69\u5B50\u5747\u53EF\u5728\u5E73\u677F\u7AEF\u76F4\u63A5\u67E5\u770B\u3002"
+      "3. \u5BB6\u957F\u6765\u4FE1\u4E2D\u7684\u6587\u5B57\u9F13\u52B1\u3001\u6838\u9A8C\u7ED3\u8BBA\u548C\u5BB6\u98CE\u5EFA\u8BAE\uFF0C\u5B69\u5B50\u5747\u53EF\u5728\u5E73\u677F\u7AEF\u76F4\u63A5\u67E5\u770B\uFF08\u5B69\u5B50\u53D1\u51FA\u7684\u7167\u7247\u3001\u8BED\u97F3\u4E0E\u89C6\u9891\u9644\u4EF6\u5BB6\u957F\u53EF\u5728\u90AE\u7BB1\u5185\u67E5\u6536\uFF09\u3002"
     ].join("\n");
     return { subject, body, category: "share" };
   }
@@ -15756,7 +15775,8 @@ function bootPrototypeRuntime() {
       for (let i = structuredRefs.length - 1; i >= 0; i--) {
         const ref = structuredRefs[i];
         const practiceRecs = records.filter((r) => r && r.validated === true && r.projectId === ref.projectId && r.nodeId === ref.nodeId);
-        const evalRecs = ref.evalNodeId ? records.filter((r) => r && r.validated === true && r.projectId === ref.projectId && r.nodeId === ref.evalNodeId) : [];
+        const projEvalIds = new Set([ref.evalNodeId, ...(state.nodesByProject?.[ref.projectId] || []).filter((n) => n && n.nodeType === "evaluate").map((n) => n.id)].filter(Boolean));
+        const evalRecs = projEvalIds.size ? records.filter((r) => r && r.validated === true && r.projectId === ref.projectId && projEvalIds.has(r.nodeId)) : [];
         const reviewRecs = ref.reviewNodeId ? records.filter((r) => r && r.validated === true && r.projectId === ref.projectId && r.nodeId === ref.reviewNodeId) : [];
         const requiredCount = Math.max(1, Number(ref.requiredPracticeCount) || 1);
         const practiceMet = practiceRecs.length >= requiredCount;
@@ -15768,7 +15788,7 @@ function bootPrototypeRuntime() {
         if (!practiceMet)
           missingReasons.push("\u957F\u671F\u8DF5\u884C\u6253\u5361\uFF08\u5DF2\u5B8C\u6210 " + practiceRecs.length + "/" + requiredCount + " \u6B21\uFF09");
         if (!evalPassed)
-          missingReasons.push(evalFailed ? "\u8003\u5BDF\u8FBE\u6807\u8BC4\u4F30\uFF08\u4E0A\u6B21\u8BC4\u4F30\u672A\u8FBE\u6807\uFF0C\u9700\u7EE7\u7EED\u8DF5\u884C\u540E\u91CD\u65B0\u8BC4\u4F30\uFF09" : "\u8003\u5BDF\u8FBE\u6807\u8BC4\u4F30\uFF08\u5F85\u8BC4\u4F30\u8FBE\u6807\uFF09");
+          missingReasons.push(evalFailed ? "\u8003\u5BDF\u8FBE\u6807\u8BC4\u4F30\uFF08\u4E0A\u6B21\u8BC4\u4F30\u672A\u8FBE\u6807\uFF0C\u8BF7\u5B8C\u6210\u590D\u76D8\u540E\u5B89\u6392\u65B0\u4E00\u8F6E\u9A8C\u8BC1\u8BA1\u5212\uFF09" : "\u8003\u5BDF\u8FBE\u6807\u8BC4\u4F30\uFF08\u5F85\u8BC4\u4F30\u8FBE\u6807\uFF09");
         if (!reviewDone)
           missingReasons.push("\u9A8C\u8BC1\u590D\u76D8\u6C89\u6DC0\uFF08\u5F85\u5B8C\u6210\u590D\u76D8\u603B\u7ED3\uFF09");
         const recordIds = [...new Set([...practiceRecs, ...evalRecs, ...reviewRecs].map((r) => r.id))];
@@ -16207,17 +16227,22 @@ function bootPrototypeRuntime() {
         effectiveFrom = domainShift(protectedDates.at(-1), 1);
       }
       const first = occurrenceDates(node, project, effectiveFrom, null)[0];
-      if (!first) {
+      const hasExplicitTarget = request.mode === "fixed" && domainValidDate2(request.date);
+      const hasExplicitEnd = domainValidDate2(request.endDate);
+      if (!first && !hasExplicitTarget && !hasExplicitEnd) {
         skip("\u751F\u6548\u65E5\u671F\u4E4B\u540E\u6CA1\u6709\u5F85\u8C03\u6574\u7684\u8BA1\u5212");
         continue;
       }
       const curSched = domainScheduleAt(node, effectiveFrom);
-      const target = request.mode === "fixed" ? request.date : domainShift(first, Number(request.days)), frequency = request.frequency || curSched.frequency;
+      const anchorDate = first || (hasExplicitTarget ? request.date : effectiveFrom);
+      const target = request.mode === "fixed" ? request.date : domainShift(anchorDate, Number(request.days)), frequency = node.nodeType === "evaluate" ? "once" : request.frequency || curSched.frequency;
       const currentEnd = domainNodeEndDate({ ...node, ...curSched }, project);
       let nextEnd = "";
       if (frequency !== "once") {
-        if (domainValidDate2(request.endDate))
+        if (hasExplicitEnd)
           nextEnd = request.endDate;
+        else if (curSched.frequency === "once")
+          nextEnd = domainShift(target, 6);
         else if (request.mode === "shift")
           nextEnd = domainValidDate2(currentEnd) ? domainShift(currentEnd, Number(request.days)) : domainShift(target, 6);
         else
@@ -16235,7 +16260,7 @@ function bootPrototypeRuntime() {
       const base = node.scheduleVersions?.length ? node.scheduleVersions : [{ effectiveFrom: baseEffective, plannedDate: node.plannedDate, endDate: node.endDate || "", frequency: node.frequency }];
       const scheduleVersions = [...base.filter((v) => v.effectiveFrom < effectiveFrom), { effectiveFrom, plannedDate: target, endDate: nextEnd, frequency }].map((v) => ({ ...v }));
       const after = { plannedDate: target, endDate: nextEnd, frequency, scheduleVersions };
-      changes.push({ nodeId: id, title: node.title, effectiveFrom, beforeDate: first, afterDate: target, frequency, beforeCount: occurrenceDates(node, project, effectiveFrom, null).length, afterCount: occurrenceDates({ ...node, ...after }, project, effectiveFrom, null).length, after });
+      changes.push({ nodeId: id, title: node.title, effectiveFrom, beforeDate: first || node.plannedDate || effectiveFrom, afterDate: target, frequency, beforeCount: occurrenceDates(node, project, effectiveFrom, null).length, afterCount: occurrenceDates({ ...node, ...after }, project, effectiveFrom, null).length, after });
     }
     const changed = new Map(changes.map((c) => [c.nodeId, c])), proposed = nodes.map((n) => changed.has(n.id) ? { ...n, ...changed.get(n.id).after } : n), dates = new Map(proposed.map((n) => [n.id, occurrenceDates(n, project, request.fromDate, null)]));
     for (const node of proposed.filter((n) => n.isCheckinNode && (changed.has(n.id) || (n.dependencies || []).some((id) => changed.has(id))))) {
@@ -16247,8 +16272,14 @@ function bootPrototypeRuntime() {
         }
         const depDates = new Set(dates.get(dep.id));
         const conflict = (dates.get(node.id) || []).find((date) => {
-          if (domainScheduleAt(dep, date).frequency !== "once")
+          const depIsOnce = domainScheduleAt(dep, date).frequency === "once";
+          const nodeIsEvalOrOnce = node.nodeType === "evaluate" || domainScheduleAt(node, date).frequency === "once";
+          if (!depIsOnce) {
+            if (nodeIsEvalOrOnce) {
+              return !state.records?.some((r) => r.nodeId === dep.id && r.projectId === projectId && r.validated && (r.scheduledDate || r.date) <= date) && !occurrenceDates(dep, project, null, date).length;
+            }
             return !depDates.has(date);
+          }
           return !state.records?.some((r) => r.nodeId === dep.id && r.projectId === projectId && r.validated) && !occurrenceDates(dep, project, null, date).length;
         });
         if (conflict)
@@ -16266,6 +16297,7 @@ function bootPrototypeRuntime() {
       ...(state.records || []).map((r) => item("record", r, r.title, r.pavilionId, r.reflection, r.validated ? r.outcome === "unmet" || r.goalAchieved === false ? "unmet" : "passed" : r.outcome === "attempted" ? "attempted" : "legacy")),
       ...(note.historyEntries || []).filter((e) => e.text || e.media?.length || e.mood != null || e.energy != null).map((e) => item("journal", { ...e, id: e.id || "entry-" + e.date }, e.text?.slice(0, 90) || "\u5F71\u50CF\u6216\u611F\u53D7\u968F\u8BB0", "", e.text, e.draft ? "draft" : "recorded")),
       ...(state.growth?.weeklyReviews || []).map((w) => item("week", w, "\u8FD9\u4E00\u5468\u7684\u53D1\u73B0", "", [w.noticed, w.changed, w.next].filter(Boolean).join("\n"), "recorded")),
+      ...(state.inquiries || []).map((q) => item("inquiry", { ...q, id: q.id || q.question, date: domainValidDate2(q.date) ? q.date : typeof q.createdAt === "string" ? q.createdAt.slice(0, 10) : "" }, q.question || "\u53E4\u7C4D\u5BFB\u7B54", "cultivation", [q.classicFull || q.classic, q.guide].filter(Boolean).join("\n"), q.resolutionStatus === "resolved" ? "passed" : "recorded")),
       ...portfolioEntries2(achievements, state).map(portfolioExportEntry)
     ].filter((e) => domainValidDate2(e.date)).sort((a, b) => b.date.localeCompare(a.date) || a.key.localeCompare(b.key));
   }
@@ -17628,15 +17660,31 @@ function bootPrototypeRuntime() {
     }
     recordDomainHistory();
     if (["title", "frequency", "plannedDate", "endDate", "isCheckinNode"].includes(key)) {
-      node[key] = value;
+      node[key] = key === "frequency" && node.nodeType === "evaluate" ? "once" : value;
       if (key === "frequency") {
-        if (value === "once")
+        if (node.frequency === "once")
           node.endDate = "";
         else if (!domainValidDate2(node.endDate) || domainValidDate2(node.plannedDate) && node.endDate < node.plannedDate)
           node.endDate = domainShift(node.plannedDate || domainDate2(), 6);
       } else if (key === "plannedDate" && node.frequency !== "once") {
         if (!domainValidDate2(node.endDate) || node.endDate < value)
           node.endDate = domainShift(value, 6);
+      } else if (key === "isCheckinNode" && !value) {
+        const projNodes = getDomainState().nodesByProject[node.projectId] || [];
+        const affected = [];
+        for (const other of projNodes) {
+          if (other.id !== node.id && Array.isArray(other.dependencies) && other.dependencies.includes(node.id)) {
+            other.dependencies = other.dependencies.filter((depId) => depId !== node.id);
+            affected.push(other.title);
+          }
+        }
+        if (affected.length) {
+          const edges = (window2.TERTIARY_EDGES || window2.PROJECT_CANVAS_STORE[node.projectId]?.edges || []).filter((e) => !(e.sourceId === node.id && ["\u524D\u7F6E", "\u4F9D\u8D56", "\u963B\u585E"].includes(e.type)));
+          window2.TERTIARY_EDGES = edges;
+          if (window2.PROJECT_CANVAS_STORE[node.projectId])
+            window2.PROJECT_CANVAS_STORE[node.projectId].edges = edges;
+          showIslandToast("\u5DF2\u81EA\u52A8\u89E3\u9664\u4E0B\u6E38\u8282\u70B9\u7684\u524D\u7F6E\u4F9D\u8D56\uFF1A" + affected.join("\u3001"));
+        }
       }
     } else {
       node.cardPayload[key] = key === "plannedMinutes" ? Number(value) : value;
@@ -17644,7 +17692,7 @@ function bootPrototypeRuntime() {
     node.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
     if (project)
       syncProjectDerivedDates(project, getDomainState().nodesByProject[node.projectId] || []);
-    if (["frequency", "plannedDate", "endDate"].includes(key) && window2.currentTertiaryProjId === node.projectId)
+    if (["frequency", "plannedDate", "endDate", "isCheckinNode"].includes(key) && window2.currentTertiaryProjId === node.projectId)
       renderDomainCanvas(node.projectId);
     else
       refreshPlanningCardSummary(id);
@@ -17831,6 +17879,15 @@ function bootPrototypeRuntime() {
     const node = domainNode({ ...config, plannedDate: config.plannedDate || domainDefaultNodeDate(project) }, project);
     node.canvasPosition = config.canvasPosition || { x: 80 + nodes.length % 3 * 400, y: 90 + Math.floor(nodes.length / 3) * 440 };
     nodes.push(node);
+    if (node.dependencies.length) {
+      const store = window2.PROJECT_CANVAS_STORE[project.id] || (window2.PROJECT_CANVAS_STORE[project.id] = { nodes, edges: [], cardsHtml: "" });
+      store.edges = Array.isArray(store.edges) ? store.edges : [];
+      for (const sourceId of node.dependencies) {
+        if (!store.edges.some((e) => e.sourceId === sourceId && e.targetId === node.id && ["\u524D\u7F6E", "\u4F9D\u8D56", "\u963B\u585E"].includes(e.type)))
+          store.edges.push({ id: domainId2("edge"), sourceId, targetId: node.id, type: "\u524D\u7F6E", label: "\u524D\u7F6E\u5B8C\u6210" });
+      }
+      window2.TERTIARY_EDGES = store.edges;
+    }
     syncProjectDerivedDates(project, nodes);
     renderDomainCanvas(project.id);
     saveCurrentProjectCanvasSnapshot();
@@ -18028,6 +18085,11 @@ function bootPrototypeRuntime() {
     }
     if (task.historical)
       return openDomainRecord(task.recordId);
+    if (task.bountyId && typeof openBountyModal === "function" && typeof selectDomainBounty === "function") {
+      selectDomainBounty(task.bountyId);
+      openBountyModal();
+      return true;
+    }
     if (["blocked", "scheduled"].includes(task.status)) {
       showIslandToast("\u8FD9\u4EF6\u4E8B\u8FD8\u6CA1\u5230\u65E5\u5B50\uFF0C\u6216\u8005\u8981\u5148\u505A\u5B8C\u524D\u9762\u7684\u4E8B\u54E6");
       return false;
@@ -18105,7 +18167,7 @@ function bootPrototypeRuntime() {
     if (!project)
       return "";
     const allRecords = (state.records || []).filter((r) => r.projectId === projectId && r.nodeId !== currentNode.id);
-    const passed = allRecords.filter((r) => r.validated === true), attempts = allRecords.filter((r) => r.outcome === "attempted");
+    const passed = allRecords.filter((r) => r.validated === true && r.goalAchieved !== false && r.outcome !== "unmet"), attempts = allRecords.filter((r) => r.outcome === "attempted");
     const totalMin = Math.floor(allRecords.reduce((s, r) => s + (Number(r.focusSeconds) || 0), 0) / 60);
     const coveredDays = new Set(allRecords.map((r) => r.date).filter(Boolean)).size;
     const projectNodes = state.nodesByProject[projectId] || [];
@@ -18264,7 +18326,7 @@ function bootPrototypeRuntime() {
         return false;
       }
     }
-    const existing = state.records.find((r) => r.taskInstanceId === task.id && r.validated === true);
+    const existing = state.records.find((r) => r.validated === true && (r.taskInstanceId === task.id || task.nodeId && domainRecordMatchesOccurrence(r, task.nodeId, task.date)));
     if (existing)
       return existing;
     if (task.bountyId) {
@@ -18447,8 +18509,9 @@ function bootPrototypeRuntime() {
     selectPlanningNode(card);
     if (card) {
       card.style.boxShadow = "0 0 0 4px #f59e0b";
-      window2.tertiaryPanX = 40 - parseFloat(card.style.left);
-      window2.tertiaryPanY = 60 - parseFloat(card.style.top);
+      const z = window2.tertiaryZoom || 1;
+      window2.tertiaryPanX = 40 - parseFloat(card.style.left) * z;
+      window2.tertiaryPanY = 60 - parseFloat(card.style.top) * z;
       applyTertiaryTransform();
     }
   }
@@ -18694,8 +18757,17 @@ function bootPrototypeRuntime() {
     showIslandToast("\u771F\u5B9E\u6536\u652F\u5DF2\u8BB0\u5165\u8D26\u672C");
     return record;
   };
+  function formatLocalLedgerTime(value) {
+    const s = String(value || "");
+    if (!s)
+      return "";
+    const d = new Date(s);
+    if (!Number.isFinite(d.getTime()))
+      return s.replace("T", " ").slice(0, 16);
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  }
   renderTreasuryLedgerRows = function(rows) {
-    return rows.length ? rows.map((r) => "<tr><td>" + escapeIslandText(String(r.time || "").replace("T", " ").slice(0, 16)) + "</td><td>" + (r.type === "income" ? "\u6536\u5230" : "\u82B1\u4E86") + "</td><td>" + escapeIslandText(r.category) + "</td><td>\xA5" + Number(r.amount).toFixed(2) + "</td><td>\xA5" + Number(r.balanceAfter).toFixed(2) + "</td><td>" + escapeIslandText(r.note) + (r.proof ? "<br>\u5907\u6CE8\uFF1A" + escapeIslandText(r.proof) : "") + "</td></tr>").join("") : '<tr><td colspan="6">\u8FD8\u6CA1\u6709\u8BB0\u8FC7\u96F6\u7528\u94B1</td></tr>';
+    return rows.length ? rows.map((r) => "<tr><td>" + escapeIslandText(formatLocalLedgerTime(r.time)) + "</td><td>" + (r.type === "income" ? "\u6536\u5230" : "\u82B1\u4E86") + "</td><td>" + escapeIslandText(r.category) + "</td><td>\xA5" + Number(r.amount).toFixed(2) + "</td><td>\xA5" + Number(r.balanceAfter).toFixed(2) + "</td><td>" + escapeIslandText(r.note) + (r.proof ? "<br>\u5907\u6CE8\uFF1A" + escapeIslandText(r.proof) : "") + "</td></tr>").join("") : '<tr><td colspan="6">\u8FD8\u6CA1\u6709\u8BB0\u8FC7\u96F6\u7528\u94B1</td></tr>';
   };
   const domainOldRenderBounty = renderBountyModalAndBillboard;
   renderBountyModalAndBillboard = function() {
@@ -18891,7 +18963,7 @@ function bootPrototypeRuntime() {
     }
     const id = domainId2("violation"), project = { id: domainId2("project"), title: "\u4E03\u65E5\u4FEE\u8EAB\u5F25\u8865 \xB7 " + clause.text.slice(0, 12), pavilion: "cultivation", category: "\u4FEE\u8EAB\u7ACB\u5BAA", desc: reason, startDate: domainDate2(), endDate: domainShift(domainDate2(), 6), completedDays: [], isArchived: false, sourceViolationId: id };
     s.projects.push(project);
-    const node = domainNode({ title: "\u6BCF\u65E5\u614E\u72EC\u8DF5\u884C\u4E0E\u590D\u76D8", archetype: "habit", frequency: "daily", evidenceType: "text", checklistItems: ["\u6838\u9A8C\u5DF2\u7EA6\u5B9A\u6761\u6B3E\uFF1A" + clause.text, "\u843D\u5B9E\u5F53\u5929\u6539\u5584\u884C\u52A8"], description: reason }, project);
+    const node = domainNode({ title: "\u6BCF\u65E5\u614E\u72EC\u8DF5\u884C\u4E0E\u590D\u76D8", archetype: "habit", plannedDate: domainDate2(), endDate: domainShift(domainDate2(), 6), frequency: "daily", evidenceType: "text", checklistItems: ["\u6838\u9A8C\u5DF2\u7EA6\u5B9A\u6761\u6B3E\uFF1A" + clause.text, "\u843D\u5B9E\u5F53\u5929\u6539\u5584\u884C\u52A8"], description: reason }, project);
     s.nodesByProject[project.id] = [node];
     window2.PROJECT_CANVAS_STORE[project.id] = { nodes: [node], edges: [], cardsHtml: "" };
     const record = { id, date: domainDate2(), time: (/* @__PURE__ */ new Date()).toISOString(), clauseId, clause: clause.text, reason, familyVersion: f.version, remedyProjectId: project.id };
@@ -19294,7 +19366,8 @@ function bootPrototypeRuntime() {
     const effEnd = node.frequency === "once" ? "" : domainNodeEndDate(node, proj);
     let fields = (locked ? '<p class="node-lock-notice">\u{1F512} \u8BE5\u4E00\u6B21\u6027\u8282\u70B9\u5DF2\u5B8C\u6210\u6253\u5361\uFF0C\u6240\u6709\u89C4\u5212\u53C2\u6570\u4E0E\u6253\u5361\u8BB0\u5F55\u5747\u5DF2\u9501\u5B9A\uFF0C\u4E0D\u53EF\u66F4\u6539\u3002</p>' : recordsCount ? '<p class="node-lock-notice">\u{1F512} \u5386\u53F2 ' + recordsCount + " \u6761\u5DF2\u6253\u5361\u8BB0\u5F55\u5DF2\u6C38\u4E45\u9501\u5B9A\uFF0C\u4E0B\u65B9\u4FEE\u6539\u4EC5\u5F71\u54CD\u672A\u6765\u672A\u6267\u884C\u65E5\u671F\u3002</p>" : "") + "<label>\u8282\u70B9\u540D\u79F0" + planningCardInput(node, "title", node.title, "text", 'maxlength="30"', locked) + "</label>";
     if (node.nodeType !== "text") {
-      fields += '<div class="node-setting-grid"><label>' + (node.frequency === "once" ? "\u8BA1\u5212\u65E5\u671F" : "\u5F00\u59CB\u65E5\u671F") + planningCardInput(node, "plannedDate", node.plannedDate, "date", "", locked) + '</label><label>\u6267\u884C\u9891\u6B21<select data-node-field="frequency"' + dis + ' onchange="' + planningCardAction("updateDomainNode(" + JSON.stringify(node.id) + ',"frequency",this.value)') + '">' + Object.entries(frequencyNames).map(([key, name]) => '<option value="' + key + '"' + (key === node.frequency ? " selected" : "") + ">" + name + "</option>").join("") + "</select></label></div>";
+      const freqOpts = node.nodeType === "evaluate" ? { once: "\u4E00\u6B21\u6027" } : frequencyNames;
+      fields += '<div class="node-setting-grid"><label>' + (node.frequency === "once" ? "\u8BA1\u5212\u65E5\u671F" : "\u5F00\u59CB\u65E5\u671F") + planningCardInput(node, "plannedDate", node.plannedDate, "date", "", locked) + '</label><label>\u6267\u884C\u9891\u6B21<select data-node-field="frequency"' + (locked || node.nodeType === "evaluate" ? " disabled" : "") + ' onchange="' + planningCardAction("updateDomainNode(" + JSON.stringify(node.id) + ',"frequency",this.value)') + '">' + Object.entries(freqOpts).map(([key, name]) => '<option value="' + key + '"' + (key === node.frequency ? " selected" : "") + ">" + name + "</option>").join("") + "</select></label></div>";
       if (node.frequency !== "once") {
         fields += '<div class="node-setting-grid"><label>\u5FAA\u73AF\u7ED3\u675F\u65E5\u671F' + planningCardInput(node, "endDate", effEnd, "date", "", locked) + '</label><small style="align-self:end;color:#78644d;">\u9879\u76EE\u8D77\u6B62\u65F6\u95F4\u4F1A\u81EA\u52A8\u540C\u6B65\u5361\u7247\u65E5\u671F</small></div>';
       }
@@ -19641,7 +19714,8 @@ function bootPrototypeRuntime() {
       const options = (getDomainState().nodesByProject[project.id] || []).filter((n) => n.isCheckinNode && n.status !== "archived");
       const effEnd = d.frequency === "once" ? "" : domainValidDate2(d.endDate) && d.endDate >= d.plannedDate ? d.endDate : domainShift(d.plannedDate || domainDate2(), 6);
       const dateSpan = d.frequency !== "once" && effEnd ? d.plannedDate + "\uFF5E" + effEnd : d.plannedDate || "\u672A\u6392\u671F";
-      html += '<details class="node-creator-settings"' + (d.settingsOpen ? " open" : "") + "><summary>\u54EA\u5929\u505A\u3001\u9700\u8981\u7559\u4E0B\u4EC0\u4E48 <span>" + escapeIslandText(dateSpan) + " \xB7 " + { once: "\u4E00\u6B21\u6027", daily: "\u6BCF\u65E5", weekdays: "\u5DE5\u4F5C\u65E5", weekly: "\u6BCF\u5468" }[d.frequency] + '</span></summary><div class="node-creator-settings-body"><div class="node-creator-field-grid">' + nodeCreatorField("plannedDate", d.frequency === "once" ? "\u8BA1\u5212\u65E5\u671F" : "\u5F00\u59CB\u65E5\u671F", d.plannedDate, { type: "date" }) + nodeCreatorOptions("frequency", "\u591A\u4E45\u505A\u4E00\u6B21", d.frequency, { once: "\u4E00\u6B21\u6027", daily: "\u6BCF\u65E5", weekdays: "\u5DE5\u4F5C\u65E5", weekly: "\u6BCF\u5468" }, 'onchange="handleNodeCreatorFrequencyChange()"') + "</div>" + (d.frequency !== "once" ? '<div class="node-creator-field-grid">' + nodeCreatorField("endDate", "\u5FAA\u73AF\u7ED3\u675F\u65E5\u671F", effEnd, { type: "date" }) + '<span class="growth-muted" style="align-self:end;font-size:12px;">\u9879\u76EE\u8D77\u6B62\u65F6\u95F4\u4F1A\u81EA\u52A8\u540C\u6B65\u5361\u7247\u65E5\u671F</span></div>' : "") + '<div class="node-creator-field-grid"><label class="node-creator-execution"><input type="checkbox" data-creator-field="isCheckinNode"' + (d.isCheckinNode ? " checked" : "") + ">\u653E\u5230\u4ECA\u5929\u8981\u505A\u7684\u4E8B</label>" + nodeCreatorOptions("evidenceType", "\u9700\u8981\u7559\u4E0B\u4EC0\u4E48", d.evidenceType, { none: "\u65E0\u9700\u9644\u4EF6", text: "\u6587\u5B57\u8BF4\u660E", photo: "\u7167\u7247", video: "\u89C6\u9891", audio: "\u97F3\u9891" }) + '</div><fieldset class="node-creator-dependencies" data-creator-dependencies><legend>\u9700\u8981\u5148\u505A\u5B8C\u54EA\u4E9B\u4E8B\uFF08\u9009\u586B\uFF09</legend>' + [...options, ...d.dependencies.filter((id) => !options.some((n) => n.id === id)).map((id) => ({ id, title: getDomainNode(id)?.title || "\u5DF2\u7ECF\u79FB\u9664\u7684\u5B89\u6392" }))].map((n) => '<label><input type="checkbox" data-creator-dependency value="' + escapeIslandText(n.id) + '"' + (d.dependencies.includes(n.id) ? " checked" : "") + ">" + escapeIslandText(n.title) + "</label>").join("") + "<p>\u6CA1\u6709\u5148\u540E\u987A\u5E8F\uFF0C\u5C31\u4E0D\u7528\u9009\u3002</p></fieldset></div></details>";
+      const freqOptions = type === "evaluate" ? { once: "\u4E00\u6B21\u6027" } : { once: "\u4E00\u6B21\u6027", daily: "\u6BCF\u65E5", weekdays: "\u5DE5\u4F5C\u65E5", weekly: "\u6BCF\u5468" };
+      html += '<details class="node-creator-settings"' + (d.settingsOpen ? " open" : "") + "><summary>\u54EA\u5929\u505A\u3001\u9700\u8981\u7559\u4E0B\u4EC0\u4E48 <span>" + escapeIslandText(dateSpan) + " \xB7 " + { once: "\u4E00\u6B21\u6027", daily: "\u6BCF\u65E5", weekdays: "\u5DE5\u4F5C\u65E5", weekly: "\u6BCF\u5468" }[d.frequency] + '</span></summary><div class="node-creator-settings-body"><div class="node-creator-field-grid">' + nodeCreatorField("plannedDate", d.frequency === "once" ? "\u8BA1\u5212\u65E5\u671F" : "\u5F00\u59CB\u65E5\u671F", d.plannedDate, { type: "date" }) + nodeCreatorOptions("frequency", "\u591A\u4E45\u505A\u4E00\u6B21", type === "evaluate" ? "once" : d.frequency, freqOptions, 'onchange="handleNodeCreatorFrequencyChange()"') + "</div>" + (type !== "evaluate" && d.frequency !== "once" ? '<div class="node-creator-field-grid">' + nodeCreatorField("endDate", "\u5FAA\u73AF\u7ED3\u675F\u65E5\u671F", effEnd, { type: "date" }) + '<span class="growth-muted" style="align-self:end;font-size:12px;">\u9879\u76EE\u8D77\u6B62\u65F6\u95F4\u4F1A\u81EA\u52A8\u540C\u6B65\u5361\u7247\u65E5\u671F</span></div>' : "") + '<div class="node-creator-field-grid"><label class="node-creator-execution"><input type="checkbox" data-creator-field="isCheckinNode"' + (d.isCheckinNode ? " checked" : "") + ">\u653E\u5230\u4ECA\u5929\u8981\u505A\u7684\u4E8B</label>" + nodeCreatorOptions("evidenceType", "\u9700\u8981\u7559\u4E0B\u4EC0\u4E48", d.evidenceType, { none: "\u65E0\u9700\u9644\u4EF6", text: "\u6587\u5B57\u8BF4\u660E", photo: "\u7167\u7247", video: "\u89C6\u9891", audio: "\u97F3\u9891" }) + '</div><fieldset class="node-creator-dependencies" data-creator-dependencies><legend>\u9700\u8981\u5148\u505A\u5B8C\u54EA\u4E9B\u4E8B\uFF08\u9009\u586B\uFF09</legend>' + [...options, ...d.dependencies.filter((id) => !options.some((n) => n.id === id)).map((id) => ({ id, title: getDomainNode(id)?.title || "\u5DF2\u7ECF\u79FB\u9664\u7684\u5B89\u6392" }))].map((n) => '<label><input type="checkbox" data-creator-dependency value="' + escapeIslandText(n.id) + '"' + (d.dependencies.includes(n.id) ? " checked" : "") + ">" + escapeIslandText(n.title) + "</label>").join("") + "<p>\u6CA1\u6709\u5148\u540E\u987A\u5E8F\uFF0C\u5C31\u4E0D\u7528\u9009\u3002</p></fieldset></div></details>";
     }
     panel.dataset.nodeType = type;
     panel.setAttribute("aria-labelledby", "node-creator-tab-" + type);
@@ -20733,13 +20807,6 @@ function bootPrototypeRuntime() {
     }
     if (stage)
       stage.dataset.canvasMode = currentGlobalView;
-  };
-  const canvasRenderBounty = renderBountyModalAndBillboard;
-  renderBountyModalAndBillboard = function() {
-    canvasRenderBounty();
-    const billboard = document.getElementById("home-bounty-billboard");
-    if (billboard)
-      billboard.hidden = !window2.BOUNTY_STATE;
   };
   function writeMindmapViewport(v) {
     window2.tertiaryPanX = v.x;
@@ -22790,7 +22857,7 @@ function bootPrototypeRuntime() {
   const growthMediaList = allDomainMedia;
   allDomainMedia = function() {
     const data = growthData(), note = window2.NOTE_STATE;
-    return [...growthMediaList(), ...getHighlightDraftMedia(), ...data.draft?.media || [], ...data.observations.flatMap((o) => o.media || []), ...(data.principles || []).flatMap((p) => [...p.media || [], ...(p.versions || []).flatMap((v) => v.media || [])]), ...(window2.INQUIRY_POOL_STATE || []).flatMap((i) => i.media || []), ...window2.__inquiryDraftMedia || [], ...Object.values(note.historyDrafts || {}).flatMap((d) => d.media || []), ...note.historyEntries.flatMap((e) => (e.versions || []).flatMap((v) => v.media || []))];
+    return [...growthMediaList(), ...getHighlightDraftMedia(), ...data.draft?.media || [], ...data.principleDraft?.media || [], ...typeof principleEditorSession !== "undefined" && principleEditorSession?.media ? principleEditorSession.media : [], ...data.observations.flatMap((o) => o.media || []), ...(data.principles || []).flatMap((p) => [...p.media || [], ...(p.versions || []).flatMap((v) => v.media || [])]), ...(window2.INQUIRY_POOL_STATE || []).flatMap((i) => i.media || []), ...window2.__inquiryDraftMedia || [], ...Object.values(note.historyDrafts || {}).flatMap((d) => d.media || []), ...note.historyEntries.flatMap((e) => (e.versions || []).flatMap((v) => v.media || []))];
   };
   const growthInspectDate = inspectMonthDate;
   inspectMonthDate = function(...args) {
@@ -22941,7 +23008,7 @@ function bootPrototypeRuntime() {
       return false;
     }
     const index = note.historyEntries.findIndex((e) => e.date === date), previous = note.historyEntries[index];
-    const content = { text, mood: working.mood ?? null, energy: working.energy ?? null, media: working.media || [], autoLogs: working.autoLogs || [], draft };
+    const content = { text, mood: working.mood ?? null, energy: working.energy ?? null, media: (working.media || []).map((m) => ({ ...m })), autoLogs: (working.autoLogs || []).map((l) => typeof l === "object" && l ? { ...l } : l), draft };
     if (previous && JSON.stringify(content) === JSON.stringify(Object.fromEntries(Object.keys(content).map((key) => [key, previous[key]]))))
       return previous;
     const entry = { ...content, id: previous?.id || "entry-" + date, date, updatedAt: (/* @__PURE__ */ new Date()).toISOString(), subjectiveSource: "child", versions: [...previous?.versions || [], ...previous ? [{ ...previous, versions: void 0 }] : []] };
@@ -23152,6 +23219,7 @@ function bootPrototypeRuntime() {
     const action = document.getElementById("growth-inquiry-action-" + inquiry.id)?.value.trim() || "\u5148\u89C2\u5BDF\u4E00\u4EF6\u76F8\u5173\u7684\u5C0F\u4E8B";
     const project = { id: domainId2("project"), title: ("\u8BD5\u4E00\u8BD5 \xB7 " + inquiry.question).slice(0, 30), desc: "\u6765\u81EA\u81EA\u5DF1\u7684\u95EE\u9898\uFF1A" + inquiry.question, pavilion: "cultivation", category: "\u4FEE\u8EAB\u7ACB\u5BAA", startDate: domainDate2(), endDate: domainShift(domainDate2(), 6), sourceInquiryId: inquiry.id, completedDays: [], isArchived: false, createdAt: (/* @__PURE__ */ new Date()).toISOString() };
     const node = domainNode({ title: action.slice(0, 30), nodeType: "custom", plannedDate: domainDate2(), evidenceType: "none", description: action, customFieldsSchema: [{ key: "observation", label: "\u6211\u5B9E\u9645\u8BD5\u4E86\u4EC0\u4E48\u6216\u89C2\u5BDF\u5230\u4E86\u4EC0\u4E48", type: "text", required: true }] }, project);
+    syncProjectDerivedDates(project, [node]);
     state.projects.push(project);
     state.nodesByProject[project.id] = [node];
     window2.PROJECT_CANVAS_STORE[project.id] = { nodes: [node], edges: [], cardsHtml: "" };
@@ -23220,8 +23288,9 @@ function bootPrototypeRuntime() {
       showIslandToast("\u8BF7\u5171\u540C\u786E\u8BA4\u4E8B\u5B9E\u3001\u5177\u4F53\u6539\u5584\u884C\u52A8\u548C1\uFF5E30\u5929\u7684\u5B89\u6392\u3002");
       return false;
     }
-    const id = domainId2("repair"), project = { id: domainId2("project"), title: ("\u4E00\u8D77\u6539\u5584 \xB7 " + action).slice(0, 30), pavilion: "cultivation", category: "\u4FEE\u8EAB\u7ACB\u5BAA", desc: reason, startDate: domainDate2(), endDate: domainShift(domainDate2(), days - 1), completedDays: [], isArchived: false, sourceViolationId: id };
-    const node = domainNode({ title: action.slice(0, 30), nodeType: "habit", frequency: days === 1 ? "once" : "daily", evidenceType: "none", description: "\u8D23\u4EFB\u4E3B\u4F53\uFF1A" + (clauseActorNames[clause.actor] || "\u5B69\u5B50") + "\u3002" + reason, checklistItems: [action] }, project);
+    const id = domainId2("repair"), repairEnd = domainShift(domainDate2(), days - 1), project = { id: domainId2("project"), title: ("\u4E00\u8D77\u6539\u5584 \xB7 " + action).slice(0, 30), pavilion: "cultivation", category: "\u4FEE\u8EAB\u7ACB\u5BAA", desc: reason, startDate: domainDate2(), endDate: repairEnd, completedDays: [], isArchived: false, sourceViolationId: id };
+    const node = domainNode({ title: action.slice(0, 30), nodeType: "habit", plannedDate: domainDate2(), endDate: days === 1 ? "" : repairEnd, frequency: days === 1 ? "once" : "daily", evidenceType: "none", description: "\u8D23\u4EFB\u4E3B\u4F53\uFF1A" + (clauseActorNames[clause.actor] || "\u5B69\u5B50") + "\u3002" + reason, checklistItems: [action] }, project);
+    syncProjectDerivedDates(project, [node]);
     state.projects.push(project);
     state.nodesByProject[project.id] = [node];
     window2.PROJECT_CANVAS_STORE[project.id] = { nodes: [node], edges: [], cardsHtml: "" };
@@ -23927,7 +23996,7 @@ function bootPrototypeRuntime() {
     const latestEval = evalRecords.length ? evalRecords[evalRecords.length - 1] : null;
     const goalOutcome = latestEval ? latestEval.goalAchieved === true ? "achieved" : "unmet" : "pending";
     const totalMinutes = Math.floor(records.reduce((s, r) => s + (Number(r.focusSeconds) || 0), 0) / 60);
-    const passedCount = records.filter((r) => r.validated === true).length;
+    const passedCount = records.filter((r) => r.validated === true && r.goalAchieved !== false && r.outcome !== "unmet").length;
     const seenPaths = /* @__PURE__ */ new Set();
     const media = [];
     for (const m of [...bounty?.evidence || [], ...records.flatMap((r) => r.media || [])]) {
@@ -23936,7 +24005,7 @@ function bootPrototypeRuntime() {
       seenPaths.add(m.path);
       media.push(m);
     }
-    const projectEnded = !!(project && (project.isArchived || project.status === "ended" || progress?.complete || domainDate2() > (project.endDate || "")));
+    const projectEnded = !!(project && (project.isArchived || project.status === "ended" || progress?.complete || domainValidDate2(project.endDate) && domainDate2() > project.endDate));
     return { project, progress, records, evalNodes, evalRecords, latestEval, goalOutcome, reviewRecords, totalMinutes, passedCount, media, projectEnded };
   }
   function submitBountySummaryEmail() {
@@ -23963,7 +24032,7 @@ function bootPrototypeRuntime() {
     } else if (report.project) {
       goalLines.push("- \u5173\u8054\u9879\u76EE\u5C1A\u672A\u63D0\u4EA4\u76EE\u6807\u8BC4\u4F30\u8282\u70B9\u8BB0\u5F55\uFF08\u8BF7\u53C2\u8003\u4E0B\u65B9\u6267\u884C\u8BB0\u5F55\u6838\u9A8C\uFF09");
     }
-    const recLines = report.records.slice(-15).map((r) => "- " + r.date + " " + r.title + (r.validated ? "\uFF08\u5DF2\u9A8C\u6536" + (r.focusSeconds ? " \xB7 " + Math.round(r.focusSeconds / 60) + "\u5206\u949F" : "") + "\uFF09" : "\uFF08\u771F\u5B9E\u5C1D\u8BD5\uFF09") + (r.reflection ? "\uFF1A" + String(r.reflection).slice(0, 70) : ""));
+    const recLines = report.records.slice(-15).map((r) => "- " + r.date + " " + r.title + (r.validated ? r.goalAchieved === false || r.outcome === "unmet" ? "\uFF08\u8BC4\u4F30\u672A\u8FBE\u6210\uFF09" : "\uFF08\u5DF2\u9A8C\u6536" + (r.focusSeconds ? " \xB7 " + Math.round(r.focusSeconds / 60) + "\u5206\u949F" : "") + "\uFF09" : "\uFF08\u771F\u5B9E\u5C1D\u8BD5\uFF09") + (r.reflection ? "\uFF1A" + String(r.reflection).slice(0, 70) : ""));
     const today = domainDate2();
     const isDue = today >= (b.endDate || today) || report.projectEnded;
     const existingThread = familyMailboxState().threads.find((t) => t.bountyId === b.id);
@@ -24019,6 +24088,19 @@ function bootPrototypeRuntime() {
       body: "\u7238\u7238\u5988\u5988\u597D\uFF01\n\u6211\u5DF2\u7ECF\u5728\u5E73\u677F\u4E0A\u63A5\u53D7\u4E86\u8FD9\u6B21\u60AC\u8D4F\u6311\u6218\u300A" + b.title + "\u300B\uFF08\u9A8C\u6536\u6807\u51C6\uFF1A" + b.criteria + "\uFF1B\u7EA6\u5B9A\u5FC3\u613F\uFF1A" + (b.reward || "\u5171\u540C\u7EA6\u5B9A") + "\uFF1B\u5230\u671F\u65E5\uFF1A" + b.endDate + "\uFF09\u3002\n\u63A5\u4E0B\u6765\u6211\u4F1A\u5728\u300C" + pavName + "\u300D\u521B\u5EFA\u9879\u76EE\u5E76\u89C4\u5212\u5177\u4F53\u4EFB\u52A1\uFF0C\u9879\u76EE\u7ED3\u675F\u540E\u628A\u6267\u884C\u8BB0\u5F55\u548C\u76EE\u6807\u8FBE\u6210\u60C5\u51B5\u6C47\u603B\u53D1\u90AE\u4EF6\u7ED9\u4F60\u4EEC\u6838\u9A8C\uFF01"
     });
   }
+  function isPostSubmissionBountyReply(bounty, msg) {
+    if (!bounty || !msg || msg.direction !== "inbound" || msg.isNewBountyProposal)
+      return false;
+    if (!bounty.submittedAt)
+      return false;
+    if (bounty.submittedMailId && msg.inReplyTo && msg.inReplyTo === bounty.submittedMailId)
+      return true;
+    const msgTs = Date.parse(msg.receivedAt || msg.createdAt || "");
+    const subTs = Date.parse(bounty.submittedAt);
+    if (Number.isFinite(msgTs) && Number.isFinite(subTs) && msgTs < subTs - 1e3)
+      return false;
+    return true;
+  }
   function markBountyAchievedFromMail(messageId) {
     const state = getDomainState(), box = familyMailboxState(), msg = box.messages.find((m) => m.id === messageId);
     if (!msg)
@@ -24035,6 +24117,10 @@ function bootPrototypeRuntime() {
     }
     if (!bounty.submittedAt) {
       showIslandToast("\u8BF7\u5148\u70B9\u51FB\u300C\u6C47\u603B\u6210\u679C\u53D1\u7ED9\u5BB6\u957F\u300D\u63D0\u4EA4\u9879\u76EE\u6210\u679C\uFF0C\u5F85\u5BB6\u957F\u6838\u9A8C\u56DE\u590D\u540E\u518D\u6807\u8BB0\u5DF2\u8FBE\u6807\u3002");
+      return false;
+    }
+    if (!isPostSubmissionBountyReply(bounty, msg)) {
+      showIslandToast("\u8FD9\u5C01\u5BB6\u957F\u6765\u4FE1\u65E9\u4E8E\u672C\u6B21\u6210\u679C\u6C47\u603B\u63D0\u4EA4\u65F6\u95F4\uFF0C\u8BF7\u7B49\u5F85\u5BB6\u957F\u5BF9\u6700\u65B0\u6210\u679C\u6C47\u603B\u7684\u6838\u9A8C\u56DE\u590D\u3002");
       return false;
     }
     const parsed = parseBountyDecisionFromMail(msg, bounty.reward);
@@ -24081,6 +24167,14 @@ function bootPrototypeRuntime() {
       return false;
     }
     const parsed = parseBountyDecisionFromMail(msg, bounty.reward);
+    if (bounty.submittedAt && !isPostSubmissionBountyReply(bounty, msg)) {
+      showIslandToast("\u8FD9\u5C01\u5BB6\u957F\u6765\u4FE1\u65E9\u4E8E\u672C\u6B21\u6210\u679C\u6C47\u603B\u63D0\u4EA4\u65F6\u95F4\uFF0C\u8BF7\u7B49\u5F85\u5BB6\u957F\u5BF9\u6700\u65B0\u6210\u679C\u6C47\u603B\u7684\u6838\u9A8C\u56DE\u590D\u3002");
+      return false;
+    }
+    if (!bounty.submittedAt && parsed.decision !== "needs_work") {
+      showIslandToast("\u8FD9\u5C01\u5BB6\u957F\u6765\u4FE1\u5E76\u975E\u672A\u8FBE\u6807\u6838\u9A8C\u7ED3\u8BBA\u3002");
+      return false;
+    }
     bounty.status = "unmet";
     bounty.verifiedByEmailId = msg.remoteMessageId || msg.id;
     bounty.verifiedByEmailFrom = msg.from || msg.senderName || "";
@@ -24297,11 +24391,12 @@ function bootPrototypeRuntime() {
         const p = report.project, prog = report.progress;
         const evalBadge = report.goalOutcome === "achieved" ? "\u{1F3C1} \u76EE\u6807\u8BC4\u4F30\uFF1A\u2705 \u5DF2\u8FBE\u6807" : report.goalOutcome === "unmet" ? "\u{1F3C1} \u76EE\u6807\u8BC4\u4F30\uFF1A\u274C \u672A\u8FBE\u6807" : "\u{1F3C1} \u76EE\u6807\u8BC4\u4F30\uFF1A\u23F3 \u5F85\u8BC4\u4F30";
         const pStateLabel = p.isArchived ? "\u5DF2\u5F52\u6863" : { paused: "\u5DF2\u6682\u505C", ended: "\u5DF2\u7ED3\u675F" }[p.status] || "\u8FDB\u884C\u4E2D";
-        projGuide.innerHTML = "<h3>\u{1F9ED} \u5173\u8054\u573A\u9986\u9879\u76EE\u4E0E\u6267\u884C\u60C5\u51B5</h3><p><strong>" + escapeIslandText((PAVILION_META[p.pavilion]?.icon || "\u{1F9ED}") + " " + pavName + " \xB7 \u300A" + p.title + "\u300B") + "</strong>\uFF08" + escapeIslandText(p.startDate + " \uFF5E " + p.endDate + " \xB7 " + pStateLabel) + '\uFF09</p><p class="growth-muted">\u8282\u70B9\u9A8C\u6536\u8FDB\u5EA6\uFF1A<strong>' + (prog?.progress ?? 0) + "%</strong>\uFF08" + (prog?.completedNodesCount ?? 0) + "/" + (prog?.totalNodesCount ?? 0) + " \u8282\u70B9\uFF09 \xB7 \u6267\u884C\u8BB0\u5F55 <strong>" + report.records.length + "</strong> \u6761\uFF08\u7D2F\u8BA1\u4E13\u6CE8 " + report.totalMinutes + " \u5206\u949F\uFF0C\u7269\u8BC1 " + report.media.length + " \u4EFD\uFF09 \xB7 " + evalBadge + '</p><div class="mailbox-toolbar">' + growthAction("\u{1F5FA}\uFE0F \u6253\u5F00\u9879\u76EE\u8111\u56FE\u7EE7\u7EED\u89C4\u5212/\u67E5\u770B", "closeBountyModal();enterTertiaryWorkspace(" + JSON.stringify(p.id) + ")", b.status !== "accepted") + (b.status === "accepted" ? growthAction("\u{1F517} \u89E3\u9664\u9879\u76EE\u5173\u8054", "unlinkProjectFromBounty(" + JSON.stringify(b.id) + ")", true) : "") + "</div>";
+        const pSpanText = p.startDate && p.endDate ? p.startDate + " \uFF5E " + p.endDate : "\u5F85\u8111\u56FE\u6392\u671F";
+        projGuide.innerHTML = "<h3>\u{1F9ED} \u5173\u8054\u573A\u9986\u9879\u76EE\u4E0E\u6267\u884C\u60C5\u51B5</h3><p><strong>" + escapeIslandText((PAVILION_META[p.pavilion]?.icon || "\u{1F9ED}") + " " + pavName + " \xB7 \u300A" + p.title + "\u300B") + "</strong>\uFF08" + escapeIslandText(pSpanText + " \xB7 " + pStateLabel) + '\uFF09</p><p class="growth-muted">\u8282\u70B9\u9A8C\u6536\u8FDB\u5EA6\uFF1A<strong>' + (prog?.progress ?? 0) + "%</strong>\uFF08" + (prog?.completedNodesCount ?? 0) + "/" + (prog?.totalNodesCount ?? 0) + " \u8282\u70B9\uFF09 \xB7 \u6267\u884C\u8BB0\u5F55 <strong>" + report.records.length + "</strong> \u6761\uFF08\u7D2F\u8BA1\u4E13\u6CE8 " + report.totalMinutes + " \u5206\u949F\uFF0C\u7269\u8BC1 " + report.media.length + " \u4EFD\uFF09 \xB7 " + evalBadge + '</p><div class="mailbox-toolbar">' + growthAction("\u{1F5FA}\uFE0F \u6253\u5F00\u9879\u76EE\u8111\u56FE\u7EE7\u7EED\u89C4\u5212/\u67E5\u770B", "closeBountyModal();enterTertiaryWorkspace(" + JSON.stringify(p.id) + ")", b.status !== "accepted") + (b.status === "accepted" ? growthAction("\u{1F517} \u89E3\u9664\u9879\u76EE\u5173\u8054", "unlinkProjectFromBounty(" + JSON.stringify(b.id) + ")", true) : "") + "</div>";
       } else if (b.status === "accepted") {
         const boundProjectIds = new Set((getDomainState().bounties || []).filter((x) => x && x.id !== b.id && x.linkedProjectId).map((x) => x.linkedProjectId));
         const candidates = (getDomainState().projects || []).filter((p) => !p.moduleRemoved && !p.isArchived && !["paused", "ended", "cancelled"].includes(p.status) && p.pavilion === pavId && (!p.sourceBountyId || p.sourceBountyId === b.id) && !boundProjectIds.has(p.id));
-        projGuide.innerHTML = "<h3>\u{1F9ED} \u4E0B\u4E00\u6B65\uFF1A\u5728\u300C" + escapeIslandText(pavName) + '\u300D\u521B\u5EFA\u9879\u76EE\u5E76\u89C4\u5212\u4EFB\u52A1</h3><p class="growth-muted">\u63A5\u53D7\u60AC\u8D4F\u540E\uFF0C\u8BF7\u5148\u5728\u5BF9\u5E94\u7684\u6210\u957F\u573A\u9986\u5EFA\u7ACB\u9879\u76EE\u5E76\u89C4\u5212\u76EE\u6807\u3001\u65E5\u5E38\u4EFB\u52A1\u4E0E\u76EE\u6807\u8BC4\u4F30\uFF1B\u9879\u76EE\u7ED3\u675F\u540E\u56DE\u5230\u8FD9\u91CC\u5373\u53EF\u4E00\u952E\u628A\u6267\u884C\u8BB0\u5F55\u4E0E\u76EE\u6807\u8FBE\u6210\u60C5\u51B5\u6C47\u603B\u53D1\u7ED9\u5BB6\u957F\uFF01</p><div class="mailbox-toolbar">' + growthAction("\u{1F680} \u5728\u300C" + pavName + "\u300D\u4E00\u952E\u521B\u5EFA\u60AC\u8D4F\u9879\u76EE\u5E76\u89C4\u5212", "createProjectForBounty(" + JSON.stringify(b.id) + ")") + growthAction("\u{1F9ED} \u524D\u5F80\u300C" + pavName + "\u300D\u624B\u52A8\u65B0\u5EFA\u9879\u76EE", "closeBountyModal();enterSecondaryWorkspace(" + JSON.stringify(pavId) + ",'gantt')", true) + "</div>" + (candidates.length ? '<div class="bounty-project-link-row"><select id="bounty-link-project-select">' + candidates.map((p) => '<option value="' + escapeIslandText(p.id) + '">' + escapeIslandText(p.title + "\uFF08" + p.startDate + " \uFF5E " + p.endDate + "\uFF09") + "</option>").join("") + "</select>" + growthAction("\u{1F517} \u5173\u8054\u6B64\u9879\u76EE", "linkProjectToBounty(" + JSON.stringify(b.id) + ")", true) + "</div>" : "");
+        projGuide.innerHTML = "<h3>\u{1F9ED} \u4E0B\u4E00\u6B65\uFF1A\u5728\u300C" + escapeIslandText(pavName) + '\u300D\u521B\u5EFA\u9879\u76EE\u5E76\u89C4\u5212\u4EFB\u52A1</h3><p class="growth-muted">\u63A5\u53D7\u60AC\u8D4F\u540E\uFF0C\u8BF7\u5148\u5728\u5BF9\u5E94\u7684\u6210\u957F\u573A\u9986\u5EFA\u7ACB\u9879\u76EE\u5E76\u89C4\u5212\u76EE\u6807\u3001\u65E5\u5E38\u4EFB\u52A1\u4E0E\u76EE\u6807\u8BC4\u4F30\uFF1B\u9879\u76EE\u7ED3\u675F\u540E\u56DE\u5230\u8FD9\u91CC\u5373\u53EF\u4E00\u952E\u628A\u6267\u884C\u8BB0\u5F55\u4E0E\u76EE\u6807\u8FBE\u6210\u60C5\u51B5\u6C47\u603B\u53D1\u7ED9\u5BB6\u957F\uFF01</p><div class="mailbox-toolbar">' + growthAction("\u{1F680} \u5728\u300C" + pavName + "\u300D\u4E00\u952E\u521B\u5EFA\u60AC\u8D4F\u9879\u76EE\u5E76\u89C4\u5212", "createProjectForBounty(" + JSON.stringify(b.id) + ")") + growthAction("\u{1F9ED} \u524D\u5F80\u300C" + pavName + "\u300D\u624B\u52A8\u65B0\u5EFA\u9879\u76EE", "closeBountyModal();enterSecondaryWorkspace(" + JSON.stringify(pavId) + ",'gantt')", true) + "</div>" + (candidates.length ? '<div class="bounty-project-link-row"><select id="bounty-link-project-select">' + candidates.map((p) => '<option value="' + escapeIslandText(p.id) + '">' + escapeIslandText(p.title + "\uFF08" + (p.startDate && p.endDate ? p.startDate + " \uFF5E " + p.endDate : "\u5F85\u8111\u56FE\u6392\u671F") + "\uFF09") + "</option>").join("") + "</select>" + growthAction("\u{1F517} \u5173\u8054\u6B64\u9879\u76EE", "linkProjectToBounty(" + JSON.stringify(b.id) + ")", true) + "</div>" : "");
       } else {
         projGuide.hidden = true;
       }
@@ -24354,7 +24449,7 @@ function bootPrototypeRuntime() {
     }
     panel.hidden = false;
     const msgs = (box.messages || []).filter((m) => m.bountyId === b.id).sort((a, b2) => String(b2.createdAt || "").localeCompare(String(a.createdAt || "")));
-    const parentReplies = msgs.filter((m) => m.direction === "inbound" && !m.isNewBountyProposal);
+    const parentReplies = msgs.filter((m) => m.direction === "inbound" && !m.isNewBountyProposal && (!b.submittedAt || isPostSubmissionBountyReply(b, m)));
     const latestReply = parentReplies[0] || null;
     const latestDecision = latestReply ? parseBountyDecisionFromMail(latestReply, b.reward) : null;
     let decisionCardHtml = "";
@@ -24516,7 +24611,7 @@ function bootPrototypeRuntime() {
     const lockedCount = allCheckinNodes.length - nodes.length;
     const span = projectMindmapPlanSpan(project, getDomainState().nodesByProject[project.id] || []);
     const cycleDesc = span.fromMindmap ? span.startDate + " \uFF5E " + span.endDate : "\u7531\u5361\u7247\u65E5\u671F\u81EA\u52A8\u51B3\u5B9A";
-    growthDialog("batch-schedule-dialog", "\u6279\u91CF\u8C03\u6574\u672A\u6765\u8BA1\u5212", "<p>" + escapeIslandText(project.title) + " \xB7 " + cycleDesc + "</p><p>\u5148\u9009\u62E9\u8282\u70B9\uFF0C\u518D\u9884\u89C8\u5F71\u54CD\u3002\u5DF2\u6709\u771F\u5B9E\u8BB0\u5F55\u7684\u65E5\u671F\u4FDD\u7559\u539F\u8BA1\u5212\uFF0C\u4E0D\u80FD\u6279\u91CF\u6807\u4E3A\u5DF2\u5B8C\u6210\u3002" + (lockedCount ? "\uFF08\u5DF2\u81EA\u52A8\u9690\u85CF " + lockedCount + " \u4E2A\u5DF2\u5B8C\u6210\u6253\u5361\u5E76\u9501\u5B9A\u7684\u8282\u70B9\uFF09" : "") + '</p><div class="batch-select-tools">' + growthAction("\u9009\u62E9\u4E0B\u5217\u5168\u90E8\u8282\u70B9", "selectAllBatchSchedule(true)", true) + growthAction("\u53D6\u6D88\u9009\u62E9", "selectAllBatchSchedule(false)", true) + '<span id="batch-schedule-count" aria-live="polite">\u5DF2\u90090\u9879</span></div><div class="batch-object-list">' + (nodes.map((n) => batchSelectionLabel(n.id, "<strong>" + escapeIslandText(n.title) + "</strong><small>" + escapeIslandText(n.plannedDate + (n.frequency !== "once" && n.endDate ? "\uFF5E" + n.endDate : "")) + " \xB7 " + escapeIslandText(n.frequency) + "</small>", "toggleBatchScheduleNode(" + JSON.stringify(n.id) + ",this.checked)", false, "data-batch-node")).join("") || '<p class="growth-muted">\u5F53\u524D\u6CA1\u6709\u5F85\u8C03\u6574\u7684\u672A\u5B8C\u6210\u8282\u70B9\u3002</p>') + '</div><div class="growth-two-col">' + growthInput("batch-schedule-from", "\u4ECE\u54EA\u4E00\u5929\u5F00\u59CB\u751F\u6548", domainDate2(), "date") + '<label class="growth-field">\u672A\u6765\u6267\u884C\u9891\u6B21<select id="batch-schedule-frequency"><option value="">\u4FDD\u6301\u5404\u81EA\u7684\u9891\u6B21</option><option value="once">\u4E00\u6B21\u6027</option><option value="daily">\u6BCF\u65E5</option><option value="weekdays">\u5DE5\u4F5C\u65E5</option><option value="weekly">\u6BCF\u5468</option></select></label></div><label class="growth-field">\u8C03\u6574\u65B9\u5F0F<select id="batch-schedule-mode"><option value="shift">\u6309\u5929\u6570\u6574\u4F53\u79FB\u52A8</option><option value="fixed">\u7EDF\u4E00\u8BBE\u7F6E\u4E0B\u4E00\u6B21\u8BA1\u5212\u65E5</option></select></label><div class="growth-two-col">' + growthInput("batch-schedule-days", "\u79FB\u52A8\u5929\u6570\uFF08\u6B63\u6570\u540E\u79FB\uFF0C\u8D1F\u6570\u63D0\u524D\uFF09", 1, "number") + growthInput("batch-schedule-date", "\u7EDF\u4E00\u7684\u65B0\u8BA1\u5212\u65E5", domainDate2(), "date") + "</div>" + growthAction("\u9884\u89C8\u8C03\u6574", "previewBatchSchedule()") + '<div id="batch-schedule-preview" role="status"></div>');
+    growthDialog("batch-schedule-dialog", "\u6279\u91CF\u8C03\u6574\u672A\u6765\u8BA1\u5212", "<p>" + escapeIslandText(project.title) + " \xB7 " + cycleDesc + "</p><p>\u5148\u9009\u62E9\u8282\u70B9\uFF0C\u518D\u9884\u89C8\u5F71\u54CD\u3002\u5DF2\u6709\u771F\u5B9E\u8BB0\u5F55\u7684\u65E5\u671F\u4FDD\u7559\u539F\u8BA1\u5212\uFF0C\u4E0D\u80FD\u6279\u91CF\u6807\u4E3A\u5DF2\u5B8C\u6210\u3002" + (lockedCount ? "\uFF08\u5DF2\u81EA\u52A8\u9690\u85CF " + lockedCount + " \u4E2A\u5DF2\u5B8C\u6210\u6253\u5361\u5E76\u9501\u5B9A\u7684\u8282\u70B9\uFF09" : "") + '</p><div class="batch-select-tools">' + growthAction("\u9009\u62E9\u4E0B\u5217\u5168\u90E8\u8282\u70B9", "selectAllBatchSchedule(true)", true) + growthAction("\u53D6\u6D88\u9009\u62E9", "selectAllBatchSchedule(false)", true) + '<span id="batch-schedule-count" aria-live="polite">\u5DF2\u90090\u9879</span></div><div class="batch-object-list">' + (nodes.map((n) => batchSelectionLabel(n.id, "<strong>" + escapeIslandText(n.title) + "</strong><small>" + escapeIslandText(n.plannedDate + (n.frequency !== "once" && n.endDate ? "\uFF5E" + n.endDate : "")) + " \xB7 " + escapeIslandText(n.frequency) + "</small>", "toggleBatchScheduleNode(" + JSON.stringify(n.id) + ",this.checked)", false, "data-batch-node")).join("") || '<p class="growth-muted">\u5F53\u524D\u6CA1\u6709\u5F85\u8C03\u6574\u7684\u672A\u5B8C\u6210\u8282\u70B9\u3002</p>') + '</div><div class="growth-two-col">' + growthInput("batch-schedule-from", "\u4ECE\u54EA\u4E00\u5929\u5F00\u59CB\u751F\u6548", domainDate2(), "date") + '<label class="growth-field">\u672A\u6765\u6267\u884C\u9891\u6B21<select id="batch-schedule-frequency"><option value="">\u4FDD\u6301\u5404\u81EA\u7684\u9891\u6B21</option><option value="once">\u4E00\u6B21\u6027</option><option value="daily">\u6BCF\u65E5</option><option value="weekdays">\u5DE5\u4F5C\u65E5</option><option value="weekly">\u6BCF\u5468</option></select></label></div><label class="growth-field">\u8C03\u6574\u65B9\u5F0F<select id="batch-schedule-mode"><option value="shift">\u6309\u5929\u6570\u6574\u4F53\u79FB\u52A8</option><option value="fixed">\u7EDF\u4E00\u8BBE\u7F6E\u4E0B\u4E00\u6B21\u8BA1\u5212\u65E5</option></select></label><div class="growth-two-col">' + growthInput("batch-schedule-days", "\u79FB\u52A8\u5929\u6570\uFF08\u6B63\u6570\u540E\u79FB\uFF0C\u8D1F\u6570\u63D0\u524D\uFF09", 1, "number") + growthInput("batch-schedule-date", "\u7EDF\u4E00\u7684\u65B0\u8BA1\u5212\u65E5", domainDate2(), "date") + "</div>" + growthInput("batch-schedule-end", "\u5FAA\u73AF\u7ED3\u675F\u65E5\u671F\uFF08\u9009\u586B\uFF0C\u7559\u7A7A\u5219\u6309\u539F\u89C4\u5219\u63A8\u7B97\uFF09", "", "date") + growthAction("\u9884\u89C8\u8C03\u6574", "previewBatchSchedule()") + '<div id="batch-schedule-preview" role="status"></div>');
     document.getElementById("batch-schedule-from").min = domainDate2();
     return true;
   }
@@ -24546,7 +24641,7 @@ function bootPrototypeRuntime() {
     const s = batchScheduleSession;
     if (!s)
       return false;
-    const request = { fromDate: document.getElementById("batch-schedule-from").value, mode: document.getElementById("batch-schedule-mode").value, days: Number(document.getElementById("batch-schedule-days").value), date: document.getElementById("batch-schedule-date").value, frequency: document.getElementById("batch-schedule-frequency").value };
+    const request = { fromDate: document.getElementById("batch-schedule-from").value, mode: document.getElementById("batch-schedule-mode").value, days: Number(document.getElementById("batch-schedule-days").value), date: document.getElementById("batch-schedule-date").value, endDate: document.getElementById("batch-schedule-end")?.value || "", frequency: document.getElementById("batch-schedule-frequency").value };
     s.preview = previewScheduleBatch(getDomainState(), s.projectId, [...s.selected], request);
     s.preview.ids = [...s.selected];
     const p = s.preview;
@@ -24859,7 +24954,10 @@ function bootPrototypeRuntime() {
       return managementUpdateNode(id, key, value);
     if (!planningWriteAllowed())
       return false;
-    const request = { mode: key === "plannedDate" ? "fixed" : "shift", date: key === "plannedDate" ? value : "", endDate: key === "endDate" ? value : "", days: 0, fromDate: domainDate2(), frequency: key === "frequency" ? value : "" };
+    const projObj = getDomainState().projects.find((item) => item.id === node.projectId);
+    const curEnd = domainNodeEndDate(node, projObj);
+    const autoEnd = key === "endDate" ? value : key === "plannedDate" && node.frequency !== "once" && domainValidDate2(value) && (!domainValidDate2(curEnd) || value > curEnd) ? domainShift(value, 6) : "";
+    const request = { mode: key === "plannedDate" ? "fixed" : "shift", date: key === "plannedDate" ? value : "", endDate: autoEnd, days: 0, fromDate: domainDate2(), frequency: key === "frequency" ? value : "" };
     const preview = previewScheduleBatch(getDomainState(), node.projectId, [id], request);
     if (preview.errors.length || !preview.changes.length) {
       showIslandToast(preview.errors[0] || preview.skipped[0]?.reason || "\u6CA1\u6709\u5F85\u8C03\u6574\u7684\u672A\u6765\u8BA1\u5212");
@@ -24977,6 +25075,9 @@ function bootPrototypeRuntime() {
     const nodes = state.nodesByProject[project.id] || (state.nodesByProject[project.id] = []);
     const baseY = nodes.length ? Math.max(...nodes.map((n) => Number(n.canvasPosition?.y) || 0)) + 560 : 90;
     let dailyCfg = { title: dailyTitle, nodeType: dailyType, plannedDate: dailyStart, endDate: goalDate, frequency: dailyFreq, isCheckinNode: true, canvasPosition: { x: 470, y: baseY } };
+    if (occurrenceDates({ ...dailyCfg, scheduleVersions: [] }, project).length < 1) {
+      return fail("\u5728\u5F53\u524D\u5F00\u59CB\u65E5\u671F\u81F3\u8BC4\u4F30\u65E5\u671F\u4E0E\u6240\u9009\u9891\u6B21\u4E0B\u6CA1\u6709\u53EF\u6267\u884C\u6253\u5361\u65E5\uFF08\u4F8B\u5982\u5DE5\u4F5C\u65E5\u4EC5\u542B\u5468\u672B\uFF09\uFF0C\u8BF7\u8C03\u6574\u65E5\u671F\u6216\u9891\u6B21\u3002");
+    }
     if (dailyType === "custom") {
       const f1 = String(document.getElementById("lc-custom-field")?.value || "\u4ECA\u65E5\u5B8C\u6210\u91CF").trim() || "\u4ECA\u65E5\u5B8C\u6210\u91CF";
       const f2 = String(document.getElementById("lc-custom-note")?.value || "").trim();
@@ -24985,7 +25086,9 @@ function bootPrototypeRuntime() {
         schema.push({ key: domainId2("field"), label: f2, type: "text", required: false });
       dailyCfg.cardPayload = { description: "\u4ECE\u76EE\u6807\u5206\u89E3\u51FA\u7684\u6BCF\u65E5\u6570\u636E\u8BB0\u5F55\uFF0C\u4E3A\u76EE\u6807\u8BC4\u4F30\u4E0E\u9879\u76EE\u590D\u76D8\u63D0\u4F9B\u4F9D\u636E\u3002", evidenceType: "none", customFieldsSchema: schema };
     } else if (dailyType === "drill") {
-      const mins = Math.max(0, Math.min(120, Number(document.getElementById("lc-drill-minutes")?.value) || 15));
+      const rawMins = document.getElementById("lc-drill-minutes")?.value;
+      const parsedMins = rawMins === "" || rawMins === void 0 || rawMins === null ? 15 : Number(rawMins);
+      const mins = Number.isFinite(parsedMins) ? Math.max(0, Math.min(120, parsedMins)) : 15;
       const ev = document.getElementById("lc-drill-evidence")?.value || "none";
       dailyCfg.cardPayload = { description: "\u4ECE\u76EE\u6807\u5206\u89E3\u51FA\u7684\u4E13\u6CE8\u7EC3\u4E60\uFF0C\u6309\u8BA1\u5212\u7559\u75D5\u3002", plannedMinutes: mins, evidenceType: ev };
     } else {
@@ -25049,14 +25152,14 @@ function bootPrototypeRuntime() {
   const HISTORY_MAIL_MAX_ITEMS = 50;
   const HISTORY_MAIL_MAX_MEDIA = 10;
   const historyKindNames = { focus: "\u4E13\u6CE8\u8BB0\u5F55", observation: "\u89C2\u5BDF\u4E0E\u53D1\u73B0", record: "\u6267\u884C\u4E0E\u5C1D\u8BD5", journal: "\u6BCF\u65E5\u968F\u8BB0", week: "\u6BCF\u5468\u56DE\u770B", principle: "\u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303", highlight: "\u751F\u6D3B\u6536\u85CF", achievement: "\u6210\u679C\u6863\u6848", collection: "\u4ECE\u8BB0\u5F55\u6536\u85CF", inquiry: "\u53E4\u7C4D\u5BFB\u7B54" };
-  const historyStatusNames = { passed: "\u5DF2\u9A8C\u6536\u901A\u8FC7", attempted: "\u771F\u5B9E\u5C1D\u8BD5", legacy: "\u5386\u53F2\u672A\u6838\u9A8C", draft: "\u8349\u7A3F", recorded: "\u5DF2\u8BB0\u5F55" };
+  const historyStatusNames = { passed: "\u5DF2\u9A8C\u6536\u901A\u8FC7", unmet: "\u8BC4\u4F30\u672A\u8FBE\u6210", attempted: "\u771F\u5B9E\u5C1D\u8BD5", manual: "\u624B\u52A8\u8363\u8A89\u6863\u6848", legacy: "\u5386\u53F2\u672A\u6838\u9A8C", draft: "\u8349\u7A3F", recorded: "\u5DF2\u8BB0\u5F55" };
   function currentHistoryEntries() {
     return historyEntries(getDomainState(), window2.NOTE_STATE, window2.ACHIEVEMENT_STATE);
   }
   openGrowthHistory = function() {
     historyManagementSession = { entries: currentHistoryEntries(), filter: { query: "", from: "", to: "", kind: "all", topic: "all", status: "all" }, selected: /* @__PURE__ */ new Set(), selecting: false, page: 0, pageSize: 20, exporting: false, exportSnapshot: null };
     const topics = [...new Set(historyManagementSession.entries.map((e) => e.topic).filter(Boolean))];
-    growthDialog("growth-history-dialog", "\u6211\u7684\u6210\u957F\u8BB0\u5F55 \xB7 \u68C0\u7D22\u4E0E\u90AE\u4EF6\u5206\u4EAB", '<p>\u6309\u65E5\u671F\u3001\u4E3B\u9898\u548C\u7C7B\u578B\u627E\u56DE\u7ECF\u5386\uFF1B\u52FE\u9009\u60F3\u5206\u4EAB\u7684\u8BB0\u5F55\u540E\uFF0C\u53EF\u76F4\u63A5\u7F16\u8F91\u6210\u90AE\u4EF6\u53D1\u9001\u5230\u7238\u7238\u5988\u5988\u7684\u90AE\u7BB1\u3002</p><div class="history-filters"><label class="growth-field">\u641C\u7D22\u6587\u5B57<input type="search" id="history-search" placeholder="\u6807\u9898\u3001\u5185\u5BB9\u6216\u540E\u6765\u7684\u53D1\u73B0" oninput="applyHistoryFilters()"></label><label class="growth-field">\u8BB0\u5F55\u7C7B\u578B<select id="history-kind" onchange="applyHistoryFilters()"><option value="all">\u5168\u90E8\u7C7B\u578B</option>' + Object.entries(historyKindNames).map(([key, label]) => '<option value="' + key + '">' + label + "</option>").join("") + '</select></label><label class="growth-field">\u4E3B\u9898\uFF0F\u573A\u9986<select id="history-topic" onchange="applyHistoryFilters()"><option value="all">\u5168\u90E8\u4E3B\u9898</option>' + topics.map((topic) => '<option value="' + escapeIslandText(topic) + '">' + escapeIslandText(growthTopics[topic] || portfolioThemes2[topic]?.label || PAVILION_META[topic]?.name || topic) + "</option>").join("") + '</select></label><label class="growth-field">\u8BB0\u5F55\u72B6\u6001<select id="history-status" onchange="applyHistoryFilters()"><option value="all">\u5168\u90E8\u72B6\u6001</option>' + Object.entries(historyStatusNames).map(([key, label]) => '<option value="' + key + '">' + label + "</option>").join("") + "</select></label>" + growthInput("history-from", "\u4ECE\u54EA\u4E00\u5929", "", "date") + growthInput("history-to", "\u5230\u54EA\u4E00\u5929", "", "date") + '</div><p id="history-filter-error" role="alert"></p><div class="history-selection-toolbar"><span id="history-selection-count" role="status"></span></div><div id="history-results"></div><div id="history-pagination" class="batch-pagination"></div>');
+    growthDialog("growth-history-dialog", "\u6211\u7684\u6210\u957F\u8BB0\u5F55 \xB7 \u68C0\u7D22\u4E0E\u90AE\u4EF6\u5206\u4EAB", '<p>\u6309\u65E5\u671F\u3001\u4E3B\u9898\u548C\u7C7B\u578B\u627E\u56DE\u7ECF\u5386\uFF1B\u52FE\u9009\u60F3\u5206\u4EAB\u7684\u8BB0\u5F55\u540E\uFF0C\u53EF\u76F4\u63A5\u7F16\u8F91\u6210\u90AE\u4EF6\u53D1\u9001\u5230\u7238\u7238\u5988\u5988\u7684\u90AE\u7BB1\u3002</p><div class="history-filters"><label class="growth-field">\u641C\u7D22\u6587\u5B57<input type="search" id="history-search" placeholder="\u6807\u9898\u3001\u5185\u5BB9\u6216\u540E\u6765\u7684\u53D1\u73B0" oninput="applyHistoryFilters()"></label><label class="growth-field">\u8BB0\u5F55\u7C7B\u578B<select id="history-kind" onchange="applyHistoryFilters()"><option value="all">\u5168\u90E8\u7C7B\u578B</option>' + Object.entries(historyKindNames).map(([key, label]) => '<option value="' + key + '">' + label + "</option>").join("") + '</select></label><label class="growth-field">\u4E3B\u9898\uFF0F\u573A\u9986<select id="history-topic" onchange="applyHistoryFilters()"><option value="all">\u5168\u90E8\u4E3B\u9898</option>' + topics.map((topic) => '<option value="' + escapeIslandText(topic) + '">' + escapeIslandText(growthTopics[topic] || portfolioThemes2[topic]?.label || PAVILION_META[topic]?.name || topic) + "</option>").join("") + '</select></label><label class="growth-field">\u8BB0\u5F55\u72B6\u6001<select id="history-status" onchange="applyHistoryFilters()"><option value="all">\u5168\u90E8\u72B6\u6001</option>' + Object.entries(historyStatusNames).map(([key, label]) => '<option value="' + key + '">' + label + "</option>").join("") + "</select></label>" + growthInput("history-from", "\u4ECE\u54EA\u4E00\u5929", "", "date").replace("<input ", '<input onchange="applyHistoryFilters()" ') + growthInput("history-to", "\u5230\u54EA\u4E00\u5929", "", "date").replace("<input ", '<input onchange="applyHistoryFilters()" ') + '</div><p id="history-filter-error" role="alert"></p><div class="history-selection-toolbar"><span id="history-selection-count" role="status"></span></div><div id="history-results"></div><div id="history-pagination" class="batch-pagination"></div>');
     const filters = document.querySelector("#growth-history-dialog .history-filters"), more = document.createElement("details"), summary = document.createElement("summary"), extra = document.createElement("div");
     more.className = "history-more-filters";
     summary.textContent = "\u66F4\u591A\u7B5B\u9009\uFF1A\u65E5\u671F\u3001\u4E3B\u9898\u548C\u72B6\u6001";
@@ -25414,7 +25517,7 @@ function bootPrototypeRuntime() {
     return portfolioEntries2(window2.ACHIEVEMENT_STATE, getDomainState());
   }
   function portfolioStatusText(entry) {
-    return entry.status === "passed" ? "\u6709\u5DF2\u9A8C\u6536\u6765\u6E90" : entry.status === "attempted" ? "\u771F\u5B9E\u5C1D\u8BD5 \xB7 \u5C1A\u672A\u8FBE\u6807" : entry.kind === "achievement" ? "\u5386\u53F2\u6210\u679C\u6863\u6848" : entry.status === "legacy" ? "\u5386\u53F2\u8BB0\u5F55 \xB7 \u672A\u6838\u9A8C" : entry.kind === "collection" ? "\u4ECE\u5DF2\u6709\u8BB0\u5F55\u6536\u85CF" : "\u81EA\u5DF1\u7559\u4E0B\u7684\u7ECF\u5386";
+    return entry.status === "passed" ? "\u6709\u5DF2\u9A8C\u6536\u6765\u6E90" : entry.status === "attempted" ? "\u771F\u5B9E\u5C1D\u8BD5 \xB7 \u5C1A\u672A\u8FBE\u6807" : entry.status === "manual" ? "\u624B\u52A8\u5F55\u5165\u8363\u8A89\u6863\u6848" : entry.kind === "achievement" ? "\u5386\u53F2\u6210\u679C\u6863\u6848" : entry.status === "legacy" ? "\u5386\u53F2\u8BB0\u5F55 \xB7 \u672A\u6838\u9A8C" : entry.kind === "collection" ? "\u4ECE\u5DF2\u6709\u8BB0\u5F55\u6536\u85CF" : "\u81EA\u5DF1\u7559\u4E0B\u7684\u7ECF\u5386";
   }
   function portfolioSelect(id, label, options, value) {
     return '<label class="growth-field" for="' + id + '">' + label + '<select id="' + id + '">' + Object.entries(options).map(([key, name]) => '<option value="' + key + '"' + (key === value ? " selected" : "") + ">" + escapeIslandText(name) + "</option>").join("") + "</select></label>";
@@ -25642,7 +25745,7 @@ function bootPrototypeRuntime() {
   function renderPortfolioSources() {
     const matches = portfolioSources(), s = portfolioSourceSession;
     s.page = Math.max(0, Math.min(s.page, Math.ceil(matches.length / 12) - 1));
-    document.getElementById("portfolio-source-results").innerHTML = matches.slice(s.page * 12, (s.page + 1) * 12).map((e) => '<article class="portfolio-source-card"><small>' + escapeIslandText(e.date + " \xB7 " + historyKindNames[e.kind] + " \xB7 " + historyStatusNames[e.status]) + "</small><h3>" + escapeIslandText(e.title) + "</h3><p>" + escapeIslandText(e.body.slice(0, 140)) + "</p>" + growthAction("\u770B\u770B\u5E76\u6536\u85CF", "previewPortfolioSource(" + JSON.stringify(e.key) + ")", true) + "</article>").join("") || "<p>\u8FD9\u91CC\u8FD8\u6CA1\u6709\u8BB0\u5F55\u3002\u53EF\u4EE5\u5148\u7559\u4F4F\u4E00\u4EF6\u5C0F\u4E8B\uFF0C\u6216\u5230\u9996\u9875\u8BB0\u4E00\u4EF6\u4E8B\u3002</p>";
+    document.getElementById("portfolio-source-results").innerHTML = matches.slice(s.page * 12, (s.page + 1) * 12).map((e) => '<article class="portfolio-source-card"><small>' + escapeIslandText(e.date + " \xB7 " + (historyKindNames[e.kind] || "\u8BB0\u5F55") + " \xB7 " + (historyStatusNames[e.status] || "\u5DF2\u8BB0\u5F55")) + "</small><h3>" + escapeIslandText(e.title) + "</h3><p>" + escapeIslandText(e.body.slice(0, 140)) + "</p>" + growthAction("\u770B\u770B\u5E76\u6536\u85CF", "previewPortfolioSource(" + JSON.stringify(e.key) + ")", true) + "</article>").join("") || "<p>\u8FD9\u91CC\u8FD8\u6CA1\u6709\u8BB0\u5F55\u3002\u53EF\u4EE5\u5148\u7559\u4F4F\u4E00\u4EF6\u5C0F\u4E8B\uFF0C\u6216\u5230\u9996\u9875\u8BB0\u4E00\u4EF6\u4E8B\u3002</p>";
     document.getElementById("portfolio-source-pages").innerHTML = growthAction("\u4E0A\u4E00\u9875", "setPortfolioSourcePage(-1)", true) + "<span>\u7B2C " + (s.page + 1) + " / " + Math.max(1, Math.ceil(matches.length / 12)) + " \u9875</span>" + growthAction("\u4E0B\u4E00\u9875", "setPortfolioSourcePage(1)", true);
   }
   function setPortfolioSourcePage(delta) {
@@ -25654,7 +25757,7 @@ function bootPrototypeRuntime() {
     if (!e)
       return false;
     portfolioSourceSession.preview = { key, fingerprint: JSON.stringify(e.data) };
-    growthDialog("portfolio-source-preview", "\u8FD9\u4EF6\u4E8B\uFF0C\u60F3\u7559\u4E0B\u5417\uFF1F", "<p>" + escapeIslandText(e.date + " \xB7 " + historyStatusNames[e.status]) + "</p><h3>" + escapeIslandText(e.title) + '</h3><p class="portfolio-story">' + escapeIslandText(e.body || "\u4FDD\u5B58\u4E86\u5F71\u50CF\u6216\u611F\u53D7\u3002") + '</p><p>\u4FDD\u7559\u5F53\u65F6\u5185\u5BB9\u548C\u6765\u6E90\uFF0C\u4E0D\u4FEE\u6539\u539F\u8BB0\u5F55\u6216\u5B8C\u6210\u8FDB\u5EA6\u3002</p><p id="portfolio-source-error" role="alert"></p>' + growthAction("\u6536\u85CF\u8FD9\u6761\u7ECF\u5386", "savePortfolioSource()"));
+    growthDialog("portfolio-source-preview", "\u8FD9\u4EF6\u4E8B\uFF0C\u60F3\u7559\u4E0B\u5417\uFF1F", "<p>" + escapeIslandText(e.date + " \xB7 " + (historyStatusNames[e.status] || "\u5DF2\u8BB0\u5F55")) + "</p><h3>" + escapeIslandText(e.title) + '</h3><p class="portfolio-story">' + escapeIslandText(e.body || "\u4FDD\u5B58\u4E86\u5F71\u50CF\u6216\u611F\u53D7\u3002") + '</p><p>\u4FDD\u7559\u5F53\u65F6\u5185\u5BB9\u548C\u6765\u6E90\uFF0C\u4E0D\u4FEE\u6539\u539F\u8BB0\u5F55\u6216\u5B8C\u6210\u8FDB\u5EA6\u3002</p><p id="portfolio-source-error" role="alert"></p>' + growthAction("\u6536\u85CF\u8FD9\u6761\u7ECF\u5386", "savePortfolioSource()"));
     return e;
   }
   function savePortfolioSource() {
@@ -27353,7 +27456,7 @@ function bootPrototypeRuntime() {
       flow.removeEventListener("focusin", focus);
     } };
   }
-  function installCompactExecution() {
+  function installCompactExecution(passedSaved = null) {
     const form = document.querySelector(".island-real-execution-form"), entry = form?.querySelector(".island-real-execution-entry"), standard = form?.querySelector("#island-execution-standard");
     if (!entry || !standard)
       return;
@@ -27391,7 +27494,7 @@ function bootPrototypeRuntime() {
     actions.setAttribute("aria-label", "\u6253\u5361\u64CD\u4F5C");
     body.className = "compact-execution-fields";
     const isEvaluate = evidenceSession?.planningNode?.nodeType === "evaluate";
-    const savedRecord = evidenceSession?.saved ? getDomainState().records.find((r) => r.taskInstanceId === evidenceSession.taskId && r.validated === true) : null;
+    const savedRecord = passedSaved || (evidenceSession?.saved ? getDomainState().records.find((r) => r.validated === true && (r.id === evidenceSession.task?.recordId || r.taskInstanceId === evidenceSession.taskId || evidenceSession.nodeId && domainRecordMatchesOccurrence(r, evidenceSession.nodeId, evidenceSession.date))) : null);
     const savedUnmet = Boolean(savedRecord && (savedRecord.goalAchieved === false || savedRecord.outcome === "unmet"));
     for (const button of [...entry.children].filter((e) => e.matches("button"))) {
       button.type = "button";
@@ -27443,7 +27546,7 @@ function bootPrototypeRuntime() {
     compactExecutionPages.forEach((p) => p.dispose());
     compactExecutionPages = [];
     const result = compactRenderExecution(...args);
-    installCompactExecution();
+    installCompactExecution(args[1] || null);
     return result;
   };
   const compactSubmitExecution = submitRealExecution;
@@ -27930,7 +28033,7 @@ function bootPrototypeRuntime() {
   const independentFocusPresets = ["\u{1F4D6} \u8BFB\u4E66", "\u{1F3A8} \u753B\u753B", "\u{1F3B9} \u7EC3\u7434", "\u{1F3C3} \u8FD0\u52A8", "\u270F\uFE0F \u5199\u5B57"];
   function checkpointIndependentFocus() {
     const timer = growthData().focusTimer;
-    if (timer?.runningSince) {
+    if (timer && independentFocusHydratedTimer === timer && timer.runningSince) {
       timer.checkpointAt = Date.now();
     }
   }
@@ -28058,6 +28161,13 @@ function bootPrototypeRuntime() {
     growthDialog("independent-focus-record", "\u4E13\u6CE8\u8BB0\u5F55", "<h3>" + escapeIslandText(record.title) + "</h3><p>" + escapeIslandText(record.date) + '</p><p class="independent-focus-clock">' + independentFocusClock(record.focusSeconds * 1e3) + '</p><p class="growth-muted">\u8FD9\u662F\u4E00\u6B21\u72EC\u7ACB\u4E13\u6CE8\u8BB0\u5F55\u3002</p>');
     return true;
   }
+  const quickFocusRestore = restoreBusinessViews;
+  restoreBusinessViews = function(...args) {
+    const res = quickFocusRestore(...args);
+    independentFocusDraft();
+    paintIndependentFocusLauncher();
+    return res;
+  };
   let weekendWizardState = null;
   function openWeekendPlanningWizard() {
     const today = domainDate2(), weekStart = growthWeekStart(today), nextMonday = domainShift(weekStart, 7);
@@ -28135,20 +28245,24 @@ function bootPrototypeRuntime() {
         isArchived: false,
         createdAt: (/* @__PURE__ */ new Date()).toISOString()
       };
+      const rawMins = item.minutes === "" || item.minutes === void 0 || item.minutes === null ? 15 : Number(item.minutes);
+      const safeMins = Number.isFinite(rawMins) ? Math.max(0, Math.min(120, rawMins)) : 15;
       const node = domainNode({
         title: item.title.slice(0, 30),
         nodeType: item.frequency === "once" ? "drill" : "habit",
         frequency: item.frequency,
         plannedDate: start,
+        endDate: item.frequency === "once" ? "" : end,
         isCheckinNode: true,
         evidenceType: "none",
         cardPayload: {
           description: "\u5468\u672B\u4EB2\u5B50\u4E00\u8D77\u5546\u91CF\u7684\u5C0F\u8BA1\u5212\uFF0C\u8BA4\u771F\u8BD5\u4E00\u8BD5\u5C31\u597D\u3002",
-          plannedMinutes: Math.max(0, Math.min(120, Number(item.minutes) || 15)),
+          plannedMinutes: safeMins,
           evidenceType: "none",
           checklist: item.frequency === "once" ? [] : [{ id: domainId2("chk"), title: item.title.slice(0, 30), required: true }]
         }
       }, project);
+      syncProjectDerivedDates(project, [node]);
       state.projects.push(project);
       state.nodesByProject[project.id] = [node];
       window2.PROJECT_CANVAS_STORE[project.id] = { nodes: [node], edges: [], cardsHtml: "" };
@@ -29384,6 +29498,8 @@ function bootPrototypeRuntime() {
     window2.openDomainMedia = openDomainMedia;
   if (typeof sealDomainJournal === "function")
     window2.sealDomainJournal = sealDomainJournal;
+  if (typeof formatLocalLedgerTime === "function")
+    window2.formatLocalLedgerTime = formatLocalLedgerTime;
   if (typeof selectDomainBounty === "function")
     window2.selectDomainBounty = selectDomainBounty;
   if (typeof openFamilyProfile === "function")
@@ -29756,6 +29872,8 @@ function bootPrototypeRuntime() {
     window2.openBountySubmissionMail = openBountySubmissionMail;
   if (typeof acceptBountyAndComposeMail === "function")
     window2.acceptBountyAndComposeMail = acceptBountyAndComposeMail;
+  if (typeof isPostSubmissionBountyReply === "function")
+    window2.isPostSubmissionBountyReply = isPostSubmissionBountyReply;
   if (typeof markBountyAchievedFromMail === "function")
     window2.markBountyAchievedFromMail = markBountyAchievedFromMail;
   if (typeof markBountyUnmetFromMail === "function")
@@ -30600,6 +30718,14 @@ var YouthIslandView = class extends import_obsidian3.ItemView {
     hookFn("toggleEnvEffect", "settings:updated");
   }
   async onClose() {
+    if (!this.disposeRuntime) {
+      if (this.stateChangeHandler) {
+        window.removeEventListener("youth-island:state-changed", this.stateChangeHandler);
+        this.stateChangeHandler = null;
+      }
+      this.contentEl.empty();
+      return;
+    }
     if (this.stateChangeHandler) {
       window.removeEventListener("youth-island:state-changed", this.stateChangeHandler);
       this.stateChangeHandler = null;
@@ -30689,7 +30815,7 @@ function buildParentMailFormatGuide(cfg = {}) {
     "========================================",
     `1. \u8BF7\u52A1\u5FC5\u4F7F\u7528\u7ED1\u5B9A\u5BB6\u957F\u90AE\u7BB1\uFF08${parentEmail}\uFF09\u53D1\u4FE1\u81F3\uFF08${childEmail}\uFF09\uFF0C\u4E2D\u7EE7\u670D\u52A1\u624D\u80FD\u51C6\u786E\u8BC6\u522B\u6536\u53D6\u3002`,
     "2. \u56DE\u590D\u60AC\u8D4F\u4EA4\u5377\u90AE\u4EF6\u65F6\uFF0C\u8BF7\u4E0D\u8981\u5220\u6389\u4E3B\u9898\u672B\u5C3E\u7684 [YI-BOUNTY:...] \u6807\u7B7E\uFF1B\u666E\u901A\u5BB6\u4E66\u76F4\u63A5\u56DE\u590D\u5373\u53EF\u3002",
-    "3. \u90AE\u4EF6\u4E2D\u9644\u5E26\u7684\u7167\u7247\u3001\u8BED\u97F3\u6216\u9F13\u52B1\u6587\u5B57\uFF0C\u5B69\u5B50\u5747\u53EF\u5728\u5E73\u677F\u7AEF\u76F4\u63A5\u67E5\u770B\u3002"
+    "3. \u5BB6\u957F\u6765\u4FE1\u4E2D\u7684\u6587\u5B57\u9F13\u52B1\u3001\u6838\u9A8C\u7ED3\u8BBA\u548C\u5BB6\u98CE\u5EFA\u8BAE\uFF0C\u5B69\u5B50\u5747\u53EF\u5728\u5E73\u677F\u7AEF\u76F4\u63A5\u67E5\u770B\uFF08\u5B69\u5B50\u53D1\u51FA\u7684\u7167\u7247\u3001\u8BED\u97F3\u4E0E\u89C6\u9891\u9644\u4EF6\u5BB6\u957F\u53EF\u5728\u90AE\u7BB1\u5185\u67E5\u6536\uFF09\u3002"
   ].join("\n");
   return { subject, body, category: "share" };
 }

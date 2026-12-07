@@ -20,7 +20,8 @@ export function domainNode(config, project) {
   const map={image:'photo',timer:'none',composite:'photo'};
   const now=new Date().toISOString();
   const plannedDate=domainValidDate(config.plannedDate)?config.plannedDate:(domainValidDate(project?.startDate)?project.startDate:domainDate());
-  const frequency=['once','daily','weekdays','weekly','workday'].includes(config.frequency||payload.frequency)?(config.frequency||payload.frequency):'once';
+  const rawFreq=config.frequency||payload.frequency;
+  const frequency=type==='evaluate'?'once':(['once','daily','weekdays','weekly','workday'].includes(rawFreq)?rawFreq:'once');
   const rawEndDate=config.endDate||payload.endDate||'';
   const endDate=frequency==='once'?'':(domainValidDate(rawEndDate)&&rawEndDate>=plannedDate?rawEndDate:'');
   return { id:config.id||config.nodeId||domainId('node'), projectId:project.id,pavilionId:project.pavilion,title:String(config.title||'新节点').trim(),nodeType:type,

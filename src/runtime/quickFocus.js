@@ -28,7 +28,7 @@ function independentFocusClock(milliseconds){
 const independentFocusPresets=['📖 读书','🎨 画画','🎹 练琴','🏃 运动','✏️ 写字'];
 function checkpointIndependentFocus(){
   const timer=growthData().focusTimer;
-  if(timer?.runningSince){timer.checkpointAt=Date.now();}
+  if(timer&&independentFocusHydratedTimer===timer&&timer.runningSince){timer.checkpointAt=Date.now();}
 }
 function paintIndependentFocusLauncher(timer=growthData().focusTimer){
   const button=document.getElementById('launcher-btn-pomo');if(!button)return;
@@ -103,3 +103,10 @@ function openIndependentFocusRecord(id){
   const record=growthData().focusSessions.find(item=>item.id===id);if(!record)return false;
   growthDialog('independent-focus-record','专注记录','<h3>'+escapeIslandText(record.title)+'</h3><p>'+escapeIslandText(record.date)+'</p><p class="independent-focus-clock">'+independentFocusClock(record.focusSeconds*1000)+'</p><p class="growth-muted">这是一次独立专注记录。</p>');return true;
 }
+const quickFocusRestore=restoreBusinessViews;
+restoreBusinessViews=function(...args){
+  const res=quickFocusRestore(...args);
+  independentFocusDraft();
+  paintIndependentFocusLauncher();
+  return res;
+};

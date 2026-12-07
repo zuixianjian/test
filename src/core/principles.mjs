@@ -54,7 +54,8 @@ export function principleVerificationProgress(state,item){
     for(let i=structuredRefs.length-1;i>=0;i--){
       const ref=structuredRefs[i];
       const practiceRecs=records.filter(r=>r&&r.validated===true&&r.projectId===ref.projectId&&r.nodeId===ref.nodeId);
-      const evalRecs=ref.evalNodeId?records.filter(r=>r&&r.validated===true&&r.projectId===ref.projectId&&r.nodeId===ref.evalNodeId):[];
+      const projEvalIds=new Set([ref.evalNodeId,...((state.nodesByProject?.[ref.projectId]||[]).filter(n=>n&&n.nodeType==='evaluate').map(n=>n.id))].filter(Boolean));
+      const evalRecs=projEvalIds.size?records.filter(r=>r&&r.validated===true&&r.projectId===ref.projectId&&projEvalIds.has(r.nodeId)):[];
       const reviewRecs=ref.reviewNodeId?records.filter(r=>r&&r.validated===true&&r.projectId===ref.projectId&&r.nodeId===ref.reviewNodeId):[];
       const requiredCount=Math.max(1,Number(ref.requiredPracticeCount)||1);
       const practiceMet=practiceRecs.length>=requiredCount;
@@ -64,7 +65,7 @@ export function principleVerificationProgress(state,item){
       const ready=practiceMet&&evalPassed&&reviewDone;
       const missingReasons=[];
       if(!practiceMet)missingReasons.push('长期践行打卡（已完成 '+practiceRecs.length+'/'+requiredCount+' 次）');
-      if(!evalPassed)missingReasons.push(evalFailed?'考察达标评估（上次评估未达标，需继续践行后重新评估）':'考察达标评估（待评估达标）');
+      if(!evalPassed)missingReasons.push(evalFailed?'考察达标评估（上次评估未达标，请完成复盘后安排新一轮验证计划）':'考察达标评估（待评估达标）');
       if(!reviewDone)missingReasons.push('验证复盘沉淀（待完成复盘总结）');
       const recordIds=[...new Set([...practiceRecs,...evalRecs,...reviewRecs].map(r=>r.id))];
       const summary={mode:'structured',ready,ref,projectId:ref.projectId,goalNodeId:ref.goalNodeId||'',practiceNodeId:ref.nodeId,evalNodeId:ref.evalNodeId||'',reviewNodeId:ref.reviewNodeId||'',days:Number(ref.verificationDays)||7,frequency:ref.frequency||'daily',practiceCount:practiceRecs.length,requiredCount,practiceMet,evalPassed,evalFailed,reviewDone,recordIds,missingReasons};

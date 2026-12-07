@@ -19,7 +19,7 @@ function createCompactPages(host,label){
   const resize=new ResizeObserver(schedule),changes=new MutationObserver(schedule),additions=new MutationObserver(()=>{for(const node of [...host.childNodes])if(node!==viewport&&node!==nav)flow.appendChild(node);schedule();});resize.observe(viewport);changes.observe(flow,{childList:true,subtree:true,characterData:true});additions.observe(host,{childList:true});schedule();
   return {refresh:schedule,reveal,reset:()=>{page=0;schedule();},dispose:()=>{disposed=true;cancelAnimationFrame(frame);resize.disconnect();changes.disconnect();additions.disconnect();flow.removeEventListener('focusin',focus);}};
 }
-function installCompactExecution(){
+function installCompactExecution(passedSaved=null){
   const form=document.querySelector('.island-real-execution-form'),entry=form?.querySelector('.island-real-execution-entry'),standard=form?.querySelector('#island-execution-standard');if(!entry||!standard)return;
   form.classList.add('compact-execution');form.dataset.compactView='entry';
   const title=form.querySelector(':scope > h3');if(title){title.hidden=true;document.getElementById('exec-popup-title').title=title.textContent;}
@@ -29,7 +29,7 @@ function installCompactExecution(){
   form.prepend(tabs);
   const timer=entry.querySelector('.domain-planning-row'),actions=document.createElement('div'),body=document.createElement('div');actions.className='compact-execution-actions';actions.setAttribute('role','group');actions.setAttribute('aria-label','打卡操作');body.className='compact-execution-fields';
   const isEvaluate=evidenceSession?.planningNode?.nodeType==='evaluate';
-  const savedRecord=evidenceSession?.saved?getDomainState().records.find(r=>r.taskInstanceId===evidenceSession.taskId&&r.validated===true):null;
+  const savedRecord=passedSaved||(evidenceSession?.saved?getDomainState().records.find(r=>r.validated===true&&(r.id===evidenceSession.task?.recordId||r.taskInstanceId===evidenceSession.taskId||(evidenceSession.nodeId&&domainRecordMatchesOccurrence(r,evidenceSession.nodeId,evidenceSession.date)))):null);
   const savedUnmet=Boolean(savedRecord&&(savedRecord.goalAchieved===false||savedRecord.outcome==='unmet'));
   for(const button of [...entry.children].filter(e=>e.matches('button'))){
     button.type='button';
@@ -53,7 +53,7 @@ function installCompactExecution(){
   if(errors?.textContent)compactExecutionPages[1].reveal(errors);
 }
 const compactRenderExecution=renderDomainExecution;
-renderDomainExecution=function(...args){compactExecutionPages.forEach(p=>p.dispose());compactExecutionPages=[];const result=compactRenderExecution(...args);installCompactExecution();return result;};
+renderDomainExecution=function(...args){compactExecutionPages.forEach(p=>p.dispose());compactExecutionPages=[];const result=compactRenderExecution(...args);installCompactExecution(args[1]||null);return result;};
 const compactSubmitExecution=submitRealExecution;
 submitRealExecution=function(...args){const result=compactSubmitExecution(...args);if(!result)requestAnimationFrame(()=>{const error=document.getElementById('domain-exec-errors');if(!error?.textContent.trim())return;const form=document.querySelector('.compact-execution');if(form){form.dataset.compactView='entry';form.querySelectorAll('.compact-execution-tabs button').forEach((button,index)=>button.setAttribute('aria-pressed',String(index===0)));}compactExecutionPages[1]?.reveal(error);});return result;};
 const compactCloseExecution=closeExecCardPopupView;

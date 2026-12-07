@@ -75,20 +75,24 @@ function commitWeekendPlanningItems() {
       isArchived: false,
       createdAt: new Date().toISOString()
     };
+    const rawMins = item.minutes === '' || item.minutes === undefined || item.minutes === null ? 15 : Number(item.minutes);
+    const safeMins = Number.isFinite(rawMins) ? Math.max(0, Math.min(120, rawMins)) : 15;
     const node = domainNode({
       title: item.title.slice(0, 30),
       nodeType: item.frequency === 'once' ? 'drill' : 'habit',
       frequency: item.frequency,
       plannedDate: start,
+      endDate: item.frequency === 'once' ? '' : end,
       isCheckinNode: true,
       evidenceType: 'none',
       cardPayload: {
         description: '周末亲子一起商量的小计划，认真试一试就好。',
-        plannedMinutes: Math.max(0, Math.min(120, Number(item.minutes) || 15)),
+        plannedMinutes: safeMins,
         evidenceType: 'none',
         checklist: item.frequency === 'once' ? [] : [{ id: domainId('chk'), title: item.title.slice(0, 30), required: true }]
       }
     }, project);
+    syncProjectDerivedDates(project, [node]);
     state.projects.push(project);
     state.nodesByProject[project.id] = [node];
     window.PROJECT_CANVAS_STORE[project.id] = { nodes: [node], edges: [], cardsHtml: '' };

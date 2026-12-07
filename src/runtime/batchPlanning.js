@@ -36,7 +36,7 @@ function openBatchScheduleManager(){
   const lockedCount=allCheckinNodes.length-nodes.length;
   const span=projectMindmapPlanSpan(project,getDomainState().nodesByProject[project.id]||[]);
   const cycleDesc=span.fromMindmap?(span.startDate+' ～ '+span.endDate):'由卡片日期自动决定';
-  growthDialog('batch-schedule-dialog','批量调整未来计划','<p>'+escapeIslandText(project.title)+' · '+cycleDesc+'</p><p>先选择节点，再预览影响。已有真实记录的日期保留原计划，不能批量标为已完成。'+(lockedCount?'（已自动隐藏 '+lockedCount+' 个已完成打卡并锁定的节点）':'')+'</p><div class="batch-select-tools">'+growthAction('选择下列全部节点','selectAllBatchSchedule(true)',true)+growthAction('取消选择','selectAllBatchSchedule(false)',true)+'<span id="batch-schedule-count" aria-live="polite">已选0项</span></div><div class="batch-object-list">'+(nodes.map(n=>batchSelectionLabel(n.id,'<strong>'+escapeIslandText(n.title)+'</strong><small>'+escapeIslandText(n.plannedDate+(n.frequency!=='once'&&n.endDate?'～'+n.endDate:''))+' · '+escapeIslandText(n.frequency)+'</small>','toggleBatchScheduleNode('+JSON.stringify(n.id)+',this.checked)',false,'data-batch-node')).join('')||'<p class="growth-muted">当前没有待调整的未完成节点。</p>')+'</div><div class="growth-two-col">'+growthInput('batch-schedule-from','从哪一天开始生效',domainDate(),'date')+'<label class="growth-field">未来执行频次<select id="batch-schedule-frequency"><option value="">保持各自的频次</option><option value="once">一次性</option><option value="daily">每日</option><option value="weekdays">工作日</option><option value="weekly">每周</option></select></label></div><label class="growth-field">调整方式<select id="batch-schedule-mode"><option value="shift">按天数整体移动</option><option value="fixed">统一设置下一次计划日</option></select></label><div class="growth-two-col">'+growthInput('batch-schedule-days','移动天数（正数后移，负数提前）',1,'number')+growthInput('batch-schedule-date','统一的新计划日',domainDate(),'date')+'</div>'+growthAction('预览调整','previewBatchSchedule()')+'<div id="batch-schedule-preview" role="status"></div>');
+  growthDialog('batch-schedule-dialog','批量调整未来计划','<p>'+escapeIslandText(project.title)+' · '+cycleDesc+'</p><p>先选择节点，再预览影响。已有真实记录的日期保留原计划，不能批量标为已完成。'+(lockedCount?'（已自动隐藏 '+lockedCount+' 个已完成打卡并锁定的节点）':'')+'</p><div class="batch-select-tools">'+growthAction('选择下列全部节点','selectAllBatchSchedule(true)',true)+growthAction('取消选择','selectAllBatchSchedule(false)',true)+'<span id="batch-schedule-count" aria-live="polite">已选0项</span></div><div class="batch-object-list">'+(nodes.map(n=>batchSelectionLabel(n.id,'<strong>'+escapeIslandText(n.title)+'</strong><small>'+escapeIslandText(n.plannedDate+(n.frequency!=='once'&&n.endDate?'～'+n.endDate:''))+' · '+escapeIslandText(n.frequency)+'</small>','toggleBatchScheduleNode('+JSON.stringify(n.id)+',this.checked)',false,'data-batch-node')).join('')||'<p class="growth-muted">当前没有待调整的未完成节点。</p>')+'</div><div class="growth-two-col">'+growthInput('batch-schedule-from','从哪一天开始生效',domainDate(),'date')+'<label class="growth-field">未来执行频次<select id="batch-schedule-frequency"><option value="">保持各自的频次</option><option value="once">一次性</option><option value="daily">每日</option><option value="weekdays">工作日</option><option value="weekly">每周</option></select></label></div><label class="growth-field">调整方式<select id="batch-schedule-mode"><option value="shift">按天数整体移动</option><option value="fixed">统一设置下一次计划日</option></select></label><div class="growth-two-col">'+growthInput('batch-schedule-days','移动天数（正数后移，负数提前）',1,'number')+growthInput('batch-schedule-date','统一的新计划日',domainDate(),'date')+'</div>'+growthInput('batch-schedule-end','循环结束日期（选填，留空则按原规则推算）','','date')+growthAction('预览调整','previewBatchSchedule()')+'<div id="batch-schedule-preview" role="status"></div>');
   document.getElementById('batch-schedule-from').min=domainDate();return true;
 }
 function invalidateBatchSchedulePreview(event){if(event.target.matches('input:not([type=checkbox]),select')){if(batchScheduleSession)batchScheduleSession.preview=null;document.getElementById('batch-schedule-preview')?.replaceChildren();}}
@@ -44,7 +44,7 @@ function toggleBatchScheduleNode(id,checked){const s=batchScheduleSession;if(!s)
 function selectAllBatchSchedule(checked){document.querySelectorAll('#batch-schedule-dialog [data-batch-node]').forEach(input=>{input.checked=checked;toggleBatchScheduleNode(input.value,checked);});}
 function previewBatchSchedule(){
   const s=batchScheduleSession;if(!s)return false;
-  const request={fromDate:document.getElementById('batch-schedule-from').value,mode:document.getElementById('batch-schedule-mode').value,days:Number(document.getElementById('batch-schedule-days').value),date:document.getElementById('batch-schedule-date').value,frequency:document.getElementById('batch-schedule-frequency').value};
+  const request={fromDate:document.getElementById('batch-schedule-from').value,mode:document.getElementById('batch-schedule-mode').value,days:Number(document.getElementById('batch-schedule-days').value),date:document.getElementById('batch-schedule-date').value,endDate:document.getElementById('batch-schedule-end')?.value||'',frequency:document.getElementById('batch-schedule-frequency').value};
   s.preview=previewScheduleBatch(getDomainState(),s.projectId,[...s.selected],request);s.preview.ids=[...s.selected];
   const p=s.preview;document.getElementById('batch-schedule-preview').innerHTML='<h3>将调整'+p.changes.length+'项，跳过'+p.skipped.length+'项</h3>'+p.errors.map(text=>'<p class="batch-error">'+escapeIslandText(text)+'</p>').join('')+p.changes.map(c=>'<p>'+escapeIslandText(c.title)+'：'+c.beforeDate+' → '+c.afterDate+'；从 '+c.effectiveFrom+' 生效；未来实例 '+c.beforeCount+' → '+c.afterCount+'</p>').join('')+p.skipped.map(c=>'<p>'+escapeIslandText(c.title)+'：'+escapeIslandText(c.reason)+'</p>').join('')+(!p.errors.length&&p.changes.length?growthAction('确认调整这'+p.changes.length+'项','applyBatchSchedule()'):'');
   return p;
@@ -198,7 +198,10 @@ updateDomainNode=function(id,key,value){
   if(typeof isNodeCheckinLocked==='function'&&isNodeCheckinLocked(node)){showIslandToast('该节点已完成打卡，已打卡数据不可更改。');if(node?.projectId&&window.currentTertiaryProjId===node.projectId)renderDomainCanvas(node.projectId);return false;}
   if(!node?.scheduleVersions?.length||!['plannedDate','endDate','frequency'].includes(key))return managementUpdateNode(id,key,value);
   if(!planningWriteAllowed())return false;
-  const request={mode:key==='plannedDate'?'fixed':'shift',date:key==='plannedDate'?value:'',endDate:key==='endDate'?value:'',days:0,fromDate:domainDate(),frequency:key==='frequency'?value:''};
+  const projObj=getDomainState().projects.find(item=>item.id===node.projectId);
+  const curEnd=domainNodeEndDate(node,projObj);
+  const autoEnd=key==='endDate'?value:(key==='plannedDate'&&node.frequency!=='once'&&domainValidDate(value)&&(!domainValidDate(curEnd)||value>curEnd)?domainShift(value,6):'');
+  const request={mode:key==='plannedDate'?'fixed':'shift',date:key==='plannedDate'?value:'',endDate:autoEnd,days:0,fromDate:domainDate(),frequency:key==='frequency'?value:''};
   const preview=previewScheduleBatch(getDomainState(),node.projectId,[id],request);
   if(preview.errors.length||!preview.changes.length){showIslandToast(preview.errors[0]||preview.skipped[0]?.reason||'没有待调整的未来计划');renderDomainCanvas(node.projectId);return false;}
   recordDomainHistory();Object.assign(node,preview.changes[0].after,{updatedAt:new Date().toISOString()});
@@ -295,6 +298,9 @@ function applyProjectLifecycleTemplate(){
   const nodes=state.nodesByProject[project.id]||(state.nodesByProject[project.id]=[]);
   const baseY=nodes.length?Math.max(...nodes.map(n=>Number(n.canvasPosition?.y)||0))+560:90;
   let dailyCfg={title:dailyTitle,nodeType:dailyType,plannedDate:dailyStart,endDate:goalDate,frequency:dailyFreq,isCheckinNode:true,canvasPosition:{x:470,y:baseY}};
+  if(occurrenceDates({...dailyCfg,scheduleVersions:[]},project).length<1){
+    return fail('在当前开始日期至评估日期与所选频次下没有可执行打卡日（例如工作日仅含周末），请调整日期或频次。');
+  }
   if(dailyType==='custom'){
     const f1=String(document.getElementById('lc-custom-field')?.value||'今日完成量').trim()||'今日完成量';
     const f2=String(document.getElementById('lc-custom-note')?.value||'').trim();
@@ -302,7 +308,9 @@ function applyProjectLifecycleTemplate(){
     if(f2)schema.push({key:domainId('field'),label:f2,type:'text',required:false});
     dailyCfg.cardPayload={description:'从目标分解出的每日数据记录，为目标评估与项目复盘提供依据。',evidenceType:'none',customFieldsSchema:schema};
   }else if(dailyType==='drill'){
-    const mins=Math.max(0,Math.min(120,Number(document.getElementById('lc-drill-minutes')?.value)||15));
+    const rawMins=document.getElementById('lc-drill-minutes')?.value;
+    const parsedMins=rawMins===''||rawMins===undefined||rawMins===null?15:Number(rawMins);
+    const mins=Number.isFinite(parsedMins)?Math.max(0,Math.min(120,parsedMins)):15;
     const ev=document.getElementById('lc-drill-evidence')?.value||'none';
     dailyCfg.cardPayload={description:'从目标分解出的专注练习，按计划留痕。',plannedMinutes:mins,evidenceType:ev};
   }else{

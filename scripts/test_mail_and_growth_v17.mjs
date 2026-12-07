@@ -167,4 +167,8 @@ const yearbookWithFocus = generateGrowthYearbookMarkdown(state, {}, {}, '2026');
 assert.ok(yearbookWithFocus.includes('累计真实专注：**30** 分钟') || yearbookWithFocus.includes('累计真实专注：**'), 'standalone focusSeconds counted');
 assert.ok(Number((yearbookWithFocus.match(/累计真实专注：\*\*(\d+)\*\* 分钟/) || [])[1]) >= 30);
 
+// 2g. Explicit body 维度：格物 takes priority over 约定 in subject
+const explicitStepParsed = parsePrincipleProposalFromMail({ displaySubject: '约定：认真记录实验现象', body: '维度：格物\n内容：每次实验都如实写下看到的现象。' });
+assert.equal(explicitStepParsed.step, 'gewu');
+
 console.log('PASS: mail relay state machine, 3-category consolidation, bounty email parsing, quoted-reply guard, parent format guide, voice-backed principles, growth comparisons and annual yearbook');
