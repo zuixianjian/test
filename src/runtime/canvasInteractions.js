@@ -55,16 +55,17 @@ function bindCanvasViewport(config){
   },{passive:false});
   stage.addEventListener('pointerdown',event=>{
     if(!config.active()||event.button>0)return;
+    if(!event.target.closest('.work-node-title'))config.cancelTap?.();
     const node=event.target.closest(config.nodes);
     if(node)config.select?.(node);
     if(interactive(event.target))return;
     stage._cancelCanvasWheel();
     const point=canvasLocalPoint(stage,event.clientX,event.clientY);pointers.set(event.pointerId,point);
-    if(pointers.size===2){finishDrag();const [a,b]=[...pointers.values()];gesture={kind:'pinch',start:config.read(),middle:{x:(a.x+b.x)/2,y:(a.y+b.y)/2},distance:Math.hypot(a.x-b.x,a.y-b.y)};return;}
+    if(pointers.size===2){config.cancelTap?.();finishDrag();const [a,b]=[...pointers.values()];gesture={kind:'pinch',start:config.read(),middle:{x:(a.x+b.x)/2,y:(a.y+b.y)/2},distance:Math.hypot(a.x-b.x,a.y-b.y)};return;}
     if(pointers.size!==1)return;
     if(!node)config.select?.(null);
     if(node&&config.canDrag()){
-      drag={node,start:point,x:node.offsetLeft,y:node.offsetTop,moved:false,followers:config.followers?.(node)||[]};node.classList.add(config.dragClass);gesture={kind:'node'};
+      drag={node,start:point,x:node.offsetLeft,y:node.offsetTop,moved:false,followers:config.followers?.(node)||[],tapTarget:event.target,startedAt:performance.now()};node.classList.add(config.dragClass);gesture={kind:'node'};
     }else if(node){gesture={kind:'tap'};return;}
     else{gesture={kind:'pan',start:config.read(),point};stage.classList.add('is-dragging-canvas');}
     if(gesture?.kind==='pan')try{stage.setPointerCapture(event.pointerId);}catch{}
@@ -76,20 +77,22 @@ function bindCanvasViewport(config){
       const next=canvasZoomAt(gesture.start,distance/(gesture.distance||1),gesture.middle);next.x+=middle.x-gesture.middle.x;next.y+=middle.y-gesture.middle.y;config.write(next);return;
     }
     if(drag){const zoom=config.read().zoom,dx=(point.x-drag.start.x)/zoom,dy=(point.y-drag.start.y)/zoom;
-      if(!drag.moved&&Math.hypot(dx,dy)>3){config.start?.();drag.moved=true;window._islandNodeDragMoved=true;try{stage.setPointerCapture(event.pointerId);}catch{}}
+      if(!drag.moved&&Math.hypot(dx,dy)>3){config.cancelTap?.();config.start?.();drag.moved=true;window._islandNodeDragMoved=true;try{stage.setPointerCapture(event.pointerId);}catch{}}
       if(!drag.moved)return;drag.node.style.left=drag.x+dx+'px';drag.node.style.top=drag.y+dy+'px';
       for(const follower of drag.followers){follower.node.style.left=follower.x+dx+'px';follower.node.style.top=follower.y+dy+'px';}config.move?.();return;
     }
     if(gesture?.kind==='pan'){const before=gesture.start;config.write({...before,x:before.x+point.x-gesture.point.x,y:before.y+point.y-gesture.point.y});}
   };
   const up=event=>{
-    if(!pointers.has(event.pointerId))return;pointers.delete(event.pointerId);finishDrag();
+    if(!pointers.has(event.pointerId))return;pointers.delete(event.pointerId);
+    const tap=event.type==='pointerup'&&gesture?.kind==='node'&&drag&&!drag.moved&&!pointers.size&&performance.now()-drag.startedAt<400?drag:null;
+    finishDrag();if(tap)config.tap?.(tap.node,event,tap.tapTarget);else config.cancelTap?.();
     if(pointers.size===1){const point=[...pointers.values()][0];gesture={kind:'pan',start:config.read(),point};}
     else if(!pointers.size){gesture=null;stage.classList.remove('is-dragging-canvas');}
     try{stage.releasePointerCapture(event.pointerId);}catch{}
   };
   window.addEventListener('pointermove',move);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
-  window.addEventListener('blur',()=>{stage._cancelCanvasWheel();pointers.clear();gesture=null;finishDrag();stage.classList.remove('is-dragging-canvas');});
+  window.addEventListener('blur',()=>{stage._cancelCanvasWheel();config.cancelTap?.();pointers.clear();gesture=null;finishDrag();stage.classList.remove('is-dragging-canvas');});
 }
 initCanvasPanZoomAndDrag=function(){
   const stage=document.getElementById('island-canvas-stage');
@@ -111,6 +114,7 @@ toggleChildrenFollowSetting=setCanvasChildrenFollow;
 initTertiaryCanvasPanZoom=function(){
   const stage=document.getElementById('tertiary-canvas-stage');applyTertiaryTransform();
   bindCanvasViewport({stage,read:readMindmapViewport,write:writeMindmapViewport,active:()=>stage.getBoundingClientRect().width>0,nodes:'.tertiary-card',canDrag:()=>true,dragClass:'is-card-dragging',start:recordDomainHistory,
+    tap:(node,event,target)=>handlePlanningTitleTap(node.id,event,target),cancelTap:cancelPlanningTitleTap,
     select:selectPlanningNode,
     followers:node=>childrenFollowEnabled?getDownstreamChildCardIds(node.id).map(id=>document.getElementById(id)).filter(Boolean).map(child=>({node:child,x:child.offsetLeft,y:child.offsetTop})):[],
     move:scheduleTertiaryEdgeRefresh,finish:()=>{saveCurrentProjectCanvasSnapshot();updateTertiaryEdgesFast();notifyIslandStateChanged();}});

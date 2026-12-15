@@ -1,0 +1,22 @@
+{
+  "version": "2.3.1",
+  "coreFilesMatch": true,
+  "assetsMatch": true,
+  "checks": {
+    "cards": 33,
+    "cards-design": 31,
+    "canvas": 44,
+    "mobile": 31
+  },
+  "sha256": {
+    "manifest.json": "f9d8fa0b221a8c6dc365e59aa9ada89092a5e82940b18590d516abf94ff77870",
+    "main.js": "d88053c9e1f0e22b554eeb217872ecd531ba11cc9586d41e30c2c82241898754",
+    "styles.css": "90c096c211255eaf6c8fdf6594b759f133db932266fed88dd070ca8b59190f17",
+    "versions.json": "a117ee58ff483cf4fc09c7018321c82465e936ee7146bda8c593be777671777c"
+  },
+  "zipSha256": "e245dad4c5fb1022527a35bccf3951d83502aa0bc6821d40db66e525d68a3e7a",
+  "screenshots": 12,
+  "limitations": [
+    "Chrome tests use isolated data and mocked Obsidian APIs; not run on the user Android tablet."
+  ]
+}

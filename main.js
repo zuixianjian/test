@@ -1231,7 +1231,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.3.0 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.3.1 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -9891,7 +9891,7 @@ function bootPrototypeRuntime() {
     const titleEl = card.querySelector(".work-node-title");
     const cardTitle = titleEl ? titleEl.textContent : "\u8282\u70B9";
     if (isMin) {
-      showIslandToast("\u{1F5DC}\uFE0F \u3010" + cardTitle + "\u3011\u5DF2\u6298\u53E0\u6536\u8D77\uFF01\u518D\u6B21\u70B9\u51FB\u6216\u53CC\u51FB\u5C55\u5F00\u3002");
+      showIslandToast("\u{1F5DC}\uFE0F \u3010" + cardTitle + "\u3011\u5DF2\u6298\u53E0\u6536\u8D77\uFF0C\u53CC\u51FB\u6807\u9898\u5C55\u5F00\u3002");
     } else {
       showIslandToast("\u{1F4D6} \u3010" + cardTitle + "\u3011\u5DF2\u5C55\u5F00\u663E\u793A\u5B8C\u6574\u89C4\u5212\uFF01");
     }
@@ -19329,6 +19329,44 @@ function bootPrototypeRuntime() {
   function planningCardAction(code) {
     return escapeIslandText(code);
   }
+  let planningTitleLastTap = null, planningTitleTouchToggle = null;
+  function cancelPlanningTitleTap() {
+    planningTitleLastTap = null;
+  }
+  function handlePlanningTitleTap(id, event, target) {
+    if (!["touch", "pen"].includes(event.pointerType) || !target.closest(".work-node-title"))
+      return;
+    const now = performance.now(), last = planningTitleLastTap;
+    if (last && last.id === id && last.type === event.pointerType && now - last.at <= 360 && Math.hypot(event.clientX - last.x, event.clientY - last.y) <= 24) {
+      planningTitleLastTap = null;
+      planningTitleTouchToggle = { id, at: now };
+      event.preventDefault();
+      toggleTertiaryCardMinimize(id, event);
+    } else
+      planningTitleLastTap = { id, type: event.pointerType, at: now, x: event.clientX, y: event.clientY };
+  }
+  function handlePlanningTitleDoubleClick(id, event) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (planningTitleTouchToggle?.id === id && performance.now() - planningTitleTouchToggle.at < 700)
+      return;
+    cancelPlanningTitleTap();
+    toggleTertiaryCardMinimize(id, event);
+  }
+  function handlePlanningTitleKeydown(id, event) {
+    if (!["Enter", " "].includes(event.key))
+      return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!event.repeat) {
+      cancelPlanningTitleTap();
+      toggleTertiaryCardMinimize(id, event);
+    }
+  }
+  function planningCardTitle(node) {
+    const expanded = !getDomainState().navigation?.projects?.[node.projectId]?.collapsedNodeIds?.includes(node.id);
+    return '<span class="work-node-title" role="button" tabindex="0" aria-expanded="' + expanded + '" title="\u53CC\u51FB\u6807\u9898\u6298\u53E0\u6216\u5C55\u5F00\uFF1B\u62D6\u52A8\u6807\u9898\u79FB\u52A8\u5361\u7247" ondblclick="' + planningCardAction("handlePlanningTitleDoubleClick(" + JSON.stringify(node.id) + ",event)") + '" onkeydown="' + planningCardAction("handlePlanningTitleKeydown(" + JSON.stringify(node.id) + ",event)") + '">' + escapeIslandText(node.title) + "</span>";
+  }
   function planningCardInput(node, key, value, type = "text", extra = "", locked = false) {
     return '<input data-node-field="' + key + '" type="' + type + '" value="' + escapeIslandText(value ?? "") + '" ' + extra + (locked ? " disabled" : "") + ' onchange="' + planningCardAction("updateDomainNode(" + JSON.stringify(node.id) + "," + JSON.stringify(key) + ",this.value)") + '">';
   }
@@ -19470,7 +19508,7 @@ function bootPrototypeRuntime() {
       footer = '<span>\u8D44\u6599\u4E0E\u60F3\u6CD5 \xB7 \u4E0D\u8BA1\u5165\u5C65\u7EA6</span><span class="node-footer-chip">\u89C4\u5212\u4FBF\u7B7E</span>';
     }
     body += planningCardSettings(node, locked, records.length);
-    return '<article class="a-my-island-work-node-card tertiary-card tertiary-' + legacy + "-card domain-node-card" + (locked ? " is-checkin-locked" : "") + (getDomainState().navigation?.projects?.[node.projectId]?.collapsedNodeIds?.includes(node.id) ? " is-minimized" : "") + '" id="' + escapeIslandText(node.id) + '" data-domain-node="true" data-node-type="' + type + '" data-checkin-locked="' + locked + '" data-label="' + escapeIslandText(node.title) + '" data-group-id="' + escapeIslandText(node.groupId || "") + '" data-group-root="' + escapeIslandText(node.groupRoot || "") + '" style="position:absolute;left:' + Number(node.canvasPosition?.x || 80) + "px;top:" + Number(node.canvasPosition?.y || 90) + 'px;width:340px;"><header class="work-node-card-header" ondblclick="' + planningCardAction("toggleTertiaryCardMinimize(" + JSON.stringify(node.id) + ",event)") + '" title="\u62D6\u52A8\u6807\u9898\u680F\u79FB\u52A8\uFF1B\u53CC\u51FB\u6298\u53E0\u6216\u5C55\u5F00"><div class="node-card-kicker"><span class="work-node-badge">' + meta[0] + " " + meta[1] + '</span><span class="node-card-status" id="status-text-' + escapeIslandText(node.id) + '">' + status + '</span><button type="button" class="modal-3d-btn parchment planning-node-delete" aria-label="\u5220\u9664\u8282\u70B9\u300A' + escapeIslandText(node.title) + '\u300B" onpointerdown="event.stopPropagation()" ondblclick="event.stopPropagation()" onclick="' + planningCardAction("openPlanningNodeDeletion(" + JSON.stringify(node.id) + ",event)") + '">\u5220\u9664</button><button type="button" class="node-card-collapse-toggle" aria-label="\u6298\u53E0\u6216\u5C55\u5F00\u8282\u70B9" onclick="' + planningCardAction("toggleTertiaryCardMinimize(" + JSON.stringify(node.id) + ",event)") + '">\u2303</button></div><div class="node-card-title-row"><span class="work-node-title">' + escapeIslandText(node.title) + "</span>" + (locked ? '<span class="node-title-locked" title="\u5DF2\u5B8C\u6210\u6253\u5361\uFF0C\u8282\u70B9\u4E0D\u53EF\u7F16\u8F91">\u{1F512}</span>' : '<button type="button" class="node-title-edit" aria-label="\u7F16\u8F91\u8282\u70B9\u540D\u79F0" onclick="' + planningCardAction("editPlanningCardTitle(" + JSON.stringify(node.id) + ",event)") + '">\u270E</button>') + '</div><p class="node-card-subtitle">' + meta[2] + '</p></header><div class="work-node-body domain-planning-body">' + body + '</div><footer class="node-card-footer">' + footer + '</footer><button type="button" class="work-card-connect-handle" data-card-id="' + escapeIslandText(node.id) + '" aria-label="\u4ECE\u6B64\u8282\u70B9\u8FDE\u63A5\u8DEF\u7EBF" title="\u62D6\u5411\u76EE\u6807\u8282\u70B9\uFF0C\u6216\u70B9\u51FB\u9009\u62E9\u8FDE\u7EBF\u8D77\u70B9" onclick="startOrFinishConnecting(this.dataset.cardId,event)">\u{1F517}</button></article>';
+    return '<article class="a-my-island-work-node-card tertiary-card tertiary-' + legacy + "-card domain-node-card" + (locked ? " is-checkin-locked" : "") + (getDomainState().navigation?.projects?.[node.projectId]?.collapsedNodeIds?.includes(node.id) ? " is-minimized" : "") + '" id="' + escapeIslandText(node.id) + '" data-domain-node="true" data-node-type="' + type + '" data-checkin-locked="' + locked + '" data-label="' + escapeIslandText(node.title) + '" data-group-id="' + escapeIslandText(node.groupId || "") + '" data-group-root="' + escapeIslandText(node.groupRoot || "") + '" style="position:absolute;left:' + Number(node.canvasPosition?.x || 80) + "px;top:" + Number(node.canvasPosition?.y || 90) + 'px;width:340px;"><header class="work-node-card-header" title="\u62D6\u52A8\u6807\u9898\u680F\u79FB\u52A8\uFF1B\u53CC\u51FB\u6298\u53E0\u6216\u5C55\u5F00"><div class="node-card-kicker"><span class="work-node-badge">' + meta[0] + " " + meta[1] + '</span><span class="node-card-status" id="status-text-' + escapeIslandText(node.id) + '">' + status + '</span><button type="button" class="modal-3d-btn parchment planning-node-delete" aria-label="\u5220\u9664\u8282\u70B9\u300A' + escapeIslandText(node.title) + '\u300B" onpointerdown="event.stopPropagation()" ondblclick="event.stopPropagation()" onclick="' + planningCardAction("openPlanningNodeDeletion(" + JSON.stringify(node.id) + ",event)") + '">\u5220\u9664</button></div><div class="node-card-title-row">' + planningCardTitle(node) + (locked ? '<span class="node-title-locked" title="\u5DF2\u5B8C\u6210\u6253\u5361\uFF0C\u8282\u70B9\u4E0D\u53EF\u7F16\u8F91">\u{1F512}</span>' : '<button type="button" class="node-title-edit" aria-label="\u7F16\u8F91\u8282\u70B9\u540D\u79F0" onclick="' + planningCardAction("editPlanningCardTitle(" + JSON.stringify(node.id) + ",event)") + '">\u270E</button>') + '</div><p class="node-card-subtitle">' + meta[2] + '</p></header><div class="work-node-body domain-planning-body">' + body + '</div><footer class="node-card-footer">' + footer + '</footer><button type="button" class="work-card-connect-handle" data-card-id="' + escapeIslandText(node.id) + '" aria-label="\u4ECE\u6B64\u8282\u70B9\u8FDE\u63A5\u8DEF\u7EBF" title="\u62D6\u5411\u76EE\u6807\u8282\u70B9\uFF0C\u6216\u70B9\u51FB\u9009\u62E9\u8FDE\u7EBF\u8D77\u70B9" onclick="startOrFinishConnecting(this.dataset.cardId,event)">\u{1F517}</button></article>';
   }
   let homeExecutionDate = null;
   function homeExecutionType(type) {
@@ -20614,6 +20652,7 @@ function bootPrototypeRuntime() {
       ids.add(id);
     else
       ids.delete(id);
+    document.getElementById(id)?.querySelector('.work-node-title[role="button"]')?.setAttribute("aria-expanded", String(!ids.has(id)));
     nav.projects[node.projectId] = { ...previous, collapsedNodeIds: [...ids] };
     notifyIslandStateChanged();
     return result;
@@ -20911,6 +20950,8 @@ function bootPrototypeRuntime() {
     stage.addEventListener("pointerdown", (event) => {
       if (!config.active() || event.button > 0)
         return;
+      if (!event.target.closest(".work-node-title"))
+        config.cancelTap?.();
       const node = event.target.closest(config.nodes);
       if (node)
         config.select?.(node);
@@ -20920,6 +20961,7 @@ function bootPrototypeRuntime() {
       const point = canvasLocalPoint(stage, event.clientX, event.clientY);
       pointers.set(event.pointerId, point);
       if (pointers.size === 2) {
+        config.cancelTap?.();
         finishDrag();
         const [a, b] = [...pointers.values()];
         gesture = { kind: "pinch", start: config.read(), middle: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, distance: Math.hypot(a.x - b.x, a.y - b.y) };
@@ -20930,7 +20972,7 @@ function bootPrototypeRuntime() {
       if (!node)
         config.select?.(null);
       if (node && config.canDrag()) {
-        drag = { node, start: point, x: node.offsetLeft, y: node.offsetTop, moved: false, followers: config.followers?.(node) || [] };
+        drag = { node, start: point, x: node.offsetLeft, y: node.offsetTop, moved: false, followers: config.followers?.(node) || [], tapTarget: event.target, startedAt: performance.now() };
         node.classList.add(config.dragClass);
         gesture = { kind: "node" };
       } else if (node) {
@@ -20962,6 +21004,7 @@ function bootPrototypeRuntime() {
       if (drag) {
         const zoom = config.read().zoom, dx = (point.x - drag.start.x) / zoom, dy = (point.y - drag.start.y) / zoom;
         if (!drag.moved && Math.hypot(dx, dy) > 3) {
+          config.cancelTap?.();
           config.start?.();
           drag.moved = true;
           window2._islandNodeDragMoved = true;
@@ -20990,7 +21033,12 @@ function bootPrototypeRuntime() {
       if (!pointers.has(event.pointerId))
         return;
       pointers.delete(event.pointerId);
+      const tap = event.type === "pointerup" && gesture?.kind === "node" && drag && !drag.moved && !pointers.size && performance.now() - drag.startedAt < 400 ? drag : null;
       finishDrag();
+      if (tap)
+        config.tap?.(tap.node, event, tap.tapTarget);
+      else
+        config.cancelTap?.();
       if (pointers.size === 1) {
         const point = [...pointers.values()][0];
         gesture = { kind: "pan", start: config.read(), point };
@@ -21008,6 +21056,7 @@ function bootPrototypeRuntime() {
     window2.addEventListener("pointercancel", up);
     window2.addEventListener("blur", () => {
       stage._cancelCanvasWheel();
+      config.cancelTap?.();
       pointers.clear();
       gesture = null;
       finishDrag();
@@ -21070,6 +21119,8 @@ function bootPrototypeRuntime() {
       canDrag: () => true,
       dragClass: "is-card-dragging",
       start: recordDomainHistory,
+      tap: (node, event, target) => handlePlanningTitleTap(node.id, event, target),
+      cancelTap: cancelPlanningTitleTap,
       select: selectPlanningNode,
       followers: (node) => childrenFollowEnabled ? getDownstreamChildCardIds(node.id).map((id) => document.getElementById(id)).filter(Boolean).map((child) => ({ node: child, x: child.offsetLeft, y: child.offsetTop })) : [],
       move: scheduleTertiaryEdgeRefresh,
@@ -29524,6 +29575,16 @@ function bootPrototypeRuntime() {
     window2.isNodeCheckinLocked = isNodeCheckinLocked;
   if (typeof planningCardAction === "function")
     window2.planningCardAction = planningCardAction;
+  if (typeof cancelPlanningTitleTap === "function")
+    window2.cancelPlanningTitleTap = cancelPlanningTitleTap;
+  if (typeof handlePlanningTitleTap === "function")
+    window2.handlePlanningTitleTap = handlePlanningTitleTap;
+  if (typeof handlePlanningTitleDoubleClick === "function")
+    window2.handlePlanningTitleDoubleClick = handlePlanningTitleDoubleClick;
+  if (typeof handlePlanningTitleKeydown === "function")
+    window2.handlePlanningTitleKeydown = handlePlanningTitleKeydown;
+  if (typeof planningCardTitle === "function")
+    window2.planningCardTitle = planningCardTitle;
   if (typeof planningCardInput === "function")
     window2.planningCardInput = planningCardInput;
   if (typeof planningCardArea === "function")

@@ -11040,8 +11040,9 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root .domain-node-card .node-card-status{ color:#8a7f6d; margin-left:auto; font-size:10px; font-weight:650; white-space:nowrap; }
 .youth-island-plugin-root .domain-node-card .node-card-title-row{ display:flex; align-items:flex-start; gap:7px; }
 .youth-island-plugin-root .domain-node-card .work-node-title{ flex:1; min-width:0; font-size:15px!important; font-weight:800!important; line-height:1.5!important; color:#3f352a!important; white-space:normal!important; overflow-wrap:anywhere; }
-.youth-island-plugin-root .domain-node-card .node-title-edit,
-.youth-island-plugin-root .domain-node-card .node-card-collapse-toggle{ display:inline-grid!important; place-items:center; position:static!important; flex:none; width:25px!important; height:25px!important; min-width:25px!important; min-height:25px!important; border:1px solid #e8dfce!important; border-radius:6px!important; padding:0!important; margin:0!important; background:#fffdf7!important; color:#8c7758!important; font:inherit; box-shadow:none!important; cursor:pointer; }
+.youth-island-plugin-root .domain-node-card .node-title-edit{ display:inline-grid!important; place-items:center; position:static!important; flex:none; width:25px!important; height:25px!important; min-width:25px!important; min-height:25px!important; border:1px solid #e8dfce!important; border-radius:6px!important; padding:0!important; margin:0!important; background:#fffdf7!important; color:#8c7758!important; font:inherit; box-shadow:none!important; cursor:pointer; }
+.youth-island-plugin-root .domain-node-card .work-node-title[role="button"]{ user-select:none; -webkit-user-select:none; cursor:grab; }
+.youth-island-plugin-root .domain-node-card .work-node-title[role="button"]:focus-visible{ outline:2px solid var(--node-ink); outline-offset:3px; border-radius:4px; }
 .youth-island-plugin-root .domain-node-card .node-title-edit{ width:23px!important; height:23px!important; font-size:15px!important; }
 .youth-island-plugin-root .domain-node-card .node-card-subtitle{ margin:3px 0 0!important; color:#9a8e7c; font-size:10px; line-height:1.4; font-weight:500; }
 .youth-island-plugin-root .domain-node-card .domain-planning-body{ display:flex; padding:11px 12px!important; gap:9px!important; max-height:490px; min-height:0; overflow-x:hidden; overflow-y:auto; scrollbar-width:thin; scrollbar-color:#d5c9b5 transparent; font-size:12px!important; }
@@ -11107,17 +11108,17 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root .domain-node-card .node-secondary-action{ width:auto!important; min-width:0!important; min-height:31px!important; height:auto!important; margin:0!important; padding:6px 9px!important; border:1px solid var(--node-edge)!important; border-radius:7px!important; color:var(--node-ink)!important; background:var(--node-soft)!important; font-size:10.5px!important; font-weight:800; box-shadow:none!important; cursor:pointer; white-space:nowrap; }
 .youth-island-plugin-root .domain-node-card[data-node-type="goal"] .node-primary-action{ background:linear-gradient(#fff6d6,#ffedb2)!important; border-color:#e8c77d!important; color:#9c651b!important; }
 .youth-island-plugin-root .domain-node-card .work-card-connect-handle{ width:28px!important; height:28px!important; padding:0!important; border-radius:50%!important; background:#fff9e5!important; border:2px solid #e58a52!important; box-shadow:0 2px 5px #62411b21!important; font-size:12px!important; cursor:crosshair; }
-.youth-island-plugin-root .domain-node-card.is-minimized{ width:250px!important; padding:0!important; border-radius:16px!important; }
+.youth-island-plugin-root .domain-node-card.is-minimized{ width:300px!important; padding:0!important; border-radius:16px!important; }
 .youth-island-plugin-root .domain-node-card.is-minimized .work-node-badge{ display:none!important; }
 .youth-island-plugin-root .domain-node-card.is-minimized .work-node-body,
 .youth-island-plugin-root .domain-node-card.is-minimized .node-card-footer,
 .youth-island-plugin-root .domain-node-card.is-minimized .node-card-subtitle,
 .youth-island-plugin-root .domain-node-card.is-minimized .node-title-edit,
 .youth-island-plugin-root .domain-node-card.is-minimized .node-card-status{ display:none!important; }
-.youth-island-plugin-root .domain-node-card.is-minimized .work-node-card-header{ border:0!important; border-radius:15px; padding:10px 12px!important; }
-.youth-island-plugin-root .domain-node-card.is-minimized .node-card-kicker{ justify-content:flex-end; margin-bottom:0; }
-.youth-island-plugin-root .domain-node-card.is-minimized .node-card-title-row{ margin-top:-22px; padding-right:30px; }
-.youth-island-plugin-root .domain-node-card.is-minimized .work-node-title{ max-width:none; font-size:13px!important; }
+.youth-island-plugin-root .domain-node-card.is-minimized .work-node-card-header{ display:grid!important; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:10px; min-height:60px; border:0!important; border-radius:15px; padding:14px 16px!important; }
+.youth-island-plugin-root .domain-node-card.is-minimized .node-card-kicker{ grid-column:2; grid-row:1; justify-content:flex-end; margin:0; }
+.youth-island-plugin-root .domain-node-card.is-minimized .node-card-title-row{ grid-column:1; grid-row:1; align-items:center; margin:0; padding:0; }
+.youth-island-plugin-root .domain-node-card.is-minimized .work-node-title{ max-width:none; font-size:20px!important; }
 .youth-island-plugin-root .domain-node-card.is-checkin-locked{ border-color:#8fbd75!important; box-shadow:0 5px 18px #3c6b311c,0 0 0 1.5px #cfe5bd!important; }
 .youth-island-plugin-root .domain-node-card.is-checkin-locked .node-card-status{ color:#3d6b2d; font-weight:800; }
 .youth-island-plugin-root .domain-node-card.is-checkin-locked input:disabled,

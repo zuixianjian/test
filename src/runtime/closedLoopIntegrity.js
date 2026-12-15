@@ -12,6 +12,7 @@ toggleTertiaryCardMinimize=function(id,event){
   const result=integrityCollapse(id,event),node=getDomainNode(id);if(!node)return result;
   const nav=getDomainState().navigation,previous=nav.projects[node.projectId]||{collapsed:false},ids=new Set(previous.collapsedNodeIds||[]);
   if(document.getElementById(id)?.classList.contains('is-minimized'))ids.add(id);else ids.delete(id);
+  document.getElementById(id)?.querySelector('.work-node-title[role="button"]')?.setAttribute('aria-expanded',String(!ids.has(id)));
   nav.projects[node.projectId]={...previous,collapsedNodeIds:[...ids]};notifyIslandStateChanged();return result;
 };
 cycleHomeLayout=function(){

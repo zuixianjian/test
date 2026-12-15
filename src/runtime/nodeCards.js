@@ -5,6 +5,31 @@ function isNodeCheckinLocked(node){
   return (getDomainState().records||[]).some(r=>r.nodeId===node.id&&r.validated);
 }
 function planningCardAction(code){return escapeIslandText(code);}
+let planningTitleLastTap=null,planningTitleTouchToggle=null;
+function cancelPlanningTitleTap(){planningTitleLastTap=null;}
+function handlePlanningTitleTap(id,event,target){
+  if(!['touch','pen'].includes(event.pointerType)||!target.closest('.work-node-title'))return;
+  const now=performance.now(),last=planningTitleLastTap;
+  if(last&&last.id===id&&last.type===event.pointerType&&now-last.at<=360&&Math.hypot(event.clientX-last.x,event.clientY-last.y)<=24){
+    planningTitleLastTap=null;planningTitleTouchToggle={id,at:now};
+    event.preventDefault();toggleTertiaryCardMinimize(id,event);
+  }else planningTitleLastTap={id,type:event.pointerType,at:now,x:event.clientX,y:event.clientY};
+}
+function handlePlanningTitleDoubleClick(id,event){
+  event.preventDefault();event.stopPropagation();
+  // A touch double tap can also synthesize dblclick; apply the gesture only once.
+  if(planningTitleTouchToggle?.id===id&&performance.now()-planningTitleTouchToggle.at<700)return;
+  cancelPlanningTitleTap();toggleTertiaryCardMinimize(id,event);
+}
+function handlePlanningTitleKeydown(id,event){
+  if(!['Enter',' '].includes(event.key))return;
+  event.preventDefault();event.stopPropagation();
+  if(!event.repeat){cancelPlanningTitleTap();toggleTertiaryCardMinimize(id,event);}
+}
+function planningCardTitle(node){
+  const expanded=!getDomainState().navigation?.projects?.[node.projectId]?.collapsedNodeIds?.includes(node.id);
+  return '<span class="work-node-title" role="button" tabindex="0" aria-expanded="'+expanded+'" title="双击标题折叠或展开；拖动标题移动卡片" ondblclick="'+planningCardAction('handlePlanningTitleDoubleClick('+JSON.stringify(node.id)+',event)')+'" onkeydown="'+planningCardAction('handlePlanningTitleKeydown('+JSON.stringify(node.id)+',event)')+'">'+escapeIslandText(node.title)+'</span>';
+}
 function planningCardInput(node,key,value,type='text',extra='',locked=false){
   return '<input data-node-field="'+key+'" type="'+type+'" value="'+escapeIslandText(value??'')+'" '+extra+(locked?' disabled':'')+' onchange="'+planningCardAction('updateDomainNode('+JSON.stringify(node.id)+','+JSON.stringify(key)+',this.value)')+'">';
 }
@@ -129,5 +154,5 @@ function renderPlanningNodeCard(node){
     footer='<span>资料与想法 · 不计入履约</span><span class="node-footer-chip">规划便签</span>';
   }
   body+=planningCardSettings(node,locked,records.length);
-  return '<article class="a-my-island-work-node-card tertiary-card tertiary-'+legacy+'-card domain-node-card'+(locked?' is-checkin-locked':'')+(getDomainState().navigation?.projects?.[node.projectId]?.collapsedNodeIds?.includes(node.id)?' is-minimized':'')+'" id="'+escapeIslandText(node.id)+'" data-domain-node="true" data-node-type="'+type+'" data-checkin-locked="'+locked+'" data-label="'+escapeIslandText(node.title)+'" data-group-id="'+escapeIslandText(node.groupId||'')+'" data-group-root="'+escapeIslandText(node.groupRoot||'')+'" style="position:absolute;left:'+Number(node.canvasPosition?.x||80)+'px;top:'+Number(node.canvasPosition?.y||90)+'px;width:340px;"><header class="work-node-card-header" ondblclick="'+planningCardAction('toggleTertiaryCardMinimize('+JSON.stringify(node.id)+',event)')+'" title="拖动标题栏移动；双击折叠或展开"><div class="node-card-kicker"><span class="work-node-badge">'+meta[0]+' '+meta[1]+'</span><span class="node-card-status" id="status-text-'+escapeIslandText(node.id)+'">'+status+'</span><button type="button" class="modal-3d-btn parchment planning-node-delete" aria-label="删除节点《'+escapeIslandText(node.title)+'》" onpointerdown="event.stopPropagation()" ondblclick="event.stopPropagation()" onclick="'+planningCardAction('openPlanningNodeDeletion('+JSON.stringify(node.id)+',event)')+'">删除</button><button type="button" class="node-card-collapse-toggle" aria-label="折叠或展开节点" onclick="'+planningCardAction('toggleTertiaryCardMinimize('+JSON.stringify(node.id)+',event)')+'">⌃</button></div><div class="node-card-title-row"><span class="work-node-title">'+escapeIslandText(node.title)+'</span>'+(locked?'<span class="node-title-locked" title="已完成打卡，节点不可编辑">🔒</span>':'<button type="button" class="node-title-edit" aria-label="编辑节点名称" onclick="'+planningCardAction('editPlanningCardTitle('+JSON.stringify(node.id)+',event)')+'">✎</button>')+'</div><p class="node-card-subtitle">'+meta[2]+'</p></header><div class="work-node-body domain-planning-body">'+body+'</div><footer class="node-card-footer">'+footer+'</footer><button type="button" class="work-card-connect-handle" data-card-id="'+escapeIslandText(node.id)+'" aria-label="从此节点连接路线" title="拖向目标节点，或点击选择连线起点" onclick="startOrFinishConnecting(this.dataset.cardId,event)">🔗</button></article>';
+  return '<article class="a-my-island-work-node-card tertiary-card tertiary-'+legacy+'-card domain-node-card'+(locked?' is-checkin-locked':'')+(getDomainState().navigation?.projects?.[node.projectId]?.collapsedNodeIds?.includes(node.id)?' is-minimized':'')+'" id="'+escapeIslandText(node.id)+'" data-domain-node="true" data-node-type="'+type+'" data-checkin-locked="'+locked+'" data-label="'+escapeIslandText(node.title)+'" data-group-id="'+escapeIslandText(node.groupId||'')+'" data-group-root="'+escapeIslandText(node.groupRoot||'')+'" style="position:absolute;left:'+Number(node.canvasPosition?.x||80)+'px;top:'+Number(node.canvasPosition?.y||90)+'px;width:340px;"><header class="work-node-card-header" title="拖动标题栏移动；双击折叠或展开"><div class="node-card-kicker"><span class="work-node-badge">'+meta[0]+' '+meta[1]+'</span><span class="node-card-status" id="status-text-'+escapeIslandText(node.id)+'">'+status+'</span><button type="button" class="modal-3d-btn parchment planning-node-delete" aria-label="删除节点《'+escapeIslandText(node.title)+'》" onpointerdown="event.stopPropagation()" ondblclick="event.stopPropagation()" onclick="'+planningCardAction('openPlanningNodeDeletion('+JSON.stringify(node.id)+',event)')+'">删除</button></div><div class="node-card-title-row">'+planningCardTitle(node)+(locked?'<span class="node-title-locked" title="已完成打卡，节点不可编辑">🔒</span>':'<button type="button" class="node-title-edit" aria-label="编辑节点名称" onclick="'+planningCardAction('editPlanningCardTitle('+JSON.stringify(node.id)+',event)')+'">✎</button>')+'</div><p class="node-card-subtitle">'+meta[2]+'</p></header><div class="work-node-body domain-planning-body">'+body+'</div><footer class="node-card-footer">'+footer+'</footer><button type="button" class="work-card-connect-handle" data-card-id="'+escapeIslandText(node.id)+'" aria-label="从此节点连接路线" title="拖向目标节点，或点击选择连线起点" onclick="startOrFinishConnecting(this.dataset.cardId,event)">🔗</button></article>';
 }
