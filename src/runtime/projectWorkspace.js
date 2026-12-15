@@ -1,12 +1,26 @@
 // Module-scoped project lists, lifecycle projections and synchronized timeline panes.
 let projectWorkspaceScope=null,projectWorkspaceRange=null,projectWorkspaceView='list',projectWorkspaceDay=null;
 function scopedWorkspaceProjects(){return getDomainState().projects.filter(p=>!p.moduleRemoved&&projectBelongsToModule(p,currentWsPavilion,PAVILION_META));}
-function projectRowAction(label,action,extra='',disabled=false){return '<button type="button" class="gantt-op-btn modal-3d-btn parchment project-row-action '+extra+'" onclick="'+escapeIslandText(action)+'"'+(disabled?' disabled title="全部执行节点验收通过后可归档"':'')+'>'+escapeIslandText(label)+'</button>';}
+const projectActionIcons={
+  edit:'<path d="m15 4 5 5M4 20l5-1L20 8a2 2 0 0 0-5-5L4 14z"/>',
+  mindmap:'<rect x="2" y="9" width="6" height="6" rx="1"/><rect x="16" y="2" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/><path d="M8 12h4m4-7h-4v14h4"/>',
+  archive:'<rect x="3" y="3" width="18" height="5" rx="1"/><path d="M5 8v12h14V8m-10 4h6"/>',
+  unarchive:'<path d="M4 10v10h16V10M3 6h5m8 0h5M12 15V2m-4 4 4-4 4 4"/>',
+  principle:'<path d="M12 5C8 2 3 3 2 4v16c3-2 7-2 10 0 3-2 7-2 10 0V4c-1-1-6-2-10 1zm0 0v15"/>',
+  pause:'<path d="M8 4v16M16 4v16"/>',
+  resume:'<path d="m7 3 14 9-14 9z"/>',
+  end:'<rect x="4" y="4" width="16" height="16" rx="3"/>',
+  more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'
+};
+function projectRowAction(label,action,extra='',disabled=false,icon='edit'){
+  const hint=label+(disabled?'：全部执行节点验收通过后可归档':'');
+  return '<button type="button" class="gantt-op-btn modal-3d-btn parchment project-row-action '+extra+'" data-project-action="'+icon+'" aria-label="'+escapeIslandText(label)+'" title="'+escapeIslandText(hint)+'" onclick="'+escapeIslandText(action)+'"'+(disabled?' disabled':'')+'><svg class="project-action-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+(projectActionIcons[icon]||projectActionIcons.edit)+'</svg><span class="project-action-label">'+escapeIslandText(label)+'</span></button>';
+}
 function projectWorkspaceActions(p,s){
   const archived=s.key==='archived',stopped=['paused','ended'].includes(s.key);
-  let actions=projectRowAction('编辑','openEditProjectModal('+JSON.stringify(p.id)+')')+projectRowAction(s.key==='adjustment'?'调整脑图排期':'脑图','enterTertiaryWorkspace('+JSON.stringify(p.id)+')',s.key==='adjustment'?'is-wide':'')+(!stopped||s.complete?projectRowAction(archived?'解除归档':'归档','toggleProjectArchive('+JSON.stringify(p.id)+')',archived?'is-wide':'',!archived&&!s.complete):'');
-  if(s.complete||archived)actions+=projectRowAction('📜 总结为规范','openPrincipleModuleFlow('+JSON.stringify(p.pavilion)+',\'\','+JSON.stringify(p.id)+')','is-wide');
-  if(!archived&&!s.complete)actions+=projectRowAction(stopped?'继续探索':'暂停','setGrowthProjectStatus('+JSON.stringify(p.id)+','+JSON.stringify(stopped?'active':'paused')+')',stopped?'is-wide':'')+(s.key!=='ended'?projectRowAction('结束这次探索','openGrowthProjectEnd('+JSON.stringify(p.id)+')','is-wide is-end'):'');
+  let actions=projectRowAction('编辑','openEditProjectModal('+JSON.stringify(p.id)+')')+projectRowAction(s.key==='adjustment'?'调整脑图排期':'脑图','enterTertiaryWorkspace('+JSON.stringify(p.id)+')','',false,'mindmap')+(!stopped||s.complete?projectRowAction(archived?'解除归档':'归档','toggleProjectArchive('+JSON.stringify(p.id)+')','',!archived&&!s.complete,archived?'unarchive':'archive'):'');
+  if(s.complete||archived)actions+=projectRowAction('总结为规范','openPrincipleModuleFlow('+JSON.stringify(p.pavilion)+',\'\','+JSON.stringify(p.id)+')','',false,'principle');
+  if(!archived&&!s.complete)actions+=projectRowAction(stopped?'继续探索':'暂停','setGrowthProjectStatus('+JSON.stringify(p.id)+','+JSON.stringify(stopped?'active':'paused')+')','',false,stopped?'resume':'pause')+(s.key!=='ended'?projectRowAction('结束这次探索','openGrowthProjectEnd('+JSON.stringify(p.id)+')','is-end',false,'end'):'');
   return actions;
 }
 function openChildProjectActions(id){
@@ -28,7 +42,7 @@ function renderProjectWorkspace(){
   document.querySelector('#gantt-table-col .gantt-table-header').innerHTML='<div>项目与说明</div><div>周期与进度</div><div>状态</div><div>操作</div>';
   table.innerHTML=projects.map(p=>{
     const s=summary.get(p.id);
-    const actions=isChildSimpleMode()?projectRowAction('打开计划','enterTertiaryWorkspace('+JSON.stringify(p.id)+')','project-row-primary')+projectRowAction('更多操作','openChildProjectActions('+JSON.stringify(p.id)+')'):projectWorkspaceActions(p,s);
+    const actions=isChildSimpleMode()?projectRowAction('打开计划','enterTertiaryWorkspace('+JSON.stringify(p.id)+')','project-row-primary',false,'mindmap')+projectRowAction('更多操作','openChildProjectActions('+JSON.stringify(p.id)+')','',false,'more'):projectWorkspaceActions(p,s);
     const cycleHtml=s.planFromMindmap
       ? '<time>'+escapeIslandText(s.planStartDate)+'</time><span>至 '+escapeIslandText(s.planEndDate)+'（共 '+s.planDays+' 天 · 脑图排期）</span>'
       : '<time>待脑图排期</time><span>进入脑图添加规划卡片后自动确定周期</span>';

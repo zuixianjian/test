@@ -13151,7 +13151,7 @@ select.island-select-native { display:none!important; }
 #secondary-workspace-view .module-project-workspace .gantt-status-pill.is-active { background:linear-gradient(155deg,#fff8e5,#ffe7bd 58%,#f7cd91); border-color:#f2773f; color:#7c2d12; }
 .module-project-workspace .ws-gantt-body-wrapper { min-height:0; }
 .module-project-workspace .gantt-table-col { flex:0 0 clamp(470px,50%,560px); width:clamp(470px,50%,560px); min-width:0; min-height:0; }
-.module-project-workspace .gantt-table-header,.module-project-workspace .gantt-project-row { grid-template-columns:minmax(92px,1fr) 114px 78px 110px; gap:8px; box-sizing:border-box; }
+.module-project-workspace .gantt-table-header,.module-project-workspace .gantt-project-row { grid-template-columns:minmax(92px,1fr) 114px 78px 88px; gap:8px; box-sizing:border-box; }
 .module-project-workspace .gantt-table-header { height:54px; min-height:54px; padding:10px; flex-shrink:0; }
 .module-project-workspace .gantt-table-rows { min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; }
 .module-project-workspace .gantt-project-row { height:var(--project-row-height); min-height:var(--project-row-height); padding:12px 10px; overflow:hidden; align-items:start; font-size:12px; }
@@ -13165,9 +13165,14 @@ select.island-select-native { display:none!important; }
 .module-project-workspace .state-done { background:#edf5e4; color:#436d38; border-color:#b7cf9d; }
 .module-project-workspace :is(.state-paused,.state-ended,.state-archived) { background:#f0ebe3; color:#7c756c; border-color:#d6ccbd; }
 .module-project-workspace .state-adjustment { background:#fff0df; color:#9a5326; border-color:#eab98f; }
-.module-project-workspace .gantt-project-row .project-row-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-content:start; gap:6px; }
-#secondary-workspace-view .module-project-workspace .project-row-action { width:100%; max-width:100%; min-height:44px!important; height:44px; padding:4px!important; margin:0!important; font-size:11px; justify-content:center; box-shadow:var(--workbench-button-paper-shadow)!important; }
-.module-project-workspace .project-row-action.is-wide { grid-column:1/-1; }
+.module-project-workspace .gantt-project-row .project-row-actions { display:grid; grid-template-columns:repeat(2,34px); align-content:start; gap:6px; }
+#secondary-workspace-view .module-project-workspace .project-row-actions .project-row-action { display:inline-flex; align-items:center; justify-content:center; position:relative; flex:none; width:34px!important; min-width:34px!important; max-width:34px!important; height:34px!important; min-height:34px!important; max-height:34px!important; padding:0!important; margin:0!important; border-radius:9px; font-size:14px; box-sizing:border-box; box-shadow:var(--workbench-button-paper-shadow)!important; }
+.project-action-icon { display:inline-block; flex:none; width:18px; height:18px; vertical-align:middle; }
+.module-project-workspace .project-row-actions .project-action-label { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
+.module-project-workspace .project-row-actions .project-row-action.is-wide { grid-column:auto; }
+.module-project-workspace .project-row-actions .project-row-action:focus-visible { outline:2px solid #9b672b; outline-offset:2px; }
+.module-project-workspace .project-row-action:disabled { opacity:.4; cursor:not-allowed; }
+.child-project-actions .project-row-action { display:inline-flex; align-items:center; gap:7px; }
 .module-project-workspace .project-row-action.is-end { color:#993e2a; }
 .module-project-workspace .project-list-empty { padding:24px 16px; line-height:1.8; color:#8c7355; font-size:13px; }
 .module-project-workspace .gantt-timeline-col { min-width:0; min-height:0; overflow:auto; display:block; overscroll-behavior:contain; }
@@ -13204,7 +13209,7 @@ select.island-select-native { display:none!important; }
   .module-project-workspace .gantt-project-row { height:auto; min-height:0; grid-template-columns:minmax(0,1fr) 100px; padding:16px 12px; gap:12px; }
   .module-project-workspace .project-row-title { grid-column:1/-1; }
   .module-project-workspace .gantt-project-row .project-row-actions { grid-column:1/-1; display:flex; flex-wrap:wrap; }
-  #secondary-workspace-view .module-project-workspace .project-row-action { width:auto; padding:5px 11px!important; }
+  #secondary-workspace-view .module-project-workspace .project-row-actions .project-row-action { width:40px!important; min-width:40px!important; max-width:40px!important; height:40px!important; min-height:40px!important; max-height:40px!important; }
   .module-project-workspace .gantt-timeline-col { flex:1; width:100%; }
   .module-project-workspace .project-timeline-name { display:flex; align-items:center; position:sticky; left:0; flex:none; width:var(--project-name-gutter); height:var(--project-row-height); padding:10px; box-sizing:border-box; background:#fffaf0f5; border-right:1px solid #d9c8a4; color:#7c5c30; font-size:12px; font-weight:750; overflow-wrap:anywhere; z-index:3; }
   .module-project-workspace .project-timeline-name-header { height:54px; float:left; margin-right:calc(-1 * var(--project-name-gutter)); background:#f5edda; z-index:6; }
@@ -13670,7 +13675,7 @@ select.island-select-native { display:none!important; }
 </style>
 </head>
 <body>
-<div class="global-header product-contract-banner" data-product-contract="3">2.3.1 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
+<div class="global-header product-contract-banner" data-product-contract="3">2.3.2 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
   <!-- 顶部主控导航栏 (设备控制与主模态切换) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -35293,12 +35298,26 @@ renderDomainCanvas=function(...args){const result=controlsRenderCanvas(...args);
 // Module-scoped project lists, lifecycle projections and synchronized timeline panes.
 let projectWorkspaceScope=null,projectWorkspaceRange=null,projectWorkspaceView='list',projectWorkspaceDay=null;
 function scopedWorkspaceProjects(){return getDomainState().projects.filter(p=>!p.moduleRemoved&&projectBelongsToModule(p,currentWsPavilion,PAVILION_META));}
-function projectRowAction(label,action,extra='',disabled=false){return '<button type="button" class="gantt-op-btn modal-3d-btn parchment project-row-action '+extra+'" onclick="'+escapeIslandText(action)+'"'+(disabled?' disabled title="全部执行节点验收通过后可归档"':'')+'>'+escapeIslandText(label)+'</button>';}
+const projectActionIcons={
+  edit:'<path d="m15 4 5 5M4 20l5-1L20 8a2 2 0 0 0-5-5L4 14z"/>',
+  mindmap:'<rect x="2" y="9" width="6" height="6" rx="1"/><rect x="16" y="2" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/><path d="M8 12h4m4-7h-4v14h4"/>',
+  archive:'<rect x="3" y="3" width="18" height="5" rx="1"/><path d="M5 8v12h14V8m-10 4h6"/>',
+  unarchive:'<path d="M4 10v10h16V10M3 6h5m8 0h5M12 15V2m-4 4 4-4 4 4"/>',
+  principle:'<path d="M12 5C8 2 3 3 2 4v16c3-2 7-2 10 0 3-2 7-2 10 0V4c-1-1-6-2-10 1zm0 0v15"/>',
+  pause:'<path d="M8 4v16M16 4v16"/>',
+  resume:'<path d="m7 3 14 9-14 9z"/>',
+  end:'<rect x="4" y="4" width="16" height="16" rx="3"/>',
+  more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'
+};
+function projectRowAction(label,action,extra='',disabled=false,icon='edit'){
+  const hint=label+(disabled?'：全部执行节点验收通过后可归档':'');
+  return '<button type="button" class="gantt-op-btn modal-3d-btn parchment project-row-action '+extra+'" data-project-action="'+icon+'" aria-label="'+escapeIslandText(label)+'" title="'+escapeIslandText(hint)+'" onclick="'+escapeIslandText(action)+'"'+(disabled?' disabled':'')+'><svg class="project-action-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+(projectActionIcons[icon]||projectActionIcons.edit)+'</svg><span class="project-action-label">'+escapeIslandText(label)+'</span></button>';
+}
 function projectWorkspaceActions(p,s){
   const archived=s.key==='archived',stopped=['paused','ended'].includes(s.key);
-  let actions=projectRowAction('编辑','openEditProjectModal('+JSON.stringify(p.id)+')')+projectRowAction(s.key==='adjustment'?'调整脑图排期':'脑图','enterTertiaryWorkspace('+JSON.stringify(p.id)+')',s.key==='adjustment'?'is-wide':'')+(!stopped||s.complete?projectRowAction(archived?'解除归档':'归档','toggleProjectArchive('+JSON.stringify(p.id)+')',archived?'is-wide':'',!archived&&!s.complete):'');
-  if(s.complete||archived)actions+=projectRowAction('📜 总结为规范','openPrincipleModuleFlow('+JSON.stringify(p.pavilion)+',\'\','+JSON.stringify(p.id)+')','is-wide');
-  if(!archived&&!s.complete)actions+=projectRowAction(stopped?'继续探索':'暂停','setGrowthProjectStatus('+JSON.stringify(p.id)+','+JSON.stringify(stopped?'active':'paused')+')',stopped?'is-wide':'')+(s.key!=='ended'?projectRowAction('结束这次探索','openGrowthProjectEnd('+JSON.stringify(p.id)+')','is-wide is-end'):'');
+  let actions=projectRowAction('编辑','openEditProjectModal('+JSON.stringify(p.id)+')')+projectRowAction(s.key==='adjustment'?'调整脑图排期':'脑图','enterTertiaryWorkspace('+JSON.stringify(p.id)+')','',false,'mindmap')+(!stopped||s.complete?projectRowAction(archived?'解除归档':'归档','toggleProjectArchive('+JSON.stringify(p.id)+')','',!archived&&!s.complete,archived?'unarchive':'archive'):'');
+  if(s.complete||archived)actions+=projectRowAction('总结为规范','openPrincipleModuleFlow('+JSON.stringify(p.pavilion)+',\'\','+JSON.stringify(p.id)+')','',false,'principle');
+  if(!archived&&!s.complete)actions+=projectRowAction(stopped?'继续探索':'暂停','setGrowthProjectStatus('+JSON.stringify(p.id)+','+JSON.stringify(stopped?'active':'paused')+')','',false,stopped?'resume':'pause')+(s.key!=='ended'?projectRowAction('结束这次探索','openGrowthProjectEnd('+JSON.stringify(p.id)+')','is-end',false,'end'):'');
   return actions;
 }
 function openChildProjectActions(id){
@@ -35320,7 +35339,7 @@ function renderProjectWorkspace(){
   document.querySelector('#gantt-table-col .gantt-table-header').innerHTML='<div>项目与说明</div><div>周期与进度</div><div>状态</div><div>操作</div>';
   table.innerHTML=projects.map(p=>{
     const s=summary.get(p.id);
-    const actions=isChildSimpleMode()?projectRowAction('打开计划','enterTertiaryWorkspace('+JSON.stringify(p.id)+')','project-row-primary')+projectRowAction('更多操作','openChildProjectActions('+JSON.stringify(p.id)+')'):projectWorkspaceActions(p,s);
+    const actions=isChildSimpleMode()?projectRowAction('打开计划','enterTertiaryWorkspace('+JSON.stringify(p.id)+')','project-row-primary',false,'mindmap')+projectRowAction('更多操作','openChildProjectActions('+JSON.stringify(p.id)+')','',false,'more'):projectWorkspaceActions(p,s);
     const cycleHtml=s.planFromMindmap
       ? '<time>'+escapeIslandText(s.planStartDate)+'</time><span>至 '+escapeIslandText(s.planEndDate)+'（共 '+s.planDays+' 天 · 脑图排期）</span>'
       : '<time>待脑图排期</time><span>进入脑图添加规划卡片后自动确定周期</span>';

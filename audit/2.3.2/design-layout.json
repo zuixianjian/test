@@ -1,0 +1,151 @@
+{
+  "geometry": [
+    {
+      "width": 1366,
+      "list": {
+        "x": 114,
+        "y": 288,
+        "width": 560,
+        "height": 542.5,
+        "right": 674,
+        "bottom": 830.5
+      },
+      "timeline": {
+        "x": 674,
+        "y": 288,
+        "width": 578,
+        "height": 542.5,
+        "right": 1252,
+        "bottom": 830.5
+      },
+      "leftFirst": {
+        "x": 114,
+        "y": 342,
+        "width": 543,
+        "height": 180,
+        "right": 657,
+        "bottom": 522
+      },
+      "rightFirst": {
+        "x": 674,
+        "y": 342,
+        "width": 1748,
+        "height": 180,
+        "right": 2422,
+        "bottom": 522
+      }
+    },
+    {
+      "width": 1024,
+      "list": {
+        "x": 28,
+        "y": 288,
+        "width": 484,
+        "height": 410.5,
+        "right": 512,
+        "bottom": 698.5
+      },
+      "timeline": {
+        "x": 512,
+        "y": 288,
+        "width": 484,
+        "height": 410.5,
+        "right": 996,
+        "bottom": 698.5
+      },
+      "leftFirst": {
+        "x": 28,
+        "y": 342,
+        "width": 467,
+        "height": 180,
+        "right": 495,
+        "bottom": 522
+      },
+      "rightFirst": {
+        "x": 512,
+        "y": 342,
+        "width": 1748,
+        "height": 180,
+        "right": 2260,
+        "bottom": 522
+      }
+    },
+    {
+      "width": 768,
+      "list": {
+        "x": 28,
+        "y": 374.6875,
+        "width": 470,
+        "height": 535.5,
+        "right": 498,
+        "bottom": 910.1875
+      },
+      "timeline": {
+        "x": 498,
+        "y": 374.6875,
+        "width": 242,
+        "height": 535.5,
+        "right": 740,
+        "bottom": 910.1875
+      },
+      "leftFirst": {
+        "x": 28,
+        "y": 428.6875,
+        "width": 453,
+        "height": 180,
+        "right": 481,
+        "bottom": 608.6875
+      },
+      "rightFirst": {
+        "x": 498,
+        "y": 428.6875,
+        "width": 1748,
+        "height": 180,
+        "right": 2246,
+        "bottom": 608.6875
+      }
+    }
+  ],
+  "styles": [
+    {
+      "label": "编辑",
+      "background": "linear-gradient(135deg, rgb(255, 253, 249) 0%, rgb(254, 243, 199) 100%)",
+      "border": "rgb(217, 119, 6)",
+      "radius": "9px",
+      "shadow": "rgba(255, 255, 242, 0.72) 0px 0px 0px 2px inset, rgba(120, 84, 45, 0.26) 0px 3px 0px 0px",
+      "height": 34
+    },
+    {
+      "label": "脑图",
+      "background": "linear-gradient(135deg, rgb(255, 253, 249) 0%, rgb(254, 243, 199) 100%)",
+      "border": "rgb(217, 119, 6)",
+      "radius": "9px",
+      "shadow": "rgba(255, 255, 242, 0.72) 0px 0px 0px 2px inset, rgba(120, 84, 45, 0.26) 0px 3px 0px 0px",
+      "height": 34
+    },
+    {
+      "label": "归档",
+      "background": "linear-gradient(135deg, rgb(255, 253, 249) 0%, rgb(254, 243, 199) 100%)",
+      "border": "rgb(217, 119, 6)",
+      "radius": "9px",
+      "shadow": "rgba(255, 255, 242, 0.72) 0px 0px 0px 2px inset, rgba(120, 84, 45, 0.26) 0px 3px 0px 0px",
+      "height": 34
+    },
+    {
+      "label": "暂停",
+      "background": "linear-gradient(135deg, rgb(255, 253, 249) 0%, rgb(254, 243, 199) 100%)",
+      "border": "rgb(217, 119, 6)",
+      "radius": "9px",
+      "shadow": "rgba(255, 255, 242, 0.72) 0px 0px 0px 2px inset, rgba(120, 84, 45, 0.26) 0px 3px 0px 0px",
+      "height": 34
+    },
+    {
+      "label": "结束这次探索",
+      "background": "linear-gradient(135deg, rgb(255, 253, 249) 0%, rgb(254, 243, 199) 100%)",
+      "border": "rgb(217, 119, 6)",
+      "radius": "9px",
+      "shadow": "rgba(255, 255, 242, 0.72) 0px 0px 0px 2px inset, rgba(120, 84, 45, 0.26) 0px 3px 0px 0px",
+      "height": 34
+    }
+  ]
+}

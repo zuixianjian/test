@@ -1231,7 +1231,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.3.1 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.3.2 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -27226,16 +27226,28 @@ function bootPrototypeRuntime() {
   function scopedWorkspaceProjects() {
     return getDomainState().projects.filter((p) => !p.moduleRemoved && projectBelongsToModule(p, currentWsPavilion, PAVILION_META));
   }
-  function projectRowAction(label, action, extra = "", disabled = false) {
-    return '<button type="button" class="gantt-op-btn modal-3d-btn parchment project-row-action ' + extra + '" onclick="' + escapeIslandText(action) + '"' + (disabled ? ' disabled title="\u5168\u90E8\u6267\u884C\u8282\u70B9\u9A8C\u6536\u901A\u8FC7\u540E\u53EF\u5F52\u6863"' : "") + ">" + escapeIslandText(label) + "</button>";
+  const projectActionIcons = {
+    edit: '<path d="m15 4 5 5M4 20l5-1L20 8a2 2 0 0 0-5-5L4 14z"/>',
+    mindmap: '<rect x="2" y="9" width="6" height="6" rx="1"/><rect x="16" y="2" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/><path d="M8 12h4m4-7h-4v14h4"/>',
+    archive: '<rect x="3" y="3" width="18" height="5" rx="1"/><path d="M5 8v12h14V8m-10 4h6"/>',
+    unarchive: '<path d="M4 10v10h16V10M3 6h5m8 0h5M12 15V2m-4 4 4-4 4 4"/>',
+    principle: '<path d="M12 5C8 2 3 3 2 4v16c3-2 7-2 10 0 3-2 7-2 10 0V4c-1-1-6-2-10 1zm0 0v15"/>',
+    pause: '<path d="M8 4v16M16 4v16"/>',
+    resume: '<path d="m7 3 14 9-14 9z"/>',
+    end: '<rect x="4" y="4" width="16" height="16" rx="3"/>',
+    more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'
+  };
+  function projectRowAction(label, action, extra = "", disabled = false, icon = "edit") {
+    const hint = label + (disabled ? "\uFF1A\u5168\u90E8\u6267\u884C\u8282\u70B9\u9A8C\u6536\u901A\u8FC7\u540E\u53EF\u5F52\u6863" : "");
+    return '<button type="button" class="gantt-op-btn modal-3d-btn parchment project-row-action ' + extra + '" data-project-action="' + icon + '" aria-label="' + escapeIslandText(label) + '" title="' + escapeIslandText(hint) + '" onclick="' + escapeIslandText(action) + '"' + (disabled ? " disabled" : "") + '><svg class="project-action-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + (projectActionIcons[icon] || projectActionIcons.edit) + '</svg><span class="project-action-label">' + escapeIslandText(label) + "</span></button>";
   }
   function projectWorkspaceActions(p, s) {
     const archived = s.key === "archived", stopped = ["paused", "ended"].includes(s.key);
-    let actions = projectRowAction("\u7F16\u8F91", "openEditProjectModal(" + JSON.stringify(p.id) + ")") + projectRowAction(s.key === "adjustment" ? "\u8C03\u6574\u8111\u56FE\u6392\u671F" : "\u8111\u56FE", "enterTertiaryWorkspace(" + JSON.stringify(p.id) + ")", s.key === "adjustment" ? "is-wide" : "") + (!stopped || s.complete ? projectRowAction(archived ? "\u89E3\u9664\u5F52\u6863" : "\u5F52\u6863", "toggleProjectArchive(" + JSON.stringify(p.id) + ")", archived ? "is-wide" : "", !archived && !s.complete) : "");
+    let actions = projectRowAction("\u7F16\u8F91", "openEditProjectModal(" + JSON.stringify(p.id) + ")") + projectRowAction(s.key === "adjustment" ? "\u8C03\u6574\u8111\u56FE\u6392\u671F" : "\u8111\u56FE", "enterTertiaryWorkspace(" + JSON.stringify(p.id) + ")", "", false, "mindmap") + (!stopped || s.complete ? projectRowAction(archived ? "\u89E3\u9664\u5F52\u6863" : "\u5F52\u6863", "toggleProjectArchive(" + JSON.stringify(p.id) + ")", "", !archived && !s.complete, archived ? "unarchive" : "archive") : "");
     if (s.complete || archived)
-      actions += projectRowAction("\u{1F4DC} \u603B\u7ED3\u4E3A\u89C4\u8303", "openPrincipleModuleFlow(" + JSON.stringify(p.pavilion) + ",''," + JSON.stringify(p.id) + ")", "is-wide");
+      actions += projectRowAction("\u603B\u7ED3\u4E3A\u89C4\u8303", "openPrincipleModuleFlow(" + JSON.stringify(p.pavilion) + ",''," + JSON.stringify(p.id) + ")", "", false, "principle");
     if (!archived && !s.complete)
-      actions += projectRowAction(stopped ? "\u7EE7\u7EED\u63A2\u7D22" : "\u6682\u505C", "setGrowthProjectStatus(" + JSON.stringify(p.id) + "," + JSON.stringify(stopped ? "active" : "paused") + ")", stopped ? "is-wide" : "") + (s.key !== "ended" ? projectRowAction("\u7ED3\u675F\u8FD9\u6B21\u63A2\u7D22", "openGrowthProjectEnd(" + JSON.stringify(p.id) + ")", "is-wide is-end") : "");
+      actions += projectRowAction(stopped ? "\u7EE7\u7EED\u63A2\u7D22" : "\u6682\u505C", "setGrowthProjectStatus(" + JSON.stringify(p.id) + "," + JSON.stringify(stopped ? "active" : "paused") + ")", "", false, stopped ? "resume" : "pause") + (s.key !== "ended" ? projectRowAction("\u7ED3\u675F\u8FD9\u6B21\u63A2\u7D22", "openGrowthProjectEnd(" + JSON.stringify(p.id) + ")", "is-end", false, "end") : "");
     return actions;
   }
   function openChildProjectActions(id) {
@@ -27272,7 +27284,7 @@ function bootPrototypeRuntime() {
     document.querySelector("#gantt-table-col .gantt-table-header").innerHTML = "<div>\u9879\u76EE\u4E0E\u8BF4\u660E</div><div>\u5468\u671F\u4E0E\u8FDB\u5EA6</div><div>\u72B6\u6001</div><div>\u64CD\u4F5C</div>";
     table.innerHTML = projects.map((p) => {
       const s = summary.get(p.id);
-      const actions = isChildSimpleMode() ? projectRowAction("\u6253\u5F00\u8BA1\u5212", "enterTertiaryWorkspace(" + JSON.stringify(p.id) + ")", "project-row-primary") + projectRowAction("\u66F4\u591A\u64CD\u4F5C", "openChildProjectActions(" + JSON.stringify(p.id) + ")") : projectWorkspaceActions(p, s);
+      const actions = isChildSimpleMode() ? projectRowAction("\u6253\u5F00\u8BA1\u5212", "enterTertiaryWorkspace(" + JSON.stringify(p.id) + ")", "project-row-primary", false, "mindmap") + projectRowAction("\u66F4\u591A\u64CD\u4F5C", "openChildProjectActions(" + JSON.stringify(p.id) + ")", "", false, "more") : projectWorkspaceActions(p, s);
       const cycleHtml = s.planFromMindmap ? "<time>" + escapeIslandText(s.planStartDate) + "</time><span>\u81F3 " + escapeIslandText(s.planEndDate) + "\uFF08\u5171 " + s.planDays + " \u5929 \xB7 \u8111\u56FE\u6392\u671F\uFF09</span>" : "<time>\u5F85\u8111\u56FE\u6392\u671F</time><span>\u8FDB\u5165\u8111\u56FE\u6DFB\u52A0\u89C4\u5212\u5361\u7247\u540E\u81EA\u52A8\u786E\u5B9A\u5468\u671F</span>";
       return '<article class="gantt-project-row" data-project-id="' + escapeIslandText(p.id) + '" data-project-state="' + s.key + '"><div class="project-row-title"><strong>' + escapeIslandText(p.title) + '</strong><p title="' + escapeIslandText(p.desc || p.description || "") + '">' + escapeIslandText(p.desc || p.description || "\u5C1A\u672A\u586B\u5199\u8BF4\u660E") + '</p></div><div class="project-row-dates">' + cycleHtml + "<strong>\u9A8C\u6536 " + s.progress + "%</strong><small>" + s.completedNodesCount + "/" + s.totalNodesCount + " \u8111\u56FE\u6267\u884C\u8282\u70B9<br>" + s.completedInstances + "/" + s.totalInstances + ' \u8BA1\u5212\u5B9E\u4F8B</small></div><div class="project-row-status"><span class="project-state-pill state-' + s.key + '">' + s.status + "</span><small>" + escapeIslandText(s.reason) + '</small></div><div class="project-row-actions">' + actions + "</div></article>";
     }).join("") || '<p class="project-list-empty">' + (all.length ? "\u5F53\u524D\u72B6\u6001\u6CA1\u6709\u9879\u76EE\uFF0C\u53EF\u9009\u62E9\u201C\u5168\u90E8\u201D\u67E5\u770B\u3002" : "\u8FD9\u4E2A\u6A21\u5757\u8FD8\u6CA1\u6709\u9879\u76EE\uFF0C\u53EF\u4EE5\u4ECE\u4E0A\u65B9\u65B0\u589E\u4E00\u4E2A\u63A2\u7D22\u8BA1\u5212\u3002") + "</p>";
