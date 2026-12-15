@@ -75,12 +75,13 @@ ensureBusinessDate=function(){
     if(editor&&(!editor.dataset.journalDate||editor.dataset.journalDate===note.dateKey)){
       editor.value='';editor.dataset.journalDate=today;
     }
-    // Keep the visible execution usable across midnight and tied to its original occurrence.
+    // Retain the old occurrence's draft; the expired execution becomes read-only.
     if(evidenceSession)saveExecutionDraft();
   }
   const changed=note.dateKey!==today;
   note.dateKey=today;profile.statsDate=today;GANTT_TODAY=today;
   if(changed&&typeof refreshGrowthJournalDate==='function')refreshGrowthJournalDate();
+  if(changed)refreshExecutionDateAccess();
   return today;
 };
 appendDailyAutoLog=function(text,minutes){ensureBusinessDate();const event=domainEvent('activity',null,String(text));window.NOTE_STATE.todayFocusMinutes=(window.NOTE_STATE.todayFocusMinutes||0)+(Number(minutes)||0);return event;};
@@ -225,11 +226,11 @@ toggleProjectArchive=function(id){const project=getDomainState().projects.find(p
 
 function domainTasks(){const state=getDomainState();state.instances=scheduleDomain(state);return state.instances;}
 function domainTodayTasks(tasks=domainTasks(),today=domainDate()){return tasks.filter(t=>t.date===today);}
-function resolveDomainTask(key){const state=getDomainState(),task=domainTasks().find(t=>t.id===key||t.id===state.taskAliases[key]||t.nodeId===key||('bounty-'+t.bountyId)===key);if(task)return task;const records=state.records.filter(r=>r.id===key||r.taskInstanceId===key);const record=records.find(r=>r.validated===true)||records[records.length-1];return record?domainRecordTask(record):null;}
+function resolveDomainTask(key){const state=getDomainState(),tasks=domainTasks(),task=tasks.find(t=>t.id===key||t.id===state.taskAliases[key])||tasks.find(t=>t.nodeId===key&&t.date===domainDate())||tasks.find(t=>t.nodeId===key||(t.bountyId&&('bounty-'+t.bountyId)===key));if(task)return task;const records=state.records.filter(r=>r.id===key||r.taskInstanceId===key);const record=records.find(r=>r.validated===true)||records[records.length-1];return record?domainRecordTask(record):null;}
 syncNewNodeToHomeExecution=function(cfg){if(!cfg?.id)return;const state=getDomainState();let node=getDomainNode(cfg.sourceNodeId||cfg.id),project=state.projects.find(p=>p.id===(cfg.projectId||window.currentTertiaryProjId));if(!node&&project&&!cfg.id.startsWith('bounty-')){node=domainNode({id:cfg.id,title:cfg.title,description:cfg.desc,archetype:cfg.nodeType||'drill',plannedDate:cfg.plannedDate||domainDefaultNodeDate(project),duration:cfg.duration||0,evidenceType:cfg.evidenceType||'text',dependencies:cfg.dependencies||[]},project);state.nodesByProject[project.id].push(node);syncProjectDerivedDates(project,state.nodesByProject[project.id]);}if(node)state.taskAliases[cfg.id]=taskInstanceId(node.id,domainDate());refreshDomainProjections();notifyIslandStateChanged();};
 function taskForCalendar(task){
   const state=getDomainState(),record=state.records.find(r=>r.id===task.recordId),node=getDomainNode(task.nodeId),standard=record?record.sourceSnapshot?.cardPayload:node?.cardPayload,meta=PAVILION_META[task.pavilionId]||{name:task.pavilionId,icon:'🎯'};
-  const status=task.status==='completed'&&task.nodeType==='evaluate'&&record?(record.goalAchieved===false||record.outcome==='unmet'?'已评估·未达成':'已评估·已达成'):({blocked:'前置未完成',ready:'就绪',scheduled:'未到期',completed:'已完成',overdue:'逾期',attempted:'已留下尝试'}[task.status]);
+  const status=task.status==='completed'&&task.nodeType==='evaluate'&&record?(record.goalAchieved===false||record.outcome==='unmet'?'已评估·未达成':'已评估·已达成'):({blocked:'前置未完成',ready:'就绪',scheduled:'未到期',completed:'已完成',overdue:'已过期·不可补卡',attempted:'已留下尝试'}[task.status]);
   return {id:task.id,taskInstanceId:task.id,sourceNodeId:task.nodeId,projectId:task.projectId,pavilion:meta.name,pavilionBadge:meta.icon+' '+meta.name,title:task.title,status:task.status==='completed'?'done':task.status==='overdue'?'overdue':'pending',duration:record?Math.round((record.focusSeconds||0)/60)+' 分钟':(standard?.plannedMinutes||0)+' 分钟',time:'计划 '+task.date+(record?'；实际交付 '+record.date:''),instruction:(standard?.description||'')+'（'+status+'）',evidence:record?.media?.map(m=>m.path).join('\n')||record?.reflection||'',reflection:record?.reflection||'',domainStatus:task.status};
 }
 getRecordsForDate=function(date){return domainCalendarTasks(getDomainState(),date).map(taskForCalendar);};

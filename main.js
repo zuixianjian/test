@@ -1231,7 +1231,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.3.2 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.3.3 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -14638,6 +14638,9 @@ function bootPrototypeRuntime() {
     const rank = { ready: 0, blocked: 1, completed: 2 };
     return tasks.filter((t) => t.date === today).sort((a, b) => (rank[a.status] ?? 4) - (rank[b.status] ?? 4) || a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
   }
+  function domainTaskExpired(task, today = domainDate2()) {
+    return Boolean(task?.nodeId && !task.bountyId && domainValidDate2(task.date) && task.date < today);
+  }
   function domainType(value) {
     return String(value || "drill").replace(/^card-/, "").replace("reflection", "review");
   }
@@ -14813,7 +14816,7 @@ function bootPrototypeRuntime() {
             title: node.title,
             date,
             nodeType: node.nodeType,
-            status: record ? "completed" : blocked ? "blocked" : date < today ? "overdue" : date === today ? "ready" : "scheduled",
+            status: record ? "completed" : date < today ? "overdue" : blocked ? "blocked" : date === today ? "ready" : "scheduled",
             recordId: record?.id || null,
             contract: project.pavilion === "cultivation"
           });
@@ -17546,6 +17549,8 @@ function bootPrototypeRuntime() {
     GANTT_TODAY = today;
     if (changed && typeof refreshGrowthJournalDate === "function")
       refreshGrowthJournalDate();
+    if (changed)
+      refreshExecutionDateAccess();
     return today;
   };
   appendDailyAutoLog = function(text, minutes) {
@@ -17982,7 +17987,7 @@ function bootPrototypeRuntime() {
     return tasks.filter((t) => t.date === today);
   }
   function resolveDomainTask(key) {
-    const state = getDomainState(), task = domainTasks().find((t) => t.id === key || t.id === state.taskAliases[key] || t.nodeId === key || "bounty-" + t.bountyId === key);
+    const state = getDomainState(), tasks = domainTasks(), task = tasks.find((t) => t.id === key || t.id === state.taskAliases[key]) || tasks.find((t) => t.nodeId === key && t.date === domainDate2()) || tasks.find((t) => t.nodeId === key || t.bountyId && "bounty-" + t.bountyId === key);
     if (task)
       return task;
     const records = state.records.filter((r) => r.id === key || r.taskInstanceId === key);
@@ -18006,7 +18011,7 @@ function bootPrototypeRuntime() {
   };
   function taskForCalendar(task) {
     const state = getDomainState(), record = state.records.find((r) => r.id === task.recordId), node = getDomainNode(task.nodeId), standard = record ? record.sourceSnapshot?.cardPayload : node?.cardPayload, meta = PAVILION_META[task.pavilionId] || { name: task.pavilionId, icon: "\u{1F3AF}" };
-    const status = task.status === "completed" && task.nodeType === "evaluate" && record ? record.goalAchieved === false || record.outcome === "unmet" ? "\u5DF2\u8BC4\u4F30\xB7\u672A\u8FBE\u6210" : "\u5DF2\u8BC4\u4F30\xB7\u5DF2\u8FBE\u6210" : { blocked: "\u524D\u7F6E\u672A\u5B8C\u6210", ready: "\u5C31\u7EEA", scheduled: "\u672A\u5230\u671F", completed: "\u5DF2\u5B8C\u6210", overdue: "\u903E\u671F", attempted: "\u5DF2\u7559\u4E0B\u5C1D\u8BD5" }[task.status];
+    const status = task.status === "completed" && task.nodeType === "evaluate" && record ? record.goalAchieved === false || record.outcome === "unmet" ? "\u5DF2\u8BC4\u4F30\xB7\u672A\u8FBE\u6210" : "\u5DF2\u8BC4\u4F30\xB7\u5DF2\u8FBE\u6210" : { blocked: "\u524D\u7F6E\u672A\u5B8C\u6210", ready: "\u5C31\u7EEA", scheduled: "\u672A\u5230\u671F", completed: "\u5DF2\u5B8C\u6210", overdue: "\u5DF2\u8FC7\u671F\xB7\u4E0D\u53EF\u8865\u5361", attempted: "\u5DF2\u7559\u4E0B\u5C1D\u8BD5" }[task.status];
     return { id: task.id, taskInstanceId: task.id, sourceNodeId: task.nodeId, projectId: task.projectId, pavilion: meta.name, pavilionBadge: meta.icon + " " + meta.name, title: task.title, status: task.status === "completed" ? "done" : task.status === "overdue" ? "overdue" : "pending", duration: record ? Math.round((record.focusSeconds || 0) / 60) + " \u5206\u949F" : (standard?.plannedMinutes || 0) + " \u5206\u949F", time: "\u8BA1\u5212 " + task.date + (record ? "\uFF1B\u5B9E\u9645\u4EA4\u4ED8 " + record.date : ""), instruction: (standard?.description || "") + "\uFF08" + status + "\uFF09", evidence: record?.media?.map((m) => m.path).join("\n") || record?.reflection || "", reflection: record?.reflection || "", domainStatus: task.status };
   }
   getRecordsForDate = function(date) {
@@ -18077,6 +18082,46 @@ function bootPrototypeRuntime() {
     if (breadEl)
       breadEl.textContent = breadcrumb || "";
   }
+  function requireExecutionDate(task, today = domainDate2()) {
+    if (!domainTaskExpired(task, today))
+      return true;
+    const message = "\u8BE5\u6253\u5361\u9879\u7684\u8BA1\u5212\u65E5\u4E3A " + task.date + "\uFF0C\u5DF2\u8FC7\u671F\uFF0C\u4E0D\u53EF\u8865\u5361\u6216\u65B0\u589E\u5C1D\u8BD5\u3002";
+    const area = document.getElementById("domain-exec-errors");
+    if (area)
+      area.textContent = message;
+    refreshExecutionDateAccess();
+    showIslandToast(message);
+    return false;
+  }
+  function refreshExecutionDateAccess() {
+    const session = evidenceSession;
+    if (!session || session.saved || !domainTaskExpired({ ...session.task, date: session.date }))
+      return;
+    const entry = document.querySelector(".island-real-execution-entry");
+    if (!entry)
+      return;
+    if (session.startedAt) {
+      session.seconds = getEvidenceElapsed();
+      session.startedAt = 0;
+      saveExecutionDraft();
+    }
+    [...entry.querySelectorAll("input,select,textarea,button"), ...document.querySelectorAll('#island-real-submit,#exec-popup-task-view button[onclick*="saveExecutionAttempt"]')].forEach((control) => {
+      if (!control.matches('button[onclick^="openDomainRecord"],button[onclick^="openDomainMedia"]'))
+        control.disabled = true;
+    });
+    const submit = document.getElementById("island-real-submit");
+    if (submit) {
+      submit.textContent = "\u5DF2\u8FC7\u671F \xB7 \u4E0D\u53EF\u8865\u5361";
+      submit.setAttribute("aria-label", submit.textContent);
+      submit.title = "\u8BA1\u5212\u65E5\u5DF2\u7ED3\u675F\uFF0C\u4E0D\u80FD\u8865\u5361";
+    }
+    const hint = document.querySelector(".compact-execution-actions .child-task-save-hint");
+    if (hint)
+      hint.textContent = "\u8BE5\u8BA1\u5212\u65E5\u5DF2\u8FC7\u671F\uFF0C\u4EC5\u4FDD\u7559\u5DF2\u6709\u8349\u7A3F\u548C\u5386\u53F2\u8BB0\u5F55\uFF0C\u4E0D\u80FD\u8865\u5361\u6216\u65B0\u589E\u5C1D\u8BD5\u3002";
+    const area = document.getElementById("domain-exec-errors");
+    if (area)
+      area.textContent = "\u8BA1\u5212\u65E5 " + session.date + " \u5DF2\u8FC7\u671F\uFF0C\u5F53\u524D\u6253\u5361\u9879\u4E0D\u53EF\u8865\u5361\u3002\u5DF2\u6709\u8349\u7A3F\u548C\u5386\u53F2\u8BB0\u5F55\u4FDD\u7559\u3002";
+  }
   function openDomainTask(key) {
     const task = resolveDomainTask(key);
     if (!task) {
@@ -18090,6 +18135,8 @@ function bootPrototypeRuntime() {
       openBountyModal();
       return true;
     }
+    if (task.status !== "completed" && !requireExecutionDate(task))
+      return false;
     if (["blocked", "scheduled"].includes(task.status)) {
       showIslandToast("\u8FD9\u4EF6\u4E8B\u8FD8\u6CA1\u5230\u65E5\u5B50\uFF0C\u6216\u8005\u8981\u5148\u505A\u5B8C\u524D\u9762\u7684\u4E8B\u54E6");
       return false;
@@ -18125,11 +18172,10 @@ function bootPrototypeRuntime() {
       return false;
     }
     saveExecutionDraft();
-    const allNodeTasks = domainTasks().filter((t) => t.nodeId === node.id);
-    const completedTask = node.nodeType === "evaluate" ? allNodeTasks.find((t) => t.status === "completed") : null;
+    const allNodeTasks = domainTasks().filter((t) => t.nodeId === node.id), completedTask = allNodeTasks.find((t) => t.status === "completed");
     if (completedTask)
       return openDomainTask(completedTask.id);
-    const existingRec = node.nodeType === "evaluate" ? state.records.find((r) => r.nodeId === node.id && r.validated === true) : null;
+    const existingRec = state.records.find((r) => r.nodeId === node.id && r.validated === true);
     if (existingRec) {
       const task2 = { id: existingRec.taskInstanceId || taskInstanceId(node.id, existingRec.scheduledDate || node.plannedDate || domainDate2()), nodeId: node.id, projectId: node.projectId, pavilionId: node.pavilionId, nodeType: node.nodeType, date: existingRec.scheduledDate || node.plannedDate || domainDate2(), title: node.title, status: "completed", recordId: existingRec.id };
       switchMainSection("island");
@@ -18140,15 +18186,16 @@ function bootPrototypeRuntime() {
       renderDomainExecution(node, existingRec, {});
       return true;
     }
-    const scheduled = allNodeTasks.find((t) => ["ready", "overdue"].includes(t.status));
+    if (!requireExecutionDate({ nodeId: node.id, date: node.plannedDate }))
+      return false;
+    const scheduled = allNodeTasks.find((t) => t.status === "ready");
     if (scheduled && node.nodeType === "evaluate")
       return openDomainTask(scheduled.id);
     if (node.nodeType === "evaluate" && allNodeTasks.some((t) => t.status === "blocked")) {
       showIslandToast("\u8BF7\u5148\u5B8C\u6210\u81F3\u5C11\u4E00\u6B21\u524D\u7F6E\u65E5\u5E38\u8DF5\u884C\u6253\u5361\uFF0C\u518D\u5F00\u5C55\u76EE\u6807\u8BC4\u4F30\u54E6\u3002");
       return false;
     }
-    const task = { id: taskInstanceId(node.id, node.plannedDate || domainDate2()), nodeId: node.id, projectId: node.projectId, pavilionId: node.pavilionId, nodeType: node.nodeType, date: node.plannedDate || domainDate2(), title: node.title, status: "ready", acceptance: true };
-    const draft = state.drafts[task.id] || {};
+    const task = { id: taskInstanceId(node.id, node.plannedDate || domainDate2()), nodeId: node.id, projectId: node.projectId, pavilionId: node.pavilionId, nodeType: node.nodeType, date: node.plannedDate || domainDate2(), title: node.title, status: "ready", acceptance: true }, draft = state.drafts[task.id] || {};
     switchMainSection("island");
     switchHomeGlobalView("exec");
     originalOpenExec("goal");
@@ -18215,7 +18262,7 @@ function bootPrototypeRuntime() {
       showIslandToast("\u672C\u9879\u76EE\u8FD8\u6CA1\u6709\u590D\u76D8\u8282\u70B9\uFF0C\u5DF2\u4E3A\u4F60\u8DF3\u56DE\u8111\u56FE\u6DFB\u52A0\u3002");
       return jumpToDomainSource(projectId, evidenceSession?.nodeId || "");
     }
-    const task = domainTasks().find((t) => t.nodeId === review.id && ["ready", "overdue"].includes(t.status));
+    const task = domainTasks().find((t) => t.nodeId === review.id && t.status === "ready");
     if (task)
       return openDomainTask(task.id);
     showIslandToast("\u5DF2\u5B9A\u4F4D\u5230\u672C\u9879\u76EE\u7684\u590D\u76D8\u8282\u70B9\uFF0C\u786E\u8BA4\u6392\u671F\u540E\u5373\u53EF\u5F00\u5C55\u590D\u76D8\u3002");
@@ -18311,14 +18358,18 @@ function bootPrototypeRuntime() {
     return !!result;
   };
   triggerGlobalCheckinClosedLoop = function(input) {
-    const state = getDomainState(), key = input?.taskInstanceId || input?.taskId || input?.taskKey;
+    const state = getDomainState(), key = input?.taskInstanceId || input?.taskId || input?.taskKey, submissionDate = domainDate2();
     const nodeId = key?.split("@")[0];
     const node = getDomainNode(nodeId);
     const resolved = resolveDomainTask(key);
     const allowEarlyEval = Boolean(input?.acceptance && ["goal", "evaluate"].includes(node?.nodeType) && resolved?.status === "scheduled");
     const task = allowEarlyEval ? { ...resolved, status: "ready", acceptance: true } : resolved || (input?.acceptance && ["goal", "evaluate"].includes(node?.nodeType) ? { id: key, nodeId: node.id, projectId: node.projectId, pavilionId: node.pavilionId, date: node.plannedDate || domainDate2(), title: node.title, status: "ready", acceptance: true } : null);
-    if (!task || !["ready", "overdue", "completed"].includes(task.status))
+    if (!task)
       return false;
+    if (!resolved && task.nodeId && task.id !== taskInstanceId(task.nodeId, task.date)) {
+      showIslandToast("\u4EFB\u52A1\u6392\u671F\u5DF2\u53D8\u5316\uFF0C\u8BF7\u8FD4\u56DE\u8BA1\u5212\u91CD\u65B0\u6253\u5F00\u3002");
+      return false;
+    }
     if (task.projectId) {
       const targetProj = state.projects.find((p) => p.id === task.projectId);
       if (!targetProj || targetProj.isArchived || targetProj.moduleRemoved || ["archived", "cancelled", "paused", "ended"].includes(targetProj.status)) {
@@ -18329,6 +18380,8 @@ function bootPrototypeRuntime() {
     const existing = state.records.find((r) => r.validated === true && (r.taskInstanceId === task.id || task.nodeId && domainRecordMatchesOccurrence(r, task.nodeId, task.date)));
     if (existing)
       return existing;
+    if (!requireExecutionDate(task, submissionDate) || !["ready", "completed"].includes(task.status))
+      return false;
     if (task.bountyId) {
       const b = state.bounties.find((x) => x.id === task.bountyId);
       if (!input.media?.some((m) => m.path && ["image", "video"].includes(m.type))) {
@@ -18364,7 +18417,7 @@ function bootPrototypeRuntime() {
       return false;
     }
     const isEvaluate = standard.nodeType === "evaluate", evalAchieved = isEvaluate ? Boolean(validation.goalAchieved) : true;
-    const record = { ...input, id: domainId2("record"), taskInstanceId: task.id, taskId: task.id, nodeId: source.id, projectId: source.projectId, pavilionId: source.pavilionId, title: standard.title, sourceSnapshot: JSON.parse(JSON.stringify({ title: standard.title, nodeType: standard.nodeType, projectId: standard.projectId, cardPayload: standard.cardPayload })), sourceProjectSnapshot: { id: task.projectId, title: state.projects.find((p) => p.id === task.projectId)?.title || "", pavilionId: task.pavilionId }, date: domainDate2(), scheduledDate: task.date, completedAt: (/* @__PURE__ */ new Date()).toISOString(), validated: true, outcome: isEvaluate ? evalAchieved ? "passed" : "unmet" : "passed", ...isEvaluate ? { goalAchieved: evalAchieved } : {}, metrics: validation.metrics, media: (input.media || []).map((m) => ({ ...m })), focusSeconds: Math.max(0, Math.floor(Number(input.focusSeconds) || 0)) };
+    const record = { ...input, id: domainId2("record"), taskInstanceId: task.id, taskId: task.id, nodeId: source.id, projectId: source.projectId, pavilionId: source.pavilionId, title: standard.title, sourceSnapshot: JSON.parse(JSON.stringify({ title: standard.title, nodeType: standard.nodeType, projectId: standard.projectId, cardPayload: standard.cardPayload })), sourceProjectSnapshot: { id: task.projectId, title: state.projects.find((p) => p.id === task.projectId)?.title || "", pavilionId: task.pavilionId }, date: submissionDate, scheduledDate: task.date, completedAt: (/* @__PURE__ */ new Date()).toISOString(), validated: true, outcome: isEvaluate ? evalAchieved ? "passed" : "unmet" : "passed", ...isEvaluate ? { goalAchieved: evalAchieved } : {}, metrics: validation.metrics, media: (input.media || []).map((m) => ({ ...m })), focusSeconds: Math.max(0, Math.floor(Number(input.focusSeconds) || 0)) };
     state.records.push(record);
     source.executionRecords.push(record.id);
     source.updatedAt = record.completedAt;
@@ -18477,8 +18530,14 @@ function bootPrototypeRuntime() {
       if (target)
         target.textContent = value;
     }
-    const actions = document.getElementById("td-modal-actions-right");
-    actions.innerHTML = `<button class="ui-btn primary" onclick="closeTaskDetailModal();openDomainTask('` + task.id + `')">` + (task.status === "completed" ? "\u67E5\u770B\u6267\u884C\u539F\u4EF6" : "\u524D\u5F80\u540C\u4E00\u4EFB\u52A1\u6267\u884C") + "</button>";
+    const expired = task.status !== "completed" && !task.historical && domainTaskExpired(task), actions = document.getElementById("td-modal-actions-right");
+    const pill = document.getElementById("td-modal-status-pill");
+    if (pill) {
+      pill.textContent = expired ? "\u5DF2\u8FC7\u671F \xB7 \u4E0D\u53EF\u8865\u5361" : { completed: "\u2713 \u5DF2\u5B8C\u6210\u6253\u5361", blocked: "\u5F85\u524D\u7F6E\u5B8C\u6210", scheduled: "\u672A\u5230\u8BA1\u5212\u65E5", attempted: "\u5386\u53F2\u5C1D\u8BD5", ready: "\u4ECA\u65E5\u53EF\u6267\u884C" }[task.status] || "\u5386\u53F2\u8BB0\u5F55";
+      pill.style.background = task.status === "completed" ? "#16a34a" : expired ? "#fff0df" : "#fff5df";
+      pill.style.color = task.status === "completed" ? "#fff" : expired ? "#9a5326" : "#805b2a";
+    }
+    actions.innerHTML = expired ? '<button class="ui-btn primary" disabled title="\u8BA1\u5212\u65E5\u5DF2\u7ED3\u675F\uFF0C\u4E0D\u80FD\u8865\u5361">\u5DF2\u8FC7\u671F \xB7 \u4E0D\u53EF\u8865\u5361</button>' : '<button class="ui-btn primary" onclick="' + escapeIslandText("closeTaskDetailModal();openDomainTask(" + JSON.stringify(task.id) + ")") + '">' + (task.status === "completed" || task.historical ? "\u67E5\u770B\u6267\u884C\u539F\u4EF6" : "\u524D\u5F80\u540C\u4E00\u4EFB\u52A1\u6267\u884C") + "</button>";
     modal.style.display = "flex";
   };
   toggleExecPopupProjectNodesView = function() {
@@ -19086,7 +19145,10 @@ function bootPrototypeRuntime() {
     for (const [id, filter] of [["inspector-list-done", (t) => t.status === "completed"], ["inspector-list-overdue", (t) => t.status === "overdue"], ["inspector-list-pending", (t) => !["completed", "overdue"].includes(t.status)]]) {
       const el = document.getElementById(id);
       if (el)
-        el.innerHTML = tasks.filter(filter).map((t) => `<button class="ui-btn" onclick="closeDayInspector();openDomainTask('` + t.id + `')">` + escapeIslandText(t.title) + " \xB7 " + escapeIslandText({ blocked: "\u5148\u505A\u524D\u9762\u7684\u4E8B", ready: "\u53EF\u4EE5\u5F00\u59CB", scheduled: "\u8FD8\u6CA1\u5230\u65E5\u5B50", completed: "\u5DF2\u505A\u597D", overdue: "\u8FD8\u6CA1\u505A\u5B8C", attempted: "\u7559\u4E0B\u8FC7\u5C1D\u8BD5" }[t.status] || "\u5DF2\u8BB0\u5F55") + "</button>").join("") || "<p>\u6682\u65E0\u4E8B\u9879</p>";
+        el.innerHTML = tasks.filter(filter).map((t) => {
+          const expired = t.status !== "completed" && !t.historical && domainTaskExpired(t);
+          return '<button class="ui-btn" data-task-instance-id="' + escapeIslandText(t.id) + '"' + (expired ? ' disabled title="\u8BA1\u5212\u65E5\u5DF2\u7ED3\u675F\uFF0C\u4E0D\u80FD\u8865\u5361"' : ' onclick="' + escapeIslandText("closeDayInspector();openDomainTask(" + JSON.stringify(t.id) + ")") + '"') + ">" + escapeIslandText(t.title) + " \xB7 " + escapeIslandText(expired ? "\u5DF2\u8FC7\u671F \xB7 \u4E0D\u53EF\u8865\u5361" : { blocked: "\u5148\u505A\u524D\u9762\u7684\u4E8B", ready: "\u53EF\u4EE5\u5F00\u59CB", scheduled: "\u8FD8\u6CA1\u5230\u65E5\u5B50", completed: "\u5DF2\u505A\u597D", overdue: "\u5DF2\u8FC7\u671F", attempted: "\u7559\u4E0B\u8FC7\u5C1D\u8BD5" }[t.status] || "\u5DF2\u8BB0\u5F55") + "</button>";
+        }).join("") || "<p>\u6682\u65E0\u4E8B\u9879</p>";
     }
     document.getElementById("domain-actual-deliveries")?.remove();
     const list = document.createElement("section");
@@ -19633,7 +19695,10 @@ function bootPrototypeRuntime() {
       refreshDomainProjections();
   };
   function refreshHomeExecutionDate() {
-    if (document.visibilityState === "hidden" || homeExecutionDate === domainDate2())
+    if (document.visibilityState === "hidden")
+      return;
+    refreshExecutionDateAccess();
+    if (homeExecutionDate === domainDate2())
       return;
     refreshDomainProjections();
     notifyIslandStateChanged();
@@ -20140,19 +20205,21 @@ function bootPrototypeRuntime() {
     return true;
   }
   function refreshMediaBusy(context, owner) {
-    const busy = mediaJobs.has(context + ":" + owner);
+    const busy = mediaJobs.has(context + ":" + owner), expired = context === "execution" && evidenceSession?.taskId === owner && domainTaskExpired({ ...evidenceSession.task, date: evidenceSession.date });
     document.querySelectorAll(".island-native-media-input").forEach((input) => {
       if (input.dataset.mediaContext === context && input.dataset.mediaOwner === owner) {
-        input.disabled = busy || context === "execution" && !!evidenceSession?.saved;
+        input.disabled = busy || expired || context === "execution" && !!evidenceSession?.saved;
         input.parentElement.setAttribute("aria-disabled", String(input.disabled));
         input.closest(".island-media-picker").setAttribute("aria-busy", String(busy));
-        input.closest(".island-media-picker").querySelector(".island-media-status").textContent = busy ? "\u6B63\u5728\u4FDD\u5B58\u539F\u4EF6\u2026" : "\u539F\u4EF6\u4FDD\u5B58\u5230\u5F53\u524D\u77E5\u8BC6\u5E93";
+        input.closest(".island-media-picker").querySelector(".island-media-status").textContent = busy ? "\u6B63\u5728\u4FDD\u5B58\u539F\u4EF6\u2026" : expired ? "\u8BA1\u5212\u65E5\u5DF2\u8FC7\u671F\uFF0C\u4E0D\u80FD\u65B0\u589E\u6253\u5361\u7269\u8BC1" : "\u539F\u4EF6\u4FDD\u5B58\u5230\u5F53\u524D\u77E5\u8BC6\u5E93";
       }
     });
     if (context === "execution" && evidenceSession?.taskId === owner) {
       const button = document.getElementById("island-real-submit");
       if (button)
-        button.disabled = busy || evidenceSession.saved;
+        button.disabled = busy || expired || evidenceSession.saved;
+      if (expired)
+        refreshExecutionDateAccess();
     }
     if (context === "bounty" && window2.BOUNTY_STATE?.id === owner) {
       const button = document.getElementById("bounty-action-redeem-btn");
@@ -20171,6 +20238,8 @@ function bootPrototypeRuntime() {
       return false;
     const session = context === "execution" ? evidenceSession : null, bounty = context === "bounty" ? getDomainState().bounties.find((b) => b.id === owner) : null;
     if (context === "execution" && (!session || session.taskId !== owner || session.saved))
+      return false;
+    if (context === "execution" && !requireExecutionDate({ ...session.task, date: session.date }))
       return false;
     if (context === "bounty" && bounty?.status !== "accepted")
       return false;
@@ -22810,6 +22879,9 @@ function bootPrototypeRuntime() {
     const session = evidenceSession;
     if (!session || session.saved)
       return false;
+    const submissionDate = domainDate2();
+    if (!requireExecutionDate({ ...session.task, date: session.date }, submissionDate))
+      return false;
     if (mediaJobs.has("execution:" + session.taskId)) {
       showIslandToast("\u8BF7\u7B49\u5F85\u9644\u4EF6\u4FDD\u5B58\u3002");
       return false;
@@ -22821,7 +22893,7 @@ function bootPrototypeRuntime() {
     }
     const project = state.projects.find((p) => p.id === source.projectId);
     const directGoalAcceptance = Boolean(session.task?.acceptance && ["goal", "evaluate"].includes(source.nodeType) && project && !project.isArchived && !project.moduleRemoved && !["archived", "cancelled", "paused", "ended"].includes(project.status));
-    if (!directGoalAcceptance && !domainTasks().some((t) => t.id === session.taskId && ["ready", "overdue"].includes(t.status))) {
+    if (!directGoalAcceptance && !domainTasks().some((t) => t.id === session.taskId && t.status === "ready")) {
       showIslandToast("\u8BA1\u5212\u5DF2\u6682\u505C\u6216\u8C03\u6574\uFF0C\u8BF7\u5148\u56DE\u5230\u8BA1\u5212\u3002");
       return false;
     }
@@ -22835,7 +22907,7 @@ function bootPrototypeRuntime() {
       showIslandToast("\u8FD9\u6B21\u5C1D\u8BD5\u5DF2\u7ECF\u8BB0\u5F55\u3002");
       return existing;
     }
-    const validation = validateDomainExecution(standard, input), record = { ...JSON.parse(JSON.stringify(input)), id: domainId2("attempt"), taskInstanceId: session.taskId, nodeId: source.id, projectId: source.projectId, pavilionId: source.pavilionId, title: standard.title, date: domainDate2(), scheduledDate: session.date, completedAt: (/* @__PURE__ */ new Date()).toISOString(), validated: false, outcome: "attempted", assessmentErrors: validation.errors, metrics: validation.metrics, submissionSignature: signature, sourceSnapshot: JSON.parse(JSON.stringify({ title: standard.title, nodeType: standard.nodeType, projectId: source.projectId, cardPayload: standard.cardPayload })), sourceProjectSnapshot: { id: source.projectId, title: state.projects.find((p) => p.id === source.projectId)?.title || "", pavilionId: source.pavilionId } };
+    const validation = validateDomainExecution(standard, input), record = { ...JSON.parse(JSON.stringify(input)), id: domainId2("attempt"), taskInstanceId: session.taskId, nodeId: source.id, projectId: source.projectId, pavilionId: source.pavilionId, title: standard.title, date: submissionDate, scheduledDate: session.date, completedAt: (/* @__PURE__ */ new Date()).toISOString(), validated: false, outcome: "attempted", assessmentErrors: validation.errors, metrics: validation.metrics, submissionSignature: signature, sourceSnapshot: JSON.parse(JSON.stringify({ title: standard.title, nodeType: standard.nodeType, projectId: source.projectId, cardPayload: standard.cardPayload })), sourceProjectSnapshot: { id: source.projectId, title: state.projects.find((p) => p.id === source.projectId)?.title || "", pavilionId: source.pavilionId } };
     state.records.push(record);
     source.executionRecords.push(record.id);
     saveExecutionDraft();
@@ -22868,6 +22940,7 @@ function bootPrototypeRuntime() {
     }
     entry.insertAdjacentHTML("beforeend", '<div id="growth-attempt-history"></div>');
     refreshGrowthAttemptHistory();
+    refreshExecutionDateAccess();
   };
   function refreshGrowthHome() {
     const host = document.getElementById("exec-subview-day");
@@ -27610,6 +27683,7 @@ function bootPrototypeRuntime() {
     compactExecutionPages = [];
     const result = compactRenderExecution(...args);
     installCompactExecution(args[1] || null);
+    refreshExecutionDateAccess();
     return result;
   };
   const compactSubmitExecution = submitRealExecution;
@@ -29261,6 +29335,8 @@ function bootPrototypeRuntime() {
     window2.domainDefaultNodeDate = domainDefaultNodeDate;
   if (typeof domainExecutionQueue === "function")
     window2.domainExecutionQueue = domainExecutionQueue;
+  if (typeof domainTaskExpired === "function")
+    window2.domainTaskExpired = domainTaskExpired;
   if (typeof domainType === "function")
     window2.domainType = domainType;
   if (typeof domainNode === "function")
@@ -29531,6 +29607,10 @@ function bootPrototypeRuntime() {
     window2.refreshDomainProjections = refreshDomainProjections;
   if (typeof syncExecPopupHeaderMeta === "function")
     window2.syncExecPopupHeaderMeta = syncExecPopupHeaderMeta;
+  if (typeof requireExecutionDate === "function")
+    window2.requireExecutionDate = requireExecutionDate;
+  if (typeof refreshExecutionDateAccess === "function")
+    window2.refreshExecutionDateAccess = refreshExecutionDateAccess;
   if (typeof openDomainTask === "function")
     window2.openDomainTask = openDomainTask;
   if (typeof openGoalAcceptance === "function")

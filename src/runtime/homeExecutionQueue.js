@@ -88,7 +88,8 @@ const homeQueueSwitch=switchHomeGlobalView,homeQueueSubview=switchExecSubView;
 switchHomeGlobalView=function(mode){homeQueueSwitch(mode);if(currentGlobalView==='exec')refreshDomainProjections();};
 switchExecSubView=function(view){homeQueueSubview(view);if(view==='day')refreshDomainProjections();};
 function refreshHomeExecutionDate(){
-  if(document.visibilityState==='hidden'||homeExecutionDate===domainDate())return;
+  if(document.visibilityState==='hidden')return;
+  refreshExecutionDateAccess();if(homeExecutionDate===domainDate())return;
   refreshDomainProjections();notifyIslandStateChanged();
 }
 window.addEventListener('focus',refreshHomeExecutionDate);

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {domainNode,domainShift,domainValidDate,domainDefaultNodeDate,domainExecutionQueue,occurrenceDates,scheduleDomain,taskInstanceId,projectProgress,evaluateMetric,validateDomainExecution} from '../src/core/domain.mjs';
+import {domainNode,domainShift,domainValidDate,domainDefaultNodeDate,domainExecutionQueue,domainTaskExpired,occurrenceDates,scheduleDomain,taskInstanceId,projectProgress,evaluateMetric,validateDomainExecution} from '../src/core/domain.mjs';
 
 const project={id:'project',pavilion:'study',startDate:'2026-11-13',endDate:'2026-11-19'};
 const node=config=>domainNode({id:'node',title:'实际规划',...config},project);
@@ -28,7 +28,7 @@ assert.equal(projectProgress(project,[once],[{...record(once.id,project.startDat
 
 const review=node({id:'review',archetype:'review',dependencies:[once.id]});
 let state={projects:[project],nodesByProject:{[project.id]:[once,review,text]},records:[],bounties:[]};
-assert.equal(scheduleDomain(state,'2026-11-14').find(t=>t.nodeId===review.id).status,'blocked');
+assert.equal(scheduleDomain(state,'2026-11-14').find(t=>t.nodeId===review.id).status,'overdue');
 state.records=[record(once.id,'2026-11-13','2026-11-14')];
 assert.equal(scheduleDomain(state,'2026-11-14').find(t=>t.nodeId===once.id).status,'completed');
 assert.equal(scheduleDomain(state,'2026-11-14').find(t=>t.nodeId===review.id).status,'overdue');
@@ -113,4 +113,11 @@ const cardDaily=domainNode({id:'card-daily',nodeType:'habit',plannedDate:'2026-1
 assert.deepEqual(occurrenceDates(cardDaily,freeProj),['2026-11-13','2026-11-14','2026-11-15','2026-11-16']);
 const cardOnceFar=domainNode({id:'card-once-far',nodeType:'drill',plannedDate:'2026-12-25',frequency:'once'},project);
 assert.deepEqual(occurrenceDates(cardOnceFar,project),['2026-12-25']);
-console.log('PASS: recurrence, weighted nodes, late completion, per-day dependencies, evidence validation, evaluate node (met & unmet), actual metrics and independent bounty dates');
+for(const nodeType of ['drill','habit','review','custom','goal','evaluate']){
+  assert.equal(domainTaskExpired({nodeId:'node',nodeType,date:'2026-12-14'},'2026-12-15'),true);
+  assert.equal(domainTaskExpired({nodeId:'node',nodeType,date:'2026-12-15'},'2026-12-15'),false);
+  assert.equal(domainTaskExpired({nodeId:'node',nodeType,date:'2026-12-16'},'2026-12-15'),false);
+}
+assert.equal(domainTaskExpired({bountyId:'bounty',date:'2026-12-14'},'2026-12-15'),false);
+assert.equal(domainTaskExpired({nodeId:'node',date:'2026-12-31'},'2027-01-01'),true);
+console.log('PASS: recurrence, weighted nodes, preserved historical facts, expired occurrence policy, per-day dependencies, evidence validation, evaluate node (met & unmet), actual metrics and independent bounty dates');

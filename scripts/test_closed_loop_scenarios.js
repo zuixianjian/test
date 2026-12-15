@@ -57,8 +57,8 @@
   check(window.domainTasks().find(t=>t.nodeId==='late-node').status==='overdue','D09 overdue is based on occurrence date');
   check(window.toggleProjectArchive(late.id)===false&&!late.isArchived,'D10 unfinished project cannot be archived');
   const lateTask=window.domainTasks().find(t=>t.nodeId==='late-node'),lateRecord=window.triggerGlobalCheckinClosedLoop({taskInstanceId:lateTask.id,reflection:'依据实际过程完成昨日的复盘，并明确下一次改善步骤。',improvementList:[{actionItem:'落实复盘措施'}],media:[],focusSeconds:0});
-  check(lateRecord?.date===today&&lateRecord.scheduledDate===late.startDate&&window.domainTasks().find(t=>t.id===lateTask.id).status==='completed','late execution completes the original instance without inventing a past activity date');
-  const actualDate=new Date();window.inspectMonthDate(actualDate.getFullYear(),actualDate.getMonth()+1,actualDate.getDate());check(document.getElementById('domain-actual-deliveries').textContent.includes('昨日任务'),'month inspector shows actual submissions separately from planned tasks');window.closeDayInspector();
+  check(lateRecord===false&&!state.records.some(r=>r.nodeId===lateNode.id)&&window.domainTasks().find(t=>t.id===lateTask.id).status==='overdue','expired execution cannot create a late record or complete the old instance');
+  const actualDate=new Date();window.inspectMonthDate(actualDate.getFullYear(),actualDate.getMonth()+1,actualDate.getDate());check(!document.getElementById('domain-actual-deliveries').textContent.includes('昨日任务'),'rejected late submission does not appear as an actual delivery');window.closeDayInspector();
   window.enterTertiaryWorkspace(project.id);const goalCard=window.createTertiaryCustomPlanningCard({archetype:'goal',title:'正确率验收目标',metrics:[{name:'正确率',val:'≥98%'}],evidenceType:'text'});const goal=window.getDomainNode(goalCard.id);
   check(window.depositGoalToAchievement(goal.id)===false,'D11 unverified goals open acceptance instead of minting a badge');
   check(document.getElementById('island-real-reflection').getBoundingClientRect().width>0,'goal acceptance opened from planning is actually visible');

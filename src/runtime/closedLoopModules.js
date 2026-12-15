@@ -70,7 +70,10 @@ const domainOriginalInspector=inspectMonthDate;
 inspectMonthDate=function(y,m,d){
   domainOriginalInspector(y,m,d);const date=y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0'),tasks=domainCalendarTasks(getDomainState(),date);window.activeDomainInspectorDate=date;
   for(const [id,filter] of [['inspector-list-done',t=>t.status==='completed'],['inspector-list-overdue',t=>t.status==='overdue'],['inspector-list-pending',t=>!['completed','overdue'].includes(t.status)]]){
-    const el=document.getElementById(id);if(el)el.innerHTML=tasks.filter(filter).map(t=>'<button class="ui-btn" onclick="closeDayInspector();openDomainTask(\''+t.id+'\')">'+escapeIslandText(t.title)+' · '+escapeIslandText({blocked:'先做前面的事',ready:'可以开始',scheduled:'还没到日子',completed:'已做好',overdue:'还没做完',attempted:'留下过尝试'}[t.status]||'已记录')+'</button>').join('')||'<p>暂无事项</p>';
+    const el=document.getElementById(id);if(el)el.innerHTML=tasks.filter(filter).map(t=>{
+      const expired=t.status!=='completed'&&!t.historical&&domainTaskExpired(t);
+      return '<button class="ui-btn" data-task-instance-id="'+escapeIslandText(t.id)+'"'+(expired?' disabled title="计划日已结束，不能补卡"':' onclick="'+escapeIslandText('closeDayInspector();openDomainTask('+JSON.stringify(t.id)+')')+'"')+'>'+escapeIslandText(t.title)+' · '+escapeIslandText(expired?'已过期 · 不可补卡':{blocked:'先做前面的事',ready:'可以开始',scheduled:'还没到日子',completed:'已做好',overdue:'已过期',attempted:'留下过尝试'}[t.status]||'已记录')+'</button>';
+    }).join('')||'<p>暂无事项</p>';
   }
   document.getElementById('domain-actual-deliveries')?.remove();const list=document.createElement('section');list.id='domain-actual-deliveries';
   const records=getDomainState().records.filter(r=>r.date===date&&r.validated===true);

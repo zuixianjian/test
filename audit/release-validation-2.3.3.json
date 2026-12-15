@@ -1,0 +1,34 @@
+{
+  "version": "2.3.3",
+  "coreFilesMatch": true,
+  "assetsMatch": true,
+  "checks": {
+    "deadlines-design": 34,
+    "deadlines": 35,
+    "execution-design": 20,
+    "execution": 22,
+    "growth-design": 50,
+    "growth": 51,
+    "phase-media-design": 22,
+    "phase-media": 24,
+    "business": 90
+  },
+  "scopes": {
+    "execution-design": "today queue, expiry, calendar, recurrence and restart; excludes the legacy card-style gallery",
+    "execution": "today queue, expiry, calendar, recurrence and restart; excludes the legacy card-style gallery",
+    "phase-media-design": "planning boundary and execution media only; excludes the legacy bounty publisher",
+    "phase-media": "planning boundary and execution media only; excludes the legacy bounty publisher"
+  },
+  "sha256": {
+    "manifest.json": "80ebecf71354eea0097dc896a8e309dbffdeae61225b3e3ba71b4cad31197460",
+    "main.js": "b814e34f19cbeee01be396184e38c459b68b59cd7d83c457b7d9816cec35b021",
+    "styles.css": "0fe151c6691b6d1625d455c8434f251e1e81ef06ed792f1a0e866028084a828f",
+    "versions.json": "0c82d438e198899446ccb3ae775f3fbb889f3b7925a06705a252435030bf67e1"
+  },
+  "zipSha256": "751b9da2bcabd29213b2670373ce71517b8ab937b202af719b230f3130c97731",
+  "screenshots": 18,
+  "limitations": [
+    "Chrome uses isolated data and mocked Obsidian APIs; not run on the user Android tablet.",
+    "Selected execution tests exclude the legacy card-style gallery; selected phase-media tests exclude the legacy bounty publisher. The 348 checks are targeted, not full-browser acceptance."
+  ]
+}

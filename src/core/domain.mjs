@@ -12,6 +12,10 @@ export function domainExecutionQueue(tasks,today=domainDate()) {
   return tasks.filter(t=>t.date===today)
     .sort((a,b)=>(rank[a.status]??4)-(rank[b.status]??4)||a.date.localeCompare(b.date)||a.id.localeCompare(b.id));
 }
+/** Planned check-ins expire at the end of their local calendar day. Historical facts remain readable. */
+export function domainTaskExpired(task,today=domainDate()) {
+  return Boolean(task?.nodeId&&!task.bountyId&&domainValidDate(task.date)&&task.date<today);
+}
 export function domainType(value) { return String(value||'drill').replace(/^card-/,'').replace('reflection','review'); }
 export function domainNode(config, project) {
   const type=domainType(config.nodeType||config.cardType||config.archetype);
@@ -124,7 +128,7 @@ export function scheduleDomain(state,today=domainDate()) {
           return !records.some(r=>r.nodeId===id&&r.projectId===project.id&&r.validated===true&&(r.scheduledDate||r.date)===date);
         });
         result.push({id:taskInstanceId(node.id,date),nodeId:node.id,projectId:project.id,pavilionId:project.pavilion,title:node.title,date,nodeType:node.nodeType,
-          status:record?'completed':blocked?'blocked':date<today?'overdue':date===today?'ready':'scheduled',recordId:record?.id||null,contract:project.pavilion==='cultivation'});
+          status:record?'completed':date<today?'overdue':blocked?'blocked':date===today?'ready':'scheduled',recordId:record?.id||null,contract:project.pavilion==='cultivation'});
       }
     }
   }

@@ -112,16 +112,17 @@ function openDomainRecord(id){
 }
 function saveExecutionAttempt(){
   const session=evidenceSession;if(!session||session.saved)return false;
+  const submissionDate=domainDate();if(!requireExecutionDate({...session.task,date:session.date},submissionDate))return false;
   if(mediaJobs.has('execution:'+session.taskId)){showIslandToast('请等待附件保存。');return false;}
   const input=collectDomainExecution(),state=getDomainState(),source=getDomainNode(session.nodeId),standard=session.planningNode||source;
   if(!source||!standard||session.task.bountyId){showIslandToast('挑战交付请使用原来的提交入口。');return false;}
   const project=state.projects.find(p=>p.id===source.projectId);
   const directGoalAcceptance=Boolean(session.task?.acceptance&&['goal','evaluate'].includes(source.nodeType)&&project&&!project.isArchived&&!project.moduleRemoved&&!['archived','cancelled','paused','ended'].includes(project.status));
-  if(!directGoalAcceptance&&!domainTasks().some(t=>t.id===session.taskId&&['ready','overdue'].includes(t.status))){showIslandToast('计划已暂停或调整，请先回到计划。');return false;}
+  if(!directGoalAcceptance&&!domainTasks().some(t=>t.id===session.taskId&&t.status==='ready')){showIslandToast('计划已暂停或调整，请先回到计划。');return false;}
   const hasContent=input.reflection||input.media.length||input.focusSeconds>=1||Object.values(input.metricValues).some(v=>String(v).trim())||Object.values(input.checklistResults).some(Boolean)||Object.values(input.customFieldValues).some(v=>v!==''&&v!==undefined);
   if(!hasContent){showIslandToast('先留下一点实际尝试的内容。');return false;}
   const signature=JSON.stringify({...input,focusSeconds:Math.floor(input.focusSeconds)}),existing=state.records.find(r=>r.taskInstanceId===session.taskId&&r.outcome==='attempted'&&r.submissionSignature===signature);if(existing){showIslandToast('这次尝试已经记录。');return existing;}
-  const validation=validateDomainExecution(standard,input),record={...JSON.parse(JSON.stringify(input)),id:domainId('attempt'),taskInstanceId:session.taskId,nodeId:source.id,projectId:source.projectId,pavilionId:source.pavilionId,title:standard.title,date:domainDate(),scheduledDate:session.date,completedAt:new Date().toISOString(),validated:false,outcome:'attempted',assessmentErrors:validation.errors,metrics:validation.metrics,submissionSignature:signature,sourceSnapshot:JSON.parse(JSON.stringify({title:standard.title,nodeType:standard.nodeType,projectId:source.projectId,cardPayload:standard.cardPayload})),sourceProjectSnapshot:{id:source.projectId,title:state.projects.find(p=>p.id===source.projectId)?.title||'',pavilionId:source.pavilionId}};
+  const validation=validateDomainExecution(standard,input),record={...JSON.parse(JSON.stringify(input)),id:domainId('attempt'),taskInstanceId:session.taskId,nodeId:source.id,projectId:source.projectId,pavilionId:source.pavilionId,title:standard.title,date:submissionDate,scheduledDate:session.date,completedAt:new Date().toISOString(),validated:false,outcome:'attempted',assessmentErrors:validation.errors,metrics:validation.metrics,submissionSignature:signature,sourceSnapshot:JSON.parse(JSON.stringify({title:standard.title,nodeType:standard.nodeType,projectId:source.projectId,cardPayload:standard.cardPayload})),sourceProjectSnapshot:{id:source.projectId,title:state.projects.find(p=>p.id===source.projectId)?.title||'',pavilionId:source.pavilionId}};
   state.records.push(record);source.executionRecords.push(record.id);saveExecutionDraft();domainEvent('execution.attempted',record.id,'留下《'+record.title+'》的一次真实尝试',{projectId:record.projectId,nodeId:record.nodeId,recordId:record.id});refreshGrowthAttemptHistory();showIslandToast('尝试已记录，可以继续练习，也可以先休息。');return record;
 }
 function refreshGrowthAttemptHistory(){
@@ -136,7 +137,7 @@ renderDomainExecution=function(...args){growthRenderExecution(...args);const sav
   const isEval=evidenceSession?.planningNode?.nodeType==='evaluate';
   const submit=document.getElementById('island-real-submit');if(submit&&!saved)submit.textContent=isEval?'提交评估结果':'检查是否达标并完成';
   if(!saved&&evidenceSession?.nodeId){submit?.insertAdjacentHTML('beforebegin',growthAction(isEval?'暂存阶段实测':'保存这次尝试','saveExecutionAttempt()',true)+'<p class="growth-muted">'+(isEval?'目标评估会如实记录「达成」或「未达成」，提交后自动解锁项目复盘。':'还没达标也值得记录。保存尝试不会变成已完成或成果。')+'</p>');}
-  entry.insertAdjacentHTML('beforeend','<div id="growth-attempt-history"></div>');refreshGrowthAttemptHistory();
+  entry.insertAdjacentHTML('beforeend','<div id="growth-attempt-history"></div>');refreshGrowthAttemptHistory();refreshExecutionDateAccess();
 };
 function refreshGrowthHome(){
   const host=document.getElementById('exec-subview-day');if(!host)return;

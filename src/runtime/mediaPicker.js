@@ -46,9 +46,9 @@ function renderHighlightDraftMedia(){
 function removeHighlightDraftMedia(id){if(mediaJobs.has('achievement:'+window.__accidentalUploadToken))return false;window.__accidentalDomainMediaList=getHighlightDraftMedia().filter(m=>m.id!==id);window.__accidentalDomainMedia=window.__accidentalDomainMediaList.at(-1)||null;renderHighlightDraftMedia();return true;}
 function moveHighlightDraftMedia(id,delta){if(mediaJobs.has('achievement:'+window.__accidentalUploadToken))return false;const list=[...getHighlightDraftMedia()],index=list.findIndex(m=>m.id===id),next=index+delta;if(index<0||next<0||next>=list.length)return false;[list[index],list[next]]=[list[next],list[index]];window.__accidentalDomainMediaList=list;window.__accidentalDomainMedia=list.at(-1)||null;renderHighlightDraftMedia();return true;}
 function refreshMediaBusy(context,owner){
-  const busy=mediaJobs.has(context+':'+owner);
-  document.querySelectorAll('.island-native-media-input').forEach(input=>{if(input.dataset.mediaContext===context&&input.dataset.mediaOwner===owner){input.disabled=busy||(context==='execution'&&!!evidenceSession?.saved);input.parentElement.setAttribute('aria-disabled',String(input.disabled));input.closest('.island-media-picker').setAttribute('aria-busy',String(busy));input.closest('.island-media-picker').querySelector('.island-media-status').textContent=busy?'正在保存原件…':'原件保存到当前知识库';}});
-  if(context==='execution'&&evidenceSession?.taskId===owner){const button=document.getElementById('island-real-submit');if(button)button.disabled=busy||evidenceSession.saved;}
+  const busy=mediaJobs.has(context+':'+owner),expired=context==='execution'&&evidenceSession?.taskId===owner&&domainTaskExpired({...evidenceSession.task,date:evidenceSession.date});
+  document.querySelectorAll('.island-native-media-input').forEach(input=>{if(input.dataset.mediaContext===context&&input.dataset.mediaOwner===owner){input.disabled=busy||expired||(context==='execution'&&!!evidenceSession?.saved);input.parentElement.setAttribute('aria-disabled',String(input.disabled));input.closest('.island-media-picker').setAttribute('aria-busy',String(busy));input.closest('.island-media-picker').querySelector('.island-media-status').textContent=busy?'正在保存原件…':expired?'计划日已过期，不能新增打卡物证':'原件保存到当前知识库';}});
+  if(context==='execution'&&evidenceSession?.taskId===owner){const button=document.getElementById('island-real-submit');if(button)button.disabled=busy||expired||evidenceSession.saved;if(expired)refreshExecutionDateAccess();}
   if(context==='bounty'&&window.BOUNTY_STATE?.id===owner){const button=document.getElementById('bounty-action-redeem-btn');if(button)button.disabled=busy||window.BOUNTY_STATE.status!=='accepted';}
   if(context==='achievement'&&window.__accidentalUploadToken===owner){const button=document.querySelector('#register-accidental-achievement-modal [onclick="submitRegisterAccidentalAchievement()"]');if(button)button.disabled=busy;}
 }
@@ -57,6 +57,7 @@ async function processNativeMediaFiles(input){
   if(!files.length||mediaJobs.has(key))return false;
   const session=context==='execution'?evidenceSession:null,bounty=context==='bounty'?getDomainState().bounties.find(b=>b.id===owner):null;
   if(context==='execution'&&(!session||session.taskId!==owner||session.saved))return false;
+  if(context==='execution'&&!requireExecutionDate({...session.task,date:session.date}))return false;
   if(context==='bounty'&&bounty?.status!=='accepted')return false;
   if(context==='resource'&&window.currentTertiaryProjId!==owner)return false;
   if(context==='achievement'&&window.__accidentalUploadToken!==owner)return false;

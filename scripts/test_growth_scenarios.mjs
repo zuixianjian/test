@@ -30,7 +30,7 @@ export default async function({evaluate,send,designMode}){
     const approved=s.records.find(r=>r.nodeId===n.id&&r.validated);check(approved.metrics[0].actual==='92'&&s.records.find(r=>r.id===attempt.id).metrics[0].actual==='70','passing keeps the original unsuccessful measurement unchanged');
     window.closeExecCardPopupView();window.enterTertiaryWorkspace(p.id);window.updateDomainNode(n.id,'plannedDate',window.domainShift(today,1));
     check(window.getRecordsForDate(today).some(r=>r.sourceNodeId===n.id),'rescheduling does not remove the completed historical occurrence');
-    check(window.openDomainTask(approved.taskInstanceId)&&document.getElementById('growth-record-dialog').textContent.includes('92'),'old instances open their preserved fact after rescheduling');closeDialogs();
+    check(window.openDomainRecord(approved.id)&&document.getElementById('growth-record-dialog').textContent.includes('92'),'completed instances retain a readable record after attempted planning changes');closeDialogs();
     p.isArchived=true;check(window.getRecordsForDate(today).some(r=>r.sourceNodeId===n.id),'archiving preserves historical calendar access');
     s.nodesByProject[p.id]=[];window.PROJECT_CANVAS_STORE[p.id].nodes=[];
     check(window.openDomainRecord(approved.id)&&document.getElementById('growth-record-dialog').textContent.includes('>=90'),'deleted source nodes retain their original standards in a read-only record');closeDialogs();
@@ -104,7 +104,8 @@ export default async function({evaluate,send,designMode}){
     check(retained,'a full standalone page reload preserves original attempt and observation facts');
   }
   await evaluate(`document.querySelectorAll('.growth-modal').forEach(e=>e.id==='family-pact-modal'?window.closeFamilyPactModal():window.closeGrowthDialog(e.id));window.switchMainSection('island');window.switchHomeGlobalView('exec');window.switchExecSubView('day');`);
-  const target=await evaluate(`(()=>{const el=document.querySelector('#growth-home-actions [onclick="openGrowthHistory()"]'),r=el.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()`);
+  await evaluate(`window.openChildMoreTools();const details=document.querySelector('#child-more-tools details');if(details)details.open=true`);
+  const target=await evaluate(`(()=>{const el=[...document.querySelectorAll('#child-more-tools button')].find(b=>b.getAttribute('onclick')==="openChildTool('history')"),r=el.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()`);
   await send('Input.dispatchMouseEvent',{type:'mousePressed',...target,button:'left',clickCount:1});await send('Input.dispatchMouseEvent',{type:'mouseReleased',...target,button:'left',clickCount:1});
   check(await evaluate(`!!document.getElementById('growth-history-dialog')`),'native mouse input opens the home history action');
   await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});

@@ -1,0 +1,30 @@
+{
+  "suite": "execution",
+  "scope": "today queue, expiry, calendar, recurrence and restart; excludes the legacy card-style gallery",
+  "checks": [
+    "today task produces a visible hit-testable carousel card",
+    "new task in an ongoing project still defaults to today",
+    "today queue excludes both overdue and past blocked occurrences",
+    "today blocked task stays visible with its actual prerequisite explanation",
+    "future tasks, information-only nodes and notes stay out of today",
+    "today counts exclude backlog and do not rewrite historical planned dates",
+    "today blocked card opens source planning without bypassing prerequisites",
+    "past task remains available from the original planned date in week and month data",
+    "week task detail disables expired execution and the direct entry also rejects it",
+    "expired tasks cannot fabricate a delivery or unlock a downstream card",
+    "completed card reflects real recorded checklist results",
+    "returning to home rebuilds only today cards and keeps an active card",
+    "actual ItemView restart restores strict today filtering from Vault",
+    "stale HTML cannot replace cards or erase the empty state",
+    "midnight dispatches the new day without carrying old pending or completed cards",
+    "future and ended projects retain valid dates without adding non-today cards",
+    "future contract cards and counts obey the same strict planned-date rule",
+    "yesterday recurring occurrence cannot open an execution",
+    "rejecting yesterday does not complete or hide the recurring task today",
+    "only the current recurring occurrence receives a real execution record",
+    "future-only state explains the next planned date",
+    "overdue-only state has an empty today deck while retaining its history"
+  ],
+  "screenshot": true,
+  "version": "2.3.3"
+}

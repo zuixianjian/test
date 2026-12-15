@@ -1,0 +1,47 @@
+{
+  "suite": "deadlines",
+  "checks": [
+    "drill expired entry cannot open an editable execution",
+    "drill direct transaction rejects late completion even with an acceptance flag",
+    "habit expired entry cannot open an editable execution",
+    "habit direct transaction rejects late completion even with an acceptance flag",
+    "review expired entry cannot open an editable execution",
+    "review direct transaction rejects late completion even with an acceptance flag",
+    "custom expired entry cannot open an editable execution",
+    "custom direct transaction rejects late completion even with an acceptance flag",
+    "evaluate expired entry cannot open an editable execution",
+    "evaluate direct transaction rejects late completion even with an acceptance flag",
+    "goal expired entry cannot open an editable execution",
+    "goal direct transaction rejects late completion even with an acceptance flag",
+    "goal acceptance and evaluation shortcuts also enforce the plan date",
+    "unscheduled direct goal acceptance cannot manufacture an expired record",
+    "past blocked tasks are expired even before their prerequisites are released",
+    "daily and weekly plans expire each original occurrence separately",
+    "a legacy node-ID shortcut chooses today without reopening the missed recurring occurrence",
+    "rejected entries and writes leave records, progress sources, events and awards unchanged",
+    "week and month shared detail shows the real expired badge and disabled expiry action",
+    "expired occurrences remain visible on their original calendar date",
+    "month inspector also disables the original expired occurrence",
+    "existing historical records stay readable",
+    "ordinary future tasks remain unavailable",
+    "today check-in still saves through the canonical transaction",
+    "today recurring completion does not fill the missed prior day",
+    "an editor left open through midnight rejects both completion and attempted submission",
+    "expired open editor locks submit and attempt controls with an explanation",
+    "finishing an asynchronous media job cannot re-enable an expired submit or picker",
+    "direct stale transactions cannot bypass midnight expiry",
+    "expiry preserves the original draft without inventing a completed fact",
+    "foreground refresh expires yesterday while retaining the next daily occurrence",
+    "a previously completed occurrence remains viewable read-only after midnight",
+    "replaying an existing completion is idempotent and creates no late record",
+    "forged acceptance IDs cannot change the canonical planned date"
+  ],
+  "screenshot": true,
+  "capturePages": [
+    {
+      "name": "expired-detail-design",
+      "code": "window.showWeekTaskDetail({dataset:{taskInstanceId:'expired-habit@2026-12-14'}})"
+    }
+  ],
+  "version": "2.3.3"
+}
