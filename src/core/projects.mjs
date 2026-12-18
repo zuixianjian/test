@@ -1,7 +1,7 @@
-import {domainDate,domainValidDate,domainShift,domainNodeEndDate,occurrenceDates,projectProgress,taskInstanceId} from './domain.mjs';
+import {domainDate,domainValidDate,domainShift,domainNodeEndDate,occurrenceDates,projectProgress,taskInstanceId,domainRecordPlanDate} from './domain.mjs';
 
 export const projectStateLabels={planned:'待规划',pending:'待执行',exec:'进行中',adjustment:'待调整',paused:'已暂停',ended:'已结束探索',done:'已完成',archived:'已归档'};
-export function projectRecordPlanDate(record){const date=String(record.taskInstanceId||'').split('@').pop();return domainValidDate(date)?date:record.scheduledDate||record.date;}
+export const projectRecordPlanDate=domainRecordPlanDate;
 export function projectStateKey(value){return Object.keys(projectStateLabels).find(key=>key===value||projectStateLabels[key]===value)||'all';}
 export function projectBelongsToModule(project,moduleId,metadata={}){
   if(project.pavilion)return project.pavilion===moduleId;

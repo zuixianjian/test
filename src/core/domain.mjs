@@ -16,6 +16,66 @@ export function domainExecutionQueue(tasks,today=domainDate()) {
 export function domainTaskExpired(task,today=domainDate()) {
   return Boolean(task?.nodeId&&!task.bountyId&&domainValidDate(task.date)&&task.date<today);
 }
+
+export function domainRecordPlanDate(record) {
+  const date = String(record.taskInstanceId || '').split('@').pop();
+  return domainValidDate(date) ? date : record.scheduledDate || record.date;
+}
+
+export function projectNodeDeletionProtection(state, projectId, edges = [], newRecord) {
+  const nodes = state.nodesByProject[projectId] || [];
+  const predecessors = new Map(nodes.map(node => [node.id, [
+    ...(node.dependencies || []), node.groupRoot, node.cardPayload?.targetGoalId, node.cardPayload?.derivedFrom?.nodeId
+  ].filter(id => id && id !== node.id)]));
+  for (const edge of edges) {
+    if (['前置', '依赖', '阻塞', '包含', '派生'].includes(edge.type)) {
+      predecessors.get(edge.targetId)?.push(edge.sourceId);
+    }
+  }
+
+  const protection = new Map(), protectedPredecessors = new Set();
+  const datedRecords = new Set();
+  let latest = '';
+  for (const record of newRecord ? [newRecord] : state.records || []) {
+    if (!predecessors.has(record.nodeId) || (record.projectId && record.projectId !== projectId)) continue;
+    protection.set(record.nodeId, 'recorded');
+    const date = domainRecordPlanDate(record);
+    if (domainValidDate(date)) {
+      datedRecords.add(record.nodeId);
+      if (date > latest) latest = date;
+    }
+    const earlier = predecessors.get(record.nodeId);
+    const payload = record.sourceSnapshot?.cardPayload;
+    for (const id of [record.earlySourceNodeId, payload?.targetGoalId, payload?.derivedFrom?.nodeId]) {
+      if (id) earlier.push(id);
+    }
+    for (const id of record.protectedPredecessorIds || []) protectedPredecessors.add(id);
+  }
+  for (const node of nodes) {
+    if (!newRecord && node.executionRecords?.length) protection.set(node.id, 'recorded');
+    if (protection.has(node.id) && !datedRecords.has(node.id) && domainValidDate(node.plannedDate) && node.plannedDate > latest) {
+      latest = node.plannedDate;
+    }
+  }
+
+  // Walk upstream from recorded nodes. Hierarchy and dependency links can intersect.
+  const pending = [...protection.keys()];
+  while (pending.length) {
+    for (const id of predecessors.get(pending.pop())) {
+      if (!predecessors.has(id) || protection.has(id)) continue;
+      protection.set(id, 'preceding');
+      pending.push(id);
+    }
+  }
+  for (const node of nodes) {
+    if (!protection.has(node.id) && (protectedPredecessors.has(node.id) ||
+        (domainValidDate(node.plannedDate) && node.plannedDate < latest))) {
+      protection.set(node.id, 'preceding');
+    }
+  }
+  return protection;
+}
+
 export function domainType(value) { return String(value||'drill').replace(/^card-/,'').replace('reflection','review'); }
 export function domainNode(config, project) {
   const type=domainType(config.nodeType||config.cardType||config.archetype);

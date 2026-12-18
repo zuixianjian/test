@@ -53,6 +53,7 @@ export interface CheckinRecord {
   reflection: string; focusSeconds: number; media: Attachment[];
   metricValues?: Record<string, string>; metricConfirmations?: Record<string, boolean>;
   metricMaximums?: Record<string, string>; measurementDate?: string; earlySourceNodeId?: string;
+  protectedPredecessorIds?: string[];
   metrics?: Array<GoalMetric & {actual: string; passed: boolean; measurement?: {value: number; rawScore?: number; maxScore?: number}}>;
   checklistResults?: Record<string, boolean>; customFieldValues?: Record<string, string | number | boolean>;
   improvementList?: DomainWorkNode["cardPayload"]["improvementList"];

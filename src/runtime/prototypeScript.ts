@@ -11915,6 +11915,66 @@ function domainExecutionQueue(tasks,today=domainDate()) {
 function domainTaskExpired(task,today=domainDate()) {
   return Boolean(task?.nodeId&&!task.bountyId&&domainValidDate(task.date)&&task.date<today);
 }
+
+function domainRecordPlanDate(record) {
+  const date = String(record.taskInstanceId || '').split('@').pop();
+  return domainValidDate(date) ? date : record.scheduledDate || record.date;
+}
+
+function projectNodeDeletionProtection(state, projectId, edges = [], newRecord) {
+  const nodes = state.nodesByProject[projectId] || [];
+  const predecessors = new Map(nodes.map(node => [node.id, [
+    ...(node.dependencies || []), node.groupRoot, node.cardPayload?.targetGoalId, node.cardPayload?.derivedFrom?.nodeId
+  ].filter(id => id && id !== node.id)]));
+  for (const edge of edges) {
+    if (['前置', '依赖', '阻塞', '包含', '派生'].includes(edge.type)) {
+      predecessors.get(edge.targetId)?.push(edge.sourceId);
+    }
+  }
+
+  const protection = new Map(), protectedPredecessors = new Set();
+  const datedRecords = new Set();
+  let latest = '';
+  for (const record of newRecord ? [newRecord] : state.records || []) {
+    if (!predecessors.has(record.nodeId) || (record.projectId && record.projectId !== projectId)) continue;
+    protection.set(record.nodeId, 'recorded');
+    const date = domainRecordPlanDate(record);
+    if (domainValidDate(date)) {
+      datedRecords.add(record.nodeId);
+      if (date > latest) latest = date;
+    }
+    const earlier = predecessors.get(record.nodeId);
+    const payload = record.sourceSnapshot?.cardPayload;
+    for (const id of [record.earlySourceNodeId, payload?.targetGoalId, payload?.derivedFrom?.nodeId]) {
+      if (id) earlier.push(id);
+    }
+    for (const id of record.protectedPredecessorIds || []) protectedPredecessors.add(id);
+  }
+  for (const node of nodes) {
+    if (!newRecord && node.executionRecords?.length) protection.set(node.id, 'recorded');
+    if (protection.has(node.id) && !datedRecords.has(node.id) && domainValidDate(node.plannedDate) && node.plannedDate > latest) {
+      latest = node.plannedDate;
+    }
+  }
+
+  // Walk upstream from recorded nodes. Hierarchy and dependency links can intersect.
+  const pending = [...protection.keys()];
+  while (pending.length) {
+    for (const id of predecessors.get(pending.pop())) {
+      if (!predecessors.has(id) || protection.has(id)) continue;
+      protection.set(id, 'preceding');
+      pending.push(id);
+    }
+  }
+  for (const node of nodes) {
+    if (!protection.has(node.id) && (protectedPredecessors.has(node.id) ||
+        (domainValidDate(node.plannedDate) && node.plannedDate < latest))) {
+      protection.set(node.id, 'preceding');
+    }
+  }
+  return protection;
+}
+
 function domainType(value) { return String(value||'drill').replace(/^card-/,'').replace('reflection','review'); }
 function domainNode(config, project) {
   const type=domainType(config.nodeType||config.cardType||config.archetype);
@@ -12189,10 +12249,6 @@ function collectIndicatorSeries(state, indicatorId) {
   return {points, plans};
 }
 
-function nodeHasCheckin(state, node) {
-  return Boolean(node?.executionRecords?.length || (state.records || []).some(record => record.nodeId === node?.id));
-}
-
 function earlyEvaluationTargets(state, sourceId, today) {
   const project = (state.projects || []).find(p => state.nodesByProject[p.id]?.some(n => n.id === sourceId));
   if (!project || project.isArchived || project.moduleRemoved || ['archived', 'paused', 'ended', 'cancelled'].includes(project.status)) return [];
@@ -12220,7 +12276,7 @@ function earlyEvaluationTargets(state, sourceId, today) {
 
 
 const projectStateLabels={planned:'待规划',pending:'待执行',exec:'进行中',adjustment:'待调整',paused:'已暂停',ended:'已结束探索',done:'已完成',archived:'已归档'};
-function projectRecordPlanDate(record){const date=String(record.taskInstanceId||'').split('@').pop();return domainValidDate(date)?date:record.scheduledDate||record.date;}
+const projectRecordPlanDate=domainRecordPlanDate;
 function projectStateKey(value){return Object.keys(projectStateLabels).find(key=>key===value||projectStateLabels[key]===value)||'all';}
 function projectBelongsToModule(project,moduleId,metadata={}){
   if(project.pavilion)return project.pavilion===moduleId;
@@ -14030,6 +14086,12 @@ function bootstrapDomainState(force=false) {
 }
 function getDomainState(){return bootstrapDomainState();}
 function getDomainNode(id){for(const nodes of Object.values(getDomainState().nodesByProject)){const node=nodes.find(n=>n.id===id);if(node)return node;}return null;}
+function appendNodeCheckinRecord(state,node,record){
+  const edges=window.PROJECT_CANVAS_STORE[node.projectId]?.edges||[];
+  const protection=projectNodeDeletionProtection(state,node.projectId,edges,record);
+  record.protectedPredecessorIds=[...protection.keys()].filter(id=>id!==node.id);
+  state.records.push(record);node.executionRecords.push(record.id);
+}
 function domainEvent(kind,sourceId,text,extra={}) {
   const today=ensureBusinessDate(),state=getDomainState();const event={id:domainId('event'),kind,sourceId,date:today,timestamp:new Date().toISOString(),text,...extra};state.events.push(event);
   window.NOTE_STATE.todayAutoLogs.unshift({id:event.id,time:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),text,sourceId,kind,projectId:extra.projectId||null,nodeId:extra.nodeId||null,recordId:extra.recordId||null,observationId:extra.observationId||null,focusId:extra.focusId||null,principleId:extra.principleId||null});
@@ -14073,22 +14135,26 @@ ensureBusinessDate=function(){
 };
 appendDailyAutoLog=function(text,minutes){ensureBusinessDate();const event=domainEvent('activity',null,String(text));window.NOTE_STATE.todayFocusMinutes=(window.NOTE_STATE.todayFocusMinutes||0)+(Number(minutes)||0);return event;};
 
-function domainNodeHtml(node) { return renderPlanningNodeCard(node); }
+function domainNodeHtml(node, protection) { return renderPlanningNodeCard(node, protection.get(node.id)); }
 function renderDomainCanvas(projectId) {
   const world=document.getElementById('tertiary-canvas-world');if(!world)return;
   const selectedId=world.dataset.projectId===projectId?world.querySelector('.tertiary-card.is-selected')?.id:null;
+  const state=getDomainState(),edges=window.PROJECT_CANVAS_STORE[projectId]?.edges||[];
+  const protection=projectNodeDeletionProtection(state,projectId,edges);
   world.querySelectorAll('.tertiary-card,.tertiary-node-card').forEach(c=>c.remove());
-  for(const node of getDomainState().nodesByProject[projectId]||[]){world.insertAdjacentHTML('beforeend',domainNodeHtml(node));}
+  for(const node of state.nodesByProject[projectId]||[]){world.insertAdjacentHTML('beforeend',domainNodeHtml(node,protection));}
   if(selectedId)document.getElementById(selectedId)?.classList.add('is-selected');
   world.dataset.projectId=projectId||'';window.currentTertiaryProjId=projectId||null;
-  window.TERTIARY_EDGES=window.PROJECT_CANVAS_STORE[projectId]?.edges||[];bindTertiaryCardsDrag();renderTertiaryEdges();updateTertiaryNodeCountBadge();
+  window.TERTIARY_EDGES=edges;bindTertiaryCardsDrag();renderTertiaryEdges();updateTertiaryNodeCountBadge();
 }
 saveCurrentProjectCanvasSnapshot=function(){
   const id=window.currentTertiaryProjId,world=document.getElementById('tertiary-canvas-world'),state=getDomainState();
   if(!id||world?.dataset.projectId!==id||!state.projects.some(p=>p.id===id))return;
   for(const node of state.nodesByProject[id]||[]){const card=document.getElementById(node.id);if(card&&world.contains(card))node.canvasPosition={x:parseFloat(card.style.left)||0,y:parseFloat(card.style.top)||0};}
-  const existing=window.PROJECT_CANVAS_STORE[id]||{};
-  window.PROJECT_CANVAS_STORE[id]={...existing,nodes:state.nodesByProject[id]||[],edges:window.TERTIARY_EDGES||[],cardsHtml:(state.nodesByProject[id]||[]).map(domainNodeHtml).join('\n')};
+  const existing=window.PROJECT_CANVAS_STORE[id]||{},edges=window.TERTIARY_EDGES||[],nodes=state.nodesByProject[id]||[];
+  const protection=projectNodeDeletionProtection(state,id,edges);
+  window.PROJECT_CANVAS_STORE[id]={...existing,nodes,edges,cardsHtml:nodes.map(node=>domainNodeHtml(node,protection)).join('\n')};
+  refreshPlanningNodeDeleteControls(id,protection);
 };
 enterTertiaryWorkspace=function(id){const project=getDomainState().projects.find(p=>p.id===id);if(!project){showIslandToast('请先选择有效项目');return false;}saveCurrentProjectCanvasSnapshot();currentWsPavilion=project.pavilion;currentWsSubView='gantt';renderDomainCanvas(id);document.getElementById('tertiary-crumb-leaf').textContent=project.title;switchMainSection('tertiary');initTertiaryWorkspace();return true;};
 function recordDomainHistory(){const id=window.currentTertiaryProjId;if(!id)return;const state=getDomainState();saveCurrentProjectCanvasSnapshot();const history=state.historyByProject[id]||(state.historyByProject[id]={undo:[],redo:[]});history.undo.push(JSON.parse(JSON.stringify({nodes:state.nodesByProject[id],edges:window.PROJECT_CANVAS_STORE[id]?.edges||[]})));if(history.undo.length>30)history.undo.shift();history.redo=[];}
@@ -14098,13 +14164,16 @@ function restoreDomainHistory(from,to){
   if(!history?.[from].length)return false;
   const current=state.nodesByProject[id]||[], next=history[from].at(-1);
   const retained=new Set(next.nodes.map(node=>node.id));
-  if(current.some(node=>!retained.has(node.id)&&nodeHasCheckin(state,node))){
-    showIslandToast('\u8be5\u64cd\u4f5c\u4f1a\u79fb\u9664\u5df2\u6709\u6253\u5361\u8bb0\u5f55\u7684\u8282\u70b9\uff0c\u4e0d\u80fd\u7ee7\u7eed\u3002');return false;
+  const protection=projectNodeDeletionProtection(state,id,window.PROJECT_CANVAS_STORE[id]?.edges||[]);
+  if(current.some(node=>!retained.has(node.id)&&protection.has(node.id))){
+    showIslandToast('这次操作会移除受打卡记录保护的节点，无法继续。');return false;
   }
   history[to].push(JSON.parse(JSON.stringify({nodes:current,edges:window.TERTIARY_EDGES||[]})));
   history[from].pop();state.nodesByProject[id]=next.nodes;
+  const currentById=new Map(current.map(node=>[node.id,node]));
   for(const node of next.nodes){
-    node.executionRecords=state.records.filter(record=>record.nodeId===node.id).map(record=>record.id);
+    node.executionRecords=[...new Set([...(node.executionRecords||[]),...(currentById.get(node.id)?.executionRecords||[]),
+      ...state.records.filter(record=>record.nodeId===node.id).map(record=>record.id)])];
     if(state.records.some(record=>record.nodeId===node.id&&record.validated===true))node.status='completed';
   }
   const project=state.projects.find(p=>p.id===id);if(project)syncProjectDerivedDates(project,next.nodes);
@@ -14485,7 +14554,8 @@ triggerGlobalCheckinClosedLoop=function(input){
   delete record.earlySourceNodeId;
   if(hasSeries)record.measurementDate=measurementDate;
   if(allowedFromCheckin)record.earlySourceNodeId=earlySourceId;
-  state.records.push(record);source.executionRecords.push(record.id);source.updatedAt=record.completedAt;source.status='completed';
+  appendNodeCheckinRecord(state,source,record);
+  source.updatedAt=record.completedAt;source.status='completed';
   delete state.drafts[task.id];const project=state.projects.find(p=>p.id===source.projectId);project.completedDays=[...new Set(state.records.filter(r=>r.projectId===project.id).map(r=>r.date))];
   const eventDesc=isEvaluate?('完成目标评估《'+source.title+'》：结论为'+(evalAchieved?'目标已达成':'目标未达成')):'完成《'+source.title+'》：实际专注 '+Math.floor(record.focusSeconds/60)+' 分钟，物证 '+record.media.length+' 项';
   domainEvent('checkin.completed',record.id,eventDesc,{projectId:project.id,nodeId:source.id,recordId:record.id});
@@ -14800,7 +14870,7 @@ function refreshPlanningCardSummary(id){
   }
   card.dataset.label=node.title;
 }
-function renderPlanningNodeCard(node){
+function renderPlanningNodeCard(node,deleteProtection){
   const p=node.cardPayload,type=node.nodeType,legacy=type==='review'?'reflection':type;
   const captions={goal:['🎯','目标分解','设定目标 · 量化标准'],drill:['⚡','攻坚实训','聚焦难点 · 专项练习'],habit:['🌿','习惯践行','守住日常 · 逐项落实'],evaluate:['🏁','目标评估','对照目标 · 判定达成'],review:['📝','评估复盘','回看过程 · 形成行动'],custom:['⚙️','自定义配置','自主定义 · 按需交付'],text:['📄','简单文本','记录想法 · 沉淀资料']},meta=captions[type]||captions.text;
   const records=getDomainState().records.filter(r=>r.nodeId===node.id),locked=isNodeCheckinLocked(node);
@@ -14867,8 +14937,7 @@ function renderPlanningNodeCard(node){
   const trendMetrics=type==='goal'?p.metrics:type==='evaluate'?freezeExecutionPlanning(node,latestValidEval)?.cardPayload?.metrics:[];
   const extra=planningIndicatorTrendButton(trendMetrics||[])||earlyEvaluationButton(node.id);
   if(extra)footer+='<div class="node-indicator-actions">'+extra+'</div>';
-  const protectedNode=nodeHasCheckin(getDomainState(),node);
-  return '<article class="a-my-island-work-node-card tertiary-card tertiary-'+legacy+'-card domain-node-card'+(locked?' is-checkin-locked':'')+(getDomainState().navigation?.projects?.[node.projectId]?.collapsedNodeIds?.includes(node.id)?' is-minimized':'')+'" id="'+escapeIslandText(node.id)+'" data-domain-node="true" data-node-type="'+type+'" data-checkin-locked="'+locked+'" data-label="'+escapeIslandText(node.title)+'" data-group-id="'+escapeIslandText(node.groupId||'')+'" data-group-root="'+escapeIslandText(node.groupRoot||'')+'" style="position:absolute;left:'+Number(node.canvasPosition?.x||80)+'px;top:'+Number(node.canvasPosition?.y||90)+'px;width:340px;"><header class="work-node-card-header" title="拖动标题栏移动；双击折叠或展开"><div class="node-card-kicker"><span class="work-node-badge">'+meta[0]+' '+meta[1]+'</span><span class="node-card-status" id="status-text-'+escapeIslandText(node.id)+'">'+status+'</span><button type="button" class="modal-3d-btn parchment planning-node-delete"'+(protectedNode?' disabled title="\u5df2\u6709\u6253\u5361\u8bb0\u5f55\uff0c\u4e0d\u80fd\u5220\u9664"':'')+' aria-label="删除节点《'+escapeIslandText(node.title)+'》" onpointerdown="event.stopPropagation()" ondblclick="event.stopPropagation()" onclick="'+planningCardAction('openPlanningNodeDeletion('+JSON.stringify(node.id)+',event)')+'">删除</button></div><div class="node-card-title-row">'+planningCardTitle(node)+(locked?'<span class="node-title-locked" title="已完成打卡，节点不可编辑">🔒</span>':'<button type="button" class="node-title-edit" aria-label="编辑节点名称" onclick="'+planningCardAction('editPlanningCardTitle('+JSON.stringify(node.id)+',event)')+'">✎</button>')+'</div><p class="node-card-subtitle">'+meta[2]+'</p></header><div class="work-node-body domain-planning-body">'+body+'</div><footer class="node-card-footer">'+footer+'</footer><button type="button" class="work-card-connect-handle" data-card-id="'+escapeIslandText(node.id)+'" aria-label="从此节点连接路线" title="拖向目标节点，或点击选择连线起点" onclick="startOrFinishConnecting(this.dataset.cardId,event)">🔗</button></article>';
+  return '<article class="a-my-island-work-node-card tertiary-card tertiary-'+legacy+'-card domain-node-card'+(locked?' is-checkin-locked':'')+(getDomainState().navigation?.projects?.[node.projectId]?.collapsedNodeIds?.includes(node.id)?' is-minimized':'')+'" id="'+escapeIslandText(node.id)+'" data-domain-node="true" data-node-type="'+type+'" data-checkin-locked="'+locked+'" data-label="'+escapeIslandText(node.title)+'" data-group-id="'+escapeIslandText(node.groupId||'')+'" data-group-root="'+escapeIslandText(node.groupRoot||'')+'" style="position:absolute;left:'+Number(node.canvasPosition?.x||80)+'px;top:'+Number(node.canvasPosition?.y||90)+'px;width:340px;"><header class="work-node-card-header" title="拖动标题栏移动；双击折叠或展开"><div class="node-card-kicker"><span class="work-node-badge">'+meta[0]+' '+meta[1]+'</span><span class="node-card-status" id="status-text-'+escapeIslandText(node.id)+'">'+status+'</span><button type="button" class="modal-3d-btn parchment planning-node-delete"'+(deleteProtection?' disabled title="'+planningNodeDeleteMessage(deleteProtection)+'"':'')+' aria-label="删除节点《'+escapeIslandText(node.title)+'》" onpointerdown="event.stopPropagation()" ondblclick="event.stopPropagation()" onclick="'+planningCardAction('openPlanningNodeDeletion('+JSON.stringify(node.id)+',event)')+'">删除</button></div><div class="node-card-title-row">'+planningCardTitle(node)+(locked?'<span class="node-title-locked" title="已完成打卡，节点不可编辑">🔒</span>':'<button type="button" class="node-title-edit" aria-label="编辑节点名称" onclick="'+planningCardAction('editPlanningCardTitle('+JSON.stringify(node.id)+',event)')+'">✎</button>')+'</div><p class="node-card-subtitle">'+meta[2]+'</p></header><div class="work-node-body domain-planning-body">'+body+'</div><footer class="node-card-footer">'+footer+'</footer><button type="button" class="work-card-connect-handle" data-card-id="'+escapeIslandText(node.id)+'" aria-label="从此节点连接路线" title="拖向目标节点，或点击选择连线起点" onclick="startOrFinishConnecting(this.dataset.cardId,event)">🔗</button></article>';
 }
 
 // Today's coverflow cards share the original five-type design and canonical task instances.
@@ -16445,7 +16514,8 @@ function saveExecutionAttempt(){
   if(!hasContent){showIslandToast('先留下一点实际尝试的内容。');return false;}
   const signature=JSON.stringify({...input,focusSeconds:Math.floor(input.focusSeconds)}),existing=state.records.find(r=>r.taskInstanceId===session.taskId&&r.outcome==='attempted'&&r.submissionSignature===signature);if(existing){showIslandToast('这次尝试已经记录。');return existing;}
   const validation=validateDomainExecution(standard,input),record={...JSON.parse(JSON.stringify(input)),id:domainId('attempt'),taskInstanceId:session.taskId,nodeId:source.id,projectId:source.projectId,pavilionId:source.pavilionId,title:standard.title,date:submissionDate,scheduledDate:session.date,completedAt:new Date().toISOString(),validated:false,outcome:'attempted',assessmentErrors:validation.errors,metrics:validation.metrics,submissionSignature:signature,sourceSnapshot:JSON.parse(JSON.stringify({title:standard.title,nodeType:standard.nodeType,projectId:source.projectId,cardPayload:standard.cardPayload})),sourceProjectSnapshot:{id:source.projectId,title:state.projects.find(p=>p.id===source.projectId)?.title||'',pavilionId:source.pavilionId}};
-  state.records.push(record);source.executionRecords.push(record.id);saveExecutionDraft();domainEvent('execution.attempted',record.id,'留下《'+record.title+'》的一次真实尝试',{projectId:record.projectId,nodeId:record.nodeId,recordId:record.id});refreshGrowthAttemptHistory();showIslandToast('尝试已记录，可以继续练习，也可以先休息。');return record;
+  if(early)record.earlySourceNodeId=session.task.earlySourceId;
+  appendNodeCheckinRecord(state,source,record);saveCurrentProjectCanvasSnapshot();saveExecutionDraft();domainEvent('execution.attempted',record.id,'留下《'+record.title+'》的一次真实尝试',{projectId:record.projectId,nodeId:record.nodeId,recordId:record.id});refreshGrowthAttemptHistory();showIslandToast('尝试已记录，可以继续练习，也可以先休息。');return record;
 }
 function refreshGrowthAttemptHistory(){
   const container=document.getElementById('growth-attempt-history');if(!container||!evidenceSession)return;
@@ -19300,23 +19370,42 @@ function selectPlanningNode(card){
   document.querySelectorAll('#tertiary-canvas-world .tertiary-card.is-selected').forEach(node=>node.classList.remove('is-selected'));
   card?.classList.add('is-selected');
 }
+function planningNodeDeleteMessage(reason){
+  return reason==='recorded'?'已有打卡记录，不能删除':'属于已打卡节点的前序规划，不能删除';
+}
+function refreshPlanningNodeDeleteControls(projectId,protection){
+  const world=document.getElementById('tertiary-canvas-world');
+  if(world?.dataset.projectId!==projectId)return;
+  for(const button of world.querySelectorAll('.planning-node-delete')){
+    const reason=protection.get(button.closest('.tertiary-card').id);
+    button.disabled=Boolean(reason);
+    button.title=reason?planningNodeDeleteMessage(reason):'';
+  }
+}
 function planningNodeDeletionImpact(id,scope='node'){
   const state=getDomainState(),projectId=window.currentTertiaryProjId,nodes=state.nodesByProject[projectId]||[],node=nodes.find(n=>n.id===id);
   if(!node)throw new Error('节点已变化，请关闭后重新选择。');
   const group=node.groupId?nodes.filter(n=>n.groupId===node.groupId):[node];
   const ids=new Set((scope==='group'?group:[node]).map(n=>n.id)),edges=window.PROJECT_CANVAS_STORE[projectId]?.edges||[];
   const records=state.records.filter(r=>ids.has(r.nodeId));
-  const protectedNodes=nodes.filter(n=>ids.has(n.id)&&nodeHasCheckin(state,n));
+  const protection=projectNodeDeletionProtection(state,projectId,edges);
+  const protectedNodes=nodes.filter(n=>ids.has(n.id)&&protection.has(n.id))
+    .map(n=>({title:n.title,reason:protection.get(n.id)}));
   return {projectId,id,scope,title:node.title,count:ids.size,groupCount:group.length,ids:[...ids],edges:edges.filter(e=>ids.has(e.sourceId)||ids.has(e.targetId)).length,records:records.length,protectedNodes,
     // Include graph and affected facts so an old confirmation cannot act on changed data.
     fingerprint:JSON.stringify({projectId,id,scope,nodes,edges,records})};
+}
+function planningNodeDeleteError(impact){
+  const blocked=impact.protectedNodes;
+  return blocked.length===1?'《'+blocked[0].title+'》'+planningNodeDeleteMessage(blocked[0].reason)+'。'
+    :'以下节点受到打卡记录保护，不能删除：'+blocked.map(node=>node.title).join('、');
 }
 function openPlanningNodeDeletion(id,event){
   event?.stopPropagation();if(!planningWriteAllowed())return false;
   id=id||document.querySelector('#tertiary-canvas-world .tertiary-card.is-selected')?.id;
   if(!id){showIslandToast('请先点击要删除的节点，也可使用卡片上的“删除”。');return false;}
   let impact;try{impact=planningNodeDeletionImpact(id);}catch(error){showIslandToast(error.message);return false;}
-  if(impact.protectedNodes.length){showIslandToast('该节点已有打卡记录，不能删除。');return false;}
+  if(impact.protectedNodes.length){showIslandToast(planningNodeDeleteError(impact));return false;}
   selectPlanningNode(document.getElementById(id));captureDomainLayout();planningNodeDeletePreview={id,projectId:impact.projectId,scope:'node'};
   const modal=moduleManagementDialog('planning-node-delete-dialog','删除规划节点？','<h3 id="planning-node-delete-name"></h3>'+(impact.groupCount>1?'<fieldset class="planning-delete-scope"><legend>删除范围</legend><label><input type="radio" name="planning-delete-scope" value="node" checked onchange="setPlanningNodeDeleteScope(this.value)">仅此节点</label><label><input type="radio" name="planning-delete-scope" value="group" onchange="setPlanningNodeDeleteScope(this.value)">整组 '+impact.groupCount+' 个节点</label></fieldset>':'')+'<p id="planning-node-delete-impact"></p><p>原始执行记录、照片、录音和成长日志会保留。删除后可用工具栏“撤销”恢复规划。</p><p id="planning-node-delete-error" role="alert"></p><div class="module-delete-actions">'+moduleManagementAction('取消','closeGrowthDialog(\'planning-node-delete-dialog\')',true)+moduleManagementAction('删除此节点','confirmPlanningNodeDeletion()',false,true)+'</div>');
   modal.querySelector('.wb-icon').textContent='🗑️';setPlanningNodeDeleteScope('node');modal.querySelector('.module-delete-actions button').focus();return true;
@@ -19330,7 +19419,7 @@ function setPlanningNodeDeleteScope(scope){
     document.getElementById('planning-node-delete-name').textContent=impact.title;
     document.getElementById('planning-node-delete-impact').textContent='将删除 '+impact.count+' 个规划节点，移除 '+impact.edges+' 条相关路线，保留 '+impact.records+' 条原始执行记录。';
     const blocked=impact.protectedNodes.length>0;
-    document.getElementById('planning-node-delete-error').textContent=blocked?'已有打卡记录，不能删除：'+impact.protectedNodes.map(node=>node.title).join('、'):'';
+    document.getElementById('planning-node-delete-error').textContent=blocked?planningNodeDeleteError(impact):'';
     const confirm=document.querySelector('#planning-node-delete-dialog .module-delete-actions button:last-child');
     confirm.disabled=blocked;
     confirm.textContent=impact.scope==='group'?'删除整组 '+impact.count+' 个节点':'删除此节点';return !blocked;
@@ -19341,7 +19430,10 @@ function confirmPlanningNodeDeletion(){
   try{
     if(preview.projectId!==window.currentTertiaryProjId)throw new Error('当前项目已切换，请关闭后重新选择。');
     const impact=planningNodeDeletionImpact(preview.id,preview.scope);
-    if(impact.protectedNodes.length)throw new Error('选中范围内已有打卡记录，不能删除。');
+    if(impact.protectedNodes.length){
+      document.querySelector('#planning-node-delete-dialog .module-delete-actions button:last-child').disabled=true;
+      throw new Error(planningNodeDeleteError(impact));
+    }
     if(impact.fingerprint!==preview.fingerprint)throw new Error('节点或关联资料已更新，请关闭并重新查看删除范围。');
     if(!deletePlanningNode(preview.id,preview.scope))return false;
     planningNodeDeletePreview=null;closeGrowthDialog('planning-node-delete-dialog');showIslandToast('已删除规划节点；原始记录保留，可撤销恢复。');return true;
@@ -19352,7 +19444,7 @@ function deletePlanningNode(id,scope='node'){
   id=id||document.querySelector('#tertiary-canvas-world .tertiary-card.is-selected')?.id;
   if(!id){showIslandToast('请先选择节点');return false;}
   let impact;try{impact=planningNodeDeletionImpact(id,scope);}catch(error){showIslandToast(error.message);return false;}
-  if(impact.protectedNodes.length){showIslandToast('选中范围内已有打卡记录，不能删除。');return false;}
+  if(impact.protectedNodes.length){showIslandToast(planningNodeDeleteError(impact));return false;}
   const state=getDomainState(),ids=new Set(impact.ids),nodes=state.nodesByProject[impact.projectId];recordDomainHistory();
   state.nodesByProject[impact.projectId]=nodes.filter(n=>!ids.has(n.id));
   for(const node of state.nodesByProject[impact.projectId]){
@@ -20994,6 +21086,8 @@ function openEarlyEvaluation(sourceId, selectedId = '') {
   if (typeof domainDefaultNodeDate === "function") (window as any).domainDefaultNodeDate = domainDefaultNodeDate;
   if (typeof domainExecutionQueue === "function") (window as any).domainExecutionQueue = domainExecutionQueue;
   if (typeof domainTaskExpired === "function") (window as any).domainTaskExpired = domainTaskExpired;
+  if (typeof domainRecordPlanDate === "function") (window as any).domainRecordPlanDate = domainRecordPlanDate;
+  if (typeof projectNodeDeletionProtection === "function") (window as any).projectNodeDeletionProtection = projectNodeDeletionProtection;
   if (typeof domainType === "function") (window as any).domainType = domainType;
   if (typeof domainNode === "function") (window as any).domainNode = domainNode;
   if (typeof domainNodeEndDate === "function") (window as any).domainNodeEndDate = domainNodeEndDate;
@@ -21011,10 +21105,8 @@ function openEarlyEvaluation(sourceId, selectedId = '') {
   if (typeof evaluateMetric === "function") (window as any).evaluateMetric = evaluateMetric;
   if (typeof validateDomainExecution === "function") (window as any).validateDomainExecution = validateDomainExecution;
   if (typeof collectIndicatorSeries === "function") (window as any).collectIndicatorSeries = collectIndicatorSeries;
-  if (typeof nodeHasCheckin === "function") (window as any).nodeHasCheckin = nodeHasCheckin;
   if (typeof earlyEvaluationTargets === "function") (window as any).earlyEvaluationTargets = earlyEvaluationTargets;
   if (typeof follows === "function") (window as any).follows = follows;
-  if (typeof projectRecordPlanDate === "function") (window as any).projectRecordPlanDate = projectRecordPlanDate;
   if (typeof projectStateKey === "function") (window as any).projectStateKey = projectStateKey;
   if (typeof projectBelongsToModule === "function") (window as any).projectBelongsToModule = projectBelongsToModule;
   if (typeof projectMindmapPlanSpan === "function") (window as any).projectMindmapPlanSpan = projectMindmapPlanSpan;
@@ -21119,6 +21211,7 @@ function openEarlyEvaluation(sourceId, selectedId = '') {
   if (typeof bootstrapDomainState === "function") (window as any).bootstrapDomainState = bootstrapDomainState;
   if (typeof getDomainState === "function") (window as any).getDomainState = getDomainState;
   if (typeof getDomainNode === "function") (window as any).getDomainNode = getDomainNode;
+  if (typeof appendNodeCheckinRecord === "function") (window as any).appendNodeCheckinRecord = appendNodeCheckinRecord;
   if (typeof domainEvent === "function") (window as any).domainEvent = domainEvent;
   if (typeof domainNodeHtml === "function") (window as any).domainNodeHtml = domainNodeHtml;
   if (typeof renderDomainCanvas === "function") (window as any).renderDomainCanvas = renderDomainCanvas;
@@ -21520,7 +21613,10 @@ function openEarlyEvaluation(sourceId, selectedId = '') {
   if (typeof submitPrincipleAction === "function") (window as any).submitPrincipleAction = submitPrincipleAction;
   if (typeof openPrincipleActionHistory === "function") (window as any).openPrincipleActionHistory = openPrincipleActionHistory;
   if (typeof selectPlanningNode === "function") (window as any).selectPlanningNode = selectPlanningNode;
+  if (typeof planningNodeDeleteMessage === "function") (window as any).planningNodeDeleteMessage = planningNodeDeleteMessage;
+  if (typeof refreshPlanningNodeDeleteControls === "function") (window as any).refreshPlanningNodeDeleteControls = refreshPlanningNodeDeleteControls;
   if (typeof planningNodeDeletionImpact === "function") (window as any).planningNodeDeletionImpact = planningNodeDeletionImpact;
+  if (typeof planningNodeDeleteError === "function") (window as any).planningNodeDeleteError = planningNodeDeleteError;
   if (typeof openPlanningNodeDeletion === "function") (window as any).openPlanningNodeDeletion = openPlanningNodeDeletion;
   if (typeof setPlanningNodeDeleteScope === "function") (window as any).setPlanningNodeDeleteScope = setPlanningNodeDeleteScope;
   if (typeof confirmPlanningNodeDeletion === "function") (window as any).confirmPlanningNodeDeletion = confirmPlanningNodeDeletion;

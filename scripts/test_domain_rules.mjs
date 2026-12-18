@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {domainNode,domainShift,domainValidDate,domainDefaultNodeDate,domainExecutionQueue,domainTaskExpired,occurrenceDates,scheduleDomain,taskInstanceId,projectProgress,evaluateMetric,validateDomainExecution} from '../src/core/domain.mjs';
+import {domainNode,domainShift,domainValidDate,domainDefaultNodeDate,domainExecutionQueue,domainTaskExpired,occurrenceDates,scheduleDomain,taskInstanceId,projectProgress,evaluateMetric,validateDomainExecution,projectNodeDeletionProtection} from '../src/core/domain.mjs';
 
 const project={id:'project',pavilion:'study',startDate:'2026-11-13',endDate:'2026-11-19'};
 const node=config=>domainNode({id:'node',title:'实际规划',...config},project);
@@ -20,6 +20,34 @@ assert.deepEqual(occurrenceDates(node({frequency:'weekly'}),{...project,endDate:
 const daily=node({frequency:'daily',weight:3}),once=node({id:'once',weight:1}),text=node({archetype:'text',isCheckinNode:true});
 assert.equal(text.isCheckinNode,false);
 const record=(nodeId,date,actual=date)=>({id:nodeId+'-'+date,nodeId,projectId:project.id,taskInstanceId:taskInstanceId(nodeId,date),scheduledDate:date,date:actual,validated:true});
+const deletionNode=(id,day,config={})=>node({id,plannedDate:'2026-11-'+day,...config});
+const deletionNodes=[
+  deletionNode('repeat',13,{frequency:'daily',dependencies:['prerequisite']}),
+  deletionNode('before',15,{nodeType:'text'}),deletionNode('same-day',16),
+  deletionNode('prerequisite',16),deletionNode('ancestor',17),deletionNode('ordinary-link',16),
+  deletionNode('after',17),deletionNode('historic',18),deletionNode('goal',16)
+];
+const deletionEdges=[
+  {sourceId:'ancestor',targetId:'prerequisite',type:'包含'},
+  {sourceId:'prerequisite',targetId:'ancestor',type:'前置'},
+  {sourceId:'ordinary-link',targetId:'repeat',type:'关联'}
+];
+const lastAttempt={...record('repeat','2026-11-16','2026-11-18'),validated:false,outcome:'attempted',
+  protectedPredecessorIds:['historic'],sourceSnapshot:{cardPayload:{targetGoalId:'goal'}}};
+const deletionState={nodesByProject:{[project.id]:deletionNodes,other:[deletionNode('before',13)]},records:[
+  record('repeat','2026-11-13'),lastAttempt,{...record('after','2026-11-19'),projectId:'other'}
+]};
+const protection=projectNodeDeletionProtection(deletionState,project.id,deletionEdges);
+assert.deepEqual(Object.fromEntries(protection),{
+  repeat:'recorded',prerequisite:'preceding',goal:'preceding',ancestor:'preceding',before:'preceding',historic:'preceding'
+});
+assert.equal(projectNodeDeletionProtection(deletionState,'other').size,0);
+const early={...record('repeat','2026-11-17','2026-11-13'),earlySourceNodeId:'after'};
+assert.deepEqual([...projectNodeDeletionProtection(deletionState,project.id,[],early).keys()],
+  ['repeat','prerequisite','after','before','same-day','ordinary-link','goal']);
+assert.equal(projectNodeDeletionProtection({nodesByProject:{[project.id]:[
+  deletionNode('before',15),deletionNode('legacy',16,{executionRecords:['legacy-ref']})
+]}},project.id).get('before'),'preceding');
 const records=[...occurrenceDates(daily,project).slice(0,4).map(date=>record(daily.id,date)),record(once.id,project.startDate)];
 assert.equal(projectProgress(project,[daily,once,text],records).progress,68);
 assert.equal(projectProgress(project,[daily,once],records).complete,false);

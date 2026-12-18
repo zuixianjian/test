@@ -18,7 +18,7 @@ export default async function ({evaluate, send, designMode}) {
     const other={...project,id:'indicator-b',title:'数学阶段二'};
     state.projects.push(project,other);
     const seed=[{id:'indicator-practice',nodeType:'drill',title:'每日练习',plannedDate:today,duration:0,groupId:'indicator-group'},
-      {id:'indicator-unused',nodeType:'text',title:'练习资料',groupId:'indicator-group'},
+      {id:'indicator-unused',nodeType:'text',title:'练习资料',plannedDate:future,groupId:'indicator-group'},
       {id:'indicator-late',nodeType:'evaluate',title:'已过期评估',plannedDate:past,dependencies:['indicator-practice']},
       {id:'indicator-unrelated',nodeType:'drill',title:'另一项练习',plannedDate:today,duration:0}];
     window.__indicatorSeed=(config,p=project)=>{const node=window.domainNode({evidenceType:'none',...config},p);state.nodesByProject[p.id].push(node);return node;};
@@ -53,6 +53,7 @@ export default async function ({evaluate, send, designMode}) {
   await check(`(()=>{document.querySelector('.domain-metric-value').value=78;document.getElementById('island-measurement-date').value=window.__indicatorDates.past;return window.submitRealExecution()})()`, 'early evaluation can formally submit a below-target measurement');
   await check(`(()=>{const s=window.getDomainState(),r=s.records.find(r=>r.nodeId==='indicator-early'),d=window.__indicatorDates;return r?.date===d.today&&r.scheduledDate===d.future&&r.measurementDate===d.past&&r.earlySourceNodeId==='indicator-practice'&&r.outcome==='unmet'&&r.metrics[0].indicatorId===window.__indicatorId&&window.domainTasks().find(t=>t.nodeId==='indicator-early').status==='completed'&&!s.records.some(r=>r.nodeId==='indicator-practice')})()`, 'early result keeps measurement, submission and planned dates while leaving the prerequisite uncompleted');
   await evaluate(`window.closeExecCardPopupView();window.enterTertiaryWorkspace('indicator-a')`);
+  await check(`(()=>{const state=window.getDomainState(),result=state.records.find(r=>r.nodeId==='indicator-early');return result.protectedPredecessorIds.includes('indicator-practice')&&result.protectedPredecessorIds.includes(window.__indicatorGoal)&&document.querySelector('#indicator-practice .planning-node-delete').disabled&&!window.deletePlanningNode('indicator-practice')})()`, 'early evaluation protects the unrecorded practice and its goal');
   await check(`!window.openEarlyEvaluation('indicator-practice')&&!window.openDomainTask('indicator-late@'+window.__indicatorDates.past)`, 'the completed early evaluation cannot repeat and expired evaluation stays blocked');
   await check(`(()=>{const d=window.__indicatorDates,r=window.triggerGlobalCheckinClosedLoop({taskInstanceId:'indicator-eval-b@'+d.today,metricValues:{'other-local-id':'135'},metricMaximums:{'other-local-id':'150'},measurementDate:d.today});return r?.goalAchieved===true&&r.metrics[0].measurement.value===90})()`, 'the same indicator in a second project normalizes 135 out of 150 to 90 percent');
   await evaluate(`window.getDomainNode('indicator-goal-b').cardPayload.metrics[0].targetValue='≥99%';window.openIndicatorTrends(window.__indicatorId)`);

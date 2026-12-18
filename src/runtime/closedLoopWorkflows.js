@@ -224,7 +224,8 @@ triggerGlobalCheckinClosedLoop=function(input){
   delete record.earlySourceNodeId;
   if(hasSeries)record.measurementDate=measurementDate;
   if(allowedFromCheckin)record.earlySourceNodeId=earlySourceId;
-  state.records.push(record);source.executionRecords.push(record.id);source.updatedAt=record.completedAt;source.status='completed';
+  appendNodeCheckinRecord(state,source,record);
+  source.updatedAt=record.completedAt;source.status='completed';
   delete state.drafts[task.id];const project=state.projects.find(p=>p.id===source.projectId);project.completedDays=[...new Set(state.records.filter(r=>r.projectId===project.id).map(r=>r.date))];
   const eventDesc=isEvaluate?('完成目标评估《'+source.title+'》：结论为'+(evalAchieved?'目标已达成':'目标未达成')):'完成《'+source.title+'》：实际专注 '+Math.floor(record.focusSeconds/60)+' 分钟，物证 '+record.media.length+' 项';
   domainEvent('checkin.completed',record.id,eventDesc,{projectId:project.id,nodeId:source.id,recordId:record.id});

@@ -49,10 +49,6 @@ export function collectIndicatorSeries(state, indicatorId) {
   return {points, plans};
 }
 
-export function nodeHasCheckin(state, node) {
-  return Boolean(node?.executionRecords?.length || (state.records || []).some(record => record.nodeId === node?.id));
-}
-
 export function earlyEvaluationTargets(state, sourceId, today) {
   const project = (state.projects || []).find(p => state.nodesByProject[p.id]?.some(n => n.id === sourceId));
   if (!project || project.isArchived || project.moduleRemoved || ['archived', 'paused', 'ended', 'cancelled'].includes(project.status)) return [];

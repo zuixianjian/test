@@ -43,6 +43,12 @@ function bootstrapDomainState(force=false) {
 }
 function getDomainState(){return bootstrapDomainState();}
 function getDomainNode(id){for(const nodes of Object.values(getDomainState().nodesByProject)){const node=nodes.find(n=>n.id===id);if(node)return node;}return null;}
+function appendNodeCheckinRecord(state,node,record){
+  const edges=window.PROJECT_CANVAS_STORE[node.projectId]?.edges||[];
+  const protection=projectNodeDeletionProtection(state,node.projectId,edges,record);
+  record.protectedPredecessorIds=[...protection.keys()].filter(id=>id!==node.id);
+  state.records.push(record);node.executionRecords.push(record.id);
+}
 function domainEvent(kind,sourceId,text,extra={}) {
   const today=ensureBusinessDate(),state=getDomainState();const event={id:domainId('event'),kind,sourceId,date:today,timestamp:new Date().toISOString(),text,...extra};state.events.push(event);
   window.NOTE_STATE.todayAutoLogs.unshift({id:event.id,time:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),text,sourceId,kind,projectId:extra.projectId||null,nodeId:extra.nodeId||null,recordId:extra.recordId||null,observationId:extra.observationId||null,focusId:extra.focusId||null,principleId:extra.principleId||null});
@@ -86,22 +92,26 @@ ensureBusinessDate=function(){
 };
 appendDailyAutoLog=function(text,minutes){ensureBusinessDate();const event=domainEvent('activity',null,String(text));window.NOTE_STATE.todayFocusMinutes=(window.NOTE_STATE.todayFocusMinutes||0)+(Number(minutes)||0);return event;};
 
-function domainNodeHtml(node) { return renderPlanningNodeCard(node); }
+function domainNodeHtml(node, protection) { return renderPlanningNodeCard(node, protection.get(node.id)); }
 function renderDomainCanvas(projectId) {
   const world=document.getElementById('tertiary-canvas-world');if(!world)return;
   const selectedId=world.dataset.projectId===projectId?world.querySelector('.tertiary-card.is-selected')?.id:null;
+  const state=getDomainState(),edges=window.PROJECT_CANVAS_STORE[projectId]?.edges||[];
+  const protection=projectNodeDeletionProtection(state,projectId,edges);
   world.querySelectorAll('.tertiary-card,.tertiary-node-card').forEach(c=>c.remove());
-  for(const node of getDomainState().nodesByProject[projectId]||[]){world.insertAdjacentHTML('beforeend',domainNodeHtml(node));}
+  for(const node of state.nodesByProject[projectId]||[]){world.insertAdjacentHTML('beforeend',domainNodeHtml(node,protection));}
   if(selectedId)document.getElementById(selectedId)?.classList.add('is-selected');
   world.dataset.projectId=projectId||'';window.currentTertiaryProjId=projectId||null;
-  window.TERTIARY_EDGES=window.PROJECT_CANVAS_STORE[projectId]?.edges||[];bindTertiaryCardsDrag();renderTertiaryEdges();updateTertiaryNodeCountBadge();
+  window.TERTIARY_EDGES=edges;bindTertiaryCardsDrag();renderTertiaryEdges();updateTertiaryNodeCountBadge();
 }
 saveCurrentProjectCanvasSnapshot=function(){
   const id=window.currentTertiaryProjId,world=document.getElementById('tertiary-canvas-world'),state=getDomainState();
   if(!id||world?.dataset.projectId!==id||!state.projects.some(p=>p.id===id))return;
   for(const node of state.nodesByProject[id]||[]){const card=document.getElementById(node.id);if(card&&world.contains(card))node.canvasPosition={x:parseFloat(card.style.left)||0,y:parseFloat(card.style.top)||0};}
-  const existing=window.PROJECT_CANVAS_STORE[id]||{};
-  window.PROJECT_CANVAS_STORE[id]={...existing,nodes:state.nodesByProject[id]||[],edges:window.TERTIARY_EDGES||[],cardsHtml:(state.nodesByProject[id]||[]).map(domainNodeHtml).join('\n')};
+  const existing=window.PROJECT_CANVAS_STORE[id]||{},edges=window.TERTIARY_EDGES||[],nodes=state.nodesByProject[id]||[];
+  const protection=projectNodeDeletionProtection(state,id,edges);
+  window.PROJECT_CANVAS_STORE[id]={...existing,nodes,edges,cardsHtml:nodes.map(node=>domainNodeHtml(node,protection)).join('\n')};
+  refreshPlanningNodeDeleteControls(id,protection);
 };
 enterTertiaryWorkspace=function(id){const project=getDomainState().projects.find(p=>p.id===id);if(!project){showIslandToast('请先选择有效项目');return false;}saveCurrentProjectCanvasSnapshot();currentWsPavilion=project.pavilion;currentWsSubView='gantt';renderDomainCanvas(id);document.getElementById('tertiary-crumb-leaf').textContent=project.title;switchMainSection('tertiary');initTertiaryWorkspace();return true;};
 function recordDomainHistory(){const id=window.currentTertiaryProjId;if(!id)return;const state=getDomainState();saveCurrentProjectCanvasSnapshot();const history=state.historyByProject[id]||(state.historyByProject[id]={undo:[],redo:[]});history.undo.push(JSON.parse(JSON.stringify({nodes:state.nodesByProject[id],edges:window.PROJECT_CANVAS_STORE[id]?.edges||[]})));if(history.undo.length>30)history.undo.shift();history.redo=[];}
@@ -111,13 +121,16 @@ function restoreDomainHistory(from,to){
   if(!history?.[from].length)return false;
   const current=state.nodesByProject[id]||[], next=history[from].at(-1);
   const retained=new Set(next.nodes.map(node=>node.id));
-  if(current.some(node=>!retained.has(node.id)&&nodeHasCheckin(state,node))){
-    showIslandToast('\u8be5\u64cd\u4f5c\u4f1a\u79fb\u9664\u5df2\u6709\u6253\u5361\u8bb0\u5f55\u7684\u8282\u70b9\uff0c\u4e0d\u80fd\u7ee7\u7eed\u3002');return false;
+  const protection=projectNodeDeletionProtection(state,id,window.PROJECT_CANVAS_STORE[id]?.edges||[]);
+  if(current.some(node=>!retained.has(node.id)&&protection.has(node.id))){
+    showIslandToast('这次操作会移除受打卡记录保护的节点，无法继续。');return false;
   }
   history[to].push(JSON.parse(JSON.stringify({nodes:current,edges:window.TERTIARY_EDGES||[]})));
   history[from].pop();state.nodesByProject[id]=next.nodes;
+  const currentById=new Map(current.map(node=>[node.id,node]));
   for(const node of next.nodes){
-    node.executionRecords=state.records.filter(record=>record.nodeId===node.id).map(record=>record.id);
+    node.executionRecords=[...new Set([...(node.executionRecords||[]),...(currentById.get(node.id)?.executionRecords||[]),
+      ...state.records.filter(record=>record.nodeId===node.id).map(record=>record.id)])];
     if(state.records.some(record=>record.nodeId===node.id&&record.validated===true))node.status='completed';
   }
   const project=state.projects.find(p=>p.id===id);if(project)syncProjectDerivedDates(project,next.nodes);
