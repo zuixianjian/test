@@ -50,16 +50,58 @@ function prepareIndicatorMetrics(metrics) {
   return '';
 }
 
-function openIndicatorDefinition(button) {
+function openIndicatorLibrary(nodeId = '') {
+  const node = nodeId && getDomainNode(nodeId);
+  const items = growthData().indicators;
+  const canBind = node?.nodeType === 'goal' && !isNodeCheckinLocked(node) && !evidenceSession;
+  const nodeArg = JSON.stringify(node?.id || '');
+  const rows = items.map(item => {
+    const args = nodeArg + ',' + JSON.stringify(item.id);
+    const selected = node?.cardPayload?.metrics?.some(metric => metric.indicatorId === item.id);
+    const kind = {score:'考试得分与满分',percent:'百分比',number:'数值'}[item.kind];
+    const attach = canBind ? growthAction(selected?'编辑卡片目标值':'选用并填写目标值','openGoalIndicatorBinding('+args+')',true) : '';
+    return '<article class="growth-story-card indicator-library-row"><div><h3>'+escapeIslandText(indicatorCaption(item))+'</h3><small>'+escapeIslandText(kind+(item.unit?' · '+item.unit:''))+'</small></div>'+
+      '<div class="indicator-library-actions">'+attach+growthAction('编辑指标','openIndicatorDefinition(null,'+args+')',true)+'</div></article>';
+  }).join('');
+  growthDialog('indicator-library','指标库',
+    (node ? '<p>目标卡 · '+escapeIslandText(node.title)+'</p>' : '')+
+    growthAction('新建指标','openIndicatorDefinition(null,'+nodeArg+')')+
+    (rows || '<p>指标库还没有内容。新建指标后，可在多张卡片上选用。</p>'));
+  return true;
+}
+
+function openGoalIndicatorBinding(nodeId, indicatorId) {
+  const node = getDomainNode(nodeId);
+  if (node?.nodeType !== 'goal' || node.projectId !== window.currentTertiaryProjId || !planningNodeEditable(nodeId)) return false;
+  closeGrowthDialog('indicator-library');
+  return editDomainList(nodeId,'metrics',indicatorId);
+}
+
+function indicatorUsed(id) {
+  const state = getDomainState();
+  return Object.values(state.nodesByProject).some(nodes => nodes.some(node => node.cardPayload.metrics?.some(metric => metric.indicatorId === id))) ||
+    state.records.some(record => record.metrics?.some(metric => metric.indicatorId === id) ||
+      record.sourceSnapshot?.cardPayload?.metrics?.some(metric => metric.indicatorId === id));
+}
+
+function openIndicatorDefinition(button, nodeId, indicatorId = '') {
   const select = button?.closest('.indicator-metric-binding')?.querySelector('select');
-  const modal = growthDialog('indicator-definition', '新建可复用指标',
-    growthInput('indicator-name', '测量什么', '', 'text') +
-    growthInput('indicator-subject', '学科或主题（选填）', '', 'text') +
-    growthInput('indicator-context', '考试类型或测量口径（选填）', '', 'text') +
-    '<label class="growth-field">记录方式<select id="indicator-kind"><option value="score">考试得分与满分（按得分率比较）</option><option value="percent">百分比</option><option value="number">其他数值</option></select></label>' +
-    growthInput('indicator-unit', '数值单位（选填，例如 次、分钟）', '', 'text') +
+  const current = indicatorId && growthData().indicators.find(item => item.id === indicatorId);
+  if (indicatorId && !current) return false;
+  const locked = current && indicatorUsed(indicatorId);
+  const modal = growthDialog('indicator-definition', current?'编辑指标':'新建可复用指标',
+    growthInput('indicator-name', '测量什么', current?.name || '', 'text') +
+    growthInput('indicator-subject', '学科或主题（选填）', current?.subject || '', 'text') +
+    growthInput('indicator-context', '考试类型或测量口径（选填）', current?.context || '', 'text') +
+    '<label class="growth-field">记录方式<select id="indicator-kind"'+(locked?' disabled':'')+'><option value="score">考试得分与满分（按得分率比较）</option><option value="percent">百分比</option><option value="number">其他数值</option></select></label>' +
+    growthInput('indicator-unit', '数值单位（选填，例如 次、分钟）', current?.kind==='number'?current.unit:'', 'text') +
+    (locked?'<p class="growth-muted">已有卡片或记录使用这个指标，记录方式和单位已固定。</p>':'')+
     '<p id="indicator-definition-error" role="alert"></p>' + growthAction('保存指标', 'saveIndicatorDefinition()'));
   modal.__indicatorSelect = select;
+  modal.__libraryNodeId = nodeId;
+  modal.__indicatorId = indicatorId;
+  if(current)modal.querySelector('#indicator-kind').value=current.kind;
+  if(locked)modal.querySelector('#indicator-unit').disabled=true;
   modal.querySelector('#indicator-name').focus();
 }
 
@@ -75,10 +117,26 @@ function saveIndicatorDefinition() {
     return false;
   }
   const items = growthData().indicators;
-  const same = items.find(item => ['name', 'subject', 'context', 'unit'].every(key =>
+  const current = modal.__indicatorId && items.find(item => item.id === modal.__indicatorId);
+  if (modal.__indicatorId && (!current || (indicatorUsed(current.id) && (kind !== current.kind || unit !== current.unit)))) {
+    error.textContent = '指标已被使用或数据已变化，无法更改计量方式或单位。';
+    return false;
+  }
+  const same = items.find(item => item.id !== current?.id && ['name', 'subject', 'context', 'unit'].every(key =>
     String(item[key] || '').normalize('NFKC').trim().toLowerCase() === {name, subject, context, unit}[key].normalize('NFKC').toLowerCase()) && item.kind === kind);
-  const indicator = same || {id: domainId('indicator'), name, subject, context, kind, unit, createdAt: new Date().toISOString()};
-  if (!same) {
+  if(current && same){
+    error.textContent='指标库中已有同名且口径相同的指标。';
+    return false;
+  }
+  const indicator = current || same || {id: domainId('indicator'), name, subject, context, kind, unit, createdAt: new Date().toISOString()};
+  if(current){
+    Object.assign(current,{name,subject,context,kind,unit});
+    if(window.currentTertiaryProjId){
+      saveCurrentProjectCanvasSnapshot();
+      renderDomainCanvas(window.currentTertiaryProjId);
+    }
+    notifyIslandStateChanged();
+  }else if (!same) {
     items.push(indicator);
     notifyIslandStateChanged();
   }
@@ -91,6 +149,8 @@ function saveIndicatorDefinition() {
       field.value = value;
     }
     applyIndicatorChoice(select);
+  } else if (modal.__libraryNodeId !== undefined) {
+    openIndicatorLibrary(modal.__libraryNodeId);
   } else openIndicatorTrends(indicator.id);
   return indicator;
 }
@@ -183,7 +243,7 @@ function openIndicatorTrends(indicatorId = '') {
   const indicator = items.find(item => item.id === indicatorId) || items[0];
   const modal = growthDialog('indicator-trends', '指标趋势',
     (indicator ? `<label class="growth-field">选择指标<select id="indicator-trend-choice" onchange="openIndicatorTrends(this.value)">${indicatorOptions(indicator.id)}</select></label>` : '') +
-    growthAction('新建指标', 'openIndicatorDefinition()', true) + '<div id="indicator-trend-content"></div>');
+    growthAction('维护指标库', 'openIndicatorLibrary()', true) + '<div id="indicator-trend-content"></div>');
   if (!indicator) {
     modal.querySelector('#indicator-trend-content').textContent = '目标卡和评估卡可以选用同一个指标，历次实测就会汇总到这里。';
     return true;
@@ -229,7 +289,7 @@ function openNodeIndicatorTrends(id) {
     ? growthAction('去关联指标','closeGrowthDialog("indicator-card-choice");jumpToDomainSource('+JSON.stringify(source.projectId)+','+JSON.stringify(source.id)+');editDomainList('+JSON.stringify(source.id)+',"metrics")',true)
     : '';
   growthDialog('indicator-card-choice','指标趋势','<p>这张卡片还没有关联可汇总的指标。给目标选用同一个指标后，就能在一张图上比较历次结果。</p>'+edit+
-    growthAction('查看指标库','closeGrowthDialog("indicator-card-choice");openIndicatorTrends()'));
+    growthAction('查看指标库','closeGrowthDialog("indicator-card-choice");openIndicatorLibrary('+JSON.stringify(node.id)+')'));
   return true;
 }
 
@@ -337,16 +397,51 @@ function availableEarlyEvaluations(nodeId, today = domainDate()) {
 }
 
 function earlyEvaluationButton(nodeId, className = 'node-secondary-action') {
-  if (!availableEarlyEvaluations(nodeId).length) return '';
-  return `<button type="button" class="${className}" onclick="event.stopPropagation();openEarlyEvaluation(${escapeIslandText(JSON.stringify(nodeId))})">提前评估</button>`;
+  if (!nodeId || !isEarlyEvaluationSource(getDomainNode(nodeId))) return '';
+  return `<button type="button" class="${className} early-evaluation-launcher" onclick="event.stopPropagation();showEarlyEvaluationChoices(${escapeIslandText(JSON.stringify(nodeId))})">提前评估</button>`;
 }
 
-function refreshPlanningEarlyEvaluationControls(world) {
-  for (const slot of world.querySelectorAll('.node-early-action')) {
-    const button = earlyEvaluationButton(slot.closest('.tertiary-card').id);
-    if (button && !slot.firstElementChild) slot.innerHTML = button;
-    else if (!button && slot.firstElementChild) slot.replaceChildren();
+function showEarlyEvaluationChoices(sourceId = '') {
+  const state = getDomainState();
+  const source = sourceId && getDomainNode(sourceId);
+  const project = state.projects.find(p => p.id === (source?.projectId || window.currentTertiaryProjId));
+  if (!project) return false;
+  const nodes = state.nodesByProject[project.id] || [];
+  if (source && availableEarlyEvaluations(sourceId).length) return openEarlyEvaluation(sourceId);
+  if (!source) {
+    const choices = new Map();
+    for (const node of nodes.filter(isEarlyEvaluationSource)) {
+      for (const task of availableEarlyEvaluations(node.id)) {
+        if (!choices.has(task.id)) choices.set(task.id, task);
+      }
+    }
+    if (choices.size) {
+      growthDialog('early-evaluation-choice','选择要提前评估的目标',[...choices.values()].map(task =>
+        growthAction(task.title+' · 计划 '+task.date,'openEarlyEvaluation('+JSON.stringify(task.earlySourceId)+','+JSON.stringify(task.id)+')',true)).join(''));
+      return true;
+    }
   }
+  const today = domainDate(), records = state.records;
+  const evaluations = nodes.filter(node => node.nodeType === 'evaluate' && node.status !== 'archived');
+  let message;
+  let action = '';
+  if (project.isArchived || project.moduleRemoved || ['archived','paused','ended','cancelled'].includes(project.status)) {
+    message = '项目当前已暂停、结束或归档。恢复项目后可提前评估。';
+  } else if (!evaluations.length) {
+    message = '这个项目还没有目标评估卡片。请先在脑图里新增「目标评估」，选择对应目标并设置评估日期。';
+    if (!evidenceSession && window.currentTertiaryProjId === project.id) {
+      action = growthAction('新增目标评估','closeGrowthDialog("early-evaluation-choice");openNodeCreator();selectNodeCreatorType("evaluate")');
+    }
+  } else if (!evaluations.some(node => !records.some(r => r.nodeId === node.id && r.projectId === project.id && r.validated))) {
+    message = '这个项目的目标评估都已提交。';
+  } else if (!evaluations.some(node => occurrenceDates(node, project, today).length && !records.some(r => r.nodeId === node.id && r.projectId === project.id && r.validated))) {
+    message = '尚未提交的评估已过计划日。可以在规划中调整评估日期。';
+  } else {
+    message = source ? '这张打卡卡片当前没有可提前提交的后续评估。请检查评估卡的日期和前置关系。'
+      : '请在脑图中添加前序打卡卡片，或检查现有卡片与评估卡的日期和前置关系。';
+  }
+  growthDialog('early-evaluation-choice','提前评估','<p>'+escapeIslandText(message)+'</p>'+action);
+  return true;
 }
 
 function openEarlyEvaluation(sourceId, selectedId = '') {

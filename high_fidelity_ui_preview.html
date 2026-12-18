@@ -13690,12 +13690,16 @@ select.island-select-native { display:none!important; }
 .node-early-action:empty { display: none; }
 .execution-card-shortcuts { display: flex; gap: 8px; margin-bottom: 8px; }
 .node-indicator-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.node-library-reference { display: block; margin-top: 3px; color: #6d5a41; }
+.indicator-library-row { margin-top: 10px; display: grid; gap: 8px; }
+.indicator-library-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.domain-node-card button.node-library-button { background: var(--node-soft)!important; }
 
 /* PRODUCT_CSS_END */
 </style>
 </head>
 <body>
-<div class="global-header product-contract-banner" data-product-contract="3">2.4.2 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
+<div class="global-header product-contract-banner" data-product-contract="3">2.4.3 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
   <!-- 顶部主控导航栏 (设备控制与主模态切换) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -14897,6 +14901,10 @@ select.island-select-native { display:none!important; }
         <button type="button" class="exec-subview-tab a-my-island-graph-tool" onclick="openIndicatorTrends()">
           <span class="a-my-island-graph-tool-icon" aria-hidden="true">📈</span>
           <span class="a-my-island-graph-tool-label">指标趋势</span>
+        </button>
+        <button type="button" class="exec-subview-tab a-my-island-graph-tool" onclick="showEarlyEvaluationChoices()">
+          <span class="a-my-island-graph-tool-icon" aria-hidden="true">🏁</span>
+          <span class="a-my-island-graph-tool-label">提前评估</span>
         </button>
         <button class="exec-subview-tab a-my-island-graph-tool" onclick="createImageEvidencePrompt()" title="插入说明图片或范例物证">
           <span class="a-my-island-graph-tool-icon">🖼️</span>
@@ -28454,7 +28462,7 @@ function earlyEvaluationTargets(state, sourceId, today, edges = []) {
   if (!project || project.isArchived || project.moduleRemoved || ['archived', 'paused', 'ended', 'cancelled'].includes(project.status)) return [];
   const nodes = state.nodesByProject[project.id];
   const source = nodes.find(n => n.id === sourceId);
-  if (!source.isCheckinNode || source.status === 'archived' || ['goal', 'evaluate', 'text'].includes(source.nodeType)) return [];
+  if (!isEarlyEvaluationSource(source)) return [];
   const predecessors = new Map(nodes.map(node => [node.id, [...(node.dependencies || [])]]));
   for (const edge of edges) {
     if (predecessors.has(edge.sourceId) && ['前置','依赖','阻塞','包含','派生'].includes(edge.type)) {
@@ -28468,25 +28476,23 @@ function earlyEvaluationTargets(state, sourceId, today, edges = []) {
   }
   const targets = [];
   const records=state.records||[];
-  let blockedToday;
   for (const evaluation of nodes) {
-    if (evaluation.nodeType !== 'evaluate' || !evaluation.isCheckinNode || evaluation.status === 'archived') continue;
+    if (evaluation.nodeType !== 'evaluate' || evaluation.status === 'archived') continue;
     const [date] = occurrenceDates(evaluation, project, today);
     if (!date || follows(sourceId, evaluation.id)) continue;
     const explicit = follows(evaluation.id, sourceId);
     if (!explicit && predecessors.get(evaluation.id).length) continue;
-    if (!occurrenceDates(source, project, null, explicit ? date : domainShift(date, -1)).length) continue;
+    if (!occurrenceDates(source, project, null, date).length) continue;
     const id=taskInstanceId(evaluation.id, date);
-    if (records.some(record => record.projectId === project.id && record.validated && domainRecordMatchesOccurrence(record, evaluation.id, date))) continue;
-    if (date===today) {
-      if (!explicit || !evaluation.dependencies?.length) continue;
-      blockedToday ??= new Set(scheduleDomain({...state,projects:[project]},today)
-        .filter(task=>task.date===today&&task.status==='blocked').map(task=>task.id));
-      if (!blockedToday.has(id)) continue;
-    }
-    targets.push({id, title: evaluation.title, date});
+    if (records.some(record => record.projectId === project.id && record.nodeId === evaluation.id && record.validated)) continue;
+    targets.push({id, nodeId:evaluation.id, projectId:project.id, pavilionId:evaluation.pavilionId,
+      nodeType:'evaluate', title:evaluation.title, date, status:'ready', earlySourceId:sourceId, acceptance:true});
   }
   return targets.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function isEarlyEvaluationSource(node) {
+  return Boolean(node?.isCheckinNode && node.status !== 'archived' && !['evaluate','text'].includes(node.nodeType));
 }
 
 
@@ -30371,7 +30377,6 @@ saveCurrentProjectCanvasSnapshot=function(){
   const protection=projectNodeDeletionProtection(state,id,edges);
   window.PROJECT_CANVAS_STORE[id]={...existing,nodes,edges,cardsHtml:nodes.map(node=>domainNodeHtml(node,protection)).join('\n')};
   refreshPlanningNodeDeleteControls(id,protection);
-  refreshPlanningEarlyEvaluationControls(world);
 };
 enterTertiaryWorkspace=function(id){const project=getDomainState().projects.find(p=>p.id===id);if(!project){showIslandToast('请先选择有效项目');return false;}saveCurrentProjectCanvasSnapshot();currentWsPavilion=project.pavilion;currentWsSubView='gantt';renderDomainCanvas(id);document.getElementById('tertiary-crumb-leaf').textContent=project.title;switchMainSection('tertiary');initTertiaryWorkspace();return true;};
 function recordDomainHistory(){const id=window.currentTertiaryProjId;if(!id)return;const state=getDomainState();saveCurrentProjectCanvasSnapshot();const history=state.historyByProject[id]||(state.historyByProject[id]={undo:[],redo:[]});history.undo.push(JSON.parse(JSON.stringify({nodes:state.nodesByProject[id],edges:window.PROJECT_CANVAS_STORE[id]?.edges||[]})));if(history.undo.length>30)history.undo.shift();history.redo=[];}
@@ -30469,30 +30474,35 @@ handleDeleteActiveEdge=function(){
   if(target&&['前置','依赖','阻塞'].includes(edge.type)&&!window.TERTIARY_EDGES.some(e=>e.sourceId===edge.sourceId&&e.targetId===edge.targetId&&['前置','依赖','阻塞'].includes(e.type)))target.dependencies=target.dependencies.filter(id=>id!==edge.sourceId);
   document.getElementById('tertiary-edge-popover')?.classList.add('is-hidden');saveCurrentProjectCanvasSnapshot();renderTertiaryEdges();refreshDomainProjections();notifyIslandStateChanged();return true;
 };
-function editDomainList(id,key){
+function editDomainList(id,key,selectedIndicatorId=''){
   const node=getDomainNode(id),allowed=['metrics','checklist','improvementList','customFieldsSchema'];
   if(!node||!allowed.includes(key))return false;
   const list=node.cardPayload[key]||[];
   document.getElementById('domain-list-editor')?.remove();
   const modal=document.createElement('div');modal.className='domain-modal';modal.id='domain-list-editor';
-  modal.innerHTML='<div class="note-card-box"><h3>编辑'+({metrics:'通关指标',checklist:'防守清单',improvementList:'提升行动',customFieldsSchema:'填报项目'}[key])+'</h3><div id="domain-list-rows"></div><button class="ui-btn" id="domain-list-add">➕ 增加一项</button><div id="domain-list-error" role="alert"></div><button class="ui-btn primary" id="domain-list-save">保存</button><button class="ui-btn" onclick="document.getElementById(\'domain-list-editor\').remove()">取消</button></div>';
+  modal.innerHTML='<div class="note-card-box"><h3>编辑'+({metrics:'通关指标',checklist:'防守清单',improvementList:'提升行动',customFieldsSchema:'填报项目'}[key])+'</h3><div id="domain-list-rows"></div><button class="ui-btn" id="domain-list-add">'+(key==='metrics'?'➕ 增加指标':'➕ 增加一项')+'</button><div id="domain-list-error" role="alert"></div><button class="ui-btn primary" id="domain-list-save">保存</button><button class="ui-btn" onclick="document.getElementById(\'domain-list-editor\').remove()">取消</button></div>';
   (document.querySelector('.youth-island-plugin-root')||document.body).appendChild(modal);
   const rows=modal.querySelector('#domain-list-rows');
   const add=item=>{
     const row=document.createElement('div');row.className='domain-list-row';row.dataset.id=item.id||domainId('item');row.dataset.key=item.key||domainId('field');
     const flag=key==='improvementList'?'isChecked':'required';
-    row.innerHTML='<input class="domain-item-label" placeholder="名称或具体行动">'+(key==='metrics'?'<input class="domain-item-target" placeholder="目标值或文字验收标准">':'')+(key==='customFieldsSchema'?'<select class="domain-item-type"><option value="text">文字</option><option value="number">数字</option><option value="boolean">是/否</option><option value="date">日期</option></select>':'')+(key!=='metrics'?'<label><input class="domain-item-required" type="checkbox">'+(key==='improvementList'?'参与后续派生':key==='customFieldsSchema'?'必填':'必需')+'</label>':'')+'<button class="ui-btn">移除</button>';
+    row.innerHTML='<input class="domain-item-label" placeholder="名称或具体行动">'+(key==='metrics'?'<input class="domain-item-target" placeholder="目标值或文字验收标准">':'')+(key==='customFieldsSchema'?'<select class="domain-item-type"><option value="text">文字</option><option value="number">数字</option><option value="boolean">是/否</option><option value="date">日期</option></select>':'')+(key!=='metrics'?'<label><input class="domain-item-required" type="checkbox">'+(key==='improvementList'?'参与后续派生':key==='customFieldsSchema'?'必填':'必需')+'</label>':'')+'<button type="button" class="ui-btn domain-list-remove">移除</button>';
     if(key==='metrics')row.insertAdjacentHTML('afterbegin',indicatorMetricEditor(item,'edit'));
     row.querySelector('.domain-item-label').value=item.name||item.title||item.actionItem||item.label||'';
     if(key==='metrics')row.querySelector('.domain-item-target').value=item.targetValue||'';
     if(key==='customFieldsSchema')row.querySelector('select').value=item.type||'text';
     const checkbox=row.querySelector('input[type=checkbox]');if(checkbox)checkbox.checked=item[flag]!==false;
-    row.querySelector('button').onclick=()=>row.remove();rows.appendChild(row);
+    row.querySelector('.domain-list-remove').onclick=()=>row.remove();rows.appendChild(row);
+    const select=row.querySelector('[data-indicator-choice]');
+    if(select?.value)applyIndicatorChoice(select);
+    if(selectedIndicatorId&&item.indicatorId===selectedIndicatorId)row.querySelector('.domain-item-target').focus();
   };
-  (list.length?list:[{}]).forEach(add);modal.querySelector('#domain-list-add').onclick=()=>add({});
+  const items=selectedIndicatorId&&!list.some(item=>item.indicatorId===selectedIndicatorId)?[...list,{indicatorId:selectedIndicatorId}]:list;
+  (items.length?items:[{}]).forEach(add);modal.querySelector('#domain-list-add').onclick=()=>add({});
   modal.querySelector('#domain-list-save').onclick=()=>{
     if(!planningWriteAllowed())return;
     if(getDomainNode(id)!==node){modal.querySelector('#domain-list-error').textContent='节点已更新，请关闭并重新打开编辑器。';return;}
+    if(!planningNodeEditable(id))return;
     const parsed=Array.from(rows.children).map(row=>{
       const label=row.querySelector('.domain-item-label').value.trim(),id=row.dataset.id,indicatorId=row.querySelector('[data-indicator-choice]')?.value||'';if(!label&&!indicatorId)return null;
       const old=list.find(item=>item.id===id)||{};
@@ -30508,6 +30518,7 @@ function editDomainList(id,key){
     if(!parsed.length||key==='metrics'&&parsed.some(item=>!item.targetValue)){modal.querySelector('#domain-list-error').textContent='请至少填写一项，指标必须同时填写目标。';return;}
     recordDomainHistory();node.cardPayload[key]=parsed;renderDomainCanvas(node.projectId);saveCurrentProjectCanvasSnapshot();refreshDomainProjections();modal.remove();notifyIslandStateChanged();
   };
+  return true;
 }
 
 function openDomainEditor(title,text,onSave){document.getElementById('domain-editor')?.remove();const modal=document.createElement('div');modal.id='domain-editor';modal.className='domain-modal';modal.innerHTML='<div class="note-card-box"><h3>'+escapeIslandText(title)+'</h3><textarea id="domain-editor-text" style="width:100%;min-height:240px;"></textarea><div id="domain-editor-error" role="alert"></div><button class="ui-btn primary" id="domain-editor-save">保存</button><button class="ui-btn" onclick="document.getElementById(\'domain-editor\').remove()">取消</button></div>';document.querySelector('.youth-island-plugin-root')?.appendChild(modal)||document.body.appendChild(modal);modal.querySelector('textarea').value=text;modal.querySelector('#domain-editor-save').onclick=()=>{try{onSave(modal.querySelector('textarea').value);modal.remove();notifyIslandStateChanged();}catch(error){modal.querySelector('#domain-editor-error').textContent=error.message;}};}
@@ -30573,13 +30584,13 @@ function refreshExecutionDateAccess(){
   const area=document.getElementById('domain-exec-errors');if(area)area.textContent='计划日 '+session.date+' 已过期，当前打卡项不可补卡。已有草稿和历史记录保留。';
 }
 function openDomainTask(key, earlySourceId = '') {
-  let task=resolveDomainTask(key);if(!task){showIslandToast('找不到对应任务，请刷新任务列表');return false;}
+  const early=earlySourceId&&availableEarlyEvaluations(earlySourceId).find(item=>item.id===key);
+  if(earlySourceId&&!early){showIslandToast('评估计划已变化，请重新选择。');return false;}
+  const task=early||resolveDomainTask(key);if(!task){showIslandToast('找不到对应任务，请刷新任务列表');return false;}
   if(task.historical)return openDomainRecord(task.recordId);
   if(task.bountyId&&typeof openBountyModal==='function'&&typeof selectDomainBounty==='function'){selectDomainBounty(task.bountyId);openBountyModal();return true;}
   if(task.status!=='completed'&&!requireExecutionDate(task))return false;
-  const early = earlySourceId && availableEarlyEvaluations(earlySourceId).some(item => item.id === task.id);
   if(['blocked','scheduled'].includes(task.status)&&!early){showIslandToast('这件事还没到日子，或者要先做完前面的事哦');return false;}
-  if(early)task={...task,earlySourceId};
   saveExecutionDraft();
   switchMainSection('island');switchHomeGlobalView('exec');
   originalOpenExec(task.nodeType==='review'?'reflection':task.nodeType==='bounty'?'drill':task.nodeType==='evaluate'?'goal':task.nodeType);
@@ -30703,9 +30714,8 @@ function renderDomainExecution(node,saved,draft={}) {
   const hasProjectReview=Boolean(node?.projectId&&(getDomainState().nodesByProject[node.projectId]||[]).some(n=>n.nodeType==='review'&&n.status!=='archived'));
   const evalToReviewBtn=(saved&&isGoalEval&&hasProjectReview)?'<button class="ui-btn" onclick="openProjectReviewFromGoal('+escapeIslandText(JSON.stringify(node.projectId))+')">📝 前往项目复盘</button>':'';
   const reviewBridgeBtn=(saved&&node?.nodeType==='review'&&node.projectId)?'<button class="ui-btn" onclick="jumpToDomainSource('+escapeIslandText(JSON.stringify(node.projectId))+','+escapeIslandText(JSON.stringify(node.id))+')">🧭 回脑图派生下一阶段目标</button>':'';
-  const executionShortcut=isGoalEval
-    ?growthAction('📈 指标趋势','openNodeIndicatorTrends('+JSON.stringify(node.id)+')',true)
-    :earlyEvaluationButton(node?.id,'ui-btn');
+  const executionShortcut=(isGoalEval?growthAction('📈 指标趋势','openNodeIndicatorTrends('+JSON.stringify(node.id)+')',true):'')+
+    earlyEvaluationButton(node?.id,'ui-btn');
   const savedUnmet=Boolean(saved&&(saved.goalAchieved===false||saved.outcome==='unmet'));
   const submitLabel=saved?(isEvaluate?(savedUnmet?'📋 已记录：目标未达成':'✓ 已记录：目标已达成'):'✓ 已记录'):(isEvaluate?'提交评估结果':'提交并校验');
   const showFocusTimer=Number(p.plannedMinutes||0)>0||Number(saved?.focusSeconds||0)>0;
@@ -30741,12 +30751,13 @@ triggerGlobalCheckinClosedLoop=function(input){
   const state=getDomainState(),key=input?.taskInstanceId||input?.taskId||input?.taskKey,submissionDate=domainDate();
   const nodeId=key?.split('@')[0];const node=getDomainNode(nodeId);
   const resolved=resolveDomainTask(key);
-  const earlySourceId=evidenceSession?.taskId===resolved?.id?evidenceSession?.task.earlySourceId:'';
-  const allowedFromCheckin=earlySourceId&&availableEarlyEvaluations(earlySourceId,submissionDate).some(task=>task.id===resolved.id);
-  const allowEarlyEval=Boolean(allowedFromCheckin || (!earlySourceId&&input?.acceptance&&['goal','evaluate'].includes(node?.nodeType)&&resolved?.status==='scheduled'));
-  const task=allowEarlyEval?{...resolved,status:'ready',acceptance:true}:(resolved||(input?.acceptance&&['goal','evaluate'].includes(node?.nodeType)?{id:key,nodeId:node.id,projectId:node.projectId,pavilionId:node.pavilionId,date:node.plannedDate||domainDate(),title:node.title,status:'ready',acceptance:true}:null));
+  const earlySourceId=evidenceSession?.taskId===key?evidenceSession?.task.earlySourceId:'';
+  const early=earlySourceId&&availableEarlyEvaluations(earlySourceId,submissionDate).find(task=>task.id===key);
+  if(earlySourceId&&!early){showIslandToast('评估计划已变化，请重新选择。');return false;}
+  const allowEarlyEval=input?.acceptance&&['goal','evaluate'].includes(node?.nodeType)&&resolved?.status==='scheduled';
+  const task=early||(allowEarlyEval?{...resolved,status:'ready',acceptance:true}:(resolved||(input?.acceptance&&['goal','evaluate'].includes(node?.nodeType)?{id:key,nodeId:node.id,projectId:node.projectId,pavilionId:node.pavilionId,date:node.plannedDate||domainDate(),title:node.title,status:'ready',acceptance:true}:null)));
   if(!task)return false;
-  if(!resolved&&task.nodeId&&task.id!==taskInstanceId(task.nodeId,task.date)){showIslandToast('任务排期已变化，请返回计划重新打开。');return false;}
+  if(!early&&!resolved&&task.nodeId&&task.id!==taskInstanceId(task.nodeId,task.date)){showIslandToast('任务排期已变化，请返回计划重新打开。');return false;}
   if(task.projectId){
     const targetProj=state.projects.find(p=>p.id===task.projectId);
     if(!targetProj||targetProj.isArchived||targetProj.moduleRemoved||['archived','cancelled','paused','ended'].includes(targetProj.status)){
@@ -30771,7 +30782,7 @@ triggerGlobalCheckinClosedLoop=function(input){
   delete record.measurementDate;
   delete record.earlySourceNodeId;
   if(hasSeries)record.measurementDate=measurementDate;
-  if(allowedFromCheckin)record.earlySourceNodeId=earlySourceId;
+  if(early)record.earlySourceNodeId=earlySourceId;
   appendNodeCheckinRecord(state,source,record);
   source.updatedAt=record.completedAt;source.status='completed';
   delete state.drafts[task.id];const project=state.projects.find(p=>p.id===source.projectId);project.completedDays=[...new Set(state.records.filter(r=>r.projectId===project.id).map(r=>r.date))];
@@ -31136,14 +31147,18 @@ function renderPlanningNodeCard(node,deleteProtection){
   const status=type==='text'?'已读 '+(node.readCount||0)+' 次':locked?(type==='evaluate'?(evalUnmet?'🔒 已评估 · 目标未达成':'🔒 已评估 · 目标已达成'):'🔒 已打卡锁定 ('+records.length+'次)'):records.length?'已打卡 '+records.length+' 次':type==='goal'&&!node.isCheckinNode?'目标设定':!node.isCheckinNode?'信息沉淀':'尚未执行';
   const descriptionLabels={goal:'目标说明',drill:'核心攻坚要领',habit:'践行初衷',evaluate:'评估说明',review:'复盘标的与说明',custom:'任务说明'},descriptionHints={goal:'想达成什么？怎样才算真正掌握？',drill:'写下练习要点、关键步骤或易错提醒…',habit:'为什么坚持？在哪个场景落实？',evaluate:'说明本次对照目标如何实测判定…',review:'明确本次要回看的过程与问题…',custom:'说明任务背景和交付要求…'};
   let body='',footer='';
-  if(node.isCheckinNode&&!['goal','evaluate','text'].includes(type)){
-    body+='<div class="node-early-action">'+earlyEvaluationButton(node.id)+'</div>';
-  }
+  const early=earlyEvaluationButton(node.id);
+  if(early)body+='<div class="node-early-action">'+early+'</div>';
   if(records.length)body+=planningCardCheckinLedger(node,records);
   if(type!=='text')body+=planningCardSection(descriptionLabels[type]||'规划说明',planningCardArea(node,'description',p.description,descriptionHints[type],locked),'','node-card-description');
   if(type==='goal'){
-    const metrics=p.metrics.map(m=>'<div class="node-metric-row"><span>'+escapeIslandText(m.name)+'</span><strong>'+escapeIslandText(m.targetValue||'待设标准')+'</strong></div>').join('')||'<p class="node-card-empty">添加一个可以核验的通关指标。</p>';
-    body+=planningCardSection('🎯 量化通关指标',metrics,'<div class="node-indicator-actions">'+planningIndicatorTrendButton(node)+planningCardListButton(node,'metrics','编辑指标',locked)+'</div>','node-card-metrics');
+    const library=new Map(growthData().indicators.map(item=>[item.id,item]));
+    const metrics=p.metrics.map(m=>{
+      const definition=library.get(m.indicatorId);
+      return '<div class="node-metric-row"><span>'+escapeIslandText(m.name)+(definition?'<small class="node-library-reference">'+escapeIslandText(indicatorCaption(definition))+'</small>':'')+'</span><strong>'+escapeIslandText(m.targetValue||'待设标准')+'</strong></div>';
+    }).join('')||'<p class="node-card-empty">从指标库选用指标后，为这张卡填写目标值。</p>';
+    const libraryButton='<button type="button" class="node-trend-action node-library-button" onclick="'+planningCardAction('openIndicatorLibrary('+JSON.stringify(node.id)+')')+'">维护指标库</button>';
+    body+=planningCardSection('🎯 量化通关指标',metrics,'<div class="node-indicator-actions">'+libraryButton+planningIndicatorTrendButton(node)+planningCardListButton(node,'metrics','编辑指标',locked)+'</div>','node-card-metrics');
     body+=planningCardSection('📋 验收标准',planningCardArea(node,'acceptanceCriteria',p.acceptanceCriteria,'写明成果与验收方式…',locked),'','node-card-acceptance');
     const linkedEval=(getDomainState().nodesByProject[node.projectId]||[]).find(n=>n.nodeType==='evaluate'&&n.status!=='archived'&&resolveEvaluateGoalSource(n)?.id===node.id);
     footer=locked
@@ -32740,10 +32755,10 @@ function saveExecutionAttempt(){
   const input=collectDomainExecution(),state=getDomainState(),source=getDomainNode(session.nodeId),standard=session.planningNode||source;
   if(!source||!standard||session.task.bountyId){showIslandToast('挑战交付请使用原来的提交入口。');return false;}
   const project=state.projects.find(p=>p.id===source.projectId);
-  const directGoalAcceptance=Boolean(session.task?.acceptance&&['goal','evaluate'].includes(source.nodeType)&&project&&!project.isArchived&&!project.moduleRemoved&&!['archived','cancelled','paused','ended'].includes(project.status));
+  const directGoalAcceptance=Boolean(!session.task.earlySourceId&&session.task.acceptance&&['goal','evaluate'].includes(source.nodeType)&&project&&!project.isArchived&&!project.moduleRemoved&&!['archived','cancelled','paused','ended'].includes(project.status));
   const tasks=domainTasks();
   const early=session.task.earlySourceId&&availableEarlyEvaluations(session.task.earlySourceId,submissionDate).some(t=>t.id===session.taskId);
-  if(!directGoalAcceptance&&!early&&!tasks.some(t=>t.id===session.taskId&&t.status==='ready')){showIslandToast('计划已暂停或调整，请先回到计划。');return false;}
+  if(session.task.earlySourceId?!early:!directGoalAcceptance&&!tasks.some(t=>t.id===session.taskId&&t.status==='ready')){showIslandToast('计划已暂停或调整，请先回到计划。');return false;}
   const hasContent=input.reflection||input.media.length||input.focusSeconds>=1||Object.values(input.metricValues).some(v=>String(v).trim())||Object.values(input.checklistResults).some(Boolean)||Object.values(input.customFieldValues).some(v=>v!==''&&v!==undefined);
   if(!hasContent){showIslandToast('先留下一点实际尝试的内容。');return false;}
   const signature=JSON.stringify({...input,focusSeconds:Math.floor(input.focusSeconds)}),existing=state.records.find(r=>r.taskInstanceId===session.taskId&&r.outcome==='attempted'&&r.submissionSignature===signature);if(existing){showIslandToast('这次尝试已经记录。');return existing;}
@@ -36645,16 +36660,58 @@ function prepareIndicatorMetrics(metrics) {
   return '';
 }
 
-function openIndicatorDefinition(button) {
+function openIndicatorLibrary(nodeId = '') {
+  const node = nodeId && getDomainNode(nodeId);
+  const items = growthData().indicators;
+  const canBind = node?.nodeType === 'goal' && !isNodeCheckinLocked(node) && !evidenceSession;
+  const nodeArg = JSON.stringify(node?.id || '');
+  const rows = items.map(item => {
+    const args = nodeArg + ',' + JSON.stringify(item.id);
+    const selected = node?.cardPayload?.metrics?.some(metric => metric.indicatorId === item.id);
+    const kind = {score:'考试得分与满分',percent:'百分比',number:'数值'}[item.kind];
+    const attach = canBind ? growthAction(selected?'编辑卡片目标值':'选用并填写目标值','openGoalIndicatorBinding('+args+')',true) : '';
+    return '<article class="growth-story-card indicator-library-row"><div><h3>'+escapeIslandText(indicatorCaption(item))+'</h3><small>'+escapeIslandText(kind+(item.unit?' · '+item.unit:''))+'</small></div>'+
+      '<div class="indicator-library-actions">'+attach+growthAction('编辑指标','openIndicatorDefinition(null,'+args+')',true)+'</div></article>';
+  }).join('');
+  growthDialog('indicator-library','指标库',
+    (node ? '<p>目标卡 · '+escapeIslandText(node.title)+'</p>' : '')+
+    growthAction('新建指标','openIndicatorDefinition(null,'+nodeArg+')')+
+    (rows || '<p>指标库还没有内容。新建指标后，可在多张卡片上选用。</p>'));
+  return true;
+}
+
+function openGoalIndicatorBinding(nodeId, indicatorId) {
+  const node = getDomainNode(nodeId);
+  if (node?.nodeType !== 'goal' || node.projectId !== window.currentTertiaryProjId || !planningNodeEditable(nodeId)) return false;
+  closeGrowthDialog('indicator-library');
+  return editDomainList(nodeId,'metrics',indicatorId);
+}
+
+function indicatorUsed(id) {
+  const state = getDomainState();
+  return Object.values(state.nodesByProject).some(nodes => nodes.some(node => node.cardPayload.metrics?.some(metric => metric.indicatorId === id))) ||
+    state.records.some(record => record.metrics?.some(metric => metric.indicatorId === id) ||
+      record.sourceSnapshot?.cardPayload?.metrics?.some(metric => metric.indicatorId === id));
+}
+
+function openIndicatorDefinition(button, nodeId, indicatorId = '') {
   const select = button?.closest('.indicator-metric-binding')?.querySelector('select');
-  const modal = growthDialog('indicator-definition', '新建可复用指标',
-    growthInput('indicator-name', '测量什么', '', 'text') +
-    growthInput('indicator-subject', '学科或主题（选填）', '', 'text') +
-    growthInput('indicator-context', '考试类型或测量口径（选填）', '', 'text') +
-    '<label class="growth-field">记录方式<select id="indicator-kind"><option value="score">考试得分与满分（按得分率比较）</option><option value="percent">百分比</option><option value="number">其他数值</option></select></label>' +
-    growthInput('indicator-unit', '数值单位（选填，例如 次、分钟）', '', 'text') +
+  const current = indicatorId && growthData().indicators.find(item => item.id === indicatorId);
+  if (indicatorId && !current) return false;
+  const locked = current && indicatorUsed(indicatorId);
+  const modal = growthDialog('indicator-definition', current?'编辑指标':'新建可复用指标',
+    growthInput('indicator-name', '测量什么', current?.name || '', 'text') +
+    growthInput('indicator-subject', '学科或主题（选填）', current?.subject || '', 'text') +
+    growthInput('indicator-context', '考试类型或测量口径（选填）', current?.context || '', 'text') +
+    '<label class="growth-field">记录方式<select id="indicator-kind"'+(locked?' disabled':'')+'><option value="score">考试得分与满分（按得分率比较）</option><option value="percent">百分比</option><option value="number">其他数值</option></select></label>' +
+    growthInput('indicator-unit', '数值单位（选填，例如 次、分钟）', current?.kind==='number'?current.unit:'', 'text') +
+    (locked?'<p class="growth-muted">已有卡片或记录使用这个指标，记录方式和单位已固定。</p>':'')+
     '<p id="indicator-definition-error" role="alert"></p>' + growthAction('保存指标', 'saveIndicatorDefinition()'));
   modal.__indicatorSelect = select;
+  modal.__libraryNodeId = nodeId;
+  modal.__indicatorId = indicatorId;
+  if(current)modal.querySelector('#indicator-kind').value=current.kind;
+  if(locked)modal.querySelector('#indicator-unit').disabled=true;
   modal.querySelector('#indicator-name').focus();
 }
 
@@ -36670,10 +36727,26 @@ function saveIndicatorDefinition() {
     return false;
   }
   const items = growthData().indicators;
-  const same = items.find(item => ['name', 'subject', 'context', 'unit'].every(key =>
+  const current = modal.__indicatorId && items.find(item => item.id === modal.__indicatorId);
+  if (modal.__indicatorId && (!current || (indicatorUsed(current.id) && (kind !== current.kind || unit !== current.unit)))) {
+    error.textContent = '指标已被使用或数据已变化，无法更改计量方式或单位。';
+    return false;
+  }
+  const same = items.find(item => item.id !== current?.id && ['name', 'subject', 'context', 'unit'].every(key =>
     String(item[key] || '').normalize('NFKC').trim().toLowerCase() === {name, subject, context, unit}[key].normalize('NFKC').toLowerCase()) && item.kind === kind);
-  const indicator = same || {id: domainId('indicator'), name, subject, context, kind, unit, createdAt: new Date().toISOString()};
-  if (!same) {
+  if(current && same){
+    error.textContent='指标库中已有同名且口径相同的指标。';
+    return false;
+  }
+  const indicator = current || same || {id: domainId('indicator'), name, subject, context, kind, unit, createdAt: new Date().toISOString()};
+  if(current){
+    Object.assign(current,{name,subject,context,kind,unit});
+    if(window.currentTertiaryProjId){
+      saveCurrentProjectCanvasSnapshot();
+      renderDomainCanvas(window.currentTertiaryProjId);
+    }
+    notifyIslandStateChanged();
+  }else if (!same) {
     items.push(indicator);
     notifyIslandStateChanged();
   }
@@ -36686,6 +36759,8 @@ function saveIndicatorDefinition() {
       field.value = value;
     }
     applyIndicatorChoice(select);
+  } else if (modal.__libraryNodeId !== undefined) {
+    openIndicatorLibrary(modal.__libraryNodeId);
   } else openIndicatorTrends(indicator.id);
   return indicator;
 }
@@ -36778,7 +36853,7 @@ function openIndicatorTrends(indicatorId = '') {
   const indicator = items.find(item => item.id === indicatorId) || items[0];
   const modal = growthDialog('indicator-trends', '指标趋势',
     (indicator ? `<label class="growth-field">选择指标<select id="indicator-trend-choice" onchange="openIndicatorTrends(this.value)">${indicatorOptions(indicator.id)}</select></label>` : '') +
-    growthAction('新建指标', 'openIndicatorDefinition()', true) + '<div id="indicator-trend-content"></div>');
+    growthAction('维护指标库', 'openIndicatorLibrary()', true) + '<div id="indicator-trend-content"></div>');
   if (!indicator) {
     modal.querySelector('#indicator-trend-content').textContent = '目标卡和评估卡可以选用同一个指标，历次实测就会汇总到这里。';
     return true;
@@ -36824,7 +36899,7 @@ function openNodeIndicatorTrends(id) {
     ? growthAction('去关联指标','closeGrowthDialog("indicator-card-choice");jumpToDomainSource('+JSON.stringify(source.projectId)+','+JSON.stringify(source.id)+');editDomainList('+JSON.stringify(source.id)+',"metrics")',true)
     : '';
   growthDialog('indicator-card-choice','指标趋势','<p>这张卡片还没有关联可汇总的指标。给目标选用同一个指标后，就能在一张图上比较历次结果。</p>'+edit+
-    growthAction('查看指标库','closeGrowthDialog("indicator-card-choice");openIndicatorTrends()'));
+    growthAction('查看指标库','closeGrowthDialog("indicator-card-choice");openIndicatorLibrary('+JSON.stringify(node.id)+')'));
   return true;
 }
 
@@ -36932,16 +37007,51 @@ function availableEarlyEvaluations(nodeId, today = domainDate()) {
 }
 
 function earlyEvaluationButton(nodeId, className = 'node-secondary-action') {
-  if (!availableEarlyEvaluations(nodeId).length) return '';
-  return `<button type="button" class="${className}" onclick="event.stopPropagation();openEarlyEvaluation(${escapeIslandText(JSON.stringify(nodeId))})">提前评估</button>`;
+  if (!nodeId || !isEarlyEvaluationSource(getDomainNode(nodeId))) return '';
+  return `<button type="button" class="${className} early-evaluation-launcher" onclick="event.stopPropagation();showEarlyEvaluationChoices(${escapeIslandText(JSON.stringify(nodeId))})">提前评估</button>`;
 }
 
-function refreshPlanningEarlyEvaluationControls(world) {
-  for (const slot of world.querySelectorAll('.node-early-action')) {
-    const button = earlyEvaluationButton(slot.closest('.tertiary-card').id);
-    if (button && !slot.firstElementChild) slot.innerHTML = button;
-    else if (!button && slot.firstElementChild) slot.replaceChildren();
+function showEarlyEvaluationChoices(sourceId = '') {
+  const state = getDomainState();
+  const source = sourceId && getDomainNode(sourceId);
+  const project = state.projects.find(p => p.id === (source?.projectId || window.currentTertiaryProjId));
+  if (!project) return false;
+  const nodes = state.nodesByProject[project.id] || [];
+  if (source && availableEarlyEvaluations(sourceId).length) return openEarlyEvaluation(sourceId);
+  if (!source) {
+    const choices = new Map();
+    for (const node of nodes.filter(isEarlyEvaluationSource)) {
+      for (const task of availableEarlyEvaluations(node.id)) {
+        if (!choices.has(task.id)) choices.set(task.id, task);
+      }
+    }
+    if (choices.size) {
+      growthDialog('early-evaluation-choice','选择要提前评估的目标',[...choices.values()].map(task =>
+        growthAction(task.title+' · 计划 '+task.date,'openEarlyEvaluation('+JSON.stringify(task.earlySourceId)+','+JSON.stringify(task.id)+')',true)).join(''));
+      return true;
+    }
   }
+  const today = domainDate(), records = state.records;
+  const evaluations = nodes.filter(node => node.nodeType === 'evaluate' && node.status !== 'archived');
+  let message;
+  let action = '';
+  if (project.isArchived || project.moduleRemoved || ['archived','paused','ended','cancelled'].includes(project.status)) {
+    message = '项目当前已暂停、结束或归档。恢复项目后可提前评估。';
+  } else if (!evaluations.length) {
+    message = '这个项目还没有目标评估卡片。请先在脑图里新增「目标评估」，选择对应目标并设置评估日期。';
+    if (!evidenceSession && window.currentTertiaryProjId === project.id) {
+      action = growthAction('新增目标评估','closeGrowthDialog("early-evaluation-choice");openNodeCreator();selectNodeCreatorType("evaluate")');
+    }
+  } else if (!evaluations.some(node => !records.some(r => r.nodeId === node.id && r.projectId === project.id && r.validated))) {
+    message = '这个项目的目标评估都已提交。';
+  } else if (!evaluations.some(node => occurrenceDates(node, project, today).length && !records.some(r => r.nodeId === node.id && r.projectId === project.id && r.validated))) {
+    message = '尚未提交的评估已过计划日。可以在规划中调整评估日期。';
+  } else {
+    message = source ? '这张打卡卡片当前没有可提前提交的后续评估。请检查评估卡的日期和前置关系。'
+      : '请在脑图中添加前序打卡卡片，或检查现有卡片与评估卡的日期和前置关系。';
+  }
+  growthDialog('early-evaluation-choice','提前评估','<p>'+escapeIslandText(message)+'</p>'+action);
+  return true;
 }
 
 function openEarlyEvaluation(sourceId, selectedId = '') {

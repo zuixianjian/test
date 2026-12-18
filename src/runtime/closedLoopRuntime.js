@@ -112,7 +112,6 @@ saveCurrentProjectCanvasSnapshot=function(){
   const protection=projectNodeDeletionProtection(state,id,edges);
   window.PROJECT_CANVAS_STORE[id]={...existing,nodes,edges,cardsHtml:nodes.map(node=>domainNodeHtml(node,protection)).join('\n')};
   refreshPlanningNodeDeleteControls(id,protection);
-  refreshPlanningEarlyEvaluationControls(world);
 };
 enterTertiaryWorkspace=function(id){const project=getDomainState().projects.find(p=>p.id===id);if(!project){showIslandToast('请先选择有效项目');return false;}saveCurrentProjectCanvasSnapshot();currentWsPavilion=project.pavilion;currentWsSubView='gantt';renderDomainCanvas(id);document.getElementById('tertiary-crumb-leaf').textContent=project.title;switchMainSection('tertiary');initTertiaryWorkspace();return true;};
 function recordDomainHistory(){const id=window.currentTertiaryProjId;if(!id)return;const state=getDomainState();saveCurrentProjectCanvasSnapshot();const history=state.historyByProject[id]||(state.historyByProject[id]={undo:[],redo:[]});history.undo.push(JSON.parse(JSON.stringify({nodes:state.nodesByProject[id],edges:window.PROJECT_CANVAS_STORE[id]?.edges||[]})));if(history.undo.length>30)history.undo.shift();history.redo=[];}
@@ -210,30 +209,35 @@ handleDeleteActiveEdge=function(){
   if(target&&['前置','依赖','阻塞'].includes(edge.type)&&!window.TERTIARY_EDGES.some(e=>e.sourceId===edge.sourceId&&e.targetId===edge.targetId&&['前置','依赖','阻塞'].includes(e.type)))target.dependencies=target.dependencies.filter(id=>id!==edge.sourceId);
   document.getElementById('tertiary-edge-popover')?.classList.add('is-hidden');saveCurrentProjectCanvasSnapshot();renderTertiaryEdges();refreshDomainProjections();notifyIslandStateChanged();return true;
 };
-function editDomainList(id,key){
+function editDomainList(id,key,selectedIndicatorId=''){
   const node=getDomainNode(id),allowed=['metrics','checklist','improvementList','customFieldsSchema'];
   if(!node||!allowed.includes(key))return false;
   const list=node.cardPayload[key]||[];
   document.getElementById('domain-list-editor')?.remove();
   const modal=document.createElement('div');modal.className='domain-modal';modal.id='domain-list-editor';
-  modal.innerHTML='<div class="note-card-box"><h3>编辑'+({metrics:'通关指标',checklist:'防守清单',improvementList:'提升行动',customFieldsSchema:'填报项目'}[key])+'</h3><div id="domain-list-rows"></div><button class="ui-btn" id="domain-list-add">➕ 增加一项</button><div id="domain-list-error" role="alert"></div><button class="ui-btn primary" id="domain-list-save">保存</button><button class="ui-btn" onclick="document.getElementById(\'domain-list-editor\').remove()">取消</button></div>';
+  modal.innerHTML='<div class="note-card-box"><h3>编辑'+({metrics:'通关指标',checklist:'防守清单',improvementList:'提升行动',customFieldsSchema:'填报项目'}[key])+'</h3><div id="domain-list-rows"></div><button class="ui-btn" id="domain-list-add">'+(key==='metrics'?'➕ 增加指标':'➕ 增加一项')+'</button><div id="domain-list-error" role="alert"></div><button class="ui-btn primary" id="domain-list-save">保存</button><button class="ui-btn" onclick="document.getElementById(\'domain-list-editor\').remove()">取消</button></div>';
   (document.querySelector('.youth-island-plugin-root')||document.body).appendChild(modal);
   const rows=modal.querySelector('#domain-list-rows');
   const add=item=>{
     const row=document.createElement('div');row.className='domain-list-row';row.dataset.id=item.id||domainId('item');row.dataset.key=item.key||domainId('field');
     const flag=key==='improvementList'?'isChecked':'required';
-    row.innerHTML='<input class="domain-item-label" placeholder="名称或具体行动">'+(key==='metrics'?'<input class="domain-item-target" placeholder="目标值或文字验收标准">':'')+(key==='customFieldsSchema'?'<select class="domain-item-type"><option value="text">文字</option><option value="number">数字</option><option value="boolean">是/否</option><option value="date">日期</option></select>':'')+(key!=='metrics'?'<label><input class="domain-item-required" type="checkbox">'+(key==='improvementList'?'参与后续派生':key==='customFieldsSchema'?'必填':'必需')+'</label>':'')+'<button class="ui-btn">移除</button>';
+    row.innerHTML='<input class="domain-item-label" placeholder="名称或具体行动">'+(key==='metrics'?'<input class="domain-item-target" placeholder="目标值或文字验收标准">':'')+(key==='customFieldsSchema'?'<select class="domain-item-type"><option value="text">文字</option><option value="number">数字</option><option value="boolean">是/否</option><option value="date">日期</option></select>':'')+(key!=='metrics'?'<label><input class="domain-item-required" type="checkbox">'+(key==='improvementList'?'参与后续派生':key==='customFieldsSchema'?'必填':'必需')+'</label>':'')+'<button type="button" class="ui-btn domain-list-remove">移除</button>';
     if(key==='metrics')row.insertAdjacentHTML('afterbegin',indicatorMetricEditor(item,'edit'));
     row.querySelector('.domain-item-label').value=item.name||item.title||item.actionItem||item.label||'';
     if(key==='metrics')row.querySelector('.domain-item-target').value=item.targetValue||'';
     if(key==='customFieldsSchema')row.querySelector('select').value=item.type||'text';
     const checkbox=row.querySelector('input[type=checkbox]');if(checkbox)checkbox.checked=item[flag]!==false;
-    row.querySelector('button').onclick=()=>row.remove();rows.appendChild(row);
+    row.querySelector('.domain-list-remove').onclick=()=>row.remove();rows.appendChild(row);
+    const select=row.querySelector('[data-indicator-choice]');
+    if(select?.value)applyIndicatorChoice(select);
+    if(selectedIndicatorId&&item.indicatorId===selectedIndicatorId)row.querySelector('.domain-item-target').focus();
   };
-  (list.length?list:[{}]).forEach(add);modal.querySelector('#domain-list-add').onclick=()=>add({});
+  const items=selectedIndicatorId&&!list.some(item=>item.indicatorId===selectedIndicatorId)?[...list,{indicatorId:selectedIndicatorId}]:list;
+  (items.length?items:[{}]).forEach(add);modal.querySelector('#domain-list-add').onclick=()=>add({});
   modal.querySelector('#domain-list-save').onclick=()=>{
     if(!planningWriteAllowed())return;
     if(getDomainNode(id)!==node){modal.querySelector('#domain-list-error').textContent='节点已更新，请关闭并重新打开编辑器。';return;}
+    if(!planningNodeEditable(id))return;
     const parsed=Array.from(rows.children).map(row=>{
       const label=row.querySelector('.domain-item-label').value.trim(),id=row.dataset.id,indicatorId=row.querySelector('[data-indicator-choice]')?.value||'';if(!label&&!indicatorId)return null;
       const old=list.find(item=>item.id===id)||{};
@@ -249,6 +253,7 @@ function editDomainList(id,key){
     if(!parsed.length||key==='metrics'&&parsed.some(item=>!item.targetValue)){modal.querySelector('#domain-list-error').textContent='请至少填写一项，指标必须同时填写目标。';return;}
     recordDomainHistory();node.cardPayload[key]=parsed;renderDomainCanvas(node.projectId);saveCurrentProjectCanvasSnapshot();refreshDomainProjections();modal.remove();notifyIslandStateChanged();
   };
+  return true;
 }
 
 function openDomainEditor(title,text,onSave){document.getElementById('domain-editor')?.remove();const modal=document.createElement('div');modal.id='domain-editor';modal.className='domain-modal';modal.innerHTML='<div class="note-card-box"><h3>'+escapeIslandText(title)+'</h3><textarea id="domain-editor-text" style="width:100%;min-height:240px;"></textarea><div id="domain-editor-error" role="alert"></div><button class="ui-btn primary" id="domain-editor-save">保存</button><button class="ui-btn" onclick="document.getElementById(\'domain-editor\').remove()">取消</button></div>';document.querySelector('.youth-island-plugin-root')?.appendChild(modal)||document.body.appendChild(modal);modal.querySelector('textarea').value=text;modal.querySelector('#domain-editor-save').onclick=()=>{try{onSave(modal.querySelector('textarea').value);modal.remove();notifyIslandStateChanged();}catch(error){modal.querySelector('#domain-editor-error').textContent=error.message;}};}

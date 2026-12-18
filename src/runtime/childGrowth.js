@@ -118,10 +118,10 @@ function saveExecutionAttempt(){
   const input=collectDomainExecution(),state=getDomainState(),source=getDomainNode(session.nodeId),standard=session.planningNode||source;
   if(!source||!standard||session.task.bountyId){showIslandToast('挑战交付请使用原来的提交入口。');return false;}
   const project=state.projects.find(p=>p.id===source.projectId);
-  const directGoalAcceptance=Boolean(session.task?.acceptance&&['goal','evaluate'].includes(source.nodeType)&&project&&!project.isArchived&&!project.moduleRemoved&&!['archived','cancelled','paused','ended'].includes(project.status));
+  const directGoalAcceptance=Boolean(!session.task.earlySourceId&&session.task.acceptance&&['goal','evaluate'].includes(source.nodeType)&&project&&!project.isArchived&&!project.moduleRemoved&&!['archived','cancelled','paused','ended'].includes(project.status));
   const tasks=domainTasks();
   const early=session.task.earlySourceId&&availableEarlyEvaluations(session.task.earlySourceId,submissionDate).some(t=>t.id===session.taskId);
-  if(!directGoalAcceptance&&!early&&!tasks.some(t=>t.id===session.taskId&&t.status==='ready')){showIslandToast('计划已暂停或调整，请先回到计划。');return false;}
+  if(session.task.earlySourceId?!early:!directGoalAcceptance&&!tasks.some(t=>t.id===session.taskId&&t.status==='ready')){showIslandToast('计划已暂停或调整，请先回到计划。');return false;}
   const hasContent=input.reflection||input.media.length||input.focusSeconds>=1||Object.values(input.metricValues).some(v=>String(v).trim())||Object.values(input.checklistResults).some(Boolean)||Object.values(input.customFieldValues).some(v=>v!==''&&v!==undefined);
   if(!hasContent){showIslandToast('先留下一点实际尝试的内容。');return false;}
   const signature=JSON.stringify({...input,focusSeconds:Math.floor(input.focusSeconds)}),existing=state.records.find(r=>r.taskInstanceId===session.taskId&&r.outcome==='attempted'&&r.submissionSignature===signature);if(existing){showIslandToast('这次尝试已经记录。');return existing;}

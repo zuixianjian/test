@@ -100,14 +100,18 @@ function renderPlanningNodeCard(node,deleteProtection){
   const status=type==='text'?'已读 '+(node.readCount||0)+' 次':locked?(type==='evaluate'?(evalUnmet?'🔒 已评估 · 目标未达成':'🔒 已评估 · 目标已达成'):'🔒 已打卡锁定 ('+records.length+'次)'):records.length?'已打卡 '+records.length+' 次':type==='goal'&&!node.isCheckinNode?'目标设定':!node.isCheckinNode?'信息沉淀':'尚未执行';
   const descriptionLabels={goal:'目标说明',drill:'核心攻坚要领',habit:'践行初衷',evaluate:'评估说明',review:'复盘标的与说明',custom:'任务说明'},descriptionHints={goal:'想达成什么？怎样才算真正掌握？',drill:'写下练习要点、关键步骤或易错提醒…',habit:'为什么坚持？在哪个场景落实？',evaluate:'说明本次对照目标如何实测判定…',review:'明确本次要回看的过程与问题…',custom:'说明任务背景和交付要求…'};
   let body='',footer='';
-  if(node.isCheckinNode&&!['goal','evaluate','text'].includes(type)){
-    body+='<div class="node-early-action">'+earlyEvaluationButton(node.id)+'</div>';
-  }
+  const early=earlyEvaluationButton(node.id);
+  if(early)body+='<div class="node-early-action">'+early+'</div>';
   if(records.length)body+=planningCardCheckinLedger(node,records);
   if(type!=='text')body+=planningCardSection(descriptionLabels[type]||'规划说明',planningCardArea(node,'description',p.description,descriptionHints[type],locked),'','node-card-description');
   if(type==='goal'){
-    const metrics=p.metrics.map(m=>'<div class="node-metric-row"><span>'+escapeIslandText(m.name)+'</span><strong>'+escapeIslandText(m.targetValue||'待设标准')+'</strong></div>').join('')||'<p class="node-card-empty">添加一个可以核验的通关指标。</p>';
-    body+=planningCardSection('🎯 量化通关指标',metrics,'<div class="node-indicator-actions">'+planningIndicatorTrendButton(node)+planningCardListButton(node,'metrics','编辑指标',locked)+'</div>','node-card-metrics');
+    const library=new Map(growthData().indicators.map(item=>[item.id,item]));
+    const metrics=p.metrics.map(m=>{
+      const definition=library.get(m.indicatorId);
+      return '<div class="node-metric-row"><span>'+escapeIslandText(m.name)+(definition?'<small class="node-library-reference">'+escapeIslandText(indicatorCaption(definition))+'</small>':'')+'</span><strong>'+escapeIslandText(m.targetValue||'待设标准')+'</strong></div>';
+    }).join('')||'<p class="node-card-empty">从指标库选用指标后，为这张卡填写目标值。</p>';
+    const libraryButton='<button type="button" class="node-trend-action node-library-button" onclick="'+planningCardAction('openIndicatorLibrary('+JSON.stringify(node.id)+')')+'">维护指标库</button>';
+    body+=planningCardSection('🎯 量化通关指标',metrics,'<div class="node-indicator-actions">'+libraryButton+planningIndicatorTrendButton(node)+planningCardListButton(node,'metrics','编辑指标',locked)+'</div>','node-card-metrics');
     body+=planningCardSection('📋 验收标准',planningCardArea(node,'acceptanceCriteria',p.acceptanceCriteria,'写明成果与验收方式…',locked),'','node-card-acceptance');
     const linkedEval=(getDomainState().nodesByProject[node.projectId]||[]).find(n=>n.nodeType==='evaluate'&&n.status!=='archived'&&resolveEvaluateGoalSource(n)?.id===node.id);
     footer=locked

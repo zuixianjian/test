@@ -12620,5 +12620,9 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root .node-early-action:empty{ display: none; }
 .youth-island-plugin-root .execution-card-shortcuts{ display: flex; gap: 8px; margin-bottom: 8px; }
 .youth-island-plugin-root .node-indicator-actions{ display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.youth-island-plugin-root .node-library-reference{ display: block; margin-top: 3px; color: #6d5a41; }
+.youth-island-plugin-root .indicator-library-row{ margin-top: 10px; display: grid; gap: 8px; }
+.youth-island-plugin-root .indicator-library-actions{ display: flex; flex-wrap: wrap; gap: 6px; }
+.youth-island-plugin-root .domain-node-card button.node-library-button{ background: var(--node-soft)!important; }
 
 /* PRODUCT_CSS_END */

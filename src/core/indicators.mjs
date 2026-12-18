@@ -1,4 +1,4 @@
-import {domainRecordMatchesOccurrence, domainShift, domainValidDate, indicatorTarget, occurrenceDates, scheduleDomain, taskInstanceId} from './domain.mjs';
+import {domainValidDate, indicatorTarget, occurrenceDates, taskInstanceId} from './domain.mjs';
 
 export function collectIndicatorSeries(state, indicatorId) {
   const points = [], measuredGoals = new Set(), measuredNodes = new Set();
@@ -54,7 +54,7 @@ export function earlyEvaluationTargets(state, sourceId, today, edges = []) {
   if (!project || project.isArchived || project.moduleRemoved || ['archived', 'paused', 'ended', 'cancelled'].includes(project.status)) return [];
   const nodes = state.nodesByProject[project.id];
   const source = nodes.find(n => n.id === sourceId);
-  if (!source.isCheckinNode || source.status === 'archived' || ['goal', 'evaluate', 'text'].includes(source.nodeType)) return [];
+  if (!isEarlyEvaluationSource(source)) return [];
   const predecessors = new Map(nodes.map(node => [node.id, [...(node.dependencies || [])]]));
   for (const edge of edges) {
     if (predecessors.has(edge.sourceId) && ['前置','依赖','阻塞','包含','派生'].includes(edge.type)) {
@@ -68,23 +68,21 @@ export function earlyEvaluationTargets(state, sourceId, today, edges = []) {
   }
   const targets = [];
   const records=state.records||[];
-  let blockedToday;
   for (const evaluation of nodes) {
-    if (evaluation.nodeType !== 'evaluate' || !evaluation.isCheckinNode || evaluation.status === 'archived') continue;
+    if (evaluation.nodeType !== 'evaluate' || evaluation.status === 'archived') continue;
     const [date] = occurrenceDates(evaluation, project, today);
     if (!date || follows(sourceId, evaluation.id)) continue;
     const explicit = follows(evaluation.id, sourceId);
     if (!explicit && predecessors.get(evaluation.id).length) continue;
-    if (!occurrenceDates(source, project, null, explicit ? date : domainShift(date, -1)).length) continue;
+    if (!occurrenceDates(source, project, null, date).length) continue;
     const id=taskInstanceId(evaluation.id, date);
-    if (records.some(record => record.projectId === project.id && record.validated && domainRecordMatchesOccurrence(record, evaluation.id, date))) continue;
-    if (date===today) {
-      if (!explicit || !evaluation.dependencies?.length) continue;
-      blockedToday ??= new Set(scheduleDomain({...state,projects:[project]},today)
-        .filter(task=>task.date===today&&task.status==='blocked').map(task=>task.id));
-      if (!blockedToday.has(id)) continue;
-    }
-    targets.push({id, title: evaluation.title, date});
+    if (records.some(record => record.projectId === project.id && record.nodeId === evaluation.id && record.validated)) continue;
+    targets.push({id, nodeId:evaluation.id, projectId:project.id, pavilionId:evaluation.pavilionId,
+      nodeType:'evaluate', title:evaluation.title, date, status:'ready', earlySourceId:sourceId, acceptance:true});
   }
   return targets.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+export function isEarlyEvaluationSource(node) {
+  return Boolean(node?.isCheckinNode && node.status !== 'archived' && !['evaluate','text'].includes(node.nodeType));
 }

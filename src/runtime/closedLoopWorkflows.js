@@ -26,13 +26,13 @@ function refreshExecutionDateAccess(){
   const area=document.getElementById('domain-exec-errors');if(area)area.textContent='计划日 '+session.date+' 已过期，当前打卡项不可补卡。已有草稿和历史记录保留。';
 }
 function openDomainTask(key, earlySourceId = '') {
-  let task=resolveDomainTask(key);if(!task){showIslandToast('找不到对应任务，请刷新任务列表');return false;}
+  const early=earlySourceId&&availableEarlyEvaluations(earlySourceId).find(item=>item.id===key);
+  if(earlySourceId&&!early){showIslandToast('评估计划已变化，请重新选择。');return false;}
+  const task=early||resolveDomainTask(key);if(!task){showIslandToast('找不到对应任务，请刷新任务列表');return false;}
   if(task.historical)return openDomainRecord(task.recordId);
   if(task.bountyId&&typeof openBountyModal==='function'&&typeof selectDomainBounty==='function'){selectDomainBounty(task.bountyId);openBountyModal();return true;}
   if(task.status!=='completed'&&!requireExecutionDate(task))return false;
-  const early = earlySourceId && availableEarlyEvaluations(earlySourceId).some(item => item.id === task.id);
   if(['blocked','scheduled'].includes(task.status)&&!early){showIslandToast('这件事还没到日子，或者要先做完前面的事哦');return false;}
-  if(early)task={...task,earlySourceId};
   saveExecutionDraft();
   switchMainSection('island');switchHomeGlobalView('exec');
   originalOpenExec(task.nodeType==='review'?'reflection':task.nodeType==='bounty'?'drill':task.nodeType==='evaluate'?'goal':task.nodeType);
@@ -156,9 +156,8 @@ function renderDomainExecution(node,saved,draft={}) {
   const hasProjectReview=Boolean(node?.projectId&&(getDomainState().nodesByProject[node.projectId]||[]).some(n=>n.nodeType==='review'&&n.status!=='archived'));
   const evalToReviewBtn=(saved&&isGoalEval&&hasProjectReview)?'<button class="ui-btn" onclick="openProjectReviewFromGoal('+escapeIslandText(JSON.stringify(node.projectId))+')">📝 前往项目复盘</button>':'';
   const reviewBridgeBtn=(saved&&node?.nodeType==='review'&&node.projectId)?'<button class="ui-btn" onclick="jumpToDomainSource('+escapeIslandText(JSON.stringify(node.projectId))+','+escapeIslandText(JSON.stringify(node.id))+')">🧭 回脑图派生下一阶段目标</button>':'';
-  const executionShortcut=isGoalEval
-    ?growthAction('📈 指标趋势','openNodeIndicatorTrends('+JSON.stringify(node.id)+')',true)
-    :earlyEvaluationButton(node?.id,'ui-btn');
+  const executionShortcut=(isGoalEval?growthAction('📈 指标趋势','openNodeIndicatorTrends('+JSON.stringify(node.id)+')',true):'')+
+    earlyEvaluationButton(node?.id,'ui-btn');
   const savedUnmet=Boolean(saved&&(saved.goalAchieved===false||saved.outcome==='unmet'));
   const submitLabel=saved?(isEvaluate?(savedUnmet?'📋 已记录：目标未达成':'✓ 已记录：目标已达成'):'✓ 已记录'):(isEvaluate?'提交评估结果':'提交并校验');
   const showFocusTimer=Number(p.plannedMinutes||0)>0||Number(saved?.focusSeconds||0)>0;
@@ -194,12 +193,13 @@ triggerGlobalCheckinClosedLoop=function(input){
   const state=getDomainState(),key=input?.taskInstanceId||input?.taskId||input?.taskKey,submissionDate=domainDate();
   const nodeId=key?.split('@')[0];const node=getDomainNode(nodeId);
   const resolved=resolveDomainTask(key);
-  const earlySourceId=evidenceSession?.taskId===resolved?.id?evidenceSession?.task.earlySourceId:'';
-  const allowedFromCheckin=earlySourceId&&availableEarlyEvaluations(earlySourceId,submissionDate).some(task=>task.id===resolved.id);
-  const allowEarlyEval=Boolean(allowedFromCheckin || (!earlySourceId&&input?.acceptance&&['goal','evaluate'].includes(node?.nodeType)&&resolved?.status==='scheduled'));
-  const task=allowEarlyEval?{...resolved,status:'ready',acceptance:true}:(resolved||(input?.acceptance&&['goal','evaluate'].includes(node?.nodeType)?{id:key,nodeId:node.id,projectId:node.projectId,pavilionId:node.pavilionId,date:node.plannedDate||domainDate(),title:node.title,status:'ready',acceptance:true}:null));
+  const earlySourceId=evidenceSession?.taskId===key?evidenceSession?.task.earlySourceId:'';
+  const early=earlySourceId&&availableEarlyEvaluations(earlySourceId,submissionDate).find(task=>task.id===key);
+  if(earlySourceId&&!early){showIslandToast('评估计划已变化，请重新选择。');return false;}
+  const allowEarlyEval=input?.acceptance&&['goal','evaluate'].includes(node?.nodeType)&&resolved?.status==='scheduled';
+  const task=early||(allowEarlyEval?{...resolved,status:'ready',acceptance:true}:(resolved||(input?.acceptance&&['goal','evaluate'].includes(node?.nodeType)?{id:key,nodeId:node.id,projectId:node.projectId,pavilionId:node.pavilionId,date:node.plannedDate||domainDate(),title:node.title,status:'ready',acceptance:true}:null)));
   if(!task)return false;
-  if(!resolved&&task.nodeId&&task.id!==taskInstanceId(task.nodeId,task.date)){showIslandToast('任务排期已变化，请返回计划重新打开。');return false;}
+  if(!early&&!resolved&&task.nodeId&&task.id!==taskInstanceId(task.nodeId,task.date)){showIslandToast('任务排期已变化，请返回计划重新打开。');return false;}
   if(task.projectId){
     const targetProj=state.projects.find(p=>p.id===task.projectId);
     if(!targetProj||targetProj.isArchived||targetProj.moduleRemoved||['archived','cancelled','paused','ended'].includes(targetProj.status)){
@@ -224,7 +224,7 @@ triggerGlobalCheckinClosedLoop=function(input){
   delete record.measurementDate;
   delete record.earlySourceNodeId;
   if(hasSeries)record.measurementDate=measurementDate;
-  if(allowedFromCheckin)record.earlySourceNodeId=earlySourceId;
+  if(early)record.earlySourceNodeId=earlySourceId;
   appendNodeCheckinRecord(state,source,record);
   source.updatedAt=record.completedAt;source.status='completed';
   delete state.drafts[task.id];const project=state.projects.find(p=>p.id===source.projectId);project.completedDays=[...new Set(state.records.filter(r=>r.projectId===project.id).map(r=>r.date))];

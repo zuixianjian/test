@@ -1236,7 +1236,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.2 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.3 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -2438,6 +2438,10 @@ var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-pr
         <button type="button" class="exec-subview-tab a-my-island-graph-tool" onclick="openIndicatorTrends()">
           <span class="a-my-island-graph-tool-icon" aria-hidden="true">\u{1F4C8}</span>
           <span class="a-my-island-graph-tool-label">\u6307\u6807\u8D8B\u52BF</span>
+        </button>
+        <button type="button" class="exec-subview-tab a-my-island-graph-tool" onclick="showEarlyEvaluationChoices()">
+          <span class="a-my-island-graph-tool-icon" aria-hidden="true">\u{1F3C1}</span>
+          <span class="a-my-island-graph-tool-label">\u63D0\u524D\u8BC4\u4F30</span>
         </button>
         <button class="exec-subview-tab a-my-island-graph-tool" onclick="createImageEvidencePrompt()" title="\u63D2\u5165\u8BF4\u660E\u56FE\u7247\u6216\u8303\u4F8B\u7269\u8BC1">
           <span class="a-my-island-graph-tool-icon">\u{1F5BC}\uFE0F</span>
@@ -15127,7 +15131,7 @@ function bootPrototypeRuntime() {
       return [];
     const nodes = state.nodesByProject[project.id];
     const source = nodes.find((n) => n.id === sourceId);
-    if (!source.isCheckinNode || source.status === "archived" || ["goal", "evaluate", "text"].includes(source.nodeType))
+    if (!isEarlyEvaluationSource(source))
       return [];
     const predecessors = new Map(nodes.map((node) => [node.id, [...node.dependencies || []]]));
     for (const edge of edges) {
@@ -15143,9 +15147,8 @@ function bootPrototypeRuntime() {
     }
     const targets = [];
     const records = state.records || [];
-    let blockedToday;
     for (const evaluation of nodes) {
-      if (evaluation.nodeType !== "evaluate" || !evaluation.isCheckinNode || evaluation.status === "archived")
+      if (evaluation.nodeType !== "evaluate" || evaluation.status === "archived")
         continue;
       const [date] = occurrenceDates(evaluation, project, today);
       if (!date || follows2(sourceId, evaluation.id))
@@ -15153,21 +15156,28 @@ function bootPrototypeRuntime() {
       const explicit = follows2(evaluation.id, sourceId);
       if (!explicit && predecessors.get(evaluation.id).length)
         continue;
-      if (!occurrenceDates(source, project, null, explicit ? date : domainShift(date, -1)).length)
+      if (!occurrenceDates(source, project, null, date).length)
         continue;
       const id = taskInstanceId(evaluation.id, date);
-      if (records.some((record) => record.projectId === project.id && record.validated && domainRecordMatchesOccurrence(record, evaluation.id, date)))
+      if (records.some((record) => record.projectId === project.id && record.nodeId === evaluation.id && record.validated))
         continue;
-      if (date === today) {
-        if (!explicit || !evaluation.dependencies?.length)
-          continue;
-        blockedToday ?? (blockedToday = new Set(scheduleDomain({ ...state, projects: [project] }, today).filter((task) => task.date === today && task.status === "blocked").map((task) => task.id)));
-        if (!blockedToday.has(id))
-          continue;
-      }
-      targets.push({ id, title: evaluation.title, date });
+      targets.push({
+        id,
+        nodeId: evaluation.id,
+        projectId: project.id,
+        pavilionId: evaluation.pavilionId,
+        nodeType: "evaluate",
+        title: evaluation.title,
+        date,
+        status: "ready",
+        earlySourceId: sourceId,
+        acceptance: true
+      });
     }
     return targets.sort((a, b) => a.date.localeCompare(b.date));
+  }
+  function isEarlyEvaluationSource(node) {
+    return Boolean(node?.isCheckinNode && node.status !== "archived" && !["evaluate", "text"].includes(node.nodeType));
   }
   const projectStateLabels = { planned: "\u5F85\u89C4\u5212", pending: "\u5F85\u6267\u884C", exec: "\u8FDB\u884C\u4E2D", adjustment: "\u5F85\u8C03\u6574", paused: "\u5DF2\u6682\u505C", ended: "\u5DF2\u7ED3\u675F\u63A2\u7D22", done: "\u5DF2\u5B8C\u6210", archived: "\u5DF2\u5F52\u6863" };
   const projectRecordPlanDate = domainRecordPlanDate;
@@ -17830,7 +17840,6 @@ function bootPrototypeRuntime() {
     const protection = projectNodeDeletionProtection(state, id, edges);
     window2.PROJECT_CANVAS_STORE[id] = { ...existing, nodes, edges, cardsHtml: nodes.map((node) => domainNodeHtml(node, protection)).join("\n") };
     refreshPlanningNodeDeleteControls(id, protection);
-    refreshPlanningEarlyEvaluationControls(world);
   };
   enterTertiaryWorkspace = function(id) {
     const project = getDomainState().projects.find((p) => p.id === id);
@@ -18049,7 +18058,7 @@ function bootPrototypeRuntime() {
     notifyIslandStateChanged();
     return true;
   };
-  function editDomainList(id, key) {
+  function editDomainList(id, key, selectedIndicatorId = "") {
     const node = getDomainNode(id), allowed = ["metrics", "checklist", "improvementList", "customFieldsSchema"];
     if (!node || !allowed.includes(key))
       return false;
@@ -18058,7 +18067,7 @@ function bootPrototypeRuntime() {
     const modal = document.createElement("div");
     modal.className = "domain-modal";
     modal.id = "domain-list-editor";
-    modal.innerHTML = '<div class="note-card-box"><h3>\u7F16\u8F91' + { metrics: "\u901A\u5173\u6307\u6807", checklist: "\u9632\u5B88\u6E05\u5355", improvementList: "\u63D0\u5347\u884C\u52A8", customFieldsSchema: "\u586B\u62A5\u9879\u76EE" }[key] + `</h3><div id="domain-list-rows"></div><button class="ui-btn" id="domain-list-add">\u2795 \u589E\u52A0\u4E00\u9879</button><div id="domain-list-error" role="alert"></div><button class="ui-btn primary" id="domain-list-save">\u4FDD\u5B58</button><button class="ui-btn" onclick="document.getElementById('domain-list-editor').remove()">\u53D6\u6D88</button></div>`;
+    modal.innerHTML = '<div class="note-card-box"><h3>\u7F16\u8F91' + { metrics: "\u901A\u5173\u6307\u6807", checklist: "\u9632\u5B88\u6E05\u5355", improvementList: "\u63D0\u5347\u884C\u52A8", customFieldsSchema: "\u586B\u62A5\u9879\u76EE" }[key] + '</h3><div id="domain-list-rows"></div><button class="ui-btn" id="domain-list-add">' + (key === "metrics" ? "\u2795 \u589E\u52A0\u6307\u6807" : "\u2795 \u589E\u52A0\u4E00\u9879") + `</button><div id="domain-list-error" role="alert"></div><button class="ui-btn primary" id="domain-list-save">\u4FDD\u5B58</button><button class="ui-btn" onclick="document.getElementById('domain-list-editor').remove()">\u53D6\u6D88</button></div>`;
     (document.querySelector(".youth-island-plugin-root") || document.body).appendChild(modal);
     const rows = modal.querySelector("#domain-list-rows");
     const add = (item) => {
@@ -18067,7 +18076,7 @@ function bootPrototypeRuntime() {
       row.dataset.id = item.id || domainId2("item");
       row.dataset.key = item.key || domainId2("field");
       const flag = key === "improvementList" ? "isChecked" : "required";
-      row.innerHTML = '<input class="domain-item-label" placeholder="\u540D\u79F0\u6216\u5177\u4F53\u884C\u52A8">' + (key === "metrics" ? '<input class="domain-item-target" placeholder="\u76EE\u6807\u503C\u6216\u6587\u5B57\u9A8C\u6536\u6807\u51C6">' : "") + (key === "customFieldsSchema" ? '<select class="domain-item-type"><option value="text">\u6587\u5B57</option><option value="number">\u6570\u5B57</option><option value="boolean">\u662F/\u5426</option><option value="date">\u65E5\u671F</option></select>' : "") + (key !== "metrics" ? '<label><input class="domain-item-required" type="checkbox">' + (key === "improvementList" ? "\u53C2\u4E0E\u540E\u7EED\u6D3E\u751F" : key === "customFieldsSchema" ? "\u5FC5\u586B" : "\u5FC5\u9700") + "</label>" : "") + '<button class="ui-btn">\u79FB\u9664</button>';
+      row.innerHTML = '<input class="domain-item-label" placeholder="\u540D\u79F0\u6216\u5177\u4F53\u884C\u52A8">' + (key === "metrics" ? '<input class="domain-item-target" placeholder="\u76EE\u6807\u503C\u6216\u6587\u5B57\u9A8C\u6536\u6807\u51C6">' : "") + (key === "customFieldsSchema" ? '<select class="domain-item-type"><option value="text">\u6587\u5B57</option><option value="number">\u6570\u5B57</option><option value="boolean">\u662F/\u5426</option><option value="date">\u65E5\u671F</option></select>' : "") + (key !== "metrics" ? '<label><input class="domain-item-required" type="checkbox">' + (key === "improvementList" ? "\u53C2\u4E0E\u540E\u7EED\u6D3E\u751F" : key === "customFieldsSchema" ? "\u5FC5\u586B" : "\u5FC5\u9700") + "</label>" : "") + '<button type="button" class="ui-btn domain-list-remove">\u79FB\u9664</button>';
       if (key === "metrics")
         row.insertAdjacentHTML("afterbegin", indicatorMetricEditor(item, "edit"));
       row.querySelector(".domain-item-label").value = item.name || item.title || item.actionItem || item.label || "";
@@ -18078,10 +18087,16 @@ function bootPrototypeRuntime() {
       const checkbox = row.querySelector("input[type=checkbox]");
       if (checkbox)
         checkbox.checked = item[flag] !== false;
-      row.querySelector("button").onclick = () => row.remove();
+      row.querySelector(".domain-list-remove").onclick = () => row.remove();
       rows.appendChild(row);
+      const select = row.querySelector("[data-indicator-choice]");
+      if (select?.value)
+        applyIndicatorChoice(select);
+      if (selectedIndicatorId && item.indicatorId === selectedIndicatorId)
+        row.querySelector(".domain-item-target").focus();
     };
-    (list.length ? list : [{}]).forEach(add);
+    const items = selectedIndicatorId && !list.some((item) => item.indicatorId === selectedIndicatorId) ? [...list, { indicatorId: selectedIndicatorId }] : list;
+    (items.length ? items : [{}]).forEach(add);
     modal.querySelector("#domain-list-add").onclick = () => add({});
     modal.querySelector("#domain-list-save").onclick = () => {
       if (!planningWriteAllowed())
@@ -18090,6 +18105,8 @@ function bootPrototypeRuntime() {
         modal.querySelector("#domain-list-error").textContent = "\u8282\u70B9\u5DF2\u66F4\u65B0\uFF0C\u8BF7\u5173\u95ED\u5E76\u91CD\u65B0\u6253\u5F00\u7F16\u8F91\u5668\u3002";
         return;
       }
+      if (!planningNodeEditable(id))
+        return;
       const parsed = Array.from(rows.children).map((row) => {
         const label = row.querySelector(".domain-item-label").value.trim(), id2 = row.dataset.id, indicatorId = row.querySelector("[data-indicator-choice]")?.value || "";
         if (!label && !indicatorId)
@@ -18121,6 +18138,7 @@ function bootPrototypeRuntime() {
       modal.remove();
       notifyIslandStateChanged();
     };
+    return true;
   }
   function openDomainEditor(title, text, onSave) {
     document.getElementById("domain-editor")?.remove();
@@ -18390,7 +18408,12 @@ function bootPrototypeRuntime() {
       area.textContent = "\u8BA1\u5212\u65E5 " + session.date + " \u5DF2\u8FC7\u671F\uFF0C\u5F53\u524D\u6253\u5361\u9879\u4E0D\u53EF\u8865\u5361\u3002\u5DF2\u6709\u8349\u7A3F\u548C\u5386\u53F2\u8BB0\u5F55\u4FDD\u7559\u3002";
   }
   function openDomainTask(key, earlySourceId = "") {
-    let task = resolveDomainTask(key);
+    const early = earlySourceId && availableEarlyEvaluations(earlySourceId).find((item) => item.id === key);
+    if (earlySourceId && !early) {
+      showIslandToast("\u8BC4\u4F30\u8BA1\u5212\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9\u3002");
+      return false;
+    }
+    const task = early || resolveDomainTask(key);
     if (!task) {
       showIslandToast("\u627E\u4E0D\u5230\u5BF9\u5E94\u4EFB\u52A1\uFF0C\u8BF7\u5237\u65B0\u4EFB\u52A1\u5217\u8868");
       return false;
@@ -18404,13 +18427,10 @@ function bootPrototypeRuntime() {
     }
     if (task.status !== "completed" && !requireExecutionDate(task))
       return false;
-    const early = earlySourceId && availableEarlyEvaluations(earlySourceId).some((item) => item.id === task.id);
     if (["blocked", "scheduled"].includes(task.status) && !early) {
       showIslandToast("\u8FD9\u4EF6\u4E8B\u8FD8\u6CA1\u5230\u65E5\u5B50\uFF0C\u6216\u8005\u8981\u5148\u505A\u5B8C\u524D\u9762\u7684\u4E8B\u54E6");
       return false;
     }
-    if (early)
-      task = { ...task, earlySourceId };
     saveExecutionDraft();
     switchMainSection("island");
     switchHomeGlobalView("exec");
@@ -18571,7 +18591,7 @@ function bootPrototypeRuntime() {
     const hasProjectReview = Boolean(node?.projectId && (getDomainState().nodesByProject[node.projectId] || []).some((n) => n.nodeType === "review" && n.status !== "archived"));
     const evalToReviewBtn = saved && isGoalEval && hasProjectReview ? '<button class="ui-btn" onclick="openProjectReviewFromGoal(' + escapeIslandText(JSON.stringify(node.projectId)) + ')">\u{1F4DD} \u524D\u5F80\u9879\u76EE\u590D\u76D8</button>' : "";
     const reviewBridgeBtn = saved && node?.nodeType === "review" && node.projectId ? '<button class="ui-btn" onclick="jumpToDomainSource(' + escapeIslandText(JSON.stringify(node.projectId)) + "," + escapeIslandText(JSON.stringify(node.id)) + ')">\u{1F9ED} \u56DE\u8111\u56FE\u6D3E\u751F\u4E0B\u4E00\u9636\u6BB5\u76EE\u6807</button>' : "";
-    const executionShortcut = isGoalEval ? growthAction("\u{1F4C8} \u6307\u6807\u8D8B\u52BF", "openNodeIndicatorTrends(" + JSON.stringify(node.id) + ")", true) : earlyEvaluationButton(node?.id, "ui-btn");
+    const executionShortcut = (isGoalEval ? growthAction("\u{1F4C8} \u6307\u6807\u8D8B\u52BF", "openNodeIndicatorTrends(" + JSON.stringify(node.id) + ")", true) : "") + earlyEvaluationButton(node?.id, "ui-btn");
     const savedUnmet = Boolean(saved && (saved.goalAchieved === false || saved.outcome === "unmet"));
     const submitLabel = saved ? isEvaluate ? savedUnmet ? "\u{1F4CB} \u5DF2\u8BB0\u5F55\uFF1A\u76EE\u6807\u672A\u8FBE\u6210" : "\u2713 \u5DF2\u8BB0\u5F55\uFF1A\u76EE\u6807\u5DF2\u8FBE\u6210" : "\u2713 \u5DF2\u8BB0\u5F55" : isEvaluate ? "\u63D0\u4EA4\u8BC4\u4F30\u7ED3\u679C" : "\u63D0\u4EA4\u5E76\u6821\u9A8C";
     const showFocusTimer = Number(p.plannedMinutes || 0) > 0 || Number(saved?.focusSeconds || 0) > 0;
@@ -18655,13 +18675,17 @@ function bootPrototypeRuntime() {
     const nodeId = key?.split("@")[0];
     const node = getDomainNode(nodeId);
     const resolved = resolveDomainTask(key);
-    const earlySourceId = evidenceSession?.taskId === resolved?.id ? evidenceSession?.task.earlySourceId : "";
-    const allowedFromCheckin = earlySourceId && availableEarlyEvaluations(earlySourceId, submissionDate).some((task2) => task2.id === resolved.id);
-    const allowEarlyEval = Boolean(allowedFromCheckin || !earlySourceId && input?.acceptance && ["goal", "evaluate"].includes(node?.nodeType) && resolved?.status === "scheduled");
-    const task = allowEarlyEval ? { ...resolved, status: "ready", acceptance: true } : resolved || (input?.acceptance && ["goal", "evaluate"].includes(node?.nodeType) ? { id: key, nodeId: node.id, projectId: node.projectId, pavilionId: node.pavilionId, date: node.plannedDate || domainDate2(), title: node.title, status: "ready", acceptance: true } : null);
+    const earlySourceId = evidenceSession?.taskId === key ? evidenceSession?.task.earlySourceId : "";
+    const early = earlySourceId && availableEarlyEvaluations(earlySourceId, submissionDate).find((task2) => task2.id === key);
+    if (earlySourceId && !early) {
+      showIslandToast("\u8BC4\u4F30\u8BA1\u5212\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9\u3002");
+      return false;
+    }
+    const allowEarlyEval = input?.acceptance && ["goal", "evaluate"].includes(node?.nodeType) && resolved?.status === "scheduled";
+    const task = early || (allowEarlyEval ? { ...resolved, status: "ready", acceptance: true } : resolved || (input?.acceptance && ["goal", "evaluate"].includes(node?.nodeType) ? { id: key, nodeId: node.id, projectId: node.projectId, pavilionId: node.pavilionId, date: node.plannedDate || domainDate2(), title: node.title, status: "ready", acceptance: true } : null));
     if (!task)
       return false;
-    if (!resolved && task.nodeId && task.id !== taskInstanceId(task.nodeId, task.date)) {
+    if (!early && !resolved && task.nodeId && task.id !== taskInstanceId(task.nodeId, task.date)) {
       showIslandToast("\u4EFB\u52A1\u6392\u671F\u5DF2\u53D8\u5316\uFF0C\u8BF7\u8FD4\u56DE\u8BA1\u5212\u91CD\u65B0\u6253\u5F00\u3002");
       return false;
     }
@@ -18726,7 +18750,7 @@ function bootPrototypeRuntime() {
     delete record.earlySourceNodeId;
     if (hasSeries)
       record.measurementDate = measurementDate;
-    if (allowedFromCheckin)
+    if (early)
       record.earlySourceNodeId = earlySourceId;
     appendNodeCheckinRecord(state, source, record);
     source.updatedAt = record.completedAt;
@@ -19841,16 +19865,21 @@ function bootPrototypeRuntime() {
     const status = type === "text" ? "\u5DF2\u8BFB " + (node.readCount || 0) + " \u6B21" : locked ? type === "evaluate" ? evalUnmet ? "\u{1F512} \u5DF2\u8BC4\u4F30 \xB7 \u76EE\u6807\u672A\u8FBE\u6210" : "\u{1F512} \u5DF2\u8BC4\u4F30 \xB7 \u76EE\u6807\u5DF2\u8FBE\u6210" : "\u{1F512} \u5DF2\u6253\u5361\u9501\u5B9A (" + records.length + "\u6B21)" : records.length ? "\u5DF2\u6253\u5361 " + records.length + " \u6B21" : type === "goal" && !node.isCheckinNode ? "\u76EE\u6807\u8BBE\u5B9A" : !node.isCheckinNode ? "\u4FE1\u606F\u6C89\u6DC0" : "\u5C1A\u672A\u6267\u884C";
     const descriptionLabels = { goal: "\u76EE\u6807\u8BF4\u660E", drill: "\u6838\u5FC3\u653B\u575A\u8981\u9886", habit: "\u8DF5\u884C\u521D\u8877", evaluate: "\u8BC4\u4F30\u8BF4\u660E", review: "\u590D\u76D8\u6807\u7684\u4E0E\u8BF4\u660E", custom: "\u4EFB\u52A1\u8BF4\u660E" }, descriptionHints = { goal: "\u60F3\u8FBE\u6210\u4EC0\u4E48\uFF1F\u600E\u6837\u624D\u7B97\u771F\u6B63\u638C\u63E1\uFF1F", drill: "\u5199\u4E0B\u7EC3\u4E60\u8981\u70B9\u3001\u5173\u952E\u6B65\u9AA4\u6216\u6613\u9519\u63D0\u9192\u2026", habit: "\u4E3A\u4EC0\u4E48\u575A\u6301\uFF1F\u5728\u54EA\u4E2A\u573A\u666F\u843D\u5B9E\uFF1F", evaluate: "\u8BF4\u660E\u672C\u6B21\u5BF9\u7167\u76EE\u6807\u5982\u4F55\u5B9E\u6D4B\u5224\u5B9A\u2026", review: "\u660E\u786E\u672C\u6B21\u8981\u56DE\u770B\u7684\u8FC7\u7A0B\u4E0E\u95EE\u9898\u2026", custom: "\u8BF4\u660E\u4EFB\u52A1\u80CC\u666F\u548C\u4EA4\u4ED8\u8981\u6C42\u2026" };
     let body = "", footer = "";
-    if (node.isCheckinNode && !["goal", "evaluate", "text"].includes(type)) {
-      body += '<div class="node-early-action">' + earlyEvaluationButton(node.id) + "</div>";
-    }
+    const early = earlyEvaluationButton(node.id);
+    if (early)
+      body += '<div class="node-early-action">' + early + "</div>";
     if (records.length)
       body += planningCardCheckinLedger(node, records);
     if (type !== "text")
       body += planningCardSection(descriptionLabels[type] || "\u89C4\u5212\u8BF4\u660E", planningCardArea(node, "description", p.description, descriptionHints[type], locked), "", "node-card-description");
     if (type === "goal") {
-      const metrics = p.metrics.map((m) => '<div class="node-metric-row"><span>' + escapeIslandText(m.name) + "</span><strong>" + escapeIslandText(m.targetValue || "\u5F85\u8BBE\u6807\u51C6") + "</strong></div>").join("") || '<p class="node-card-empty">\u6DFB\u52A0\u4E00\u4E2A\u53EF\u4EE5\u6838\u9A8C\u7684\u901A\u5173\u6307\u6807\u3002</p>';
-      body += planningCardSection("\u{1F3AF} \u91CF\u5316\u901A\u5173\u6307\u6807", metrics, '<div class="node-indicator-actions">' + planningIndicatorTrendButton(node) + planningCardListButton(node, "metrics", "\u7F16\u8F91\u6307\u6807", locked) + "</div>", "node-card-metrics");
+      const library = new Map(growthData().indicators.map((item) => [item.id, item]));
+      const metrics = p.metrics.map((m) => {
+        const definition = library.get(m.indicatorId);
+        return '<div class="node-metric-row"><span>' + escapeIslandText(m.name) + (definition ? '<small class="node-library-reference">' + escapeIslandText(indicatorCaption(definition)) + "</small>" : "") + "</span><strong>" + escapeIslandText(m.targetValue || "\u5F85\u8BBE\u6807\u51C6") + "</strong></div>";
+      }).join("") || '<p class="node-card-empty">\u4ECE\u6307\u6807\u5E93\u9009\u7528\u6307\u6807\u540E\uFF0C\u4E3A\u8FD9\u5F20\u5361\u586B\u5199\u76EE\u6807\u503C\u3002</p>';
+      const libraryButton = '<button type="button" class="node-trend-action node-library-button" onclick="' + planningCardAction("openIndicatorLibrary(" + JSON.stringify(node.id) + ")") + '">\u7EF4\u62A4\u6307\u6807\u5E93</button>';
+      body += planningCardSection("\u{1F3AF} \u91CF\u5316\u901A\u5173\u6307\u6807", metrics, '<div class="node-indicator-actions">' + libraryButton + planningIndicatorTrendButton(node) + planningCardListButton(node, "metrics", "\u7F16\u8F91\u6307\u6807", locked) + "</div>", "node-card-metrics");
       body += planningCardSection("\u{1F4CB} \u9A8C\u6536\u6807\u51C6", planningCardArea(node, "acceptanceCriteria", p.acceptanceCriteria, "\u5199\u660E\u6210\u679C\u4E0E\u9A8C\u6536\u65B9\u5F0F\u2026", locked), "", "node-card-acceptance");
       const linkedEval = (getDomainState().nodesByProject[node.projectId] || []).find((n) => n.nodeType === "evaluate" && n.status !== "archived" && resolveEvaluateGoalSource(n)?.id === node.id);
       footer = locked ? '<span>\u{1F512} \u5DF2\u9A8C\u6536\u9501\u5B9A \xB7 \u4E0D\u53EF\u66F4\u6539</span><button type="button" class="node-secondary-action" onclick="' + planningCardAction("openProjectCheckinRecords(" + JSON.stringify(node.id) + ")") + '">\u{1F4CB} \u67E5\u770B\u8BB0\u5F55</button>' : linkedEval ? '<span>\u7531\u5BF9\u5E94\u76EE\u6807\u8BC4\u4F30\u5361\u5224\u5B9A\u8FBE\u6210</span><button type="button" class="node-primary-action" onclick="' + planningCardAction("openGoalAcceptance(" + JSON.stringify(linkedEval.id) + ")") + '">\u{1F3C1} \u524D\u5F80\u76EE\u6807\u8BC4\u4F30</button>' : '<span>\u8BBE\u5B9A\u76EE\u6807\u4E0E\u5B9E\u6D4B\u9A8C\u6536</span><button type="button" class="node-primary-action" onclick="' + planningCardAction("openGoalAcceptance(" + JSON.stringify(node.id) + ")") + '">\u{1F3AF} \u53BB\u76EE\u6807\u5224\u5B9A</button>';
@@ -23179,10 +23208,10 @@ function bootPrototypeRuntime() {
       return false;
     }
     const project = state.projects.find((p) => p.id === source.projectId);
-    const directGoalAcceptance = Boolean(session.task?.acceptance && ["goal", "evaluate"].includes(source.nodeType) && project && !project.isArchived && !project.moduleRemoved && !["archived", "cancelled", "paused", "ended"].includes(project.status));
+    const directGoalAcceptance = Boolean(!session.task.earlySourceId && session.task.acceptance && ["goal", "evaluate"].includes(source.nodeType) && project && !project.isArchived && !project.moduleRemoved && !["archived", "cancelled", "paused", "ended"].includes(project.status));
     const tasks = domainTasks();
     const early = session.task.earlySourceId && availableEarlyEvaluations(session.task.earlySourceId, submissionDate).some((t) => t.id === session.taskId);
-    if (!directGoalAcceptance && !early && !tasks.some((t) => t.id === session.taskId && t.status === "ready")) {
+    if (session.task.earlySourceId ? !early : !directGoalAcceptance && !tasks.some((t) => t.id === session.taskId && t.status === "ready")) {
       showIslandToast("\u8BA1\u5212\u5DF2\u6682\u505C\u6216\u8C03\u6574\uFF0C\u8BF7\u5148\u56DE\u5230\u8BA1\u5212\u3002");
       return false;
     }
@@ -28928,14 +28957,54 @@ function bootPrototypeRuntime() {
     }
     return "";
   }
-  function openIndicatorDefinition(button) {
+  function openIndicatorLibrary(nodeId = "") {
+    const node = nodeId && getDomainNode(nodeId);
+    const items = growthData().indicators;
+    const canBind = node?.nodeType === "goal" && !isNodeCheckinLocked(node) && !evidenceSession;
+    const nodeArg = JSON.stringify(node?.id || "");
+    const rows = items.map((item) => {
+      const args = nodeArg + "," + JSON.stringify(item.id);
+      const selected = node?.cardPayload?.metrics?.some((metric) => metric.indicatorId === item.id);
+      const kind = { score: "\u8003\u8BD5\u5F97\u5206\u4E0E\u6EE1\u5206", percent: "\u767E\u5206\u6BD4", number: "\u6570\u503C" }[item.kind];
+      const attach = canBind ? growthAction(selected ? "\u7F16\u8F91\u5361\u7247\u76EE\u6807\u503C" : "\u9009\u7528\u5E76\u586B\u5199\u76EE\u6807\u503C", "openGoalIndicatorBinding(" + args + ")", true) : "";
+      return '<article class="growth-story-card indicator-library-row"><div><h3>' + escapeIslandText(indicatorCaption(item)) + "</h3><small>" + escapeIslandText(kind + (item.unit ? " \xB7 " + item.unit : "")) + '</small></div><div class="indicator-library-actions">' + attach + growthAction("\u7F16\u8F91\u6307\u6807", "openIndicatorDefinition(null," + args + ")", true) + "</div></article>";
+    }).join("");
+    growthDialog(
+      "indicator-library",
+      "\u6307\u6807\u5E93",
+      (node ? "<p>\u76EE\u6807\u5361 \xB7 " + escapeIslandText(node.title) + "</p>" : "") + growthAction("\u65B0\u5EFA\u6307\u6807", "openIndicatorDefinition(null," + nodeArg + ")") + (rows || "<p>\u6307\u6807\u5E93\u8FD8\u6CA1\u6709\u5185\u5BB9\u3002\u65B0\u5EFA\u6307\u6807\u540E\uFF0C\u53EF\u5728\u591A\u5F20\u5361\u7247\u4E0A\u9009\u7528\u3002</p>")
+    );
+    return true;
+  }
+  function openGoalIndicatorBinding(nodeId, indicatorId) {
+    const node = getDomainNode(nodeId);
+    if (node?.nodeType !== "goal" || node.projectId !== window2.currentTertiaryProjId || !planningNodeEditable(nodeId))
+      return false;
+    closeGrowthDialog("indicator-library");
+    return editDomainList(nodeId, "metrics", indicatorId);
+  }
+  function indicatorUsed(id) {
+    const state = getDomainState();
+    return Object.values(state.nodesByProject).some((nodes) => nodes.some((node) => node.cardPayload.metrics?.some((metric) => metric.indicatorId === id))) || state.records.some((record) => record.metrics?.some((metric) => metric.indicatorId === id) || record.sourceSnapshot?.cardPayload?.metrics?.some((metric) => metric.indicatorId === id));
+  }
+  function openIndicatorDefinition(button, nodeId, indicatorId = "") {
     const select = button?.closest(".indicator-metric-binding")?.querySelector("select");
+    const current = indicatorId && growthData().indicators.find((item) => item.id === indicatorId);
+    if (indicatorId && !current)
+      return false;
+    const locked = current && indicatorUsed(indicatorId);
     const modal = growthDialog(
       "indicator-definition",
-      "\u65B0\u5EFA\u53EF\u590D\u7528\u6307\u6807",
-      growthInput("indicator-name", "\u6D4B\u91CF\u4EC0\u4E48", "", "text") + growthInput("indicator-subject", "\u5B66\u79D1\u6216\u4E3B\u9898\uFF08\u9009\u586B\uFF09", "", "text") + growthInput("indicator-context", "\u8003\u8BD5\u7C7B\u578B\u6216\u6D4B\u91CF\u53E3\u5F84\uFF08\u9009\u586B\uFF09", "", "text") + '<label class="growth-field">\u8BB0\u5F55\u65B9\u5F0F<select id="indicator-kind"><option value="score">\u8003\u8BD5\u5F97\u5206\u4E0E\u6EE1\u5206\uFF08\u6309\u5F97\u5206\u7387\u6BD4\u8F83\uFF09</option><option value="percent">\u767E\u5206\u6BD4</option><option value="number">\u5176\u4ED6\u6570\u503C</option></select></label>' + growthInput("indicator-unit", "\u6570\u503C\u5355\u4F4D\uFF08\u9009\u586B\uFF0C\u4F8B\u5982 \u6B21\u3001\u5206\u949F\uFF09", "", "text") + '<p id="indicator-definition-error" role="alert"></p>' + growthAction("\u4FDD\u5B58\u6307\u6807", "saveIndicatorDefinition()")
+      current ? "\u7F16\u8F91\u6307\u6807" : "\u65B0\u5EFA\u53EF\u590D\u7528\u6307\u6807",
+      growthInput("indicator-name", "\u6D4B\u91CF\u4EC0\u4E48", current?.name || "", "text") + growthInput("indicator-subject", "\u5B66\u79D1\u6216\u4E3B\u9898\uFF08\u9009\u586B\uFF09", current?.subject || "", "text") + growthInput("indicator-context", "\u8003\u8BD5\u7C7B\u578B\u6216\u6D4B\u91CF\u53E3\u5F84\uFF08\u9009\u586B\uFF09", current?.context || "", "text") + '<label class="growth-field">\u8BB0\u5F55\u65B9\u5F0F<select id="indicator-kind"' + (locked ? " disabled" : "") + '><option value="score">\u8003\u8BD5\u5F97\u5206\u4E0E\u6EE1\u5206\uFF08\u6309\u5F97\u5206\u7387\u6BD4\u8F83\uFF09</option><option value="percent">\u767E\u5206\u6BD4</option><option value="number">\u5176\u4ED6\u6570\u503C</option></select></label>' + growthInput("indicator-unit", "\u6570\u503C\u5355\u4F4D\uFF08\u9009\u586B\uFF0C\u4F8B\u5982 \u6B21\u3001\u5206\u949F\uFF09", current?.kind === "number" ? current.unit : "", "text") + (locked ? '<p class="growth-muted">\u5DF2\u6709\u5361\u7247\u6216\u8BB0\u5F55\u4F7F\u7528\u8FD9\u4E2A\u6307\u6807\uFF0C\u8BB0\u5F55\u65B9\u5F0F\u548C\u5355\u4F4D\u5DF2\u56FA\u5B9A\u3002</p>' : "") + '<p id="indicator-definition-error" role="alert"></p>' + growthAction("\u4FDD\u5B58\u6307\u6807", "saveIndicatorDefinition()")
     );
     modal.__indicatorSelect = select;
+    modal.__libraryNodeId = nodeId;
+    modal.__indicatorId = indicatorId;
+    if (current)
+      modal.querySelector("#indicator-kind").value = current.kind;
+    if (locked)
+      modal.querySelector("#indicator-unit").disabled = true;
     modal.querySelector("#indicator-name").focus();
   }
   function saveIndicatorDefinition() {
@@ -28951,9 +29020,25 @@ function bootPrototypeRuntime() {
       return false;
     }
     const items = growthData().indicators;
-    const same = items.find((item) => ["name", "subject", "context", "unit"].every((key) => String(item[key] || "").normalize("NFKC").trim().toLowerCase() === { name, subject, context, unit }[key].normalize("NFKC").toLowerCase()) && item.kind === kind);
-    const indicator = same || { id: domainId2("indicator"), name, subject, context, kind, unit, createdAt: (/* @__PURE__ */ new Date()).toISOString() };
-    if (!same) {
+    const current = modal.__indicatorId && items.find((item) => item.id === modal.__indicatorId);
+    if (modal.__indicatorId && (!current || indicatorUsed(current.id) && (kind !== current.kind || unit !== current.unit))) {
+      error.textContent = "\u6307\u6807\u5DF2\u88AB\u4F7F\u7528\u6216\u6570\u636E\u5DF2\u53D8\u5316\uFF0C\u65E0\u6CD5\u66F4\u6539\u8BA1\u91CF\u65B9\u5F0F\u6216\u5355\u4F4D\u3002";
+      return false;
+    }
+    const same = items.find((item) => item.id !== current?.id && ["name", "subject", "context", "unit"].every((key) => String(item[key] || "").normalize("NFKC").trim().toLowerCase() === { name, subject, context, unit }[key].normalize("NFKC").toLowerCase()) && item.kind === kind);
+    if (current && same) {
+      error.textContent = "\u6307\u6807\u5E93\u4E2D\u5DF2\u6709\u540C\u540D\u4E14\u53E3\u5F84\u76F8\u540C\u7684\u6307\u6807\u3002";
+      return false;
+    }
+    const indicator = current || same || { id: domainId2("indicator"), name, subject, context, kind, unit, createdAt: (/* @__PURE__ */ new Date()).toISOString() };
+    if (current) {
+      Object.assign(current, { name, subject, context, kind, unit });
+      if (window2.currentTertiaryProjId) {
+        saveCurrentProjectCanvasSnapshot();
+        renderDomainCanvas(window2.currentTertiaryProjId);
+      }
+      notifyIslandStateChanged();
+    } else if (!same) {
       items.push(indicator);
       notifyIslandStateChanged();
     }
@@ -28966,6 +29051,8 @@ function bootPrototypeRuntime() {
         field.value = value;
       }
       applyIndicatorChoice(select);
+    } else if (modal.__libraryNodeId !== void 0) {
+      openIndicatorLibrary(modal.__libraryNodeId);
     } else
       openIndicatorTrends(indicator.id);
     return indicator;
@@ -29066,7 +29153,7 @@ function bootPrototypeRuntime() {
     const modal = growthDialog(
       "indicator-trends",
       "\u6307\u6807\u8D8B\u52BF",
-      (indicator ? `<label class="growth-field">\u9009\u62E9\u6307\u6807<select id="indicator-trend-choice" onchange="openIndicatorTrends(this.value)">${indicatorOptions(indicator.id)}</select></label>` : "") + growthAction("\u65B0\u5EFA\u6307\u6807", "openIndicatorDefinition()", true) + '<div id="indicator-trend-content"></div>'
+      (indicator ? `<label class="growth-field">\u9009\u62E9\u6307\u6807<select id="indicator-trend-choice" onchange="openIndicatorTrends(this.value)">${indicatorOptions(indicator.id)}</select></label>` : "") + growthAction("\u7EF4\u62A4\u6307\u6807\u5E93", "openIndicatorLibrary()", true) + '<div id="indicator-trend-content"></div>'
     );
     if (!indicator) {
       modal.querySelector("#indicator-trend-content").textContent = "\u76EE\u6807\u5361\u548C\u8BC4\u4F30\u5361\u53EF\u4EE5\u9009\u7528\u540C\u4E00\u4E2A\u6307\u6807\uFF0C\u5386\u6B21\u5B9E\u6D4B\u5C31\u4F1A\u6C47\u603B\u5230\u8FD9\u91CC\u3002";
@@ -29104,7 +29191,7 @@ function bootPrototypeRuntime() {
     const goal = node.nodeType === "evaluate" ? resolveEvaluateGoalSource(node) : null;
     const source = goal && (node.cardPayload.inheritGoalMetrics || !node.cardPayload.metrics.length) ? goal : node;
     const edit = editable && !isNodeCheckinLocked(source) ? growthAction("\u53BB\u5173\u8054\u6307\u6807", 'closeGrowthDialog("indicator-card-choice");jumpToDomainSource(' + JSON.stringify(source.projectId) + "," + JSON.stringify(source.id) + ");editDomainList(" + JSON.stringify(source.id) + ',"metrics")', true) : "";
-    growthDialog("indicator-card-choice", "\u6307\u6807\u8D8B\u52BF", "<p>\u8FD9\u5F20\u5361\u7247\u8FD8\u6CA1\u6709\u5173\u8054\u53EF\u6C47\u603B\u7684\u6307\u6807\u3002\u7ED9\u76EE\u6807\u9009\u7528\u540C\u4E00\u4E2A\u6307\u6807\u540E\uFF0C\u5C31\u80FD\u5728\u4E00\u5F20\u56FE\u4E0A\u6BD4\u8F83\u5386\u6B21\u7ED3\u679C\u3002</p>" + edit + growthAction("\u67E5\u770B\u6307\u6807\u5E93", 'closeGrowthDialog("indicator-card-choice");openIndicatorTrends()'));
+    growthDialog("indicator-card-choice", "\u6307\u6807\u8D8B\u52BF", "<p>\u8FD9\u5F20\u5361\u7247\u8FD8\u6CA1\u6709\u5173\u8054\u53EF\u6C47\u603B\u7684\u6307\u6807\u3002\u7ED9\u76EE\u6807\u9009\u7528\u540C\u4E00\u4E2A\u6307\u6807\u540E\uFF0C\u5C31\u80FD\u5728\u4E00\u5F20\u56FE\u4E0A\u6BD4\u8F83\u5386\u6B21\u7ED3\u679C\u3002</p>" + edit + growthAction("\u67E5\u770B\u6307\u6807\u5E93", 'closeGrowthDialog("indicator-card-choice");openIndicatorLibrary(' + JSON.stringify(node.id) + ")"));
     return true;
   }
   function openPlanningIndicatorTrends(metrics) {
@@ -29234,18 +29321,52 @@ function bootPrototypeRuntime() {
     return node ? earlyEvaluationTargets(getDomainState(), nodeId, today, window2.PROJECT_CANVAS_STORE[node.projectId]?.edges || []) : [];
   }
   function earlyEvaluationButton(nodeId, className = "node-secondary-action") {
-    if (!availableEarlyEvaluations(nodeId).length)
+    if (!nodeId || !isEarlyEvaluationSource(getDomainNode(nodeId)))
       return "";
-    return `<button type="button" class="${className}" onclick="event.stopPropagation();openEarlyEvaluation(${escapeIslandText(JSON.stringify(nodeId))})">\u63D0\u524D\u8BC4\u4F30</button>`;
+    return `<button type="button" class="${className} early-evaluation-launcher" onclick="event.stopPropagation();showEarlyEvaluationChoices(${escapeIslandText(JSON.stringify(nodeId))})">\u63D0\u524D\u8BC4\u4F30</button>`;
   }
-  function refreshPlanningEarlyEvaluationControls(world) {
-    for (const slot of world.querySelectorAll(".node-early-action")) {
-      const button = earlyEvaluationButton(slot.closest(".tertiary-card").id);
-      if (button && !slot.firstElementChild)
-        slot.innerHTML = button;
-      else if (!button && slot.firstElementChild)
-        slot.replaceChildren();
+  function showEarlyEvaluationChoices(sourceId = "") {
+    const state = getDomainState();
+    const source = sourceId && getDomainNode(sourceId);
+    const project = state.projects.find((p) => p.id === (source?.projectId || window2.currentTertiaryProjId));
+    if (!project)
+      return false;
+    const nodes = state.nodesByProject[project.id] || [];
+    if (source && availableEarlyEvaluations(sourceId).length)
+      return openEarlyEvaluation(sourceId);
+    if (!source) {
+      const choices = /* @__PURE__ */ new Map();
+      for (const node of nodes.filter(isEarlyEvaluationSource)) {
+        for (const task of availableEarlyEvaluations(node.id)) {
+          if (!choices.has(task.id))
+            choices.set(task.id, task);
+        }
+      }
+      if (choices.size) {
+        growthDialog("early-evaluation-choice", "\u9009\u62E9\u8981\u63D0\u524D\u8BC4\u4F30\u7684\u76EE\u6807", [...choices.values()].map((task) => growthAction(task.title + " \xB7 \u8BA1\u5212 " + task.date, "openEarlyEvaluation(" + JSON.stringify(task.earlySourceId) + "," + JSON.stringify(task.id) + ")", true)).join(""));
+        return true;
+      }
     }
+    const today = domainDate2(), records = state.records;
+    const evaluations = nodes.filter((node) => node.nodeType === "evaluate" && node.status !== "archived");
+    let message;
+    let action = "";
+    if (project.isArchived || project.moduleRemoved || ["archived", "paused", "ended", "cancelled"].includes(project.status)) {
+      message = "\u9879\u76EE\u5F53\u524D\u5DF2\u6682\u505C\u3001\u7ED3\u675F\u6216\u5F52\u6863\u3002\u6062\u590D\u9879\u76EE\u540E\u53EF\u63D0\u524D\u8BC4\u4F30\u3002";
+    } else if (!evaluations.length) {
+      message = "\u8FD9\u4E2A\u9879\u76EE\u8FD8\u6CA1\u6709\u76EE\u6807\u8BC4\u4F30\u5361\u7247\u3002\u8BF7\u5148\u5728\u8111\u56FE\u91CC\u65B0\u589E\u300C\u76EE\u6807\u8BC4\u4F30\u300D\uFF0C\u9009\u62E9\u5BF9\u5E94\u76EE\u6807\u5E76\u8BBE\u7F6E\u8BC4\u4F30\u65E5\u671F\u3002";
+      if (!evidenceSession && window2.currentTertiaryProjId === project.id) {
+        action = growthAction("\u65B0\u589E\u76EE\u6807\u8BC4\u4F30", 'closeGrowthDialog("early-evaluation-choice");openNodeCreator();selectNodeCreatorType("evaluate")');
+      }
+    } else if (!evaluations.some((node) => !records.some((r) => r.nodeId === node.id && r.projectId === project.id && r.validated))) {
+      message = "\u8FD9\u4E2A\u9879\u76EE\u7684\u76EE\u6807\u8BC4\u4F30\u90FD\u5DF2\u63D0\u4EA4\u3002";
+    } else if (!evaluations.some((node) => occurrenceDates(node, project, today).length && !records.some((r) => r.nodeId === node.id && r.projectId === project.id && r.validated))) {
+      message = "\u5C1A\u672A\u63D0\u4EA4\u7684\u8BC4\u4F30\u5DF2\u8FC7\u8BA1\u5212\u65E5\u3002\u53EF\u4EE5\u5728\u89C4\u5212\u4E2D\u8C03\u6574\u8BC4\u4F30\u65E5\u671F\u3002";
+    } else {
+      message = source ? "\u8FD9\u5F20\u6253\u5361\u5361\u7247\u5F53\u524D\u6CA1\u6709\u53EF\u63D0\u524D\u63D0\u4EA4\u7684\u540E\u7EED\u8BC4\u4F30\u3002\u8BF7\u68C0\u67E5\u8BC4\u4F30\u5361\u7684\u65E5\u671F\u548C\u524D\u7F6E\u5173\u7CFB\u3002" : "\u8BF7\u5728\u8111\u56FE\u4E2D\u6DFB\u52A0\u524D\u5E8F\u6253\u5361\u5361\u7247\uFF0C\u6216\u68C0\u67E5\u73B0\u6709\u5361\u7247\u4E0E\u8BC4\u4F30\u5361\u7684\u65E5\u671F\u548C\u524D\u7F6E\u5173\u7CFB\u3002";
+    }
+    growthDialog("early-evaluation-choice", "\u63D0\u524D\u8BC4\u4F30", "<p>" + escapeIslandText(message) + "</p>" + action);
+    return true;
   }
   function openEarlyEvaluation(sourceId, selectedId = "") {
     const options = availableEarlyEvaluations(sourceId);
@@ -30093,6 +30214,8 @@ function bootPrototypeRuntime() {
     window2.earlyEvaluationTargets = earlyEvaluationTargets;
   if (typeof follows === "function")
     window2.follows = follows;
+  if (typeof isEarlyEvaluationSource === "function")
+    window2.isEarlyEvaluationSource = isEarlyEvaluationSource;
   if (typeof projectStateKey === "function")
     window2.projectStateKey = projectStateKey;
   if (typeof projectBelongsToModule === "function")
@@ -31277,6 +31400,12 @@ function bootPrototypeRuntime() {
     window2.applyIndicatorChoice = applyIndicatorChoice;
   if (typeof prepareIndicatorMetrics === "function")
     window2.prepareIndicatorMetrics = prepareIndicatorMetrics;
+  if (typeof openIndicatorLibrary === "function")
+    window2.openIndicatorLibrary = openIndicatorLibrary;
+  if (typeof openGoalIndicatorBinding === "function")
+    window2.openGoalIndicatorBinding = openGoalIndicatorBinding;
+  if (typeof indicatorUsed === "function")
+    window2.indicatorUsed = indicatorUsed;
   if (typeof openIndicatorDefinition === "function")
     window2.openIndicatorDefinition = openIndicatorDefinition;
   if (typeof saveIndicatorDefinition === "function")
@@ -31309,8 +31438,8 @@ function bootPrototypeRuntime() {
     window2.availableEarlyEvaluations = availableEarlyEvaluations;
   if (typeof earlyEvaluationButton === "function")
     window2.earlyEvaluationButton = earlyEvaluationButton;
-  if (typeof refreshPlanningEarlyEvaluationControls === "function")
-    window2.refreshPlanningEarlyEvaluationControls = refreshPlanningEarlyEvaluationControls;
+  if (typeof showEarlyEvaluationChoices === "function")
+    window2.showEarlyEvaluationChoices = showEarlyEvaluationChoices;
   if (typeof openEarlyEvaluation === "function")
     window2.openEarlyEvaluation = openEarlyEvaluation;
   if (typeof USER_PROFILE_STATE !== "undefined")
