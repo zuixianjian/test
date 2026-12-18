@@ -56,27 +56,6 @@ updateDomainNode=function(id,...rest){if(planningNodeEditable(id))return boundar
 updateDomainDependencies=function(id,...rest){if(planningNodeEditable(id))return boundaryUpdateDependencies(id,...rest);return false;};
 editDomainList=function(id,...rest){if(planningNodeEditable(id))return boundaryEditList(id,...rest);return false;};
 createTertiaryCustomPlanningCard=function(...args){if(planningWriteAllowed())return boundaryCreateNode(...args);return null;};
-const boundaryDerive=deriveNodesFromReflectionCard;
-deriveNodesFromReflectionCard=function(id,event){
-  if(!planningWriteAllowed())return false;
-  const source=getDomainNode(id),state=getDomainState(),record=[...state.records].reverse().find(r=>r.nodeId===id&&r.validated&&r.improvementList?.length);
-  if(!source||!record)return boundaryDerive(id,event);
-  event?.stopPropagation();const project=state.projects.find(p=>p.id===source.projectId),nodes=state.nodesByProject[project.id];let count=0;
-  recordDomainHistory();
-  source.groupId=source.groupId||domainId('group');source.groupRoot=id;
-  for(const action of record.improvementList.filter(i=>i.isChecked!==false&&i.actionItem?.trim())){
-    if(nodes.some(n=>n.cardPayload.derivedFrom?.recordId===record.id&&n.cardPayload.derivedFrom?.actionId===action.id))continue;
-    const date=project.startDate>domainDate()?project.startDate:domainDate();if(project.endDate<date)project.endDate=date;
-    const child=domainNode({title:action.actionItem.slice(0,30),nodeType:'drill',plannedDate:date,groupId:source.groupId,groupRoot:id,cardPayload:{description:action.actionItem,plannedMinutes:20,evidenceType:'photo',derivedFrom:{nodeId:id,recordId:record.id,actionId:action.id}}},project);
-    child.canvasPosition={x:source.canvasPosition.x+400,y:source.canvasPosition.y+count*400};nodes.push(child);
-    const store=window.PROJECT_CANVAS_STORE[project.id]||(window.PROJECT_CANVAS_STORE[project.id]={nodes,edges:[],cardsHtml:''});
-    store.edges=Array.isArray(store.edges)?store.edges:[];
-    store.edges.push({id:domainId('edge'),sourceId:id,targetId:child.id,type:'派生',label:'复盘后续规划'});count++;
-  }
-  syncProjectDerivedDates(project,nodes);
-  renderDomainCanvas(project.id);saveCurrentProjectCanvasSnapshot();refreshDomainProjections();
-  if(count)domainEvent('review.derived',id,'基于已保存复盘创建 '+count+' 项后续规划',{projectId:project.id,recordId:record.id});else showIslandToast('该复盘行动已创建后续规划');return count;
-};
 const boundaryEnterPlanning=enterTertiaryWorkspace,boundarySwitchHome=switchHomeGlobalView;
 enterTertiaryWorkspace=function(...args){if(evidenceSession)closeExecCardPopupView();return boundaryEnterPlanning(...args);};
 switchHomeGlobalView=function(view){if(['plan','planning'].includes(view)&&evidenceSession)closeExecCardPopupView();return boundarySwitchHome(view);};

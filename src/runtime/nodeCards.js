@@ -100,13 +100,16 @@ function renderPlanningNodeCard(node,deleteProtection){
   const status=type==='text'?'已读 '+(node.readCount||0)+' 次':locked?(type==='evaluate'?(evalUnmet?'🔒 已评估 · 目标未达成':'🔒 已评估 · 目标已达成'):'🔒 已打卡锁定 ('+records.length+'次)'):records.length?'已打卡 '+records.length+' 次':type==='goal'&&!node.isCheckinNode?'目标设定':!node.isCheckinNode?'信息沉淀':'尚未执行';
   const descriptionLabels={goal:'目标说明',drill:'核心攻坚要领',habit:'践行初衷',evaluate:'评估说明',review:'复盘标的与说明',custom:'任务说明'},descriptionHints={goal:'想达成什么？怎样才算真正掌握？',drill:'写下练习要点、关键步骤或易错提醒…',habit:'为什么坚持？在哪个场景落实？',evaluate:'说明本次对照目标如何实测判定…',review:'明确本次要回看的过程与问题…',custom:'说明任务背景和交付要求…'};
   let body='',footer='';
+  if(node.isCheckinNode&&!['goal','evaluate','text'].includes(type)){
+    body+='<div class="node-early-action">'+earlyEvaluationButton(node.id)+'</div>';
+  }
   if(records.length)body+=planningCardCheckinLedger(node,records);
   if(type!=='text')body+=planningCardSection(descriptionLabels[type]||'规划说明',planningCardArea(node,'description',p.description,descriptionHints[type],locked),'','node-card-description');
   if(type==='goal'){
     const metrics=p.metrics.map(m=>'<div class="node-metric-row"><span>'+escapeIslandText(m.name)+'</span><strong>'+escapeIslandText(m.targetValue||'待设标准')+'</strong></div>').join('')||'<p class="node-card-empty">添加一个可以核验的通关指标。</p>';
-    body+=planningCardSection('🎯 量化通关指标',metrics,planningCardListButton(node,'metrics','编辑指标',locked),'node-card-metrics');
+    body+=planningCardSection('🎯 量化通关指标',metrics,'<div class="node-indicator-actions">'+planningIndicatorTrendButton(node)+planningCardListButton(node,'metrics','编辑指标',locked)+'</div>','node-card-metrics');
     body+=planningCardSection('📋 验收标准',planningCardArea(node,'acceptanceCriteria',p.acceptanceCriteria,'写明成果与验收方式…',locked),'','node-card-acceptance');
-    const linkedEval=(getDomainState().nodesByProject[node.projectId]||[]).find(n=>n.nodeType==='evaluate'&&n.status!=='archived'&&(n.cardPayload?.targetGoalId===node.id||!n.cardPayload?.targetGoalId));
+    const linkedEval=(getDomainState().nodesByProject[node.projectId]||[]).find(n=>n.nodeType==='evaluate'&&n.status!=='archived'&&resolveEvaluateGoalSource(n)?.id===node.id);
     footer=locked
       ? '<span>🔒 已验收锁定 · 不可更改</span><button type="button" class="node-secondary-action" onclick="'+planningCardAction('openProjectCheckinRecords('+JSON.stringify(node.id)+')')+'">📋 查看记录</button>'
       : linkedEval
@@ -128,24 +131,24 @@ function renderPlanningNodeCard(node,deleteProtection){
     body+=planningCardSection('🎯 对应目标卡片',projGoals.length?goalSelect:'<p class="node-card-empty">项目里还没有目标卡片，可先创建「🎯 目标分解」或直接在下方维护指标。</p>','','node-card-goal-link');
     const metrics=effectiveMetrics.map(m=>'<div class="node-metric-row"><span>'+escapeIslandText(m.name)+'</span><strong>'+escapeIslandText(m.targetValue||'待设标准')+'</strong></div>').join('')||'<p class="node-card-empty">请先在左侧目标卡片或下方维护量化指标。</p>';
     const inherited=effectiveMetrics===linkedGoal?.cardPayload?.metrics;
-    body+=planningCardSection('🏁 待评估指标'+(inherited?'（同步自目标）':''),metrics,p.inheritGoalMetrics&&linkedGoal?'':planningCardListButton(node,'metrics','独立指标',locked),'node-card-metrics');
+    const edit=p.inheritGoalMetrics&&linkedGoal?'':planningCardListButton(node,'metrics','独立指标',locked);
+    body+=planningCardSection('🏁 待评估指标'+(inherited?'（同步自目标）':''),metrics,'<div class="node-indicator-actions">'+planningIndicatorTrendButton(node)+edit+'</div>','node-card-metrics');
     const alreadyArchived=Boolean(node.achievementId&&window.ACHIEVEMENT_STATE?.cultivationItems?.some(a=>a.id===node.achievementId));
     footer=locked
       ? '<span>'+(evalUnmet?'🔒 评估结论：目标未达成':'🔒 评估结论：目标已达成')+'</span><div class="node-footer-actions">'+(!evalUnmet?'<button type="button" class="node-primary-action" onclick="'+planningCardAction('depositGoalToAchievement('+JSON.stringify(node.id)+',event)')+'">'+(alreadyArchived?'🏆 已沉淀 · 查看':'🏆 沉淀到成就馆')+'</button>':'')+'<button type="button" class="node-secondary-action" onclick="'+planningCardAction('openProjectCheckinRecords('+JSON.stringify(node.id)+')')+'">📋 查看记录</button></div>'
       : '<span>对照目标与实绩判定达成</span><button type="button" class="node-primary-action" onclick="'+planningCardAction('openGoalAcceptance('+JSON.stringify(node.id)+')')+'">🏁 开始目标评估</button>';
   }else if(type==='review'){
-    const list=p.improvementList.map((item,i)=>'<li><span class="node-list-marker">'+(i+1)+'</span><span>'+escapeIslandText(item.actionItem)+'</span><small class="'+(item.derivedNodeId?'is-derived':'')+'">'+(item.derivedNodeId?'已派生':item.isChecked===false?'未选择':'待派生')+'</small></li>').join('');
+    const {record,target}=reviewFollowupSource(node);
+    const applied=new Set(target?.cardPayload.derivedFrom?.actionIds||[]);
+    const status=item=>item.isChecked===false?'未选择':applied.has(item.id)?'已纳入目标':'待纳入目标';
+    const list=p.improvementList.map((item,i)=>'<li><span class="node-list-marker">'+(i+1)+'</span><span>'+escapeIslandText(item.actionItem)+'</span><small>'+(record?(item.isChecked===false?'未选择':'原计划'):status(item))+'</small></li>').join('');
     body+=planningCardSection('🚀 提升行动','<ol class="node-improvements">'+list+'</ol>'+(!list?'<p class="node-card-empty">把复盘结论变成下一次的具体行动。</p>':''),planningCardListButton(node,'improvementList','编辑行动',locked));
-    const latestReview=[...records].reverse().find(r=>r.validated&&r.improvementList?.length);
-    if(latestReview){
-      const projNodes=getDomainState().nodesByProject[node.projectId]||[];
-      const execList=latestReview.improvementList.filter(i=>i.actionItem?.trim()).map((item,i)=>{
-        const derived=projNodes.some(n=>n.cardPayload?.derivedFrom?.recordId===latestReview.id&&n.cardPayload?.derivedFrom?.actionId===item.id);
-        return '<li><span class="node-list-marker">'+(i+1)+'</span><span>'+escapeIslandText(item.actionItem)+'</span><small class="'+(derived?'is-derived':'')+'">'+(derived?'已派生':'待派生')+'</small></li>';
-      }).join('');
+    if(record){
+      const execList=(record.improvementList||[]).filter(i=>i.actionItem?.trim()).map((item,i)=>
+        '<li><span class="node-list-marker">'+(i+1)+'</span><span>'+escapeIslandText(item.actionItem)+'</span><small>'+status(item)+'</small></li>').join('');
       if(execList)body+=planningCardSection('✨ 复盘已产出的提升行动','<ol class="node-improvements">'+execList+'</ol>','<span class="node-checkin-lock-mini">来自实测复盘</span>');
     }
-    footer='<span>'+(locked?'🔒 已复盘锁定 · 可沉淀与派生':'复盘沉淀与后续规划')+'</span><div class="node-footer-actions"><button type="button" class="node-secondary-action" onclick="'+planningCardAction('openPrincipleFromReviewNode('+JSON.stringify(node.id)+',event)')+'">📜 沉淀到行为规范</button><button type="button" class="node-primary-action" onclick="'+planningCardAction('deriveNodesFromReflectionCard('+JSON.stringify(node.id)+',event)')+'">🌱 派生后续规划</button></div>';
+    footer='<span>'+(locked?'🔒 已复盘锁定 · 可沉淀与派生':'复盘沉淀与后续规划')+'</span><div class="node-footer-actions"><button type="button" class="node-secondary-action" onclick="'+planningCardAction('openPrincipleFromReviewNode('+JSON.stringify(node.id)+',event)')+'">📜 沉淀到行为规范</button><button type="button" class="node-primary-action" onclick="'+planningCardAction('deriveNodesFromReflectionCard('+JSON.stringify(node.id)+',event)')+'">'+(target?'查看下一阶段目标':'🌱 派生下一阶段目标')+'</button></div>';
   }else if(type==='custom'){
     const names={text:'文字',number:'数字',boolean:'是 / 否',date:'日期'},list=p.customFieldsSchema.map(field=>'<div class="node-custom-field"><span>'+escapeIslandText(field.label)+'</span><span class="node-field-kind">'+escapeIslandText(names[field.type]||field.type)+(field.required?' · 必填':' · 选填')+'</span></div>').join('');
     body+=planningCardSection('📋 自定义字段',list||'<p class="node-card-empty">添加需要填报的项目与字段类型。</p>',planningCardListButton(node,'customFieldsSchema','维护字段',locked));
@@ -155,8 +158,5 @@ function renderPlanningNodeCard(node,deleteProtection){
     footer='<span>资料与想法 · 不计入履约</span><span class="node-footer-chip">规划便签</span>';
   }
   body+=planningCardSettings(node,locked,records.length);
-  const trendMetrics=type==='goal'?p.metrics:type==='evaluate'?freezeExecutionPlanning(node,latestValidEval)?.cardPayload?.metrics:[];
-  const extra=planningIndicatorTrendButton(trendMetrics||[])||earlyEvaluationButton(node.id);
-  if(extra)footer+='<div class="node-indicator-actions">'+extra+'</div>';
   return '<article class="a-my-island-work-node-card tertiary-card tertiary-'+legacy+'-card domain-node-card'+(locked?' is-checkin-locked':'')+(getDomainState().navigation?.projects?.[node.projectId]?.collapsedNodeIds?.includes(node.id)?' is-minimized':'')+'" id="'+escapeIslandText(node.id)+'" data-domain-node="true" data-node-type="'+type+'" data-checkin-locked="'+locked+'" data-label="'+escapeIslandText(node.title)+'" data-group-id="'+escapeIslandText(node.groupId||'')+'" data-group-root="'+escapeIslandText(node.groupRoot||'')+'" style="position:absolute;left:'+Number(node.canvasPosition?.x||80)+'px;top:'+Number(node.canvasPosition?.y||90)+'px;width:340px;"><header class="work-node-card-header" title="拖动标题栏移动；双击折叠或展开"><div class="node-card-kicker"><span class="work-node-badge">'+meta[0]+' '+meta[1]+'</span><span class="node-card-status" id="status-text-'+escapeIslandText(node.id)+'">'+status+'</span><button type="button" class="modal-3d-btn parchment planning-node-delete"'+(deleteProtection?' disabled title="'+planningNodeDeleteMessage(deleteProtection)+'"':'')+' aria-label="删除节点《'+escapeIslandText(node.title)+'》" onpointerdown="event.stopPropagation()" ondblclick="event.stopPropagation()" onclick="'+planningCardAction('openPlanningNodeDeletion('+JSON.stringify(node.id)+',event)')+'">删除</button></div><div class="node-card-title-row">'+planningCardTitle(node)+(locked?'<span class="node-title-locked" title="已完成打卡，节点不可编辑">🔒</span>':'<button type="button" class="node-title-edit" aria-label="编辑节点名称" onclick="'+planningCardAction('editPlanningCardTitle('+JSON.stringify(node.id)+',event)')+'">✎</button>')+'</div><p class="node-card-subtitle">'+meta[2]+'</p></header><div class="work-node-body domain-planning-body">'+body+'</div><footer class="node-card-footer">'+footer+'</footer><button type="button" class="work-card-connect-handle" data-card-id="'+escapeIslandText(node.id)+'" aria-label="从此节点连接路线" title="拖向目标节点，或点击选择连线起点" onclick="startOrFinishConnecting(this.dataset.cardId,event)">🔗</button></article>';
 }

@@ -11,5 +11,9 @@
 .indicator-legend span:last-child { color: #98531e; }
 .indicator-point label { display: flex; align-items: center; gap: 8px; font-weight: 700; }
 .indicator-point:focus-within { outline: 2px solid #b99b67; outline-offset: 2px; }
-.home-execution-footer .home-early-eval { width: auto; min-width: 0; white-space: nowrap; }
+.home-execution-footer:has(.home-early-eval) { flex-wrap: wrap; }
+.home-execution-footer .home-early-eval { min-width: 0; white-space: nowrap; }
+.node-early-action { display: flex; }
+.node-early-action:empty { display: none; }
+.execution-card-shortcuts { display: flex; gap: 8px; margin-bottom: 8px; }
 .node-indicator-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }

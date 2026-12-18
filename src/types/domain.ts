@@ -38,7 +38,7 @@ export interface DomainWorkNode {
     customFieldsSchema: Array<{ key: string; label: string; type: "text" | "number" | "boolean" | "date"; required: boolean }>;
     textContent: string; acceptanceCriteria: string; targetDeadline: string | null; targetGoalId?: string;
     inheritGoalMetrics?: boolean; indicatorReviewId?: string;
-    derivedFrom?: { nodeId: string; recordId: string | null; actionId: string };
+    derivedFrom?: { nodeId: string; recordId: string | null; actionId?: string; actionIds?: string[] };
     principleOrigin?: {id: string; revisionId: string};
   };
 }

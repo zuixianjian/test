@@ -112,6 +112,7 @@ saveCurrentProjectCanvasSnapshot=function(){
   const protection=projectNodeDeletionProtection(state,id,edges);
   window.PROJECT_CANVAS_STORE[id]={...existing,nodes,edges,cardsHtml:nodes.map(node=>domainNodeHtml(node,protection)).join('\n')};
   refreshPlanningNodeDeleteControls(id,protection);
+  refreshPlanningEarlyEvaluationControls(world);
 };
 enterTertiaryWorkspace=function(id){const project=getDomainState().projects.find(p=>p.id===id);if(!project){showIslandToast('请先选择有效项目');return false;}saveCurrentProjectCanvasSnapshot();currentWsPavilion=project.pavilion;currentWsSubView='gantt';renderDomainCanvas(id);document.getElementById('tertiary-crumb-leaf').textContent=project.title;switchMainSection('tertiary');initTertiaryWorkspace();return true;};
 function recordDomainHistory(){const id=window.currentTertiaryProjId;if(!id)return;const state=getDomainState();saveCurrentProjectCanvasSnapshot();const history=state.historyByProject[id]||(state.historyByProject[id]={undo:[],redo:[]});history.undo.push(JSON.parse(JSON.stringify({nodes:state.nodesByProject[id],edges:window.PROJECT_CANVAS_STORE[id]?.edges||[]})));if(history.undo.length>30)history.undo.shift();history.redo=[];}

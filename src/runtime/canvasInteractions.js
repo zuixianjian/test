@@ -260,8 +260,6 @@ function placeCanvasNodeInFreeSpace(card){
 }
 const canvasCreateNode=createTertiaryCustomPlanningCard;
 createTertiaryCustomPlanningCard=function(config){const card=canvasCreateNode(config);if(card&&!config.canvasPosition){placeCanvasNodeInFreeSpace(card);saveCurrentProjectCanvasSnapshot();renderTertiaryEdges();notifyIslandStateChanged();}return card;};
-const canvasDeriveReview=deriveNodesFromReflectionCard;
-deriveNodesFromReflectionCard=function(id,event){const before=new Set((getDomainState().nodesByProject[getDomainNode(id)?.projectId]||[]).map(n=>n.id)),count=canvasDeriveReview(id,event);if(count){for(const node of getDomainState().nodesByProject[getDomainNode(id).projectId])if(!before.has(node.id)){const card=document.getElementById(node.id);if(card)placeCanvasNodeInFreeSpace(card);}saveCurrentProjectCanvasSnapshot();renderTertiaryEdges();notifyIslandStateChanged();}return count;};
 alignGridLayout=function(){
   const cards=Array.from(document.querySelectorAll('#tertiary-canvas-world .tertiary-card'));if(!cards.length)return false;recordDomainHistory();let y=90;
   for(let row=0;row<cards.length;row+=3){const items=cards.slice(row,row+3),height=Math.max(...items.map(c=>canvasNodeRect(c).height));for(const [column,card]of items.entries()){card.style.left=80+column*420+'px';card.style.top=y+'px';}y+=height+80;}

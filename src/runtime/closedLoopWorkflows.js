@@ -30,7 +30,7 @@ function openDomainTask(key, earlySourceId = '') {
   if(task.historical)return openDomainRecord(task.recordId);
   if(task.bountyId&&typeof openBountyModal==='function'&&typeof selectDomainBounty==='function'){selectDomainBounty(task.bountyId);openBountyModal();return true;}
   if(task.status!=='completed'&&!requireExecutionDate(task))return false;
-  const early = earlySourceId && earlyEvaluationTargets(getDomainState(), earlySourceId, domainDate()).some(item => item.id === task.id);
+  const early = earlySourceId && availableEarlyEvaluations(earlySourceId).some(item => item.id === task.id);
   if(['blocked','scheduled'].includes(task.status)&&!early){showIslandToast('这件事还没到日子，或者要先做完前面的事哦');return false;}
   if(early)task={...task,earlySourceId};
   saveExecutionDraft();
@@ -155,13 +155,17 @@ function renderDomainExecution(node,saved,draft={}) {
   const projectSummaryHtml=renderProjectExecutionSummaryHtml(evidenceSession.projectId,node);
   const hasProjectReview=Boolean(node?.projectId&&(getDomainState().nodesByProject[node.projectId]||[]).some(n=>n.nodeType==='review'&&n.status!=='archived'));
   const evalToReviewBtn=(saved&&isGoalEval&&hasProjectReview)?'<button class="ui-btn" onclick="openProjectReviewFromGoal('+escapeIslandText(JSON.stringify(node.projectId))+')">📝 前往项目复盘</button>':'';
-  const reviewBridgeBtn=(saved&&node?.nodeType==='review'&&node.projectId)?'<button class="ui-btn" onclick="jumpToDomainSource(\''+node.projectId+'\',\''+node.id+'\')">🧭 回脑图派生后续规划</button>':'';
+  const reviewBridgeBtn=(saved&&node?.nodeType==='review'&&node.projectId)?'<button class="ui-btn" onclick="jumpToDomainSource('+escapeIslandText(JSON.stringify(node.projectId))+','+escapeIslandText(JSON.stringify(node.id))+')">🧭 回脑图派生下一阶段目标</button>':'';
+  const executionShortcut=isGoalEval
+    ?growthAction('📈 指标趋势','openNodeIndicatorTrends('+JSON.stringify(node.id)+')',true)
+    :earlyEvaluationButton(node?.id,'ui-btn');
   const savedUnmet=Boolean(saved&&(saved.goalAchieved===false||saved.outcome==='unmet'));
   const submitLabel=saved?(isEvaluate?(savedUnmet?'📋 已记录：目标未达成':'✓ 已记录：目标已达成'):'✓ 已记录'):(isEvaluate?'提交评估结果':'提交并校验');
   const showFocusTimer=Number(p.plannedMinutes||0)>0||Number(saved?.focusSeconds||0)>0;
   const timerRowHtml=showFocusTimer?'<div class="domain-planning-row"><strong id="island-real-elapsed">00:00</strong><button class="ui-btn" id="island-real-timer" onclick="toggleEvidenceTimer()">▶ 开始/继续专注</button></div>':'';
   const alreadyDeposited=Boolean(node?.achievementId&&window.ACHIEVEMENT_STATE?.cultivationItems?.some(a=>a.id===node.achievementId));
   container.innerHTML='<div class="note-card-box island-real-execution-form"><h3>'+escapeIslandText(evidenceSession.title)+'</h3>'+executionPlanningHtml(node,bounty,projectSummaryHtml)+'<section class="island-real-execution-entry'+(showFocusTimer?'':' is-no-timer')+'" oninput="saveExecutionDraft()">'+timerRowHtml+fields+'<label>'+(node?.nodeType==='review'?'说说这次的发现（至少15字）':isEvaluate?'写一句评估说明或感受（选填）':'写一句感受或经过（选填）')+'<textarea id="island-real-reflection">'+escapeIslandText(saved?.reflection||draft.reflection||'')+'</textarea></label>'+mediaPickerControls('execution',p.evidenceType==='audio'?'audio/*':'image/*,video/*',!!saved)+'<div id="island-real-media-list"></div><div id="domain-exec-errors" role="alert"></div><button class="ui-btn primary" id="island-real-submit" onclick="submitRealExecution()">'+submitLabel+'</button>'+(isGoalEval&&!savedUnmet?'<button class="ui-btn" onclick="depositGoalToAchievement(\''+node.id+'\',event)">'+(alreadyDeposited?'🏆 已沉淀 · 查看成就':'🏆 沉淀到成就馆')+'</button>':'')+evalToReviewBtn+reviewBridgeBtn+'</section></div>';
+  if(executionShortcut)container.querySelector('.island-real-execution-form h3').insertAdjacentHTML('afterend','<div class="execution-card-shortcuts">'+executionShortcut+'</div>');
   container.querySelectorAll('.domain-metric-confirm').forEach(el=>el.checked=!!(saved?.metricConfirmations||draft.metricConfirmations||{})[el.dataset.key]);
   container.querySelectorAll('.domain-custom-value[type=checkbox]').forEach(el=>el.checked=!!(saved?.customFieldValues||draft.customFieldValues||{})[el.dataset.key]);
   if(saved)container.querySelectorAll('input,textarea,#island-real-submit,#island-real-timer').forEach(el=>el.disabled=true);
@@ -169,10 +173,7 @@ function renderDomainExecution(node,saved,draft={}) {
   if(saved&&isGoalEval){
     const metrics=saved.metrics?.filter(item=>item.indicatorId)||[];
     for(const metric of metrics)container.querySelector('.island-real-execution-entry').insertAdjacentHTML('beforeend',
-      growthAction(metrics.length>1?metric.name+' · 趋势':'查看指标趋势', 'openIndicatorTrends('+JSON.stringify(metric.indicatorId)+')', true)+
       growthAction(metrics.length>1?metric.name+' · 复盘':'用这次评估复盘','openIndicatorReview('+JSON.stringify(metric.indicatorId)+','+JSON.stringify(saved.id)+')',true));
-  }else if(saved&&node?.isCheckinNode){
-    container.querySelector('.island-real-execution-entry').insertAdjacentHTML('beforeend',earlyEvaluationButton(node.id,'ui-btn'));
   }
 }
 function collectDomainExecution(){const data={reflection:document.getElementById('island-real-reflection')?.value.trim()||'',focusSeconds:getEvidenceElapsed(),media:evidenceSession?.media||[],metricValues:{},metricMaximums:{},metricConfirmations:{},customFieldValues:{},checklistResults:{},improvementList:[]};
@@ -194,8 +195,8 @@ triggerGlobalCheckinClosedLoop=function(input){
   const nodeId=key?.split('@')[0];const node=getDomainNode(nodeId);
   const resolved=resolveDomainTask(key);
   const earlySourceId=evidenceSession?.taskId===resolved?.id?evidenceSession?.task.earlySourceId:'';
-  const allowedFromCheckin=earlySourceId&&earlyEvaluationTargets(state,earlySourceId,submissionDate).some(task=>task.id===resolved.id);
-  const allowEarlyEval=Boolean(allowedFromCheckin || (input?.acceptance&&['goal','evaluate'].includes(node?.nodeType)&&resolved?.status==='scheduled'));
+  const allowedFromCheckin=earlySourceId&&availableEarlyEvaluations(earlySourceId,submissionDate).some(task=>task.id===resolved.id);
+  const allowEarlyEval=Boolean(allowedFromCheckin || (!earlySourceId&&input?.acceptance&&['goal','evaluate'].includes(node?.nodeType)&&resolved?.status==='scheduled'));
   const task=allowEarlyEval?{...resolved,status:'ready',acceptance:true}:(resolved||(input?.acceptance&&['goal','evaluate'].includes(node?.nodeType)?{id:key,nodeId:node.id,projectId:node.projectId,pavilionId:node.pavilionId,date:node.plannedDate||domainDate(),title:node.title,status:'ready',acceptance:true}:null));
   if(!task)return false;
   if(!resolved&&task.nodeId&&task.id!==taskInstanceId(task.nodeId,task.date)){showIslandToast('任务排期已变化，请返回计划重新打开。');return false;}
@@ -295,7 +296,46 @@ showWeekTaskDetail=function(el){
 toggleExecPopupProjectNodesView=function(){const id=evidenceSession?.projectId;if(!id){showIslandToast('此契约没有规划项目');return;}const taskView=document.getElementById('exec-popup-task-view'),projectView=document.getElementById('exec-popup-project-view');isExecProjectNodesViewActive=!isExecProjectNodesViewActive;taskView.style.display=isExecProjectNodesViewActive?'none':'flex';projectView.style.display=isExecProjectNodesViewActive?'flex':'none';if(isExecProjectNodesViewActive)renderExecProjectAssociatedNodes();};
 renderExecProjectAssociatedNodes=function(){const id=evidenceSession?.projectId,state=getDomainState(),container=document.getElementById('exec-project-cards-container');if(!container||!id)return;container.innerHTML=(state.nodesByProject[id]||[]).map(n=>'<div class="note-card-box"><h4>'+escapeIslandText(n.title)+'</h4><p>'+escapeIslandText(n.cardPayload.description)+'</p><p>前置：'+escapeIslandText(n.dependencies.map(dep=>getDomainNode(dep)?.title||dep).join('、')||'无')+'</p><button class="ui-btn" onclick="jumpToDomainSource(\''+id+'\',\''+n.id+'\')">查看源节点</button></div>').join('');document.getElementById('exec-project-svg-lines-group')?.replaceChildren();document.getElementById('exec-project-labels-layer')?.replaceChildren();};
 function jumpToDomainSource(projectId,nodeId){closeExecCardPopupView();enterTertiaryWorkspace(projectId);const card=document.getElementById(nodeId);selectPlanningNode(card);if(card){card.style.boxShadow='0 0 0 4px #f59e0b';const z=window.tertiaryZoom||1;window.tertiaryPanX=40-parseFloat(card.style.left)*z;window.tertiaryPanY=60-parseFloat(card.style.top)*z;applyTertiaryTransform();}}
-deriveNodesFromReflectionCard=function(id,event){event?.stopPropagation();const node=getDomainNode(id);if(!node||node.nodeType!=='review')return false;if(evidenceSession?.nodeId===id&&!evidenceSession.saved){showIslandToast('请先保存复盘与提升行动');return false;}recordDomainHistory();const state=getDomainState(),project=state.projects.find(p=>p.id===node.projectId),nodes=state.nodesByProject[project.id];node.groupId=node.groupId||domainId('group');node.groupRoot=node.id;let count=0;for(const item of node.cardPayload.improvementList.filter(x=>x.isChecked!==false)){if(item.derivedNodeId&&nodes.some(n=>n.id===item.derivedNodeId))continue;const plannedDate=project.startDate>domainDate()?project.startDate:domainDate();if(project.endDate<plannedDate)project.endDate=plannedDate;const child=domainNode({title:item.actionItem.slice(0,30),archetype:'drill',duration:20,evidenceType:'photo',plannedDate,groupId:node.groupId,groupRoot:node.id,description:item.actionItem},project);child.canvasPosition={x:node.canvasPosition.x+400,y:node.canvasPosition.y+count*400};item.derivedNodeId=child.id;nodes.push(child);const store=window.PROJECT_CANVAS_STORE[project.id]||(window.PROJECT_CANVAS_STORE[project.id]={nodes,edges:[],cardsHtml:''});store.edges=Array.isArray(store.edges)?store.edges:[];store.edges.push({id:domainId('edge'),sourceId:node.id,targetId:child.id,type:'派生',label:'提升行动'});count++;}syncProjectDerivedDates(project,nodes);renderDomainCanvas(project.id);saveCurrentProjectCanvasSnapshot();refreshDomainProjections();if(count)domainEvent('review.derived',id,'从复盘派生 '+count+' 项实训',{projectId:project.id});else showIslandToast('选中提升项已派生，无需重复创建');return count;};
+function reviewFollowupSource(node, state = getDomainState()) {
+  const record = state.records.slice().reverse().find(r => r.nodeId === node.id && r.projectId === node.projectId && r.validated);
+  const actions = (record ? record.improvementList || [] : node.cardPayload.improvementList)
+    .filter(item => item.isChecked !== false && item.actionItem?.trim());
+  const target = (state.nodesByProject[node.projectId] || []).find(item => item.nodeType === 'goal' &&
+    item.cardPayload.derivedFrom?.nodeId === node.id && item.cardPayload.derivedFrom.recordId === (record?.id || null));
+  return {record, actions, target};
+}
+deriveNodesFromReflectionCard=function(id,event){
+  event?.stopPropagation();
+  if(!planningWriteAllowed())return false;
+  const state=getDomainState(),source=getDomainNode(id);
+  if(source?.nodeType!=='review'||source.projectId!==window.currentTertiaryProjId)return false;
+  const project=state.projects.find(p=>p.id===source.projectId),nodes=state.nodesByProject[source.projectId];
+  if(!project||!nodes)return false;
+  const {record,actions,target}=reviewFollowupSource(source,state);
+  if(target){jumpToDomainSource(project.id,target.id);return 0;}
+  if(!actions.length){showIslandToast('请先在复盘里填写至少一条提升行动。');return 0;}
+
+  recordDomainHistory();
+  source.groupId=source.groupId||domainId('group');source.groupRoot=source.id;
+  const plannedDate=[domainDate(),project.startDate,source.plannedDate].filter(domainValidDate).sort().at(-1);
+  const description=actions.length===1?actions[0].actionItem.trim()
+    :actions.map((item,index)=>(index+1)+'. '+item.actionItem.trim()).join('\n');
+  const goal=domainNode({
+    title:actions.length===1?actions[0].actionItem.trim().slice(0,30):('下一阶段 · '+source.title).slice(0,30),
+    nodeType:'goal',plannedDate,evidenceType:'none',groupId:source.groupId,groupRoot:source.id,
+    cardPayload:{description,derivedFrom:{nodeId:source.id,recordId:record?.id||null,actionIds:actions.map(item=>item.id)}}
+  },project);
+  nodes.push(goal);
+  const store=window.PROJECT_CANVAS_STORE[project.id];
+  store.edges=[...(store.edges||[]),{id:domainId('edge'),sourceId:source.id,targetId:goal.id,type:'派生',label:'下一阶段目标'}];
+  syncProjectDerivedDates(project,nodes);
+  renderDomainCanvas(project.id);
+  const card=document.getElementById(goal.id);if(card)placeCanvasNodeInFreeSpace(card);
+  saveCurrentProjectCanvasSnapshot();
+  jumpToDomainSource(project.id,goal.id);
+  domainEvent('review.derived',id,'从复盘创建下一阶段目标《'+goal.title+'》',{projectId:project.id,nodeId:goal.id,recordId:record?.id});
+  return 1;
+};
 depositGoalToAchievement=function(id,event){event?.stopPropagation();const node=getDomainNode(id);if(!node||!['goal','evaluate'].includes(node.nodeType))return false;const state=getDomainState(),record=[...state.records].reverse().find(r=>r.nodeId===id&&r.validated);if(!record){openGoalAcceptance(id);return false;}if(record.goalAchieved===false||record.outcome==='unmet'){showIslandToast('本次目标评估结论为「未达成」，暂不收录为成就；请先通过项目复盘改进，下次达成后再沉淀哦。');return false;}if(node.achievementId&&window.ACHIEVEMENT_STATE.cultivationItems.some(a=>a.id===node.achievementId)){openAchievementDetailModal('cultivation',node.achievementId);return true;}const award=precipitateGoalAchievement(node,record);if(!award)return false;if(node.projectId&&window.currentTertiaryProjId===node.projectId)renderDomainCanvas(node.projectId);if(evidenceSession?.nodeId===node.id&&evidenceSession.saved)renderDomainExecution(node,record,{});notifyIslandStateChanged();showIslandToast('🏆 已将《'+award.title+'》沉淀到成就馆「'+(award.projectTypeLabel||'荣誉')+'」分类！');return true;};
 renderCultivationGroupsHtml=function(items){const keys=[...new Set(['study','dojo','cognition','cultivation',...Object.keys(PAVILION_META).filter(k=>k.startsWith('custom-')),...items.map(x=>x.projectType).filter(k=>k!=='treasury')])];return '<div class="achieve-projects-grid">'+keys.map(key=>{const meta=PAVILION_META[key]||{name:key,icon:'🏆'},list=items.filter(x=>x.projectType===key).sort((a,b)=>b.date.localeCompare(a.date));return '<section class="achieve-grid-cabinet"><h3>'+escapeIslandText(meta.icon+' '+meta.name)+' · '+list.length+'项</h3>'+list.map(a=>'<div class="achieve-compact-tile"><strong>'+escapeIslandText(a.title)+'</strong><p>'+escapeIslandText(a.date)+'</p><button class="ui-btn" onclick="openAchievementDetailModal(\'cultivation\',\''+a.id+'\')">原件与指标</button><button class="ui-btn" onclick="jumpFromAchieveToProjectWorkspace(\''+a.projectType+'\',\''+a.id+'\')">定位源项目</button></div>').join('')+'</section>';}).join('')+'</div>';};
 jumpFromAchieveToProjectWorkspace=function(type,id){const award=window.ACHIEVEMENT_STATE.cultivationItems.find(a=>a.id===id);closeAchievementDetailModal();if(award?.sourceProjectId){jumpToDomainSource(award.sourceProjectId,award.sourceNodeId);return;}if(type==='note'){enterSecondaryWorkspace('note','specialized');return;}enterSecondaryWorkspace(type,'gantt');showIslandToast('这条旧荣誉没有源项目标识，已打开所属场馆');};

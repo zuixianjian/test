@@ -1,4 +1,4 @@
-import {domainRecordMatchesOccurrence, domainShift, domainValidDate, indicatorTarget, occurrenceDates, taskInstanceId} from './domain.mjs';
+import {domainRecordMatchesOccurrence, domainShift, domainValidDate, indicatorTarget, occurrenceDates, scheduleDomain, taskInstanceId} from './domain.mjs';
 
 export function collectIndicatorSeries(state, indicatorId) {
   const points = [], measuredGoals = new Set(), measuredNodes = new Set();
@@ -49,26 +49,42 @@ export function collectIndicatorSeries(state, indicatorId) {
   return {points, plans};
 }
 
-export function earlyEvaluationTargets(state, sourceId, today) {
+export function earlyEvaluationTargets(state, sourceId, today, edges = []) {
   const project = (state.projects || []).find(p => state.nodesByProject[p.id]?.some(n => n.id === sourceId));
   if (!project || project.isArchived || project.moduleRemoved || ['archived', 'paused', 'ended', 'cancelled'].includes(project.status)) return [];
   const nodes = state.nodesByProject[project.id];
   const source = nodes.find(n => n.id === sourceId);
   if (!source.isCheckinNode || source.status === 'archived' || ['goal', 'evaluate', 'text'].includes(source.nodeType)) return [];
-  if (!occurrenceDates(source, project, null, today).length) return [];
-  const byId = new Map(nodes.map(node => [node.id, node]));
-  function follows(node, ancestor, visited = new Set()) {
-    if (!node || visited.has(node.id)) return false;
-    visited.add(node.id);
-    return (node.dependencies || []).some(id => id === ancestor || follows(byId.get(id), ancestor, visited));
+  const predecessors = new Map(nodes.map(node => [node.id, [...(node.dependencies || [])]]));
+  for (const edge of edges) {
+    if (predecessors.has(edge.sourceId) && ['前置','依赖','阻塞','包含','派生'].includes(edge.type)) {
+      predecessors.get(edge.targetId)?.push(edge.sourceId);
+    }
+  }
+  function follows(id, ancestor, visited = new Set()) {
+    if (visited.has(id)) return false;
+    visited.add(id);
+    return predecessors.get(id)?.some(parent => parent === ancestor || follows(parent, ancestor, visited));
   }
   const targets = [];
+  const records=state.records||[];
+  let blockedToday;
   for (const evaluation of nodes) {
     if (evaluation.nodeType !== 'evaluate' || !evaluation.isCheckinNode || evaluation.status === 'archived') continue;
-    if (follows(source, evaluation.id) || (evaluation.dependencies?.length && !follows(evaluation, sourceId))) continue;
-    const [date] = occurrenceDates(evaluation, project, domainShift(today, 1));
-    if (!date || (state.records || []).some(record => record.projectId === project.id && record.validated && domainRecordMatchesOccurrence(record, evaluation.id, date))) continue;
-    targets.push({id: taskInstanceId(evaluation.id, date), title: evaluation.title, date});
+    const [date] = occurrenceDates(evaluation, project, today);
+    if (!date || follows(sourceId, evaluation.id)) continue;
+    const explicit = follows(evaluation.id, sourceId);
+    if (!explicit && predecessors.get(evaluation.id).length) continue;
+    if (!occurrenceDates(source, project, null, explicit ? date : domainShift(date, -1)).length) continue;
+    const id=taskInstanceId(evaluation.id, date);
+    if (records.some(record => record.projectId === project.id && record.validated && domainRecordMatchesOccurrence(record, evaluation.id, date))) continue;
+    if (date===today) {
+      if (!explicit || !evaluation.dependencies?.length) continue;
+      blockedToday ??= new Set(scheduleDomain({...state,projects:[project]},today)
+        .filter(task=>task.date===today&&task.status==='blocked').map(task=>task.id));
+      if (!blockedToday.has(id)) continue;
+    }
+    targets.push({id, title: evaluation.title, date});
   }
   return targets.sort((a, b) => a.date.localeCompare(b.date));
 }

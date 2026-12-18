@@ -206,16 +206,38 @@ function openIndicatorTrends(indicatorId = '') {
   return true;
 }
 
-function planningIndicatorTrendButton(metrics) {
-  const linked = metrics.filter(metric => metric.indicatorId).map(metric => ({id: metric.indicatorId, name: metric.name}));
-  if (!linked.length) return '';
-  return `<button type="button" class="node-secondary-action" onclick="openPlanningIndicatorTrends(${escapeIslandText(JSON.stringify(linked))})">指标趋势</button>`;
+function planningIndicatorTrendButton(node) {
+  return `<button type="button" class="node-trend-action" onclick="event.stopPropagation();openNodeIndicatorTrends(${escapeIslandText(JSON.stringify(node.id))})">指标趋势</button>`;
+}
+
+function openNodeIndicatorTrends(id) {
+  const node = getDomainNode(id);
+  if (!node || !['goal','evaluate'].includes(node.nodeType)) return false;
+  const saved = getDomainState().records.slice().reverse().find(record => record.nodeId === id && record.projectId === node.projectId && record.validated);
+  const metrics = freezeExecutionPlanning(node, saved)?.cardPayload?.metrics || [];
+  const choices = new Map();
+  const known = new Set(growthData().indicators.map(item => item.id));
+  for (const metric of metrics) {
+    if (known.has(metric.indicatorId)) choices.set(metric.indicatorId, {id:metric.indicatorId,name:metric.name});
+  }
+  if (choices.size) return openPlanningIndicatorTrends([...choices.values()]);
+
+  const editable = !isNodeCheckinLocked(node) && !evidenceSession;
+  const goal = node.nodeType === 'evaluate' ? resolveEvaluateGoalSource(node) : null;
+  const source = goal && (node.cardPayload.inheritGoalMetrics || !node.cardPayload.metrics.length) ? goal : node;
+  const edit = editable && !isNodeCheckinLocked(source)
+    ? growthAction('去关联指标','closeGrowthDialog("indicator-card-choice");jumpToDomainSource('+JSON.stringify(source.projectId)+','+JSON.stringify(source.id)+');editDomainList('+JSON.stringify(source.id)+',"metrics")',true)
+    : '';
+  growthDialog('indicator-card-choice','指标趋势','<p>这张卡片还没有关联可汇总的指标。给目标选用同一个指标后，就能在一张图上比较历次结果。</p>'+edit+
+    growthAction('查看指标库','closeGrowthDialog("indicator-card-choice");openIndicatorTrends()'));
+  return true;
 }
 
 function openPlanningIndicatorTrends(metrics) {
   if (metrics.length === 1) return openIndicatorTrends(metrics[0].id);
   growthDialog('indicator-card-choice', '选择要查看的指标', metrics.map(metric =>
     growthAction(metric.name, 'closeGrowthDialog("indicator-card-choice");openIndicatorTrends(' + JSON.stringify(metric.id) + ')', true)).join(''));
+  return true;
 }
 
 function renderIndicatorReviewHistory(indicatorId) {
@@ -308,15 +330,27 @@ function saveIndicatorReview() {
   return true;
 }
 
-function earlyEvaluationButton(nodeId, className = 'node-secondary-action') {
+function availableEarlyEvaluations(nodeId, today = domainDate()) {
+  if (!nodeId) return [];
   const node = getDomainNode(nodeId);
-  if (!node?.isCheckinNode || ['goal', 'evaluate', 'text'].includes(node.nodeType)) return '';
-  if (!earlyEvaluationTargets(getDomainState(), nodeId, domainDate()).length) return '';
+  return node ? earlyEvaluationTargets(getDomainState(), nodeId, today, window.PROJECT_CANVAS_STORE[node.projectId]?.edges || []) : [];
+}
+
+function earlyEvaluationButton(nodeId, className = 'node-secondary-action') {
+  if (!availableEarlyEvaluations(nodeId).length) return '';
   return `<button type="button" class="${className}" onclick="event.stopPropagation();openEarlyEvaluation(${escapeIslandText(JSON.stringify(nodeId))})">提前评估</button>`;
 }
 
+function refreshPlanningEarlyEvaluationControls(world) {
+  for (const slot of world.querySelectorAll('.node-early-action')) {
+    const button = earlyEvaluationButton(slot.closest('.tertiary-card').id);
+    if (button && !slot.firstElementChild) slot.innerHTML = button;
+    else if (!button && slot.firstElementChild) slot.replaceChildren();
+  }
+}
+
 function openEarlyEvaluation(sourceId, selectedId = '') {
-  const options = earlyEvaluationTargets(getDomainState(), sourceId, domainDate());
+  const options = availableEarlyEvaluations(sourceId);
   if (!options.length) { showIslandToast('当前没有可提前评估的后续目标。'); return false; }
   if (selectedId || options.length === 1) {
     const task = options.find(item => item.id === selectedId) || (!selectedId ? options[0] : null);

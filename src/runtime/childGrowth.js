@@ -120,7 +120,7 @@ function saveExecutionAttempt(){
   const project=state.projects.find(p=>p.id===source.projectId);
   const directGoalAcceptance=Boolean(session.task?.acceptance&&['goal','evaluate'].includes(source.nodeType)&&project&&!project.isArchived&&!project.moduleRemoved&&!['archived','cancelled','paused','ended'].includes(project.status));
   const tasks=domainTasks();
-  const early=session.task.earlySourceId&&earlyEvaluationTargets(state,session.task.earlySourceId,submissionDate).some(t=>t.id===session.taskId);
+  const early=session.task.earlySourceId&&availableEarlyEvaluations(session.task.earlySourceId,submissionDate).some(t=>t.id===session.taskId);
   if(!directGoalAcceptance&&!early&&!tasks.some(t=>t.id===session.taskId&&t.status==='ready')){showIslandToast('计划已暂停或调整，请先回到计划。');return false;}
   const hasContent=input.reflection||input.media.length||input.focusSeconds>=1||Object.values(input.metricValues).some(v=>String(v).trim())||Object.values(input.checklistResults).some(Boolean)||Object.values(input.customFieldValues).some(v=>v!==''&&v!==undefined);
   if(!hasContent){showIslandToast('先留下一点实际尝试的内容。');return false;}
@@ -147,9 +147,10 @@ function refreshGrowthHome(){
   const host=document.getElementById('exec-subview-day');if(!host)return;
   let bar=document.getElementById('growth-home-actions');if(!bar){bar=document.createElement('section');bar.id='growth-home-actions';bar.setAttribute('aria-label','记录与回看');host.parentElement.insertBefore(bar,host);}
   const ongoing=getDomainState().bounties.filter(b=>['published','accepted','achieved'].includes(b.status));
+  const trends=growthAction('📈 指标趋势','openIndicatorTrends()',true);
   bar.innerHTML=isChildSimpleMode()
-    ?'<p class="child-home-hint">今天想做什么？选一件就好。</p><div class="growth-home-main">'+growthAction('✏️ 记一件事',"openGrowthObservation('self')")+(ongoing.length?growthAction('⚔️ 亲子挑战 · '+ongoing.length,'openGrowthChallenges()',true):'')+'</div>'
-    :'<div class="growth-home-main">'+growthAction('✏️ 记一件事',"openGrowthObservation('self')")+growthAction('🌱 回看这一周','openGrowthReview()',true)+(ongoing.length?growthAction('⚔️ 待处理挑战 · '+ongoing.length,'openGrowthChallenges()',true):'')+'</div>';
+    ?'<p class="child-home-hint">今天想做什么？选一件就好。</p><div class="growth-home-main">'+growthAction('✏️ 记一件事',"openGrowthObservation('self')")+trends+(ongoing.length?growthAction('⚔️ 亲子挑战 · '+ongoing.length,'openGrowthChallenges()',true):'')+'</div>'
+    :'<div class="growth-home-main">'+growthAction('✏️ 记一件事',"openGrowthObservation('self')")+trends+growthAction('🌱 回看这一周','openGrowthReview()',true)+(ongoing.length?growthAction('⚔️ 待处理挑战 · '+ongoing.length,'openGrowthChallenges()',true):'')+'</div>';
 }
 function openGrowthChallenges(){
   const labels={published:'📩 待接受挑战',accepted:'⚔️ 进行中',achieved:'🎁 已达标 · 待收奖回信'};

@@ -7,7 +7,7 @@ function homeExecutionPanel(title,content,kind=''){
   return '<section class="home-execution-panel '+kind+'"><h4>'+title+'</h4>'+content+'</section>';
 }
 function homeExecutionCardHtml(task,node,project){
-  const early=earlyEvaluationButton(node?.id,'ui-btn home-early-eval');
+  const early=earlyEvaluationButton(node?.id,'card-graphic-pill home-early-eval');
   const p=node?.cardPayload||{},meta=homeExecutionType(task.nodeType),state=getDomainState(),record=state.records.find(r=>r.id===task.recordId),blocked=task.status==='blocked',completed=task.status==='completed';
   const evalUnmet=Boolean(completed&&task.nodeType==='evaluate'&&(record?.outcome==='unmet'||record?.goalAchieved===false));
   const evalMet=Boolean(completed&&task.nodeType==='evaluate'&&!evalUnmet);
