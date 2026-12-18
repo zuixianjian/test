@@ -25,12 +25,14 @@ function refreshExecutionDateAccess(){
   const hint=document.querySelector('.compact-execution-actions .child-task-save-hint');if(hint)hint.textContent='该计划日已过期，仅保留已有草稿和历史记录，不能补卡或新增尝试。';
   const area=document.getElementById('domain-exec-errors');if(area)area.textContent='计划日 '+session.date+' 已过期，当前打卡项不可补卡。已有草稿和历史记录保留。';
 }
-function openDomainTask(key) {
-  const task=resolveDomainTask(key);if(!task){showIslandToast('找不到对应任务，请刷新任务列表');return false;}
+function openDomainTask(key, earlySourceId = '') {
+  let task=resolveDomainTask(key);if(!task){showIslandToast('找不到对应任务，请刷新任务列表');return false;}
   if(task.historical)return openDomainRecord(task.recordId);
   if(task.bountyId&&typeof openBountyModal==='function'&&typeof selectDomainBounty==='function'){selectDomainBounty(task.bountyId);openBountyModal();return true;}
   if(task.status!=='completed'&&!requireExecutionDate(task))return false;
-  if(['blocked','scheduled'].includes(task.status)){showIslandToast('这件事还没到日子，或者要先做完前面的事哦');return false;}
+  const early = earlySourceId && earlyEvaluationTargets(getDomainState(), earlySourceId, domainDate()).some(item => item.id === task.id);
+  if(['blocked','scheduled'].includes(task.status)&&!early){showIslandToast('这件事还没到日子，或者要先做完前面的事哦');return false;}
+  if(early)task={...task,earlySourceId};
   saveExecutionDraft();
   switchMainSection('island');switchHomeGlobalView('exec');
   originalOpenExec(task.nodeType==='review'?'reflection':task.nodeType==='bounty'?'drill':task.nodeType==='evaluate'?'goal':task.nodeType);
@@ -134,6 +136,7 @@ function renderDomainExecution(node,saved,draft={}) {
   const isGoalEval=['goal','evaluate'].includes(node?.nodeType),isEvaluate=node?.nodeType==='evaluate';
   if(isGoalEval&&!p.metrics.length)fields+='<p>尚无验收指标，请先回到目标规划维护标准。</p><button class="ui-btn" onclick="jumpToDomainSource(\''+node.projectId+'\',\''+(p.targetGoalId||node.id)+'\');editDomainList(\''+(p.targetGoalId||node.id)+'\',\'metrics\')">完善目标指标</button>';
   if(isGoalEval)fields+='<h4>'+(p.targetGoalTitle?'对照目标《'+escapeIslandText(p.targetGoalTitle)+'》填写实测结果':'填写本次实测结果')+'</h4>'+p.metrics.map(m=>{
+    if(m.indicatorId)return indicatorExecutionFields(m,saved,draft);
     const isManual=evaluateMetric(m.targetValue,'').manual;
     const confirmControl=isManual
       ?'<label><input class="domain-metric-confirm" data-key="'+m.id+'" type="checkbox">'+(isEvaluate?'本项已达成目标（如未达成请保持不勾选，将如实记录为未达成）':'文字结果已一起核对')+'</label>'
@@ -143,6 +146,11 @@ function renderDomainExecution(node,saved,draft={}) {
   if(node?.nodeType==='habit')fields+='<h4>做完一项勾一项</h4>'+p.checklist.map(c=>'<label class="domain-check-row"><input class="domain-check-result" data-key="'+c.id+'" type="checkbox"'+(saved?.checklistResults?.[c.id]||draft.checklistResults?.[c.id]?' checked':'')+'>'+escapeIslandText(c.title)+(c.required!==false?' *':'')+'</label>').join('');
   if(node?.nodeType==='review')fields+='<label>下次想试的小办法（每行一条）<textarea id="domain-review-improvements">'+escapeIslandText((saved?.improvementList||draft.improvementList||p.improvementList).map(x=>x.actionItem).join('\n'))+'</textarea></label>';
   if(node?.nodeType==='custom')fields+='<h4>填一填这次的结果</h4>'+p.customFieldsSchema.map(f=>'<label>'+escapeIslandText(f.label)+(f.required?' *':'')+(f.type==='boolean'?'<input class="domain-custom-value" data-key="'+escapeIslandText(f.key)+'" type="checkbox">':'<input class="domain-custom-value" data-key="'+escapeIslandText(f.key)+'" type="'+(f.type==='number'?'number':f.type==='date'?'date':'text')+'" value="'+escapeIslandText(saved?.customFieldValues?.[f.key]??draft.customFieldValues?.[f.key]??'')+'">')+'</label>').join('');
+  if(isGoalEval&&p.metrics.some(m=>m.indicatorId)){
+    const date=escapeIslandText(saved?.measurementDate||draft.measurementDate||domainDate());
+    fields='<label>实际测量日期<input id="island-measurement-date" type="date" value="'+date+'" max="'+domainDate()+'"></label>'+fields;
+  }
+  if(evidenceSession.task.earlySourceId)fields='<p class="growth-muted">提前评估 · 原计划 '+escapeIslandText(evidenceSession.task.date)+'。提交后，这张目标评估卡会记为已评估。</p>'+fields;
   const bounty=evidenceSession.task.bountyId?getDomainState().bounties.find(b=>b.id===evidenceSession.task.bountyId):null;
   const projectSummaryHtml=renderProjectExecutionSummaryHtml(evidenceSession.projectId,node);
   const hasProjectReview=Boolean(node?.projectId&&(getDomainState().nodesByProject[node.projectId]||[]).some(n=>n.nodeType==='review'&&n.status!=='archived'));
@@ -158,9 +166,19 @@ function renderDomainExecution(node,saved,draft={}) {
   container.querySelectorAll('.domain-custom-value[type=checkbox]').forEach(el=>el.checked=!!(saved?.customFieldValues||draft.customFieldValues||{})[el.dataset.key]);
   if(saved)container.querySelectorAll('input,textarea,#island-real-submit,#island-real-timer').forEach(el=>el.disabled=true);
   renderDomainEvidence();paintEvidenceTime();
+  if(saved&&isGoalEval){
+    const metrics=saved.metrics?.filter(item=>item.indicatorId)||[];
+    for(const metric of metrics)container.querySelector('.island-real-execution-entry').insertAdjacentHTML('beforeend',
+      growthAction(metrics.length>1?metric.name+' · 趋势':'查看指标趋势', 'openIndicatorTrends('+JSON.stringify(metric.indicatorId)+')', true)+
+      growthAction(metrics.length>1?metric.name+' · 复盘':'用这次评估复盘','openIndicatorReview('+JSON.stringify(metric.indicatorId)+','+JSON.stringify(saved.id)+')',true));
+  }else if(saved&&node?.isCheckinNode){
+    container.querySelector('.island-real-execution-entry').insertAdjacentHTML('beforeend',earlyEvaluationButton(node.id,'ui-btn'));
+  }
 }
-function collectDomainExecution(){const data={reflection:document.getElementById('island-real-reflection')?.value.trim()||'',focusSeconds:getEvidenceElapsed(),media:evidenceSession?.media||[],metricValues:{},metricConfirmations:{},customFieldValues:{},checklistResults:{},improvementList:[]};
+function collectDomainExecution(){const data={reflection:document.getElementById('island-real-reflection')?.value.trim()||'',focusSeconds:getEvidenceElapsed(),media:evidenceSession?.media||[],metricValues:{},metricMaximums:{},metricConfirmations:{},customFieldValues:{},checklistResults:{},improvementList:[]};
   document.querySelectorAll('.domain-metric-value').forEach(el=>data.metricValues[el.dataset.key]=el.value);
+  document.querySelectorAll('.domain-metric-maximum').forEach(el=>data.metricMaximums[el.dataset.key]=el.value);
+  const measured=document.getElementById('island-measurement-date');if(measured)data.measurementDate=measured.value;
   document.querySelectorAll('.domain-metric-confirm').forEach(el=>data.metricConfirmations[el.dataset.key]=el.checked);
   document.querySelectorAll('.domain-check-result').forEach(el=>data.checklistResults[el.dataset.key]=el.checked);
   document.querySelectorAll('.domain-custom-value').forEach(el=>data.customFieldValues[el.dataset.key]=el.type==='checkbox'?el.checked:el.value);
@@ -175,7 +193,9 @@ triggerGlobalCheckinClosedLoop=function(input){
   const state=getDomainState(),key=input?.taskInstanceId||input?.taskId||input?.taskKey,submissionDate=domainDate();
   const nodeId=key?.split('@')[0];const node=getDomainNode(nodeId);
   const resolved=resolveDomainTask(key);
-  const allowEarlyEval=Boolean(input?.acceptance&&['goal','evaluate'].includes(node?.nodeType)&&resolved?.status==='scheduled');
+  const earlySourceId=evidenceSession?.taskId===resolved?.id?evidenceSession?.task.earlySourceId:'';
+  const allowedFromCheckin=earlySourceId&&earlyEvaluationTargets(state,earlySourceId,submissionDate).some(task=>task.id===resolved.id);
+  const allowEarlyEval=Boolean(allowedFromCheckin || (input?.acceptance&&['goal','evaluate'].includes(node?.nodeType)&&resolved?.status==='scheduled'));
   const task=allowEarlyEval?{...resolved,status:'ready',acceptance:true}:(resolved||(input?.acceptance&&['goal','evaluate'].includes(node?.nodeType)?{id:key,nodeId:node.id,projectId:node.projectId,pavilionId:node.pavilionId,date:node.plannedDate||domainDate(),title:node.title,status:'ready',acceptance:true}:null));
   if(!task)return false;
   if(!resolved&&task.nodeId&&task.id!==taskInstanceId(task.nodeId,task.date)){showIslandToast('任务排期已变化，请返回计划重新打开。');return false;}
@@ -190,10 +210,20 @@ triggerGlobalCheckinClosedLoop=function(input){
   if(!requireExecutionDate(task,submissionDate)||!['ready','completed'].includes(task.status))return false;
   if(task.bountyId){const b=state.bounties.find(x=>x.id===task.bountyId);if(!input.media?.some(m=>m.path&&['image','video'].includes(m.type))){showIslandToast('请先交一张照片或一段视频再提交哦');return false;}const merged=[...(b.evidence||[])];for(const m of input.media)if(!merged.some(old=>old.id===m.id))merged.push({...m});b.evidence=merged;b.evidencePath=merged[0].path;b.evidenceName=merged[0].name;b.evidenceUploaded=true;b.childReport=input.reflection||'';delete state.drafts[task.id];invalidateBountyVerification(b.id);domainEvent('bounty.evidence',b.id,'悬赏物证已交付，等待家长核验');renderBountyModalAndBillboard();showIslandToast('作品交好啦！请爸爸妈妈看看并写句鼓励吧。');return {id:domainId('submission'),...input,validated:false,pendingParentReview:true};}
   const source=getDomainNode(task.nodeId);if(!source)return false;
-  const standard=evidenceSession?.taskId===task.id?(evidenceSession.planningNode||source):source;
+  const standard=evidenceSession?.taskId===task.id?(evidenceSession.planningNode||source):freezeExecutionPlanning(source,null);
+  const hasSeries=standard.cardPayload?.metrics?.some(metric=>metric.indicatorId);
+  const measurementDate=hasSeries?(input.measurementDate??submissionDate):undefined;
+  if(hasSeries&&(!domainValidDate(measurementDate)||measurementDate>submissionDate)){
+    const reason='请选择今天或更早的实际测量日期。',area=document.getElementById('domain-exec-errors');
+    if(area)area.textContent=reason;showIslandToast(reason);return false;
+  }
   const validation=validateDomainExecution(standard,input);if(!validation.valid){const area=document.getElementById('domain-exec-errors');if(area)area.textContent=validation.errors.join('；');showIslandToast(validation.errors[0]);return false;}
   const isEvaluate=standard.nodeType==='evaluate',evalAchieved=isEvaluate?Boolean(validation.goalAchieved):true;
   const record={...input,id:domainId('record'),taskInstanceId:task.id,taskId:task.id,nodeId:source.id,projectId:source.projectId,pavilionId:source.pavilionId,title:standard.title,sourceSnapshot:JSON.parse(JSON.stringify({title:standard.title,nodeType:standard.nodeType,projectId:standard.projectId,cardPayload:standard.cardPayload})),sourceProjectSnapshot:{id:task.projectId,title:state.projects.find(p=>p.id===task.projectId)?.title||'',pavilionId:task.pavilionId},date:submissionDate,scheduledDate:task.date,completedAt:new Date().toISOString(),validated:true,outcome:isEvaluate?(evalAchieved?'passed':'unmet'):'passed',...(isEvaluate?{goalAchieved:evalAchieved}:{}),metrics:validation.metrics,media:(input.media||[]).map(m=>({...m})),focusSeconds:Math.max(0,Math.floor(Number(input.focusSeconds)||0))};
+  delete record.measurementDate;
+  delete record.earlySourceNodeId;
+  if(hasSeries)record.measurementDate=measurementDate;
+  if(allowedFromCheckin)record.earlySourceNodeId=earlySourceId;
   state.records.push(record);source.executionRecords.push(record.id);source.updatedAt=record.completedAt;source.status='completed';
   delete state.drafts[task.id];const project=state.projects.find(p=>p.id===source.projectId);project.completedDays=[...new Set(state.records.filter(r=>r.projectId===project.id).map(r=>r.date))];
   const eventDesc=isEvaluate?('完成目标评估《'+source.title+'》：结论为'+(evalAchieved?'目标已达成':'目标未达成')):'完成《'+source.title+'》：实际专注 '+Math.floor(record.focusSeconds/60)+' 分钟，物证 '+record.media.length+' 项';

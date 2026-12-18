@@ -1,0 +1,52 @@
+{
+  "suite": "cards",
+  "checks": [
+    "all six canonical node types render their dedicated planning cards",
+    "type accents distinguish goal, drill, habit, review, custom and text",
+    "cards share the design border radius and compact panel layout",
+    "common scheduling and delivery settings start collapsed",
+    "goal highlights real target metrics separately from acceptance criteria",
+    "drill highlights planned focus time and the actual delivery requirement",
+    "habit lists planning actions without treating them as executed checkboxes",
+    "review presents numbered improvement actions and its derive control",
+    "custom card exposes real schema types and required flags",
+    "text card presents Markdown as an independent note with read-only participation semantics",
+    "node buttons retain their own pastel hierarchy under plugin styles",
+    "title pencil expands settings and focuses the actual editable node title",
+    "title edit saves the domain name and updates the header without closing settings",
+    "focus and evidence edits immediately update both domain data and visual summaries",
+    "all card types remove the separate collapse button",
+    "collapse keeps a compact title while hiding content and footer",
+    "collapsed title uses readable 20px text, separate delete layout and the canonical persisted state",
+    "a single title click does not expand the card",
+    "expanding a card restores its existing controls and values",
+    "native touch double tap collapses the title exactly once including compatibility mouse events",
+    "native touch double tap expands the original planning fields exactly once",
+    "dragging the title after a touch tap moves the card without accidental collapse",
+    "focused title also supports keyboard collapse",
+    "a two-finger gesture on the title cancels the pending tap without collapsing",
+    "metric edit opens the existing structured form rather than a decorative button",
+    "saving a metric updates its domain standard and highlighted target value",
+    "derive action creates linked drill nodes and shows their persisted derived status",
+    "repeating derive does not create duplicate actions",
+    "planning cards expose no read-checkin, goal acceptance or evidence upload controls",
+    "titles and section content fit within the card body without horizontal scrolling",
+    "every collapsed card type keeps its full wrapped title inside the card and clear of delete controls"
+  ],
+  "screenshot": true,
+  "capturePages": [
+    {
+      "name": "cards-second-design",
+      "code": "window.writeMindmapViewport({x:20,y:-620,zoom:1})"
+    },
+    {
+      "name": "cards-overview-design",
+      "code": "window.fitCanvasView()"
+    },
+    {
+      "name": "cards-collapsed-design",
+      "code": "document.querySelectorAll('.domain-node-card').forEach(c=>{if(!c.classList.contains('is-minimized'))window.toggleTertiaryCardMinimize(c.id);});window.writeMindmapViewport({x:20,y:20,zoom:1});"
+    }
+  ],
+  "version": "2.4.0"
+}

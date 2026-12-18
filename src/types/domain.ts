@@ -1,6 +1,19 @@
 /** schemaVersion 3. The runtime and standalone design implement these contracts. */
 export type NodeType = "goal" | "drill" | "habit" | "evaluate" | "review" | "custom" | "text";
 export type TaskStatus = "scheduled" | "blocked" | "ready" | "overdue" | "completed" | "attempted";
+export type IndicatorKind = "score" | "percent" | "number";
+export interface GoalMetric {
+  id: string; name: string; targetValue: string; unit?: string;
+  indicatorId?: string; indicatorKind?: IndicatorKind;
+}
+export interface IndicatorDefinition {
+  id: string; name: string; subject: string; context: string; unit: string; kind: IndicatorKind; createdAt: string;
+}
+export interface IndicatorReview {
+  id: string; indicatorId: string; date: string; noticed: string; reason: string; action: string;
+  projectId: string; actionNodeId: string;
+  points: Array<{recordId: string; date: string; value: number; targetText: string; passed: boolean}>;
+}
 /** Presentation state stored with the aggregate, independent of execution facts and undo history. */
 export interface CanvasViewport { x: number; y: number; zoom: number; }
 export interface CanvasViewports { planning: CanvasViewport | null; projects: Record<string, CanvasViewport>; }
@@ -19,11 +32,12 @@ export interface DomainWorkNode {
   scheduleVersions?: Array<{effectiveFrom: string; plannedDate: string; frequency: "once" | "daily" | "weekdays" | "weekly"}>;
   cardPayload: {
     description: string; plannedMinutes: number; evidenceType: "none" | "text" | "photo" | "video" | "audio";
-    metrics: Array<{ id: string; name: string; targetValue: string; unit?: string }>;
+    metrics: GoalMetric[];
     checklist: Array<{ id: string; title: string; required: boolean }>;
     improvementList: Array<{ id: string; actionItem: string; isChecked: boolean; derivedNodeId?: string }>;
     customFieldsSchema: Array<{ key: string; label: string; type: "text" | "number" | "boolean" | "date"; required: boolean }>;
     textContent: string; acceptanceCriteria: string; targetDeadline: string | null; targetGoalId?: string;
+    inheritGoalMetrics?: boolean; indicatorReviewId?: string;
     derivedFrom?: { nodeId: string; recordId: string | null; actionId: string };
     principleOrigin?: {id: string; revisionId: string};
   };
@@ -38,7 +52,8 @@ export interface CheckinRecord {
   date: string; scheduledDate: string; completedAt: string; title: string; validated: boolean;
   reflection: string; focusSeconds: number; media: Attachment[];
   metricValues?: Record<string, string>; metricConfirmations?: Record<string, boolean>;
-  metrics?: Array<{ id: string; name: string; targetValue: string; actual: string; passed: boolean }>;
+  metricMaximums?: Record<string, string>; measurementDate?: string; earlySourceNodeId?: string;
+  metrics?: Array<GoalMetric & {actual: string; passed: boolean; measurement?: {value: number; rawScore?: number; maxScore?: number}}>;
   checklistResults?: Record<string, boolean>; customFieldValues?: Record<string, string | number | boolean>;
   improvementList?: DomainWorkNode["cardPayload"]["improvementList"];
   sourceSnapshot?: Pick<DomainWorkNode, "title" | "nodeType" | "projectId" | "cardPayload">;
@@ -63,6 +78,7 @@ export interface GrowthObservation {
 export interface ChildGrowthState {
   schemaVersion: 1; mode: "simple" | "guided" | "reflective";
   observations: GrowthObservation[]; draft: Partial<GrowthObservation> | null;
+  indicators?: IndicatorDefinition[]; indicatorReviews?: IndicatorReview[];
   principles?: PersonalPrinciple[]; principleDraft?: Record<string,unknown> | null;
   weeklyReviews: Array<{id: string; weekStart: string; date: string; updatedAt: string;
     noticed: string; changed: string; next: string;

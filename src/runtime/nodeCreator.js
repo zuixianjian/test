@@ -44,7 +44,7 @@ function renderNodeCreatorList(key,title,items){
   const checked=(field,value,label)=>'<label class="node-creator-row-check"><input type="checkbox" data-row-field="'+field+'"'+(value!==false?' checked':'')+'>'+label+'</label>';
   const rows=items.map((item,index)=>{
     let fields='';
-    if(key==='metrics')fields=text('name',item.name,'指标名称')+text('targetValue',item.targetValue,'目标标准，例如 ≥90%');
+    if(key==='metrics')fields=indicatorMetricEditor(item,'creator')+text('name',item.name,'指标名称')+text('targetValue',item.targetValue,'目标标准，例如 ≥90%');
     else if(key==='checklist')fields=text('title',item.title,'具体行动')+checked('required',item.required,'必需');
     else if(key==='improvementList')fields=text('actionItem',item.actionItem,'下一步提升行动')+checked('isChecked',item.isChecked,'可派生');
     else fields=text('label',item.label,'字段名称')+'<select data-row-field="type" aria-label="字段类型">'+Object.entries({text:'文字',number:'数字',boolean:'是 / 否',date:'日期'}).map(([v,label])=>'<option value="'+v+'"'+(item.type===v?' selected':'')+'>'+label+'</option>').join('')+'</select>'+checked('required',item.required,'必填');
@@ -65,8 +65,11 @@ function renderNodeCreatorCard(){
   if(type==='evaluate'){
     const goals=(getDomainState().nodesByProject?.[project.id]||[]).filter(n=>n.nodeType==='goal'&&n.status!=='archived');
     const goalOpts=Object.fromEntries([['','自动读取本项目的目标卡片 / 使用下方独立指标'],...goals.map(g=>[g.id,'🎯 '+g.title])]);
-    html+=nodeCreatorOptions('targetGoalId','关联要评估的目标卡片',d.targetGoalId||'',goalOpts);
-    html+=renderNodeCreatorList('metrics','🏁 独立评估指标（如已关联上方目标卡片可留空自动同步）',d.metrics);
+    html+=nodeCreatorOptions('targetGoalId','关联要评估的目标卡片',d.targetGoalId||'',goalOpts,'onchange="captureNodeCreatorDraft();renderNodeCreatorCard()"');
+    const linked=goals.find(goal=>goal.id===d.targetGoalId);
+    html+=linked
+      ? '<p class="node-creator-empty">评估将使用「'+escapeIslandText(linked.title)+'」的指标与目标值。</p>'
+      : renderNodeCreatorList('metrics','🏁 独立评估指标',d.metrics);
   }
   if(type==='drill')html+=nodeCreatorField('plannedMinutes','⏱ 计划专注时长（分钟）',d.plannedMinutes,{type:'number',extra:'min="0" max="120" step="1"'});
   if(type==='habit')html+=renderNodeCreatorList('checklist','🌿 每次要做的小事',d.checklist);
@@ -133,10 +136,17 @@ function submitNodeCreator(continueAdding=false){
     d.endDate=effEnd;
   }
   if(session.type==='drill'&&(!Number.isFinite(Number(d.plannedMinutes))||Number(d.plannedMinutes)<0||Number(d.plannedMinutes)>120))return fail('专注时长须为 0～120 分钟。','[data-creator-field="plannedMinutes"]');
-  if(['goal','evaluate'].includes(session.type)&&d.metrics.some(m=>!!m.name.trim()!==!!m.targetValue.trim()))return fail('请为指标同时填写名称和目标标准。','[data-creator-list] input');
+  const inheritGoalMetrics=session.type==='evaluate'&&Boolean(d.targetGoalId);
+  if(inheritGoalMetrics)d.metrics=[];
+  if(['goal','evaluate'].includes(session.type)){
+    const error=prepareIndicatorMetrics(d.metrics);
+    if(error)return fail(error,'[data-creator-list] input');
+    if(d.metrics.some(m=>!!m.name.trim()!==!!m.targetValue.trim()))return fail('请为指标同时填写名称和目标标准。','[data-creator-list] input');
+  }
   const allowed=new Set((getDomainState().nodesByProject[project.id]||[]).filter(n=>n.isCheckinNode&&n.status!=='archived').map(n=>n.id));
   if(d.dependencies.some(id=>!allowed.has(id)))return fail('前置节点已变化，请重新选择。');
   const config={id:d.id,title:d.title.trim(),nodeType:session.type,plannedDate:d.plannedDate,endDate:d.frequency!=='once'?(d.endDate||domainShift(d.plannedDate,6)):'',frequency:d.frequency,isCheckinNode:d.isCheckinNode,dependencies:d.dependencies,cardPayload:{description:d.description,plannedMinutes:session.type==='drill'?Number(d.plannedMinutes):0,evidenceType:d.evidenceType,acceptanceCriteria:d.acceptanceCriteria,targetDeadline:d.targetDeadline||null,targetGoalId:session.type==='evaluate'?(d.targetGoalId||''):'',textContent:d.textContent,metrics:d.metrics.filter(m=>m.name.trim()).map(m=>({...m,name:m.name.trim(),targetValue:m.targetValue.trim()})),checklist:d.checklist.filter(i=>i.title.trim()),improvementList:d.improvementList.filter(i=>i.actionItem.trim()),customFieldsSchema:d.customFieldsSchema.filter(f=>f.label.trim())}};
+  if(inheritGoalMetrics)config.cardPayload.inheritGoalMetrics=true;
   session.busy=true;document.getElementById('node-creator-submit').disabled=true;
   const card=createTertiaryCustomPlanningCard(config);
   if(!card){session.busy=false;document.getElementById('node-creator-submit').disabled=false;return fail('节点未能创建，请重试。');}

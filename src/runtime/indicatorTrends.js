@@ -1,0 +1,330 @@
+function indicatorCaption(indicator) {
+  return [indicator.subject, indicator.name, indicator.context].filter(Boolean).join(' · ');
+}
+
+function indicatorOptions(selected = '') {
+  return growthData().indicators.map(item =>
+    `<option value="${escapeIslandText(item.id)}"${item.id === selected ? ' selected' : ''}>${escapeIslandText(indicatorCaption(item))}</option>`
+  ).join('');
+}
+
+function indicatorMetricEditor(metric, mode) {
+  return `<div class="indicator-metric-binding"><label>指标库
+    <select aria-label="选用已有指标" data-indicator-choice ${mode === 'creator' ? 'data-row-field="indicatorId"' : ''} onchange="applyIndicatorChoice(this)">
+      <option value="">仅用于当前卡片</option>${indicatorOptions(metric.indicatorId)}
+    </select></label>
+    <button type="button" class="ui-btn" onclick="openIndicatorDefinition(this)">新建指标</button></div>`;
+}
+
+function applyIndicatorChoice(select) {
+  const indicator = growthData().indicators.find(item => item.id === select.value);
+  const row = select.closest('.domain-list-row,.node-creator-list-row');
+  const name = row?.querySelector('.domain-item-label,[data-row-field="name"]');
+  if (indicator && name && !name.value.trim()) name.value = indicator.name;
+  const target = row?.querySelector('.domain-item-target,[data-row-field="targetValue"]');
+  if(target&&indicator){
+    target.placeholder=indicator.kind==='number'?'数字目标，例如 ≥10':'得分率或百分比目标，例如 ≥85%';
+    target.title=indicatorCaption(indicator)+(indicator.unit?' · 单位 '+indicator.unit:'');
+  }
+}
+
+function prepareIndicatorMetrics(metrics) {
+  const seen = new Set();
+  for (const metric of metrics) {
+    if (!metric.indicatorId) {
+      delete metric.indicatorId;
+      delete metric.indicatorKind;
+      continue;
+    }
+    const indicator = growthData().indicators.find(item => item.id === metric.indicatorId);
+    if (!indicator) return '指标已不可用，请重新选择。';
+    if (seen.has(indicator.id)) return '同一张卡片只需选用一次「' + indicatorCaption(indicator) + '」。';
+    if (!indicatorTarget(metric.targetValue, indicator.kind)) {
+      return '请填写「' + indicator.name + '」的数字目标。得分率或百分比使用 0 到 100，例如 ≥85%。';
+    }
+    seen.add(indicator.id);
+    metric.name = metric.name.trim() || indicator.name;
+    metric.indicatorKind = indicator.kind;
+    metric.unit = indicator.unit;
+  }
+  return '';
+}
+
+function openIndicatorDefinition(button) {
+  const select = button?.closest('.indicator-metric-binding')?.querySelector('select');
+  const modal = growthDialog('indicator-definition', '新建可复用指标',
+    growthInput('indicator-name', '测量什么', '', 'text') +
+    growthInput('indicator-subject', '学科或主题（选填）', '', 'text') +
+    growthInput('indicator-context', '考试类型或测量口径（选填）', '', 'text') +
+    '<label class="growth-field">记录方式<select id="indicator-kind"><option value="score">考试得分与满分（按得分率比较）</option><option value="percent">百分比</option><option value="number">其他数值</option></select></label>' +
+    growthInput('indicator-unit', '数值单位（选填，例如 次、分钟）', '', 'text') +
+    '<p id="indicator-definition-error" role="alert"></p>' + growthAction('保存指标', 'saveIndicatorDefinition()'));
+  modal.__indicatorSelect = select;
+  modal.querySelector('#indicator-name').focus();
+}
+
+function saveIndicatorDefinition() {
+  const modal = document.getElementById('indicator-definition');
+  if (!modal) return false;
+  const read = key => modal.querySelector('#indicator-' + key).value.trim();
+  const name = read('name'), subject = read('subject'), context = read('context'), kind = read('kind');
+  const unit = kind === 'number' ? read('unit') : '%';
+  const error = modal.querySelector('#indicator-definition-error');
+  if (!name || name.length > 50 || subject.length > 30 || context.length > 50 || unit.length > 12 || !['score', 'percent', 'number'].includes(kind)) {
+    error.textContent = '请填写指标名称，并缩短过长的学科、口径或单位。';
+    return false;
+  }
+  const items = growthData().indicators;
+  const same = items.find(item => ['name', 'subject', 'context', 'unit'].every(key =>
+    String(item[key] || '').normalize('NFKC').trim().toLowerCase() === {name, subject, context, unit}[key].normalize('NFKC').toLowerCase()) && item.kind === kind);
+  const indicator = same || {id: domainId('indicator'), name, subject, context, kind, unit, createdAt: new Date().toISOString()};
+  if (!same) {
+    items.push(indicator);
+    notifyIslandStateChanged();
+  }
+  const select = modal.__indicatorSelect;
+  closeGrowthDialog('indicator-definition');
+  if (select?.isConnected) {
+    for (const field of document.querySelectorAll('[data-indicator-choice]')) {
+      const value = field === select ? indicator.id : field.value;
+      field.innerHTML = '<option value="">仅用于当前卡片</option>' + indicatorOptions(value);
+      field.value = value;
+    }
+    applyIndicatorChoice(select);
+  } else openIndicatorTrends(indicator.id);
+  return indicator;
+}
+
+function indicatorExecutionFields(metric, saved, draft) {
+  const current = saved || draft;
+  const key = escapeIslandText(metric.id);
+  const label = escapeIslandText(metric.name + '（目标 ' + metric.targetValue + '）');
+  const actual = escapeIslandText(current.metricValues?.[metric.id] ?? current.metrics?.find(item => item.id === metric.id)?.measurement?.rawScore ?? '');
+  if (metric.indicatorKind === 'score') {
+    return `<div class="growth-two-col"><label>${label} · 得分<input type="number" step="any" min="0" class="domain-metric-value" data-key="${key}" value="${actual}"></label>
+      <label>满分<input type="number" step="any" min="0.01" class="domain-metric-maximum" data-key="${key}" value="${escapeIslandText(current.metricMaximums?.[metric.id] ?? '')}"></label></div>`;
+  }
+  return `<label>${label} · 实测${metric.unit ? '（' + escapeIslandText(metric.unit) + '）' : ''}<input type="number" step="any" class="domain-metric-value" data-key="${key}" value="${actual}"></label>`;
+}
+
+function indicatorNumber(value) {
+  return Number(value.toFixed(2)).toString();
+}
+
+function paintIndicatorChart(container, series, indicator) {
+  const {points, plans} = series;
+  const dates = [...new Set([...points, ...plans].map(item => item.date))].sort();
+  if (!dates.length) {
+    container.textContent = '还没有目标或实测结果。可以在目标卡或评估卡里选用这个指标。';
+    return;
+  }
+  const canvas = document.createElement('canvas');
+  canvas.className = 'indicator-chart';
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', '实测为实线，目标为虚线。每次测量的具体数值见下方明细。');
+  container.appendChild(canvas);
+  const width = Math.max(260, canvas.clientWidth), height = 244, scale = window.devicePixelRatio || 1;
+  canvas.width = width * scale;
+  canvas.height = height * scale;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.scale(scale, scale);
+  const area = {left: 51, right: width - 25, top: 19, bottom: height - 30};
+  const values = [...points.map(p => p.value), ...points.map(p => p.target), ...plans.map(p => p.target)];
+  let min = indicator.kind === 'number' ? Math.min(...values) : 0;
+  let max = indicator.kind === 'number' ? Math.max(...values) : 100;
+  if (min === max) { min -= 1; max += 1; }
+  const time = date => Date.parse(date + 'T00:00:00Z');
+  const start = time(dates[0]), span = time(dates.at(-1)) - start;
+  const x = date => area.left + (area.right - area.left) * (span ? (time(date) - start) / span : 0.5);
+  const y = value => area.bottom - (area.bottom - area.top) * (value - min) / (max - min);
+  ctx.font = '11px sans-serif';
+  ctx.fillStyle = '#69563f';
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 4; i++) {
+    const value = min + (max - min) * i / 4;
+    ctx.strokeStyle = '#e8ddcb';
+    ctx.beginPath(); ctx.moveTo(area.left, y(value)); ctx.lineTo(area.right, y(value)); ctx.stroke();
+    ctx.fillText(indicatorNumber(value) + (indicator.unit === '%' ? '%' : ''), area.left - 6, y(value) + 4);
+  }
+  ctx.textAlign = 'center';
+  const labels = dates.length === 1 ? dates : [dates[0], dates.at(-1)];
+  for (const date of labels) ctx.fillText(date, Math.min(width - 35, x(date)), height - 7);
+  function draw(items, field, color, dashed) {
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 2;
+    ctx.setLineDash(dashed ? [5, 4] : []);
+    ctx.beginPath();
+    items.forEach((item, index) => index ? ctx.lineTo(x(item.date), y(item[field])) : ctx.moveTo(x(item.date), y(item[field])));
+    ctx.stroke();
+    ctx.setLineDash([]);
+    for (const item of items) {
+      ctx.beginPath(); ctx.arc(x(item.date), y(item[field]), 4, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  draw([...points, ...plans].sort((a, b) => a.date.localeCompare(b.date)), 'target', '#aa6427', true);
+  draw(points, 'value', '#267364', false);
+  canvas.onclick = event => {
+    const rect = canvas.getBoundingClientRect();
+    const px = (event.clientX - rect.left) * width / rect.width;
+    const py = (event.clientY - rect.top) * height / rect.height;
+    const hit = points.map((point, i) => ({i, distance: Math.hypot(px - x(point.date), py - y(point.value))})).sort((a, b) => a.distance - b.distance)[0];
+    if (hit?.distance < 16) {
+      const detail = document.getElementById('indicator-point-' + hit.i);
+      detail?.scrollIntoView({block: 'nearest'});
+      detail?.querySelector('button')?.focus({preventScroll: true});
+    }
+  };
+}
+
+function openIndicatorTrends(indicatorId = '') {
+  const items = growthData().indicators;
+  const indicator = items.find(item => item.id === indicatorId) || items[0];
+  const modal = growthDialog('indicator-trends', '指标趋势',
+    (indicator ? `<label class="growth-field">选择指标<select id="indicator-trend-choice" onchange="openIndicatorTrends(this.value)">${indicatorOptions(indicator.id)}</select></label>` : '') +
+    growthAction('新建指标', 'openIndicatorDefinition()', true) + '<div id="indicator-trend-content"></div>');
+  if (!indicator) {
+    modal.querySelector('#indicator-trend-content').textContent = '目标卡和评估卡可以选用同一个指标，历次实测就会汇总到这里。';
+    return true;
+  }
+  const series = collectIndicatorSeries(getDomainState(), indicator.id);
+  const where = item => escapeIslandText([item.projectTitle, item.title].filter(Boolean).join(' · '));
+  const unit = indicator.unit ? ' ' + indicator.unit : '';
+  const actual = point => escapeIslandText(indicatorNumber(point.value) + unit + (point.maxScore ? '（' + point.rawScore + '/' + point.maxScore + '）' : ''));
+  const content = modal.querySelector('#indicator-trend-content');
+  content.innerHTML = '<p class="indicator-legend"><span>实线 · 实测</span><span>虚线 · 目标</span></p><div id="indicator-chart-host"></div>' +
+    (series.points.length ? '<h3>评估明细</h3><p>选择一到两次评估发起复盘。</p>' + series.points.map((point, index) =>
+      `<article class="growth-story-card indicator-point" id="indicator-point-${index}"><label><input type="checkbox" data-indicator-record="${escapeIslandText(point.recordId)}"> ${point.date} · ${actual(point)} · ${point.passed ? '已达成' : '未达成'}</label>
+      <p>${where(point)} · 当时目标 ${escapeIslandText(point.targetText)}</p>${growthAction('查看原评估', 'openDomainRecord(' + JSON.stringify(point.recordId) + ')', true)}</article>`).join('') +
+      growthAction('用所选评估发起复盘', 'openIndicatorReview(' + JSON.stringify(indicator.id) + ')') : '') +
+    (series.plans.length ? '<h3>尚未评估的目标</h3>' + series.plans.map(plan =>
+      `<article class="growth-story-card"><p>${plan.date} · ${where(plan)} · 目标 ${escapeIslandText(plan.targetText)}</p>${growthAction('查看目标卡', 'closeGrowthDialog("indicator-trends");jumpToDomainSource(' + JSON.stringify(plan.projectId) + ',' + JSON.stringify(plan.nodeId) + ')', true)}</article>`).join('') : '') +
+    '<div id="indicator-trend-error" role="alert"></div><div id="indicator-past-reviews"></div>';
+  paintIndicatorChart(content.querySelector('#indicator-chart-host'), series, indicator);
+  renderIndicatorReviewHistory(indicator.id);
+  return true;
+}
+
+function planningIndicatorTrendButton(metrics) {
+  const linked = metrics.filter(metric => metric.indicatorId).map(metric => ({id: metric.indicatorId, name: metric.name}));
+  if (!linked.length) return '';
+  return `<button type="button" class="node-secondary-action" onclick="openPlanningIndicatorTrends(${escapeIslandText(JSON.stringify(linked))})">指标趋势</button>`;
+}
+
+function openPlanningIndicatorTrends(metrics) {
+  if (metrics.length === 1) return openIndicatorTrends(metrics[0].id);
+  growthDialog('indicator-card-choice', '选择要查看的指标', metrics.map(metric =>
+    growthAction(metric.name, 'closeGrowthDialog("indicator-card-choice");openIndicatorTrends(' + JSON.stringify(metric.id) + ')', true)).join(''));
+}
+
+function renderIndicatorReviewHistory(indicatorId) {
+  const element = document.getElementById('indicator-past-reviews');
+  if (!element) return;
+  const reviews = growthData().indicatorReviews.filter(review => review.indicatorId === indicatorId).slice().reverse();
+  if (!reviews.length) { element.replaceChildren(); return; }
+  element.innerHTML = '<h3>以前的复盘与行动</h3>' + reviews.map(review => {
+    const links = review.points.map(point => growthAction(point.date + ' · 查看评估', 'openDomainRecord(' + JSON.stringify(point.recordId) + ')', true)).join('');
+    const node = getDomainNode(review.actionNodeId);
+    const count = getDomainState().records.filter(record => record.nodeId === review.actionNodeId && record.validated).length;
+    const actionLabel = '行动 · ' + review.action + ' · ' + (count ? '已打卡 ' + count + ' 次' : node ? '尚未打卡' : '规划已移除');
+    const actionLink = node ? growthAction('查看行动卡', 'closeGrowthDialog("indicator-trends");jumpToDomainSource(' + JSON.stringify(node.projectId) + ',' + JSON.stringify(node.id) + ')', true) : '';
+    const recordLink = count ? growthAction('查看行动记录', 'openDomainRecord(' + JSON.stringify(getDomainState().records.find(record => record.nodeId === review.actionNodeId && record.validated).id) + ')', true) : '';
+    return `<article class="growth-story-card"><h4>${review.date} · ${escapeIslandText(review.noticed)}</h4><p>可能的原因 ${escapeIslandText(review.reason)}</p><p>${escapeIslandText(actionLabel)}</p>${links}${actionLink}${recordLink}</article>`;
+  }).join('');
+}
+
+function activeIndicatorReviewProjects() {
+  return getDomainState().projects.filter(p => !p.isArchived && !p.moduleRemoved && !['archived', 'paused', 'ended', 'cancelled'].includes(p.status));
+}
+
+function openIndicatorReview(indicatorId, recordId = '') {
+  const selected = recordId ? [recordId] : [...document.querySelectorAll('#indicator-trends [data-indicator-record]:checked')].map(input => input.dataset.indicatorRecord);
+  const points = collectIndicatorSeries(getDomainState(), indicatorId).points.filter(point => selected.includes(point.recordId));
+  if (points.length < 1 || points.length > 2) {
+    const error = document.getElementById('indicator-trend-error');
+    if (error) error.textContent = '请选择一到两次评估。';
+    return false;
+  }
+  const projects = activeIndicatorReviewProjects(), preferred = points.at(-1).projectId;
+  const modal = growthDialog('indicator-review', '用评估结果发起复盘',
+    '<ul>' + points.map(point => '<li>' + escapeIslandText(point.date + ' · ' + point.title + ' · 实测 ' + indicatorNumber(point.value) + ' · 目标 ' + point.targetText) + '</li>').join('') + '</ul>' +
+    growthInput('indicator-review-noticed', '我看到了什么变化？', '') + growthInput('indicator-review-reason', '我觉得可能是什么原因？', '') +
+    growthInput('indicator-review-action', '下一次想试什么具体办法？', '') +
+    '<label class="growth-field">把行动加入<select id="indicator-review-project" onchange="document.getElementById(\'indicator-review-new-project\').hidden=this.value!==\'new\'"><option value="">请选择项目</option>' + projects.map(p =>
+      `<option value="${escapeIslandText(p.id)}"${p.id === preferred ? ' selected' : ''}>${escapeIslandText(p.title)}</option>`).join('') + '<option value="new">新建学习项目</option></select></label>' +
+    '<div id="indicator-review-new-project" hidden>'+growthInput('indicator-review-project-title', '新项目名称', '', 'text')+'</div>' +
+    growthInput('indicator-review-date', '行动计划日', domainDate(), 'date') + '<p id="indicator-review-error" role="alert"></p>' + growthAction('保存复盘并加入脑图', 'saveIndicatorReview()'));
+  modal.__indicatorReview = {indicatorId, points};
+  return true;
+}
+
+function saveIndicatorReview() {
+  const modal = document.getElementById('indicator-review');
+  if (!modal?.__indicatorReview || modal.__indicatorReview.saving) return false;
+  const draft = modal.__indicatorReview;
+  const read = name => modal.querySelector('#indicator-review-' + name).value.trim();
+  const noticed = read('noticed'), reason = read('reason'), action = read('action'), date = read('date');
+  const selection=read('project'), newTitle=read('project-title'), creating=selection==='new';
+  let project = activeIndicatorReviewProjects().find(p => p.id === selection);
+  const error = modal.querySelector('#indicator-review-error');
+  const validProject=creating?newTitle.length>=2&&newTitle.length<=30:Boolean(project);
+  if (!noticed || !reason || action.length < 2 || !validProject || !domainValidDate(date) || date < domainDate()) {
+    error.textContent = '请填写发现、可能的原因和具体行动，选择项目及今天或以后的日期。新项目名称须为 2～30 字。';
+    return false;
+  }
+  draft.saving = true;
+  const id = domainId('indicator-review'), actionNodeId = domainId('node');
+  const state=getDomainState();
+  if(creating){
+    project={id:domainId('project'),title:newTitle,pavilion:'study',category:PAVILION_META.study.cat,
+      startDate:date,endDate:date,completedDays:[],isArchived:false,createdAt:new Date().toISOString()};
+    state.projects.push(project);
+    state.nodesByProject[project.id]=[];
+    window.PROJECT_CANVAS_STORE[project.id]={nodes:state.nodesByProject[project.id],edges:[],cardsHtml:''};
+  }
+  enterTertiaryWorkspace(project.id);
+  const card = createTertiaryCustomPlanningCard({id: actionNodeId, nodeType: 'habit', title: action.slice(0, 30),
+    plannedDate: date, frequency: 'once', evidenceType: 'none', checklistItems: [action],
+    cardPayload: {description: noticed + '\n可能的原因 ' + reason, indicatorReviewId: id}});
+  if (!card) {
+    if(creating){
+      state.projects.splice(state.projects.indexOf(project),1);
+      delete state.nodesByProject[project.id];
+      delete window.PROJECT_CANVAS_STORE[project.id];
+      window.currentTertiaryProjId=null;
+      enterSecondaryWorkspace('study','gantt');
+    }
+    draft.saving = false;
+    error.textContent = '未能添加行动，请返回项目后重试。';
+    return false;
+  }
+  growthData().indicatorReviews.push({id, indicatorId: draft.indicatorId, points: draft.points,
+    noticed, reason, action, actionNodeId, projectId: project.id, date: domainDate()});
+  domainEvent('indicator.review', id, '保存指标复盘并安排《' + action.slice(0, 30) + '》', {projectId: project.id, nodeId: actionNodeId});
+  closeGrowthDialog('indicator-review');
+  closeGrowthDialog('indicator-trends');
+  jumpToDomainSource(project.id, actionNodeId);
+  return true;
+}
+
+function earlyEvaluationButton(nodeId, className = 'node-secondary-action') {
+  const node = getDomainNode(nodeId);
+  if (!node?.isCheckinNode || ['goal', 'evaluate', 'text'].includes(node.nodeType)) return '';
+  if (!earlyEvaluationTargets(getDomainState(), nodeId, domainDate()).length) return '';
+  return `<button type="button" class="${className}" onclick="event.stopPropagation();openEarlyEvaluation(${escapeIslandText(JSON.stringify(nodeId))})">提前评估</button>`;
+}
+
+function openEarlyEvaluation(sourceId, selectedId = '') {
+  const options = earlyEvaluationTargets(getDomainState(), sourceId, domainDate());
+  if (!options.length) { showIslandToast('当前没有可提前评估的后续目标。'); return false; }
+  if (selectedId || options.length === 1) {
+    const task = options.find(item => item.id === selectedId) || (!selectedId ? options[0] : null);
+    if (!task) return false;
+    closeGrowthDialog('early-evaluation-choice');
+    return openDomainTask(task.id, sourceId);
+  }
+  growthDialog('early-evaluation-choice', '选择要提前评估的目标', options.map(task =>
+    growthAction(task.title + ' · 原计划 ' + task.date, 'openEarlyEvaluation(' + JSON.stringify(sourceId) + ',' + JSON.stringify(task.id) + ')', true)).join(''));
+  return true;
+}

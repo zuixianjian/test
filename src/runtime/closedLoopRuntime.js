@@ -106,7 +106,24 @@ saveCurrentProjectCanvasSnapshot=function(){
 enterTertiaryWorkspace=function(id){const project=getDomainState().projects.find(p=>p.id===id);if(!project){showIslandToast('请先选择有效项目');return false;}saveCurrentProjectCanvasSnapshot();currentWsPavilion=project.pavilion;currentWsSubView='gantt';renderDomainCanvas(id);document.getElementById('tertiary-crumb-leaf').textContent=project.title;switchMainSection('tertiary');initTertiaryWorkspace();return true;};
 function recordDomainHistory(){const id=window.currentTertiaryProjId;if(!id)return;const state=getDomainState();saveCurrentProjectCanvasSnapshot();const history=state.historyByProject[id]||(state.historyByProject[id]={undo:[],redo:[]});history.undo.push(JSON.parse(JSON.stringify({nodes:state.nodesByProject[id],edges:window.PROJECT_CANVAS_STORE[id]?.edges||[]})));if(history.undo.length>30)history.undo.shift();history.redo=[];}
 pushTertiaryHistory=recordDomainHistory;
-function restoreDomainHistory(from,to){const id=window.currentTertiaryProjId,state=getDomainState(),history=state.historyByProject[id];if(!history?.[from].length)return;history[to].push(JSON.parse(JSON.stringify({nodes:state.nodesByProject[id],edges:window.TERTIARY_EDGES||[]})));const next=history[from].pop();state.nodesByProject[id]=next.nodes;for(const node of next.nodes)node.executionRecords=getDomainState().records.filter(r=>r.nodeId===node.id).map(r=>r.id);const project=state.projects.find(p=>p.id===id);if(project)syncProjectDerivedDates(project,next.nodes);window.PROJECT_CANVAS_STORE[id]={...window.PROJECT_CANVAS_STORE[id],nodes:next.nodes,edges:next.edges};renderDomainCanvas(id);refreshDomainProjections();notifyIslandStateChanged();}
+function restoreDomainHistory(from,to){
+  const id=window.currentTertiaryProjId,state=getDomainState(),history=state.historyByProject[id];
+  if(!history?.[from].length)return false;
+  const current=state.nodesByProject[id]||[], next=history[from].at(-1);
+  const retained=new Set(next.nodes.map(node=>node.id));
+  if(current.some(node=>!retained.has(node.id)&&nodeHasCheckin(state,node))){
+    showIslandToast('\u8be5\u64cd\u4f5c\u4f1a\u79fb\u9664\u5df2\u6709\u6253\u5361\u8bb0\u5f55\u7684\u8282\u70b9\uff0c\u4e0d\u80fd\u7ee7\u7eed\u3002');return false;
+  }
+  history[to].push(JSON.parse(JSON.stringify({nodes:current,edges:window.TERTIARY_EDGES||[]})));
+  history[from].pop();state.nodesByProject[id]=next.nodes;
+  for(const node of next.nodes){
+    node.executionRecords=state.records.filter(record=>record.nodeId===node.id).map(record=>record.id);
+    if(state.records.some(record=>record.nodeId===node.id&&record.validated===true))node.status='completed';
+  }
+  const project=state.projects.find(p=>p.id===id);if(project)syncProjectDerivedDates(project,next.nodes);
+  window.PROJECT_CANVAS_STORE[id]={...window.PROJECT_CANVAS_STORE[id],nodes:next.nodes,edges:next.edges};
+  renderDomainCanvas(id);refreshDomainProjections();notifyIslandStateChanged();return true;
+}
 handleTertiaryUndo=()=>restoreDomainHistory('undo','redo');handleTertiaryRedo=()=>restoreDomainHistory('redo','undo');
 function updateDomainNode(id,key,value){const node=getDomainNode(id);if(!node)return;const project=getDomainState().projects.find(p=>p.id===node.projectId);
   if(key==='title'&&(value.trim().length<2||value.trim().length>30)){showIslandToast('节点标题须为2～30字');renderDomainCanvas(node.projectId);return;}
@@ -137,7 +154,10 @@ function updateDomainNode(id,key,value){const node=getDomainNode(id);if(!node)re
         showIslandToast('已自动解除下游节点的前置依赖：'+affected.join('、'));
       }
     }
-  }else{node.cardPayload[key]=key==='plannedMinutes'?Number(value):value;}
+  }else{
+    node.cardPayload[key]=key==='plannedMinutes'?Number(value):value;
+    if(key==='targetGoalId'&&node.nodeType==='evaluate')node.cardPayload.inheritGoalMetrics=Boolean(value);
+  }
   node.updatedAt=new Date().toISOString();
   if(project)syncProjectDerivedDates(project,getDomainState().nodesByProject[node.projectId]||[]);
   if(['frequency','plannedDate','endDate','isCheckinNode'].includes(key)&&window.currentTertiaryProjId===node.projectId)renderDomainCanvas(node.projectId);
@@ -189,6 +209,7 @@ function editDomainList(id,key){
     const row=document.createElement('div');row.className='domain-list-row';row.dataset.id=item.id||domainId('item');row.dataset.key=item.key||domainId('field');
     const flag=key==='improvementList'?'isChecked':'required';
     row.innerHTML='<input class="domain-item-label" placeholder="名称或具体行动">'+(key==='metrics'?'<input class="domain-item-target" placeholder="目标值或文字验收标准">':'')+(key==='customFieldsSchema'?'<select class="domain-item-type"><option value="text">文字</option><option value="number">数字</option><option value="boolean">是/否</option><option value="date">日期</option></select>':'')+(key!=='metrics'?'<label><input class="domain-item-required" type="checkbox">'+(key==='improvementList'?'参与后续派生':key==='customFieldsSchema'?'必填':'必需')+'</label>':'')+'<button class="ui-btn">移除</button>';
+    if(key==='metrics')row.insertAdjacentHTML('afterbegin',indicatorMetricEditor(item,'edit'));
     row.querySelector('.domain-item-label').value=item.name||item.title||item.actionItem||item.label||'';
     if(key==='metrics')row.querySelector('.domain-item-target').value=item.targetValue||'';
     if(key==='customFieldsSchema')row.querySelector('select').value=item.type||'text';
@@ -200,13 +221,17 @@ function editDomainList(id,key){
     if(!planningWriteAllowed())return;
     if(getDomainNode(id)!==node){modal.querySelector('#domain-list-error').textContent='节点已更新，请关闭并重新打开编辑器。';return;}
     const parsed=Array.from(rows.children).map(row=>{
-      const label=row.querySelector('.domain-item-label').value.trim(),id=row.dataset.id;if(!label)return null;
+      const label=row.querySelector('.domain-item-label').value.trim(),id=row.dataset.id,indicatorId=row.querySelector('[data-indicator-choice]')?.value||'';if(!label&&!indicatorId)return null;
       const old=list.find(item=>item.id===id)||{};
-      if(key==='metrics')return {...old,id,name:label,targetValue:row.querySelector('.domain-item-target').value.trim()};
+      if(key==='metrics')return {...old,id,indicatorId,name:label,targetValue:row.querySelector('.domain-item-target').value.trim()};
       const checked=row.querySelector('input[type=checkbox]').checked;
       if(key==='customFieldsSchema')return {key:row.dataset.key,label,type:row.querySelector('select').value,required:checked};
       return key==='checklist'?{...old,id,title:label,required:checked}:{...old,id,actionItem:label,isChecked:checked};
     }).filter(Boolean);
+    if(key==='metrics'){
+      const error=prepareIndicatorMetrics(parsed);
+      if(error){modal.querySelector('#domain-list-error').textContent=error;return;}
+    }
     if(!parsed.length||key==='metrics'&&parsed.some(item=>!item.targetValue)){modal.querySelector('#domain-list-error').textContent='请至少填写一项，指标必须同时填写目标。';return;}
     recordDomainHistory();node.cardPayload[key]=parsed;renderDomainCanvas(node.projectId);saveCurrentProjectCanvasSnapshot();refreshDomainProjections();modal.remove();notifyIslandStateChanged();
   };

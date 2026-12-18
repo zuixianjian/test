@@ -12601,5 +12601,20 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root .growth-home-main .growth-button,
 .youth-island-plugin-root #exec-carousel-dots .pagination-dot-pill{ min-height:44px!important; }
 .youth-island-plugin-root .principle-execution-origin{ padding:8px 0 4px; }
+.youth-island-plugin-root #indicator-definition{ z-index: 64400!important; }
+.youth-island-plugin-root #indicator-review{ z-index: 64300!important; }
+.youth-island-plugin-root .indicator-metric-binding{ grid-column: 1 / -1; flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.youth-island-plugin-root .indicator-metric-binding label{ flex: 1 1 180px; min-width: 0; display: grid; gap: 4px; }
+.youth-island-plugin-root .indicator-metric-binding button{ width: auto; min-height: 34px; }
+.youth-island-plugin-root #domain-list-rows .domain-list-row:has(.indicator-metric-binding){ display: flex; flex-wrap: wrap; }
+.youth-island-plugin-root #indicator-trends .growth-sheet{ width: min(760px, 100%); }
+.youth-island-plugin-root .indicator-chart{ display: block; width: 100%; height: 244px; background: #fffdf7; border: 1px solid #e8ddcb; border-radius: 10px; }
+.youth-island-plugin-root .indicator-legend{ display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; }
+.youth-island-plugin-root .indicator-legend span:first-child{ color: #267364; }
+.youth-island-plugin-root .indicator-legend span:last-child{ color: #98531e; }
+.youth-island-plugin-root .indicator-point label{ display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.youth-island-plugin-root .indicator-point:focus-within{ outline: 2px solid #b99b67; outline-offset: 2px; }
+.youth-island-plugin-root .home-execution-footer .home-early-eval{ width: auto; min-width: 0; white-space: nowrap; }
+.youth-island-plugin-root .node-indicator-actions{ display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 
 /* PRODUCT_CSS_END */

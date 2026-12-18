@@ -2,7 +2,8 @@
 function resolveEvaluateGoalSource(node){
   if(!node||node.nodeType!=='evaluate')return null;
   const nodes=getDomainState().nodesByProject?.[node.projectId]||[];
-  const explicit=node.cardPayload?.targetGoalId?nodes.find(n=>n.id===node.cardPayload.targetGoalId&&n.nodeType==='goal'):null;
+  const explicit=node.cardPayload?.targetGoalId?nodes.find(n=>n.id===node.cardPayload.targetGoalId&&n.nodeType==='goal'&&n.status!=='archived'):null;
+  if(node.cardPayload?.inheritGoalMetrics)return explicit||null;
   return explicit||nodes.find(n=>n.nodeType==='goal'&&n.status!=='archived')||null;
 }
 function freezeExecutionPlanning(node,saved){
@@ -13,7 +14,7 @@ function freezeExecutionPlanning(node,saved){
     const linkedGoal=resolveEvaluateGoalSource(node);
     if(linkedGoal){
       copy.cardPayload=copy.cardPayload||{};
-      if(!copy.cardPayload.metrics?.length&&linkedGoal.cardPayload?.metrics?.length){
+      if(node.cardPayload?.inheritGoalMetrics||(!copy.cardPayload.metrics?.length&&linkedGoal.cardPayload?.metrics?.length)){
         copy.cardPayload.metrics=JSON.parse(JSON.stringify(linkedGoal.cardPayload.metrics));
       }
       if(!copy.cardPayload.acceptanceCriteria&&linkedGoal.cardPayload?.acceptanceCriteria){

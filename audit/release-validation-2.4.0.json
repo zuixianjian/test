@@ -1,0 +1,28 @@
+{
+  "version": "2.4.0",
+  "checks": {
+    "cards-design-validation-2.4.0.json": 31,
+    "cards-validation-2.4.0.json": 33,
+    "controls-design-validation-2.4.0.json": 16,
+    "controls-validation-2.4.0.json": 16,
+    "creator-design-validation-2.4.0.json": 32,
+    "creator-validation-2.4.0.json": 31,
+    "deadlines-design-validation-2.4.0.json": 34,
+    "deadlines-validation-2.4.0.json": 35,
+    "indicators-design-validation-2.4.0.json": 22,
+    "indicators-validation-2.4.0.json": 23,
+    "validation-2.4.0.json": 90
+  },
+  "scopes": {
+    "controls-design-validation-2.4.0.json": "node deletion and undo protection",
+    "controls-validation-2.4.0.json": "node deletion and undo protection"
+  },
+  "total": 363,
+  "zipSha256": "e244c9132a42ffebd2dca8a4717728435bb1e42c14118a9eaecd917cb17a75b6",
+  "sha256": {
+    "manifest.json": "38538beec53edaa33bd3b9ee2197ddd0bc9466290eea88e5acd3516802107529",
+    "main.js": "e9096be5b8d900fe3ac72023a02da11f8042e8a579f13badfb5fbb009d1335e2",
+    "styles.css": "006364650aaf812a25a428816a5f20f68421e8dbe5fe131ff3bc1a74d7ea7de9",
+    "versions.json": "729ea123a4ea9523fe21f3d4bc1c98e87b0310430a9cd67f8a5fbe84576d6a2d"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "suite": "controls",
+  "scope": "node deletion and undo protection",
+  "checks": [
+    "fixture uses a real accepted occurrence with a persisted photo original",
+    "clicking a textarea selects that exact planning card",
+    "toolbar opens a single-node preview without deleting on the first click",
+    "cancelled confirmation cannot later delete its node",
+    "editing a different card changes the toolbar target even when both titles match",
+    "a list-editor style rerender preserves one current selection",
+    "returning from history selects its exact source instead of retaining another card",
+    "keyboard focus also selects the card being edited",
+    "recorded child is protected at both entry points and retains its routes",
+    "whole-group deletion is blocked when a member has check-ins",
+    "single-root deletion still keeps the recorded child and removes orphan grouping",
+    "a stale deletion preview rejects changed node data atomically",
+    "switching projects invalidates an open delete confirmation",
+    "the final unrecorded node can still be removed",
+    "an active execution cannot mutate its planning through a stale delete dialog",
+    "IndexedDB reload retains the protected card and original record"
+  ],
+  "screenshot": true,
+  "version": "2.4.0"
+}

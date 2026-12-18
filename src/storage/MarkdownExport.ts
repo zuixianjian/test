@@ -34,12 +34,16 @@ export function planningMarkdown(data: any): string {
 export function executionMarkdown(record: any): string {
   const p = record.sourceSnapshot?.cardPayload;
   const actual = [
-    ...(record.metrics || []).map((m: any) => `- ${m.name}：目标 ${m.targetValue ?? m.target ?? "历史未记录"}；实测 ${m.actual}；${m.passed === false ? "未通过" : "通过"}`),
+    ...(record.metrics || []).map((m: any) => {
+      const measurement = m.measurement;
+      const actualValue = measurement ? `${measurement.value}${m.unit || ""}${measurement.maxScore ? ` (${measurement.rawScore}/${measurement.maxScore})` : ""}` : m.actual;
+      return `- ${m.name}：目标 ${m.targetValue ?? m.target ?? "历史未记录"}；实测 ${actualValue}；${m.passed === false ? "未通过" : "通过"}${m.indicatorId ? `（指标ID: ${m.indicatorId}）` : ""}`;
+    }),
     ...Object.entries(record.checklistResults || {}).map(([id, value]) => `- 清单 ${p?.checklist?.find((c: any) => c.id === id)?.title || id}：${value ? "已履行" : "未履行"}`),
     ...Object.entries(record.customFieldValues || {}).map(([key, value]) => `- ${p?.customFieldsSchema?.find((f: any) => f.key === key)?.label || key}：${value}`),
     ...(record.improvementList || []).map((a: any) => `- 实际提升行动：${a.actionItem}（ID: ${a.id}）`)
   ].join("\n");
-  return `### ${record.title || "执行记录"}\n记录ID: ${record.id}\n任务实例ID: ${record.taskInstanceId || record.taskId || "历史缺失"}\n源节点ID: ${record.nodeId || "无"}\n源项目ID: ${record.projectId || "无"}\n源契约ID: ${record.bountyId || "无"}\n计划日: ${record.scheduledDate || record.date || "历史缺失"}\n实际提交日: ${record.date || "历史缺失"}\n提交时间: ${record.completedAt || "历史缺失"}\n验收: ${record.validated === true ? (record.goalAchieved === false || record.outcome === "unmet" ? "评估完成（目标未达成）" : "通过") : record.outcome === "attempted" ? "真实尝试，未验收通过" : "历史未核验"}\n实际专注: ${record.focusSeconds || 0}秒\n\n${record.reflection || ""}\n\n${actual}\n\n${record.assessmentErrors?.length ? `当时未满足的标准：${record.assessmentErrors.join("；")}\n\n` : ""}${p ? `<details>\n<summary>本次执行采用的规划标准快照</summary>\n\n\`\`\`json\n${JSON.stringify(record.sourceSnapshot, null, 2)}\n\`\`\`\n</details>` : "历史来源标准快照不完整"}\n\n${mediaMarkdown(record.media)}`;
+  return `### ${record.title || "执行记录"}\n记录ID: ${record.id}\n任务实例ID: ${record.taskInstanceId || record.taskId || "历史缺失"}\n源节点ID: ${record.nodeId || "无"}\n源项目ID: ${record.projectId || "无"}\n源契约ID: ${record.bountyId || "无"}\n计划日: ${record.scheduledDate || record.date || "历史缺失"}\n实际提交日: ${record.date || "历史缺失"}${record.measurementDate ? `\n实际测量日: ${record.measurementDate}` : ""}\n提交时间: ${record.completedAt || "历史缺失"}\n验收: ${record.validated === true ? (record.goalAchieved === false || record.outcome === "unmet" ? "评估完成（目标未达成）" : "通过") : record.outcome === "attempted" ? "真实尝试，未验收通过" : "历史未核验"}\n实际专注: ${record.focusSeconds || 0}秒\n\n${record.reflection || ""}\n\n${actual}\n\n${record.assessmentErrors?.length ? `当时未满足的标准：${record.assessmentErrors.join("；")}\n\n` : ""}${p ? `<details>\n<summary>本次执行采用的规划标准快照</summary>\n\n\`\`\`json\n${JSON.stringify(record.sourceSnapshot, null, 2)}\n\`\`\`\n</details>` : "历史来源标准快照不完整"}\n\n${mediaMarkdown(record.media)}`;
 }
 export function familyMarkdown(family: any, repairs: any[] = []): string {
   const f = family || {};

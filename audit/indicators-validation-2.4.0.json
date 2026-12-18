@@ -1,0 +1,30 @@
+{
+  "suite": "indicators",
+  "checks": [
+    "goal creator opens and saves an indicator with its comparison context",
+    "new library definition is selected back in the original goal field",
+    "goal form saves a reusable indicator with a stage-specific target",
+    "only the linked preceding check-in card receives the early evaluation action",
+    "ordinary task opening and an unrelated node cannot bypass the schedule",
+    "the card button opens the original evaluation with inherited score and maximum fields",
+    "a score above the maximum is rejected in the real submission path",
+    "early evaluation can formally submit a below-target measurement",
+    "early result keeps measurement, submission and planned dates while leaving the prerequisite uncompleted",
+    "the completed early evaluation cannot repeat and expired evaluation stays blocked",
+    "the same indicator in a second project normalizes 135 out of 150 to 90 percent",
+    "trend joins distinct local IDs across projects and keeps historical target snapshots and unmeasured targets separate",
+    "chart remains inside the narrow trend dialog",
+    "two selected chart points open a contextual review",
+    "confirmed review creates a real planned action in the selected project",
+    "review and planned check-in retain both directions of the source connection",
+    "a completed generated action is protected from undo removing it",
+    "trend review history shows real follow-up check-in results",
+    "one evaluation can start a new learning project with its first planned action",
+    "recorded nodes are protected at the card, preview and deletion transaction",
+    "group deletion cannot remove a recorded sibling",
+    "the unrecorded sibling remains independently deletable",
+    "Vault reload preserves the library, results, reviews and deletion protection"
+  ],
+  "screenshot": true,
+  "version": "2.4.0"
+}

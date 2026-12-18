@@ -7,6 +7,8 @@ export function normalizeGrowthState(value={}) {
   return {...value,schemaVersion:1,mode:['simple','guided','reflective'].includes(value.mode)?value.mode:'simple',
     interfaceMode:value.interfaceMode==='full'?'full':'simple',
     observations:Array.isArray(value.observations)?value.observations:[],
+    indicators:Array.isArray(value.indicators)?value.indicators:[],
+    indicatorReviews:Array.isArray(value.indicatorReviews)?value.indicatorReviews:[],
     focusSessions:Array.isArray(value.focusSessions)?value.focusSessions:[],
     weeklyReviews:Array.isArray(value.weeklyReviews)?value.weeklyReviews:[],
     principles:Array.isArray(value.principles)?value.principles:[],

@@ -60,8 +60,8 @@ export default async function({evaluate,send,designMode}) {
     window.setGrowthProjectStatus(project.id,'active');
     check(window.domainTasks().some(t=>t.nodeId===future.id)&&state.records.length===count,'project resume restores the future plan without duplicating execution facts');
     document.querySelectorAll('#tertiary-canvas-world .is-selected').forEach(e=>e.classList.remove('is-selected'));document.getElementById(goal.id).classList.add('is-selected');window.handleTertiaryDeleteNode();
-    check(!window.getDomainNode(goal.id)&&window.openDomainRecord(record.id)&&document.getElementById('growth-record-dialog').textContent.includes(titleBefore),'deleting a planning node leaves its accepted record and original standard readable');
-    check(window.currentPortfolioEntries().some(e=>e.id===award.id&&e.status==='passed'),'achievement remains linked to a verified record after its planning node is deleted');
+    check(!!window.getDomainNode(goal.id)&&window.openDomainRecord(record.id)&&document.getElementById('growth-record-dialog').textContent.includes(titleBefore),'accepted records protect the planning node and keep its original standard readable');
+    check(window.currentPortfolioEntries().some(e=>e.id===award.id&&e.status==='passed'),'achievement remains linked to a verified record when attempted deletion is rejected');
     window.closeGrowthDialog('growth-record-dialog');
     window.__linkExport=null;const exportBridge=window.__exportIslandArchive;window.__exportIslandArchive=async(p,b)=>{const result=exportBridge?await exportBridge(p,b):p;window.__linkExport={path:result,bytes:Array.from(b)};return result;};
     window.exportPortfolioKeys(['achievement:'+award.id,'achievement:'+bounty.achievementId,'collection:'+collection.id]);document.getElementById('history-export-media').checked=true;

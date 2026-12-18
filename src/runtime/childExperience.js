@@ -31,6 +31,7 @@ function openChildMoreTools(){
       +growthAction('❓ 古籍寻答',"openChildTool('question')",true)
       +growthAction('💰 记零用钱',"openChildTool('money')",true)
       +growthAction('📖 回看这一周',"openChildTool('review')",true)
+      +growthAction('指标趋势',"openChildTool('indicators')",true)
       +'</div>'
       +'<details class="child-optional"><summary>和大人一起设置</summary><p>安排计划、商量约定时，可以请大人一起看。</p><div class="child-tool-grid">'
       +growthAction('🧭 安排计划',"openChildTool('plan')",true)
@@ -43,6 +44,7 @@ function openChildMoreTools(){
       +growthAction('显示完整工具','setChildInterfaceMode("full")',true)
       +'<p class="growth-muted">只改变页面显示，不会删除记录；这不是家长身份验证。</p></details>'
     : '<p class="growth-muted">完整工具栏已显示全部常用入口，这里收纳底栏以外的家庭与检索功能：</p><div class="child-tool-grid">'
+      +growthAction('指标趋势',"openChildTool('indicators')",true)
       +growthAction('🗓️ 周末15分钟共规划',"openChildTool('weekend')",true)
       +growthAction('⚙️ 邮件中继配置',"openChildTool('mail_settings')",true)
       +growthAction('🔎 检索与邮件分享',"openChildTool('history')",true)
@@ -60,6 +62,7 @@ function openChildTool(key){
     case 'money':return enterSecondaryWorkspace('treasury','specialized');
     case 'review':return openGrowthReview();
     case 'history':return openGrowthHistory();
+    case 'indicators':return openIndicatorTrends();
     case 'weekend':return openWeekendPlanningWizard();
     case 'bg':return openOriginalSettingsPanel('bg');
     case 'plan':switchMainSection('island');return switchHomeGlobalView('plan');

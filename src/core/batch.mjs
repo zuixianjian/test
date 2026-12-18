@@ -12,7 +12,7 @@ export function reusableNodePlan(nodeType,draft){
   if(nodeType==='drill'&&(!Number.isFinite(minutes)||minutes<0||minutes>120))throw Error('时长须为0～120分钟');
   return {nodeType,frequency,isCheckinNode:nodeType!=='text'&&!!draft.isCheckinNode,
     description:String(p.description||''),plannedMinutes:minutes,evidenceType:p.evidenceType||'none',acceptanceCriteria:String(p.acceptanceCriteria||''),textContent:String(p.textContent||''),
-    metrics:(p.metrics||[]).map(m=>({name:String(m.name||''),targetValue:String(m.targetValue??''),unit:m.unit||''})),
+    metrics:(p.metrics||[]).map(m=>({name:String(m.name||''),targetValue:String(m.targetValue??''),unit:m.unit||'',...(m.indicatorId?{indicatorId:m.indicatorId,indicatorKind:m.indicatorKind}:{})})),
     checklist:(p.checklist||[]).map(c=>({title:String(c.title||''),required:c.required!==false})),
     improvementList:(p.improvementList||[]).map(a=>({actionItem:String(a.actionItem||''),isChecked:a.isChecked!==false})),
     customFieldsSchema:(p.customFieldsSchema||[]).map(f=>({label:String(f.label||''),type:f.type||'text',required:f.required!==false}))};

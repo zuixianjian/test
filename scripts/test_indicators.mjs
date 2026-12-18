@@ -1,0 +1,92 @@
+export default async function ({evaluate, send, designMode}) {
+  const checks = [];
+  async function check(expression, label) {
+    if (!await evaluate(expression)) throw Error(label);
+    checks.push(label);
+  }
+  if (!designMode) await evaluate(`(async()=>{
+    const root=document.querySelector('.youth-island-plugin-root');root.innerHTML=Harness.ISLAND_UI_HTML;
+    root.style.width='100vw';root.style.height='100vh';document.body.classList.add('youth-island-tablet-fullscreen');
+    const files=new Map(),adapter={exists:async p=>files.has(p),read:async p=>files.get(p),write:async(p,t)=>files.set(p,t),writeBinary:async(p,b)=>files.set(p,b),remove:async p=>files.delete(p),getResourcePath:p=>p};
+    window.__indicatorStorage=new Harness.VaultStorageAdapter({vault:{adapter,createFolder:async p=>files.set(p,'folder')}},()=>({vaultRootFolder:'indicator-test',autoSyncVaultMarkdown:true}));
+    Harness.bootPrototypeRuntime();await window.__indicatorStorage.hydrateRuntimeFromVault();window.restoreBusinessViews();
+  })()`);
+  await evaluate(`(()=>{
+    const state=window.getDomainState(),today=window.domainDate(),past=window.domainShift(today,-1),future=window.domainShift(today,3);
+    window.__indicatorDates={today,past,future};
+    const project={id:'indicator-a',title:'数学阶段一',pavilion:'study',startDate:past,endDate:future,completedDays:[]};
+    const other={...project,id:'indicator-b',title:'数学阶段二'};
+    state.projects.push(project,other);
+    const seed=[{id:'indicator-practice',nodeType:'drill',title:'每日练习',plannedDate:today,duration:0,groupId:'indicator-group'},
+      {id:'indicator-unused',nodeType:'text',title:'练习资料',groupId:'indicator-group'},
+      {id:'indicator-late',nodeType:'evaluate',title:'已过期评估',plannedDate:past,dependencies:['indicator-practice']},
+      {id:'indicator-unrelated',nodeType:'drill',title:'另一项练习',plannedDate:today,duration:0}];
+    window.__indicatorSeed=(config,p=project)=>{const node=window.domainNode({evidenceType:'none',...config},p);state.nodesByProject[p.id].push(node);return node;};
+    for(const p of [project,other]){const nodes=state.nodesByProject[p.id]=[];window.PROJECT_CANVAS_STORE[p.id]={nodes,edges:[]};}
+    seed.forEach(config=>window.__indicatorSeed(config));window.enterTertiaryWorkspace(project.id);
+    window.openNodeCreator();window.selectNodeCreatorType('goal');window.addNodeCreatorRow();
+    document.querySelector('[data-creator-field="title"]').value='第一阶段月考目标';
+    document.querySelector('.indicator-metric-binding button').click();
+    document.getElementById('indicator-name').value='月考得分率';
+    document.getElementById('indicator-subject').value='数学';
+    document.getElementById('indicator-context').value='校内月考';
+  })()`);
+  await check(`document.getElementById('indicator-definition').getBoundingClientRect().width>0&&window.saveIndicatorDefinition()?.name==='月考得分率'`, 'goal creator opens and saves an indicator with its comparison context');
+  await check(`document.querySelector('[data-indicator-choice]').value===window.growthData().indicators[0].id`, 'new library definition is selected back in the original goal field');
+  await check(`(()=>{document.querySelector('[data-row-field="targetValue"]').value='≥80%';return window.submitNodeCreator()})()`, 'goal form saves a reusable indicator with a stage-specific target');
+  await evaluate(`(()=>{
+    const state=window.getDomainState(),{today,past,future}=window.__indicatorDates;
+    const project=state.projects.find(p=>p.id==='indicator-a'),other=state.projects.find(p=>p.id==='indicator-b');
+    const goal=state.nodesByProject[project.id].find(n=>n.nodeType==='goal');
+    const metric=goal.cardPayload.metrics[0],indicator=window.growthData().indicators[0];window.__indicatorId=indicator.id;window.__indicatorGoal=goal.id;
+    window.__indicatorSeed({id:'indicator-early',title:'第一阶段月考评估',nodeType:'evaluate',plannedDate:future,dependencies:['indicator-practice'],cardPayload:{targetGoalId:goal.id,inheritGoalMetrics:true}});
+    window.__indicatorSeed({id:'indicator-goal-b',title:'第二阶段月考目标',nodeType:'goal',plannedDate:today,metrics:[{...metric,id:'other-local-id',name:'七年级数学月考成绩',targetValue:'≥90%'}]},other);
+    window.__indicatorSeed({id:'indicator-eval-b',title:'第二阶段月考评估',nodeType:'evaluate',plannedDate:today,cardPayload:{targetGoalId:'indicator-goal-b',inheritGoalMetrics:true}},other);
+    window.__indicatorSeed({id:'indicator-plan-b',title:'下一阶段月考目标',nodeType:'goal',plannedDate:future,metrics:[{...metric,id:'next-local-id',targetValue:'≥95%'}]},other);
+    window.__indicatorSeed({id:'indicator-legacy',title:'同名旧指标',nodeType:'goal',plannedDate:past,metrics:[{name:metric.name,targetValue:'≥70%'}]},other);
+    window.enterTertiaryWorkspace(project.id);
+  })()`);
+  await check(`document.querySelector('#indicator-practice button[onclick*="openEarlyEvaluation"]')&&!document.querySelector('#indicator-unrelated button[onclick*="openEarlyEvaluation"]')`, 'only the linked preceding check-in card receives the early evaluation action');
+  await check(`!window.openDomainTask('indicator-early@'+window.__indicatorDates.future)&&!window.openEarlyEvaluation('indicator-unrelated')`, 'ordinary task opening and an unrelated node cannot bypass the schedule');
+  await check(`(()=>{document.querySelector('#indicator-practice button[onclick*="openEarlyEvaluation"]').click();return !!document.querySelector('.domain-metric-maximum')&&document.getElementById('exec-popup-task-view').textContent.includes('提前评估')})()`, 'the card button opens the original evaluation with inherited score and maximum fields');
+  await check(`(()=>{document.querySelector('.domain-metric-value').value=101;document.querySelector('.domain-metric-maximum').value=100;return !window.submitRealExecution()})()`, 'a score above the maximum is rejected in the real submission path');
+  await check(`(()=>{document.querySelector('.domain-metric-value').value=78;document.getElementById('island-measurement-date').value=window.__indicatorDates.past;return window.submitRealExecution()})()`, 'early evaluation can formally submit a below-target measurement');
+  await check(`(()=>{const s=window.getDomainState(),r=s.records.find(r=>r.nodeId==='indicator-early'),d=window.__indicatorDates;return r?.date===d.today&&r.scheduledDate===d.future&&r.measurementDate===d.past&&r.earlySourceNodeId==='indicator-practice'&&r.outcome==='unmet'&&r.metrics[0].indicatorId===window.__indicatorId&&window.domainTasks().find(t=>t.nodeId==='indicator-early').status==='completed'&&!s.records.some(r=>r.nodeId==='indicator-practice')})()`, 'early result keeps measurement, submission and planned dates while leaving the prerequisite uncompleted');
+  await evaluate(`window.closeExecCardPopupView();window.enterTertiaryWorkspace('indicator-a')`);
+  await check(`!window.openEarlyEvaluation('indicator-practice')&&!window.openDomainTask('indicator-late@'+window.__indicatorDates.past)`, 'the completed early evaluation cannot repeat and expired evaluation stays blocked');
+  await check(`(()=>{const d=window.__indicatorDates,r=window.triggerGlobalCheckinClosedLoop({taskInstanceId:'indicator-eval-b@'+d.today,metricValues:{'other-local-id':'135'},metricMaximums:{'other-local-id':'150'},measurementDate:d.today});return r?.goalAchieved===true&&r.metrics[0].measurement.value===90})()`, 'the same indicator in a second project normalizes 135 out of 150 to 90 percent');
+  await evaluate(`window.getDomainNode('indicator-goal-b').cardPayload.metrics[0].targetValue='≥99%';window.openIndicatorTrends(window.__indicatorId)`);
+  await check(`(()=>{const series=window.collectIndicatorSeries(window.getDomainState(),window.__indicatorId);return series.points.length===2&&series.points[0].value===78&&series.points[1].target===90&&series.plans.length===1&&series.plans[0].target===95&&!!document.querySelector('#indicator-trends canvas')})()`, 'trend joins distinct local IDs across projects and keeps historical target snapshots and unmeasured targets separate');
+  await send('Emulation.setDeviceMetricsOverride', {width: 390, height: 844, deviceScaleFactor: 1, mobile: false});
+  await evaluate(`window.openIndicatorTrends(window.__indicatorId)`);
+  await check(`(()=>{const sheet=document.querySelector('#indicator-trends .growth-sheet'),chart=sheet.querySelector('canvas');return chart.width>0&&chart.getBoundingClientRect().right<=sheet.getBoundingClientRect().right+1})()`, 'chart remains inside the narrow trend dialog');
+  await send('Emulation.clearDeviceMetricsOverride');
+  await check(`(()=>{document.querySelectorAll('[data-indicator-record]').forEach(c=>c.checked=true);return window.openIndicatorReview(window.__indicatorId)})()`, 'two selected chart points open a contextual review');
+  await check(`(()=>{document.getElementById('indicator-review-noticed').value='得分提高了';document.getElementById('indicator-review-reason').value='这次先检查了题目条件';document.getElementById('indicator-review-action').value='每道应用题先圈条件';return window.saveIndicatorReview()})()`, 'confirmed review creates a real planned action in the selected project');
+  await check(`(()=>{const r=window.growthData().indicatorReviews[0],node=window.getDomainNode(r.actionNodeId);return r.points.length===2&&node.cardPayload.indicatorReviewId===r.id&&window.domainTasks().some(t=>t.nodeId===node.id&&t.status==='ready')})()`, 'review and planned check-in retain both directions of the source connection');
+  await check(`(()=>{const r=window.growthData().indicatorReviews[0],n=window.getDomainNode(r.actionNodeId),d=window.__indicatorDates;return window.triggerGlobalCheckinClosedLoop({taskInstanceId:n.id+'@'+d.today,checklistResults:{[n.cardPayload.checklist[0].id]:true}})?.validated===true&&!window.handleTertiaryUndo()&&!!window.getDomainNode(n.id)})()`, 'a completed generated action is protected from undo removing it');
+  await check(`(()=>{window.openIndicatorTrends(window.__indicatorId);return document.getElementById('indicator-past-reviews').textContent.includes('已打卡 1 次')})()`, 'trend review history shows real follow-up check-in results');
+  await check(`(()=>{
+    const point=window.collectIndicatorSeries(window.getDomainState(),window.__indicatorId).points[1];
+    if(!window.openIndicatorReview(window.__indicatorId,point.recordId))return false;
+    document.getElementById('indicator-review-noticed').value='这一次达成了目标';
+    document.getElementById('indicator-review-reason').value='可能是做完后检查了结果';
+    document.getElementById('indicator-review-action').value='练习完成后检查答案';
+    const select=document.getElementById('indicator-review-project');select.value='new';select.dispatchEvent(new Event('change',{bubbles:true}));
+    document.getElementById('indicator-review-project-title').value='数学下一阶段';
+    if(!window.saveIndicatorReview())return false;
+    const review=window.growthData().indicatorReviews.at(-1),project=window.getDomainState().projects.find(p=>p.id===review.projectId);
+    return project?.title==='数学下一阶段'&&window.getDomainNode(review.actionNodeId)?.projectId===project.id;
+  })()`, 'one evaluation can start a new learning project with its first planned action');
+  await evaluate(`window.closeGrowthDialog('indicator-trends');window.enterTertiaryWorkspace('indicator-a');const d=window.__indicatorDates;window.triggerGlobalCheckinClosedLoop({taskInstanceId:'indicator-practice@'+d.today,reflection:'我完成了今天的练习'});window.renderDomainCanvas('indicator-a')`);
+  await check(`document.querySelector('#indicator-practice .planning-node-delete').disabled&&!window.deletePlanningNode('indicator-practice')&&!window.openPlanningNodeDeletion('indicator-practice')`, 'recorded nodes are protected at the card, preview and deletion transaction');
+  await check(`window.openPlanningNodeDeletion('indicator-unused')&&!window.setPlanningNodeDeleteScope('group')&&document.querySelector('#planning-node-delete-dialog .module-delete-actions button:last-child').disabled&&!window.confirmPlanningNodeDeletion()`, 'group deletion cannot remove a recorded sibling');
+  await check(`window.setPlanningNodeDeleteScope('node')&&window.confirmPlanningNodeDeletion()&&!window.getDomainNode('indicator-unused')&&!!window.getDomainNode('indicator-practice')`, 'the unrecorded sibling remains independently deletable');
+  if (!designMode) {
+    await evaluate(`window.__indicatorStorage.syncRuntimeToVault()`);
+    await evaluate(`window.__indicatorStorage.hydrateRuntimeFromVault().then(()=>window.restoreBusinessViews())`);
+    await check(`window.collectIndicatorSeries(window.getDomainState(),window.__indicatorId).points.length===2&&window.growthData().indicatorReviews.length===2&&!window.deletePlanningNode('indicator-practice')`, 'Vault reload preserves the library, results, reviews and deletion protection');
+  }
+  await evaluate(`window.openIndicatorTrends(window.__indicatorId)`);
+  return {suite: 'indicators', checks, screenshot: true};
+}

@@ -37,7 +37,7 @@ export function domainNode(config, project) {
     cardPayload:{...payload,description:payload.description||config.description||config.formula||config.quote||config.cause||config.content||'',
       plannedMinutes:Number(payload.plannedMinutes??config.plannedMinutes??config.duration??(type==='drill'?20:0)),
       evidenceType:map[evidence]||evidence,
-      metrics:(payload.metrics||config.metrics||[]).map(m=>({id:m.id||domainId('metric'),name:m.name||String(m),targetValue:m.targetValue??m.val??m.target??'',unit:m.unit||''})),
+      metrics:(payload.metrics||config.metrics||[]).map(m=>({id:m.id||domainId('metric'),name:m.name||String(m),targetValue:m.targetValue??m.val??m.target??'',unit:m.unit||'',...(m.indicatorId?{indicatorId:m.indicatorId,indicatorKind:m.indicatorKind}:{})})),
       checklist:(payload.checklist||config.checklistItems||[]).map(c=>typeof c==='string'?{id:domainId('item'),title:c,required:true}:c),
       improvementList:(payload.improvementList||config.improvements||[]).map(c=>typeof c==='string'?{id:domainId('improvement'),actionItem:c,isChecked:true,derivedNodeId:null}:c),
       customFieldsSchema:(payload.customFieldsSchema||config.customFieldsSchema||config.fields||[]).map((f,i)=>({key:f.key||'field-'+i,label:f.label||f.key||'字段',type:f.type||'text',required:f.required!==false,placeholder:f.placeholder||'',defaultValue:f.defaultValue??f.value??''})),
@@ -160,6 +160,29 @@ export function domainCalendarTasks(state,date,today=domainDate()) {
   }
   return [...byId.values()];
 }
+export function indicatorTarget(value, kind) {
+  const match = String(value ?? '').trim().match(/^(>=|<=|≥|≤|>|<|=|等于)?\s*(-?\d+(?:\.\d+)?)\s*(%)?$/);
+  if (!match || (match[3] && kind !== 'score' && kind !== 'percent')) return null;
+  const number = Number(match[2]);
+  if (!Number.isFinite(number) || (kind !== 'number' && (number < 0 || number > 100))) return null;
+  return {number, operator: match[1] || '≥'};
+}
+
+export function indicatorMeasurement(value, maximum, kind) {
+  const parse = raw => {
+    const text = String(raw ?? '').trim();
+    return /^-?\d+(?:\.\d+)?$/.test(text) ? Number(text) : NaN;
+  };
+  const actual = parse(value);
+  if (!Number.isFinite(actual)) return null;
+  if (kind === 'score') {
+    const max = parse(maximum);
+    return Number.isFinite(max) && max > 0 && actual >= 0 && actual <= max
+      ? {value: Number((actual / max * 100).toFixed(10)), rawScore: actual, maxScore: max} : null;
+  }
+  return kind === 'percent' && (actual < 0 || actual > 100) ? null : {value: actual};
+}
+
 export function evaluateMetric(target,actual,confirmed=false) {
   const text=String(target||'').trim();const match=text.match(/^(>=|<=|≥|≤|>|<|=|等于)?\s*(-?\d+(?:\.\d+)?)\s*(%|分|次|秒|分钟|道|个)?$/);
   if(!match)return {passed:confirmed&&String(actual??'').trim().length>0,actual:String(actual??''),manual:true};
@@ -181,13 +204,22 @@ export function validateDomainExecution(node,input) {
   if(node.nodeType==='review'&&text.length<15)errors.push('复盘说明至少15字');
   if(node.nodeType==='review'&&!(input.improvementList||[]).some(x=>String(x.actionItem||'').trim()))errors.push('请填写至少一项提升行动');
   if(node.nodeType==='habit'&&p.checklist.some(c=>c.required!==false&&!input.checklistResults?.[c.id]))errors.push('请逐项核验全部必需的践行清单');
-  const metrics=p.metrics.map(m=>({...m,...evaluateMetric(m.targetValue,input.metricValues?.[m.id],input.metricConfirmations?.[m.id])}));
+  const metrics=p.metrics.map(m=>{
+    if(!m.indicatorId)return {...m,...evaluateMetric(m.targetValue,input.metricValues?.[m.id],input.metricConfirmations?.[m.id])};
+    const measurement=indicatorMeasurement(input.metricValues?.[m.id],input.metricMaximums?.[m.id],m.indicatorKind);
+    const target=indicatorTarget(m.targetValue,m.indicatorKind);
+    if(!target)errors.push('请在规划中检查「'+m.name+'」的数字目标值。');
+    if(!measurement)errors.push(m.indicatorKind==='score'?'请填写「'+m.name+'」的得分和满分，得分须在 0 和满分之间。':'请填写「'+m.name+'」的有效实测值。');
+    const result=measurement&&target?evaluateMetric(target.operator+target.number,measurement.value):{passed:false,actual:'',manual:false};
+    return {...m,...result,measurement};
+  });
   const isGoalEval=node.nodeType==='goal'||node.nodeType==='evaluate';
   const goalAchieved=metrics.length>0&&metrics.every(m=>m.passed);
   if(isGoalEval&&!metrics.length)errors.push('请先在目标规划中维护至少一项验收指标');
   if(isGoalEval&&metrics.some(m=>!String(m.name).trim()||!String(m.targetValue??'').trim()))errors.push('目标验收指标须包含名称和明确的目标标准');
   if(node.nodeType==='evaluate'){
     for(const m of metrics){
+      if(m.indicatorId)continue;
       const raw=String(input.metricValues?.[m.id]??'').trim();
       if(!raw)errors.push('请填写「'+m.name+'」的实测结果');
       else if(!m.manual){
