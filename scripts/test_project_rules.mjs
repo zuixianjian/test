@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {domainNode} from '../src/core/domain.mjs';
+import {domainNode,domainShift,occurrenceDates} from '../src/core/domain.mjs';
 import {projectState,projectStateKey,projectBelongsToModule,projectLifecycleError,projectTimelineRange,projectTimelineCells,projectRecordPlanDate,projectMindmapPlanSpan,syncProjectDerivedDates} from '../src/core/projects.mjs';
 const p={id:'project',pavilion:'study',startDate:'2026-12-01',endDate:'2026-12-04'},node=domainNode({id:'task',nodeType:'drill',plannedDate:'2026-12-02',duration:0,evidenceType:'none'},p),today='2026-12-02';
 const status=(project=p,nodes=[node],records=[])=>projectState(project,nodes,records,today);
@@ -72,4 +72,51 @@ assert.equal(bloatProj.endDate,'2026-12-07');
 const evalU=domainNode({id:'eu1',nodeType:'evaluate',plannedDate:'2026-12-02',frequency:'once'},p);
 const unmetCell=projectTimelineCells(p,[evalU],[{id:'ru1',projectId:p.id,nodeId:evalU.id,taskInstanceId:evalU.id+'@2026-12-02',scheduledDate:'2026-12-02',date:'2026-12-02',validated:true,outcome:'unmet',goalAchieved:false}],range);
 assert.equal(unmetCell[1].completed,0);
+
+const weekly=domainNode({id:'weekly',nodeType:'habit',frequency:'weekly',plannedDate:'2026-12-01',endDate:'2026-12-07'},p);
+assert.deepEqual(occurrenceDates(weekly,p),['2026-12-01']);
+const weeklyProject={...p};
+syncProjectDerivedDates(weeklyProject,[weekly]);
+assert.equal(weeklyProject.endDate,'2026-12-07');
+assert.equal(projectState(weeklyProject,[weekly],[],today).key,'adjustment');
+const laterGoal=domainNode({id:'later-goal',nodeType:'goal',plannedDate:'2026-12-20'},p);
+const late=projectState(p,[{...node,plannedDate:'2026-12-01'},laterGoal],[],today);
+assert.equal(late.planEndDate,laterGoal.plannedDate);
+assert.equal(late.key,'adjustment');
+assert.equal(projectState(p,[evalU],[{...fact,nodeId:evalU.id,taskInstanceId:evalU.id+'@'+today,outcome:'unmet'}],today).key,'adjustment');
+
+const moved={...daily,plannedDate:'2026-12-03',endDate:'2026-12-04'};
+const recovered=status(p,[moved],[fact1]);
+assert.equal(recovered.completedInstances,1);
+assert.equal(recovered.totalInstances,3);
+assert.equal(recovered.key,'exec');
+assert.equal(projectTimelineCells(p,[moved],[fact1],range)[0].completed,1);
+const longNode={...daily,plannedDate:'2026-12-01',endDate:domainShift('2026-12-01',299)};
+const longFacts=occurrenceDates(longNode,p).slice(0,-1).map(date=>({...fact,taskInstanceId:node.id+'@'+date,scheduledDate:date,date}));
+const almost=projectState(p,[longNode],longFacts,longNode.endDate);
+assert.equal(almost.completedInstances,299);
+assert.equal(almost.progress,99);
+assert.equal(almost.complete,false);
+
+const goalId='shared-goal';
+const oldResult={...fact,id:'old',nodeId:evalU.id,taskInstanceId:evalU.id+'@'+today,outcome:'unmet',
+  sourceSnapshot:{nodeType:'evaluate',cardPayload:{targetGoalId:goalId}}};
+const retry={...evalU,id:'retry',plannedDate:'2026-12-03',cardPayload:{targetGoalId:goalId}};
+const success={...fact,id:'retry-pass',nodeId:retry.id,taskInstanceId:retry.id+'@'+retry.plannedDate,date:retry.plannedDate,
+  sourceSnapshot:{nodeType:'evaluate',cardPayload:{targetGoalId:goalId}}};
+for(const retryNode of [retry,{...retry,isCheckinNode:false}]){
+  const retested=projectState(p,[evalU,retryNode],[oldResult,success],'2026-12-04');
+  assert.equal(retested.key,'done');
+  assert.equal(retested.progress,100);
+  assert.equal(retested.totalInstances,1);
+  assert.equal(retested.supersededInstances,1);
+  const retestCells=projectTimelineCells(p,[evalU,retryNode],[oldResult,success],range);
+  assert.equal(retestCells[1].completed,0);
+  assert.equal(retestCells[1].superseded,1);
+  assert.ok(retestCells[1].recordIds.includes('old'));
+  assert.equal(retestCells[2].completed,1);
+}
+assert.equal(projectState(p,[evalU,retry],[oldResult,{...success,sourceSnapshot:{nodeType:'evaluate',cardPayload:{targetGoalId:'another-goal'}}}],'2026-12-04').key,'adjustment');
+assert.equal(projectState(p,[evalU,retry],[oldResult,{...success,date:'2026-12-01'}],'2026-12-04').key,'adjustment');
+assert.equal(projectState(p,[evalU,retry],[oldResult,{...success,projectId:'another-project'}],'2026-12-04').key,'adjustment');
 console.log('PASS: module identity isolation, complete project states, lifecycle guards, partial and late execution, mindmap-driven cycle/progress and full-range timeline scales');

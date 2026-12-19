@@ -61,5 +61,39 @@ export default async function({evaluate,send,designMode}){
   await evaluate("window.setGrowthProjectStatus('projects-exec','paused')");
   if(!designMode){check(await evaluate(`(async()=>{await window.__projectStorage.syncRuntimeToVault();const original=window.__projectFiles.has(${JSON.stringify(facts.media)});await window.__projectStorage.dispose();window.__projectDispose();document.querySelector('.youth-island-plugin-root').innerHTML=Harness.ISLAND_UI_HTML;window.__projectDispose=Harness.bootPrototypeRuntime();window.__projectStorage=new Harness.VaultStorageAdapter(window.__projectApp,()=>window.__projectSettings);await window.__projectStorage.hydrateRuntimeFromVault();window.restoreBusinessViews();window.enterSecondaryWorkspace('study','gantt');return original&&document.querySelector('.gantt-project-row[data-project-id=projects-exec]').dataset.projectState==='paused'&&!document.querySelector('.gantt-project-row[data-project-id=projects-other]')&&window.getDomainState().records.some(r=>r.id===${JSON.stringify(facts.record)});})()`),'a full Vault restart retains module isolation, pause status, records and original attachment');}
   else{await evaluate('window.notifyIslandStateChanged();new Promise(r=>setTimeout(r,600))');await send('Page.reload');let ready=false;for(let i=0;i<80;i++){await pause();try{if(await evaluate('window.__YOUTH_ISLAND_DESIGN_READY__===true')){ready=true;break;}}catch{}}await evaluate("window.enterSecondaryWorkspace('study','gantt')");check(ready&&await evaluate(`document.querySelector('.gantt-project-row[data-project-id=projects-exec]').dataset.projectState==='paused'&&!document.querySelector('.gantt-project-row[data-project-id=projects-other]')&&window.getDomainState().records.some(r=>r.id===${JSON.stringify(facts.record)})`),'an IndexedDB reload preserves module isolation, paused exploration and historical records');}
+  check(await evaluate(`(() => {
+    const state=window.getDomainState(), today=window.domainDate(), shift=days=>window.domainShift(today,days);
+    const project={id:'project-reschedule-test',title:'循环改期验证',pavilion:'study',startDate:shift(-2),endDate:shift(4),completedDays:[]};
+    const node=window.domainNode({id:'project-reschedule-node',nodeType:'habit',frequency:'daily',plannedDate:shift(-2),endDate:shift(4),checklistItems:['记录行动'],evidenceType:'none'},project);
+    state.projects.push(project);
+    state.nodesByProject[project.id]=[node];
+    window.PROJECT_CANVAS_STORE[project.id]={nodes:[node],edges:[]};
+    window.enterTertiaryWorkspace(project.id);
+    const record=window.triggerGlobalCheckinClosedLoop({taskInstanceId:node.id+'@'+today,checklistResults:{[node.cardPayload.checklist[0].id]:true}});
+    const input=document.querySelector('#project-reschedule-node [data-node-field=plannedDate]');
+    input.value=shift(1);
+    input.dispatchEvent(new Event('change',{bubbles:true}));
+    const moved=window.getDomainNode(node.id), summary=window.computeProjectProgressAndStatus(project);
+    const preserved=record?.validated&&moved.plannedDate===shift(1)&&moved.scheduleVersions.length===2&&summary.completedInstances===1&&summary.key==='exec';
+    const restored=window.handleTertiaryUndo()&&window.computeProjectProgressAndStatus(project).completedInstances===1
+      &&window.handleTertiaryRedo()&&window.computeProjectProgressAndStatus(project).completedInstances===1;
+    window.enterSecondaryWorkspace('study','gantt');
+    return preserved&&restored&&document.querySelector('.gantt-project-row[data-project-id=project-reschedule-test]').dataset.projectState==='exec';
+  })()`),'normal date edits and undo/redo retain accepted check-ins and the project state');
+  check(await evaluate(`(() => {
+    const state=window.getDomainState(), today=window.domainDate();
+    const project={id:'project-retest-test',title:'同一目标复评验证',pavilion:'study',startDate:today,endDate:today,completedDays:[]};
+    const goal=window.domainNode({id:'project-retest-goal',nodeType:'goal',metrics:[{id:'retest-score',name:'正确率',targetValue:'≥80%'}]},project);
+    const evaluations=['initial','retry'].map(id=>window.domainNode({id:'project-retest-'+id,nodeType:'evaluate',evidenceType:'none',cardPayload:{targetGoalId:goal.id,inheritGoalMetrics:true}},project));
+    const nodes=[goal,...evaluations];
+    state.projects.push(project);state.nodesByProject[project.id]=nodes;
+    window.PROJECT_CANVAS_STORE[project.id]={nodes,edges:[]};
+    const submit=(node,value)=>window.triggerGlobalCheckinClosedLoop({taskInstanceId:node.id+'@'+today,metricValues:{'retest-score':value}});
+    const first=submit(evaluations[0],'70%');
+    const second=submit(evaluations[1],'90%');
+    const row=document.querySelector('.gantt-project-row[data-project-id=project-retest-test]');
+    return first?.outcome==='unmet'&&second?.outcome==='passed'&&row?.dataset.projectState==='done'&&row.textContent.includes('验收 100%')&&row.textContent.includes('1 项已由复评替代')
+      &&state.records.find(record=>record.id===first.id).outcome==='unmet';
+  })()`),'successful reassessment updates the visible project without rewriting the old result');
   return {suite:'projects',checks,screenshot:true};
 }

@@ -1,5 +1,5 @@
 // Module-scoped project lists, lifecycle projections and synchronized timeline panes.
-let projectWorkspaceScope=null,projectWorkspaceRange=null,projectWorkspaceView='list',projectWorkspaceDay=null;
+let projectWorkspaceScope=null,projectWorkspaceRange=null,projectWorkspaceView='list';
 function scopedWorkspaceProjects(){return getDomainState().projects.filter(p=>!p.moduleRemoved&&projectBelongsToModule(p,currentWsPavilion,PAVILION_META));}
 const projectActionIcons={
   edit:'<path d="m15 4 5 5M4 20l5-1L20 8a2 2 0 0 0-5-5L4 14z"/>',
@@ -46,7 +46,8 @@ function renderProjectWorkspace(){
     const cycleHtml=s.planFromMindmap
       ? '<time>'+escapeIslandText(s.planStartDate)+'</time><span>至 '+escapeIslandText(s.planEndDate)+'（共 '+s.planDays+' 天 · 脑图排期）</span>'
       : '<time>待脑图排期</time><span>进入脑图添加规划卡片后自动确定周期</span>';
-    return '<article class="gantt-project-row" data-project-id="'+escapeIslandText(p.id)+'" data-project-state="'+s.key+'"><div class="project-row-title"><strong>'+escapeIslandText(p.title)+'</strong><p title="'+escapeIslandText(p.desc||p.description||'')+'">'+escapeIslandText(p.desc||p.description||'尚未填写说明')+'</p></div><div class="project-row-dates">'+cycleHtml+'<strong>验收 '+s.progress+'%</strong><small>'+s.completedNodesCount+'/'+s.totalNodesCount+' 脑图执行节点<br>'+s.completedInstances+'/'+s.totalInstances+' 计划实例</small></div><div class="project-row-status"><span class="project-state-pill state-'+s.key+'">'+s.status+'</span><small>'+escapeIslandText(s.reason)+'</small></div><div class="project-row-actions">'+actions+'</div></article>';
+    const reassessments=s.supersededInstances?' · '+s.supersededInstances+' 项已由复评替代':'';
+    return '<article class="gantt-project-row" data-project-id="'+escapeIslandText(p.id)+'" data-project-state="'+s.key+'"><div class="project-row-title"><strong>'+escapeIslandText(p.title)+'</strong><p title="'+escapeIslandText(p.desc||p.description||'')+'">'+escapeIslandText(p.desc||p.description||'尚未填写说明')+'</p></div><div class="project-row-dates">'+cycleHtml+'<strong>验收 '+s.progress+'%</strong><small>'+s.completedNodesCount+'/'+s.totalNodesCount+' 验收节点<br>'+s.completedInstances+'/'+s.totalInstances+' 计划实例'+reassessments+'</small></div><div class="project-row-status"><span class="project-state-pill state-'+s.key+'">'+s.status+'</span><small>'+escapeIslandText(s.reason)+'</small></div><div class="project-row-actions">'+actions+'</div></article>';
   }).join('')||'<p class="project-list-empty">'+(all.length?'当前状态没有项目，可选择“全部”查看。':'这个模块还没有项目，可以从上方新增一个探索计划。')+'</p>';
   const range=projectWorkspaceRange=projectTimelineRange(projects,state.records,domainDate(),state.nodesByProject),width=range.buckets.length*38;
   main.style.setProperty('--project-timeline-width',width+'px');window.domainGanttRangeStart=range.start;
@@ -54,13 +55,13 @@ function renderProjectWorkspace(){
   rows.innerHTML=projects.map(p=>'<div class="gantt-timeline-row" data-project-id="'+escapeIslandText(p.id)+'"><div class="project-timeline-name" title="'+escapeIslandText(p.title)+'">'+escapeIslandText(p.title)+'</div>'+projectTimelineCells(p,state.nodesByProject[p.id]||[],state.records,range).map((cell,index)=>{
     if(!cell.inside&&!cell.recordIds.length)return '';
     const done=cell.planned>0&&cell.completed===cell.planned,partial=cell.completed>0&&!done,inactive=['paused','ended','archived'].includes(summary.get(p.id).key),label=done?'✓':partial?cell.completed+'/'+cell.planned:cell.planned?(range.unit==='day'?cell.start.slice(-2):'…'):cell.recordIds.length?'·':'—';
-    const title=cell.start+(cell.end!==cell.start?' ～ '+cell.end:'')+'：计划验收 '+cell.completed+'/'+cell.planned+' 项，实际提交 '+cell.actual+' 条'+(inactive?'；当前停止派发':'');
+    const title=cell.start+(cell.end!==cell.start?' ～ '+cell.end:'')+'：计划验收 '+cell.completed+'/'+cell.planned+' 项，实际提交 '+cell.actual+' 条'+(cell.superseded?'，'+cell.superseded+' 项旧评估已由复评替代':'')+(inactive?'；当前停止派发':'');
     return '<button type="button" class="gantt-day-square '+(done?'sq-done':partial?'sq-partial':cell.planned?'sq-pending':'sq-no-plan')+(cell.today?' sq-today':'')+(inactive&&!done?' sq-inactive':'')+'" data-id="'+escapeIslandText(p.id)+'" data-date="'+cell.start+'" data-period-end="'+cell.end+'" style="left:calc(var(--project-name-gutter) + '+(index*38+4)+'px)" title="'+escapeIslandText(title)+'" aria-label="'+escapeIslandText(p.title+'，'+title)+'" onclick="openProjectTimelinePeriod('+escapeIslandText(JSON.stringify(p.id)+','+JSON.stringify(cell.start)+','+JSON.stringify(cell.end))+')">'+label+'</button>';
   }).join('')+'</div>').join('');
   installProjectWorkspaceControls(main);bindProjectPaneScrolling();left.scrollTop=right.scrollTop=oldTop;right.scrollLeft=oldLeft;
   if(changed)requestAnimationFrame(()=>{if(projectWorkspaceScope===currentWsPavilion)scrollProjectTimelineToday(false);});
   const tip=main.querySelector('.gantt-footer-tips');if(tip)tip.textContent='每格一'+range.unitLabel+'；横向滚动可查看完整周期。✓ 表示该格计划实例全部通过，部分完成单独标记；点击可回看原始记录。';
-  projectWorkspaceDay=domainDate();return {scope:currentWsPavilion,counts,projectIds:projects.map(p=>p.id),range};
+  return {scope:currentWsPavilion,counts,projectIds:projects.map(p=>p.id),range};
 }
 function installProjectWorkspaceControls(main){
   if(!main.querySelector('.project-mobile-views')){
@@ -111,6 +112,6 @@ toggleProjectArchive=function(id){
   return true;
 };
 function confirmGrowthProjectEnd(id){const modal=document.getElementById('growth-project-end'),p=getDomainState().projects.find(p=>p.id===id);if(!modal||modal.dataset.projectId!==id||!p||modal.dataset.projectToken!==projectBatchToken(p)){showIslandToast('项目状态已变化，请关闭后重新确认。');return false;}return setGrowthProjectStatus(id,'ended');}
-// Reuse the existing foreground/midnight refresh, without a second timer.
+// Recalculate the visible list on same-day writes as well as on midnight refresh.
 const projectRefreshProjections=refreshDomainProjections;
-refreshDomainProjections=function(...args){const result=projectRefreshProjections(...args);if(document.getElementById('ws-gantt-main-container')?.getClientRects().length&&projectWorkspaceDay!==domainDate())renderGanttChart();return result;};
+refreshDomainProjections=function(...args){const result=projectRefreshProjections(...args);if(document.getElementById('ws-gantt-main-container')?.getClientRects().length)renderGanttChart();return result;};

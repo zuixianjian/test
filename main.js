@@ -1236,7 +1236,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.5 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.6 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -14810,12 +14810,15 @@ function bootPrototypeRuntime() {
     }
     return result;
   }
+  function domainScheduleVersions(node) {
+    return (node.scheduleVersions || []).filter((v) => domainValidDate2(v.effectiveFrom) && domainValidDate2(v.plannedDate)).sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
+  }
   function domainScheduleAt(node, date) {
-    const versions = (node.scheduleVersions || []).filter((v) => domainValidDate2(v.effectiveFrom) && domainValidDate2(v.plannedDate)).sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
+    const versions = domainScheduleVersions(node);
     return [...versions].reverse().find((v) => v.effectiveFrom <= date) || node;
   }
   function occurrenceDates(node, project, from = null, to = null) {
-    const versions = (node.scheduleVersions || []).filter((v) => domainValidDate2(v.effectiveFrom) && domainValidDate2(v.plannedDate)).sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
+    const versions = domainScheduleVersions(node);
     if (!versions.length)
       return domainBaseOccurrenceDates(node, project, from, to);
     const dates = [];
@@ -14835,22 +14838,84 @@ function bootPrototypeRuntime() {
   function domainRecordMatchesOccurrence(record, nodeId, date) {
     return record.nodeId === nodeId && (record.taskInstanceId ? record.taskInstanceId === taskInstanceId(nodeId, date) : (record.scheduledDate || record.date) === date);
   }
-  function projectProgress(project, nodes, records) {
-    const required = nodes.filter((n) => n.isCheckinNode && n.status !== "archived");
+  function projectAcceptance(project, nodes, records) {
+    const evaluations = new Map(nodes.filter((n) => n.nodeType === "evaluate").map((n) => [n.id, n]));
+    const byNode = /* @__PURE__ */ new Map();
+    const passedGoals = /* @__PURE__ */ new Map();
+    for (const [index, record] of records.entries()) {
+      if (record.projectId !== project.id || record.validated !== true || !record.nodeId)
+        continue;
+      const date = domainRecordPlanDate(record);
+      if (!domainValidDate2(date) || !domainRecordMatchesOccurrence(record, record.nodeId, date))
+        continue;
+      const evaluation = evaluations.get(record.nodeId);
+      const isEvaluation = record.sourceSnapshot?.nodeType === "evaluate" || Boolean(evaluation);
+      const passed = !isEvaluation || record.goalAchieved !== false && record.outcome !== "unmet";
+      const goalId = isEvaluation && (record.sourceSnapshot?.cardPayload?.targetGoalId ?? evaluation?.cardPayload?.targetGoalId);
+      const order = domainValidDate2(record.date) ? record.date : date;
+      const time = Date.parse(record.completedAt);
+      const fact = { date, nodeId: record.nodeId, goalId, passed, order, time, index };
+      if (!byNode.has(record.nodeId))
+        byNode.set(record.nodeId, /* @__PURE__ */ new Map());
+      const nodeRecords = byNode.get(record.nodeId);
+      if (!nodeRecords.has(date) || passed)
+        nodeRecords.set(date, fact);
+      if (goalId && passed) {
+        if (!passedGoals.has(goalId))
+          passedGoals.set(goalId, []);
+        passedGoals.get(goalId).push(fact);
+      }
+    }
+    const follows2 = (later, earlier) => {
+      if (later.order !== earlier.order)
+        return later.order > earlier.order;
+      if (Number.isFinite(later.time) && Number.isFinite(earlier.time) && later.time !== earlier.time)
+        return later.time > earlier.time;
+      return later.index > earlier.index;
+    };
+    const required = nodes.filter((node) => node.status !== "archived" && node.isCheckinNode);
+    const requiredIds = new Set(required.map((node) => node.id));
+    const replacingFacts = /* @__PURE__ */ new Map();
+    const acceptance = required.map((node) => {
+      const schedule2 = occurrenceDates(node, project);
+      const saved = byNode.get(node.id) || /* @__PURE__ */ new Map();
+      const dates = [.../* @__PURE__ */ new Set([...schedule2, ...saved.keys()])].sort();
+      const instances = dates.map((date) => {
+        const fact = saved.get(date);
+        const eligible = fact && !fact.passed && fact.goalId ? passedGoals.get(fact.goalId) || [] : [];
+        const replacement = eligible.find((later) => later.nodeId !== node.id && requiredIds.has(later.nodeId) && follows2(later, fact)) || eligible.find((later) => later.nodeId !== node.id && follows2(later, fact));
+        if (replacement && !requiredIds.has(replacement.nodeId))
+          replacingFacts.set(replacement.nodeId, replacement);
+        return { date, passed: fact?.passed === true, superseded: Boolean(replacement), unmet: Boolean(fact && !fact.passed) };
+      });
+      return { node, instances };
+    });
+    for (const [id, fact] of replacingFacts) {
+      acceptance.push({ node: evaluations.get(id) || { id, weight: 1 }, instances: [{ date: fact.date, passed: true }] });
+    }
+    return acceptance;
+  }
+  function projectProgress(project, nodes, records, acceptance = projectAcceptance(project, nodes, records)) {
     let weight = 0, fulfilled = 0, completedNodesCount = 0, totalInstances = 0, completedInstances = 0;
-    for (const node of required) {
-      const dates = occurrenceDates(node, project);
-      const done = dates.filter((date) => records.some((r) => r.projectId === project.id && domainRecordMatchesOccurrence(r, node.id, date) && r.validated === true && (node.nodeType !== "evaluate" || r.goalAchieved !== false && r.outcome !== "unmet"))).length;
+    let totalNodesCount = 0, supersededInstances = 0;
+    for (const { node, instances } of acceptance) {
+      const relevant = instances.filter((instance) => !instance.superseded);
+      supersededInstances += instances.length - relevant.length;
+      if (!relevant.length && instances.length)
+        continue;
+      const done = relevant.filter((instance) => instance.passed).length;
       const w = node.weight || 1;
       weight += w;
-      fulfilled += w * (dates.length ? done / dates.length : 0);
-      totalInstances += dates.length;
+      fulfilled += w * (relevant.length ? done / relevant.length : 0);
+      totalNodesCount++;
+      totalInstances += relevant.length;
       completedInstances += done;
-      if (dates.length && done === dates.length)
+      if (relevant.length && done === relevant.length)
         completedNodesCount++;
     }
-    const progress = weight ? Math.round(100 * fulfilled / weight) : 0;
-    return { progress, completedNodesCount, totalNodesCount: required.length, completedInstances, totalInstances, complete: required.length > 0 && completedNodesCount === required.length };
+    const complete = totalNodesCount > 0 && totalNodesCount === completedNodesCount;
+    const progress = complete ? 100 : weight ? Math.min(99, Math.round(100 * fulfilled / weight)) : 0;
+    return { progress, completedNodesCount, totalNodesCount, completedInstances, totalInstances, supersededInstances, complete };
   }
   function scheduleDomain(state, today = domainDate2()) {
     const result = [];
@@ -15204,18 +15269,18 @@ function bootPrototypeRuntime() {
     const active = (nodes || []).filter((n) => n && n.status !== "archived" && n.nodeType !== "text");
     const dates = [];
     for (const node of active) {
-      if (node.isCheckinNode) {
-        const occ = occurrenceDates(node, project);
-        if (occ.length) {
-          dates.push(occ[0], occ[occ.length - 1]);
+      const versions = domainScheduleVersions(node);
+      const schedules = versions.length ? versions : [node];
+      for (const [index, schedule2] of schedules.entries()) {
+        const next = schedules[index + 1], plan = { ...node, ...schedule2 };
+        const start = schedule2.effectiveFrom > plan.plannedDate ? schedule2.effectiveFrom : plan.plannedDate;
+        if (!domainValidDate2(start))
           continue;
-        }
-      }
-      if (domainValidDate2(node.plannedDate)) {
-        dates.push(node.plannedDate);
-        const end = domainNodeEndDate(node, project);
-        if (domainValidDate2(end) && end >= node.plannedDate)
-          dates.push(end);
+        const end = domainNodeEndDate(plan, project);
+        const boundary = next ? domainShift(next.effectiveFrom, -1) : end;
+        const last = end < boundary ? end : boundary;
+        if (domainValidDate2(last) && last >= start)
+          dates.push(start, last);
       }
     }
     const validDates = dates.filter(domainValidDate2).sort();
@@ -15249,9 +15314,12 @@ function bootPrototypeRuntime() {
     return project;
   }
   function projectState(project, nodes = [], records = [], today = domainDate2()) {
-    const result = projectProgress(project, nodes, records), span = projectMindmapPlanSpan(project, nodes), required = nodes.filter((n) => n.isCheckinNode && n.status !== "archived");
+    const acceptance = projectAcceptance(project, nodes, records);
+    const result = projectProgress(project, nodes, records, acceptance), span = projectMindmapPlanSpan(project, nodes);
     const facts = records.filter((r) => r.projectId === project.id && (r.validated === true || r.outcome === "attempted"));
-    const effStart = span.startDate || project.startDate, effEnd = span.endDate || project.endDate;
+    const outstanding = acceptance.flatMap(({ instances }) => instances.filter((instance) => !instance.passed && !instance.superseded));
+    const hasLockedUnmetEval = outstanding.some((instance) => instance.unmet);
+    const upcoming = outstanding.filter((instance) => !instance.unmet && instance.date >= today);
     let key, reason;
     if (project.isArchived || project.status === "archived") {
       key = "archived";
@@ -15264,23 +15332,22 @@ function bootPrototypeRuntime() {
       reason = "\u6682\u65F6\u505C\u6B62\u6D3E\u53D1\uFF0C\u5DF2\u6709\u7ECF\u5386\u4FDD\u6301\u3002";
     } else if (result.complete) {
       key = "done";
-      reason = "\u5168\u90E8\u6267\u884C\u8282\u70B9\u7684\u8BA1\u5212\u5B9E\u4F8B\u5747\u5DF2\u901A\u8FC7\u9A8C\u6536\uFF0C\u53EF\u5F52\u6863\u3002";
-    } else if (!required.length) {
+      reason = result.supersededInstances ? "\u5F53\u524D\u8981\u6C42\u7684\u8BA1\u5212\u5B9E\u4F8B\u5747\u5DF2\u9A8C\u6536\u901A\u8FC7\uFF0C\u65E7\u8BC4\u4F30\u7ED3\u8BBA\u53EF\u5728\u5386\u53F2\u67E5\u770B\u3002" : "\u5168\u90E8\u6267\u884C\u8282\u70B9\u7684\u8BA1\u5212\u5B9E\u4F8B\u5747\u5DF2\u901A\u8FC7\u9A8C\u6536\uFF0C\u53EF\u5F52\u6863\u3002";
+    } else if (!acceptance.length) {
       key = "planned";
-      reason = "\u8FD8\u6CA1\u6709\u6267\u884C\u8282\u70B9\uFF1B\u8FDB\u5165\u8111\u56FE\u6DFB\u52A0\u5361\u7247\u540E\u81EA\u52A8\u786E\u5B9A\u9879\u76EE\u5468\u671F\u3002";
-    } else if (required.some((node) => !occurrenceDates(node, project).length)) {
+      reason = "\u8FD8\u6CA1\u6709\u6267\u884C\u8282\u70B9\uFF0C\u53EF\u4EE5\u5728\u8111\u56FE\u4E2D\u6DFB\u52A0\u6216\u542F\u7528\u6253\u5361\u5361\u7247\u3002";
+    } else if (acceptance.some(({ instances }) => !instances.length)) {
       key = "planned";
-      reason = "\u6709\u6267\u884C\u8282\u70B9\u672A\u80FD\u6392\u5165\u6709\u6548\u65E5\u671F\uFF0C\u8BF7\u5B8C\u5584\u5361\u7247\u7684\u5F00\u59CB/\u7ED3\u675F\u65E5\u671F\u4E0E\u9891\u6B21\u3002";
-    } else if (domainValidDate2(effEnd) && today > effEnd) {
-      const hasLockedUnmetEval = required.some((n) => n.nodeType === "evaluate" && records.some((r) => r.projectId === project.id && r.nodeId === n.id && r.validated === true && (r.goalAchieved === false || r.outcome === "unmet")));
+      reason = "\u6709\u6267\u884C\u8282\u70B9\u672A\u80FD\u6392\u5165\u6709\u6548\u65E5\u671F\uFF0C\u8BF7\u5B8C\u5584\u5361\u7247\u7684\u5F00\u59CB\u65E5\u671F\u3001\u7ED3\u675F\u65E5\u671F\u548C\u9891\u6B21\u3002";
+    } else if (!upcoming.length) {
       key = "adjustment";
-      reason = hasLockedUnmetEval ? "\u76EE\u6807\u8BC4\u4F30\u7ED3\u8BBA\u4E3A\u672A\u8FBE\u6210\u4E14\u5DF2\u9501\u5B9A\uFF1B\u8BF7\u5B8C\u6210\u9879\u76EE\u590D\u76D8\u6D3E\u751F\u65B0\u4E00\u8F6E\u8BA1\u5212\uFF0C\u6216\u7ED3\u675F\u8FD9\u6B21\u63A2\u7D22\u3002" : "\u5361\u7247\u8BA1\u5212\u5468\u671F\u5DF2\u7ED3\u675F\u4E14\u5C1A\u672A\u5B8C\u6210\uFF0C\u8BF7\u8FDB\u5165\u8111\u56FE\u8C03\u6574\u5361\u7247\u65E5\u671F\uFF0C\u6216\u7ED3\u675F\u8FD9\u6B21\u63A2\u7D22\u3002";
-    } else if (domainValidDate2(effStart) && today < effStart || !facts.length) {
+      reason = hasLockedUnmetEval ? "\u4ECD\u6709\u76EE\u6807\u672A\u8FBE\u6210\uFF0C\u53EF\u4EE5\u590D\u76D8\u540E\u6DFB\u52A0\u5173\u8054\u540C\u4E00\u76EE\u6807\u7684\u8BC4\u4F30\u5361\uFF0C\u6216\u7ED3\u675F\u8FD9\u6B21\u63A2\u7D22\u3002" : "\u672A\u901A\u8FC7\u7684\u6267\u884C\u6392\u671F\u5DF2\u8FC7\uFF0C\u8BF7\u8FDB\u5165\u8111\u56FE\u8C03\u6574\u5361\u7247\u65E5\u671F\uFF0C\u6216\u7ED3\u675F\u8FD9\u6B21\u63A2\u7D22\u3002";
+    } else if (!facts.length) {
       key = "pending";
-      reason = domainValidDate2(effStart) && today < effStart ? "\u5DF2\u5B89\u6392\u8111\u56FE\u8BA1\u5212\uFF0C\u7B49\u5F85\u5F00\u59CB\u3002" : "\u5DF2\u6709\u6267\u884C\u8BA1\u5212\uFF0C\u8FD8\u6CA1\u6709\u4FDD\u5B58\u771F\u5B9E\u6267\u884C\u6216\u5C1D\u8BD5\u3002";
+      reason = upcoming.every((instance) => instance.date > today) ? "\u5DF2\u5B89\u6392\u6267\u884C\u8BA1\u5212\uFF0C\u7B49\u5F85\u5F00\u59CB\u3002" : "\u5DF2\u6709\u6267\u884C\u8BA1\u5212\uFF0C\u8FD8\u6CA1\u6709\u4FDD\u5B58\u771F\u5B9E\u6267\u884C\u6216\u5C1D\u8BD5\u3002";
     } else {
       key = "exec";
-      reason = "\u5DF2\u6709\u771F\u5B9E\u6267\u884C\u6216\u5C1D\u8BD5\uFF0C\u8FD8\u6709\u8BA1\u5212\u5B9E\u4F8B\u5C1A\u672A\u5B8C\u6210\u3002";
+      reason = outstanding.some((instance) => instance.date < today || instance.unmet) ? "\u8FD8\u6709\u5F85\u6267\u884C\u5B89\u6392\uFF0C\u4E5F\u6709\u8FC7\u671F\u6216\u672A\u901A\u8FC7\u7684\u5B9E\u4F8B\u3002" : "\u5DF2\u6709\u771F\u5B9E\u6267\u884C\u6216\u5C1D\u8BD5\uFF0C\u8FD8\u6709\u8BA1\u5212\u5B9E\u4F8B\u5C1A\u672A\u5B8C\u6210\u3002";
     }
     return { ...result, planStartDate: span.startDate, planEndDate: span.endDate, planDays: span.days, planFromMindmap: span.fromMindmap, key, status: projectStateLabels[key], reason, hasStarted: !!facts.length };
   }
@@ -15333,9 +15400,9 @@ function bootPrototypeRuntime() {
     return { start, end, unit, unitLabel: { day: "\u5929", week: "\u5468", month: "\u6708", year: "\u5E74" }[unit], buckets };
   }
   function projectTimelineCells(project, nodes, records, range) {
-    const facts = records.filter((r) => r.projectId === project.id), valid = new Set(facts.filter((r) => r.validated === true && r.goalAchieved !== false && r.outcome !== "unmet").map((r) => r.nodeId + "|" + (r.taskInstanceId || taskInstanceId(r.nodeId, r.scheduledDate || r.date))));
+    const facts = records.filter((r) => r.projectId === project.id);
     const span = projectMindmapPlanSpan(project, nodes), spanStart = span.startDate || project.startDate, spanEnd = span.endDate || project.endDate;
-    const cells = range.buckets.map((bucket) => ({ ...bucket, planned: 0, completed: 0, recordIds: [], actual: 0, inside: Boolean(spanStart && spanEnd && bucket.end >= spanStart && bucket.start <= spanEnd) }));
+    const cells = range.buckets.map((bucket) => ({ ...bucket, planned: 0, completed: 0, superseded: 0, recordIds: [], actual: 0, inside: Boolean(spanStart && spanEnd && bucket.end >= spanStart && bucket.start <= spanEnd) }));
     const index = (date) => {
       let left = 0, right = cells.length - 1;
       while (left <= right) {
@@ -15349,15 +15416,20 @@ function bootPrototypeRuntime() {
       }
       return -1;
     };
-    for (const node of nodes.filter((n) => n.isCheckinNode && n.status !== "archived"))
-      for (const date of occurrenceDates(node, project)) {
-        const i = index(date);
-        if (i >= 0) {
-          cells[i].planned++;
-          if (valid.has(node.id + "|" + taskInstanceId(node.id, date)))
-            cells[i].completed++;
+    for (const { instances } of projectAcceptance(project, nodes, records)) {
+      for (const instance of instances) {
+        const cell = cells[index(instance.date)];
+        if (!cell)
+          continue;
+        if (instance.superseded) {
+          cell.superseded++;
+          continue;
         }
+        cell.planned++;
+        if (instance.passed)
+          cell.completed++;
       }
+    }
     for (const record of facts) {
       const actual = index(record.date), scheduled = index(projectRecordPlanDate(record));
       for (const i of /* @__PURE__ */ new Set([actual, scheduled]))
@@ -16469,7 +16541,7 @@ function bootPrototypeRuntime() {
         continue;
       }
       let effectiveFrom = request.fromDate;
-      const protectedDates = (state.records || []).filter((r) => r.projectId === projectId && r.nodeId === id).map((r) => r.scheduledDate || r.date).filter((d) => domainValidDate2(d) && d >= effectiveFrom).sort();
+      const protectedDates = (state.records || []).filter((r) => r.projectId === projectId && r.nodeId === id).map((r) => [r, domainRecordPlanDate(r)]).filter(([r, date]) => domainValidDate2(date) && date >= effectiveFrom && domainRecordMatchesOccurrence(r, id, date)).map(([, date]) => date).sort();
       if (protectedDates.length) {
         if (domainScheduleAt(node, effectiveFrom).frequency === "once") {
           skip("\u5355\u6B21\u4EFB\u52A1\u5DF2\u6709\u771F\u5B9E\u8BB0\u5F55\uFF0C\u4E0D\u6279\u91CF\u6539\u5199");
@@ -25411,15 +25483,23 @@ function bootPrototypeRuntime() {
         renderDomainCanvas(node.projectId);
       return false;
     }
-    if (!node?.scheduleVersions?.length || !["plannedDate", "endDate", "frequency"].includes(key))
+    if (!node || !["plannedDate", "endDate", "frequency"].includes(key))
+      return managementUpdateNode(id, key, value);
+    const state = getDomainState(), hasRecords = state.records.some((r) => r.projectId === node.projectId && r.nodeId === id);
+    if (!node.scheduleVersions?.length && !(node.isCheckinNode && hasRecords))
       return managementUpdateNode(id, key, value);
     if (!planningWriteAllowed())
       return false;
-    const projObj = getDomainState().projects.find((item) => item.id === node.projectId);
-    const curEnd = domainNodeEndDate(node, projObj);
+    if (key === "endDate" && !domainValidDate2(value)) {
+      showIslandToast("\u8BF7\u9009\u62E9\u6709\u6548\u7684\u5FAA\u73AF\u7ED3\u675F\u65E5\u671F\u3002");
+      renderDomainCanvas(node.projectId);
+      return false;
+    }
+    const project = state.projects.find((item) => item.id === node.projectId);
+    const curEnd = domainNodeEndDate(node, project);
     const autoEnd = key === "endDate" ? value : key === "plannedDate" && node.frequency !== "once" && domainValidDate2(value) && (!domainValidDate2(curEnd) || value > curEnd) ? domainShift(value, 6) : "";
     const request = { mode: key === "plannedDate" ? "fixed" : "shift", date: key === "plannedDate" ? value : "", endDate: autoEnd, days: 0, fromDate: domainDate2(), frequency: key === "frequency" ? value : "" };
-    const preview = previewScheduleBatch(getDomainState(), node.projectId, [id], request);
+    const preview = previewScheduleBatch(state, node.projectId, [id], request);
     if (preview.errors.length || !preview.changes.length) {
       showIslandToast(preview.errors[0] || preview.skipped[0]?.reason || "\u6CA1\u6709\u5F85\u8C03\u6574\u7684\u672A\u6765\u8BA1\u5212");
       renderDomainCanvas(node.projectId);
@@ -25427,9 +25507,8 @@ function bootPrototypeRuntime() {
     }
     recordDomainHistory();
     Object.assign(node, preview.changes[0].after, { updatedAt: (/* @__PURE__ */ new Date()).toISOString() });
-    const proj = getDomainState().projects.find((item) => item.id === node.projectId);
-    if (proj)
-      syncProjectDerivedDates(proj, getDomainState().nodesByProject[node.projectId] || []);
+    if (project)
+      syncProjectDerivedDates(project, state.nodesByProject[node.projectId] || []);
     renderDomainCanvas(node.projectId);
     saveCurrentProjectCanvasSnapshot();
     refreshDomainProjections();
@@ -27667,7 +27746,7 @@ function bootPrototypeRuntime() {
     installPlanningDeleteControl();
     return result;
   };
-  let projectWorkspaceScope = null, projectWorkspaceRange = null, projectWorkspaceView = "list", projectWorkspaceDay = null;
+  let projectWorkspaceScope = null, projectWorkspaceRange = null, projectWorkspaceView = "list";
   function scopedWorkspaceProjects() {
     return getDomainState().projects.filter((p) => !p.moduleRemoved && projectBelongsToModule(p, currentWsPavilion, PAVILION_META));
   }
@@ -27731,7 +27810,8 @@ function bootPrototypeRuntime() {
       const s = summary.get(p.id);
       const actions = isChildSimpleMode() ? projectRowAction("\u6253\u5F00\u8BA1\u5212", "enterTertiaryWorkspace(" + JSON.stringify(p.id) + ")", "project-row-primary", false, "mindmap") + projectRowAction("\u66F4\u591A\u64CD\u4F5C", "openChildProjectActions(" + JSON.stringify(p.id) + ")", "", false, "more") : projectWorkspaceActions(p, s);
       const cycleHtml = s.planFromMindmap ? "<time>" + escapeIslandText(s.planStartDate) + "</time><span>\u81F3 " + escapeIslandText(s.planEndDate) + "\uFF08\u5171 " + s.planDays + " \u5929 \xB7 \u8111\u56FE\u6392\u671F\uFF09</span>" : "<time>\u5F85\u8111\u56FE\u6392\u671F</time><span>\u8FDB\u5165\u8111\u56FE\u6DFB\u52A0\u89C4\u5212\u5361\u7247\u540E\u81EA\u52A8\u786E\u5B9A\u5468\u671F</span>";
-      return '<article class="gantt-project-row" data-project-id="' + escapeIslandText(p.id) + '" data-project-state="' + s.key + '"><div class="project-row-title"><strong>' + escapeIslandText(p.title) + '</strong><p title="' + escapeIslandText(p.desc || p.description || "") + '">' + escapeIslandText(p.desc || p.description || "\u5C1A\u672A\u586B\u5199\u8BF4\u660E") + '</p></div><div class="project-row-dates">' + cycleHtml + "<strong>\u9A8C\u6536 " + s.progress + "%</strong><small>" + s.completedNodesCount + "/" + s.totalNodesCount + " \u8111\u56FE\u6267\u884C\u8282\u70B9<br>" + s.completedInstances + "/" + s.totalInstances + ' \u8BA1\u5212\u5B9E\u4F8B</small></div><div class="project-row-status"><span class="project-state-pill state-' + s.key + '">' + s.status + "</span><small>" + escapeIslandText(s.reason) + '</small></div><div class="project-row-actions">' + actions + "</div></article>";
+      const reassessments = s.supersededInstances ? " \xB7 " + s.supersededInstances + " \u9879\u5DF2\u7531\u590D\u8BC4\u66FF\u4EE3" : "";
+      return '<article class="gantt-project-row" data-project-id="' + escapeIslandText(p.id) + '" data-project-state="' + s.key + '"><div class="project-row-title"><strong>' + escapeIslandText(p.title) + '</strong><p title="' + escapeIslandText(p.desc || p.description || "") + '">' + escapeIslandText(p.desc || p.description || "\u5C1A\u672A\u586B\u5199\u8BF4\u660E") + '</p></div><div class="project-row-dates">' + cycleHtml + "<strong>\u9A8C\u6536 " + s.progress + "%</strong><small>" + s.completedNodesCount + "/" + s.totalNodesCount + " \u9A8C\u6536\u8282\u70B9<br>" + s.completedInstances + "/" + s.totalInstances + " \u8BA1\u5212\u5B9E\u4F8B" + reassessments + '</small></div><div class="project-row-status"><span class="project-state-pill state-' + s.key + '">' + s.status + "</span><small>" + escapeIslandText(s.reason) + '</small></div><div class="project-row-actions">' + actions + "</div></article>";
     }).join("") || '<p class="project-list-empty">' + (all.length ? "\u5F53\u524D\u72B6\u6001\u6CA1\u6709\u9879\u76EE\uFF0C\u53EF\u9009\u62E9\u201C\u5168\u90E8\u201D\u67E5\u770B\u3002" : "\u8FD9\u4E2A\u6A21\u5757\u8FD8\u6CA1\u6709\u9879\u76EE\uFF0C\u53EF\u4EE5\u4ECE\u4E0A\u65B9\u65B0\u589E\u4E00\u4E2A\u63A2\u7D22\u8BA1\u5212\u3002") + "</p>";
     const range = projectWorkspaceRange = projectTimelineRange(projects, state.records, domainDate2(), state.nodesByProject), width = range.buckets.length * 38;
     main.style.setProperty("--project-timeline-width", width + "px");
@@ -27741,7 +27821,7 @@ function bootPrototypeRuntime() {
       if (!cell.inside && !cell.recordIds.length)
         return "";
       const done = cell.planned > 0 && cell.completed === cell.planned, partial = cell.completed > 0 && !done, inactive = ["paused", "ended", "archived"].includes(summary.get(p.id).key), label = done ? "\u2713" : partial ? cell.completed + "/" + cell.planned : cell.planned ? range.unit === "day" ? cell.start.slice(-2) : "\u2026" : cell.recordIds.length ? "\xB7" : "\u2014";
-      const title = cell.start + (cell.end !== cell.start ? " \uFF5E " + cell.end : "") + "\uFF1A\u8BA1\u5212\u9A8C\u6536 " + cell.completed + "/" + cell.planned + " \u9879\uFF0C\u5B9E\u9645\u63D0\u4EA4 " + cell.actual + " \u6761" + (inactive ? "\uFF1B\u5F53\u524D\u505C\u6B62\u6D3E\u53D1" : "");
+      const title = cell.start + (cell.end !== cell.start ? " \uFF5E " + cell.end : "") + "\uFF1A\u8BA1\u5212\u9A8C\u6536 " + cell.completed + "/" + cell.planned + " \u9879\uFF0C\u5B9E\u9645\u63D0\u4EA4 " + cell.actual + " \u6761" + (cell.superseded ? "\uFF0C" + cell.superseded + " \u9879\u65E7\u8BC4\u4F30\u5DF2\u7531\u590D\u8BC4\u66FF\u4EE3" : "") + (inactive ? "\uFF1B\u5F53\u524D\u505C\u6B62\u6D3E\u53D1" : "");
       return '<button type="button" class="gantt-day-square ' + (done ? "sq-done" : partial ? "sq-partial" : cell.planned ? "sq-pending" : "sq-no-plan") + (cell.today ? " sq-today" : "") + (inactive && !done ? " sq-inactive" : "") + '" data-id="' + escapeIslandText(p.id) + '" data-date="' + cell.start + '" data-period-end="' + cell.end + '" style="left:calc(var(--project-name-gutter) + ' + (index * 38 + 4) + 'px)" title="' + escapeIslandText(title) + '" aria-label="' + escapeIslandText(p.title + "\uFF0C" + title) + '" onclick="openProjectTimelinePeriod(' + escapeIslandText(JSON.stringify(p.id) + "," + JSON.stringify(cell.start) + "," + JSON.stringify(cell.end)) + ')">' + label + "</button>";
     }).join("") + "</div>").join("");
     installProjectWorkspaceControls(main);
@@ -27756,7 +27836,6 @@ function bootPrototypeRuntime() {
     const tip = main.querySelector(".gantt-footer-tips");
     if (tip)
       tip.textContent = "\u6BCF\u683C\u4E00" + range.unitLabel + "\uFF1B\u6A2A\u5411\u6EDA\u52A8\u53EF\u67E5\u770B\u5B8C\u6574\u5468\u671F\u3002\u2713 \u8868\u793A\u8BE5\u683C\u8BA1\u5212\u5B9E\u4F8B\u5168\u90E8\u901A\u8FC7\uFF0C\u90E8\u5206\u5B8C\u6210\u5355\u72EC\u6807\u8BB0\uFF1B\u70B9\u51FB\u53EF\u56DE\u770B\u539F\u59CB\u8BB0\u5F55\u3002";
-    projectWorkspaceDay = domainDate2();
     return { scope: currentWsPavilion, counts, projectIds: projects.map((p) => p.id), range };
   }
   function installProjectWorkspaceControls(main) {
@@ -27873,7 +27952,7 @@ function bootPrototypeRuntime() {
   const projectRefreshProjections = refreshDomainProjections;
   refreshDomainProjections = function(...args) {
     const result = projectRefreshProjections(...args);
-    if (document.getElementById("ws-gantt-main-container")?.getClientRects().length && projectWorkspaceDay !== domainDate2())
+    if (document.getElementById("ws-gantt-main-container")?.getClientRects().length)
       renderGanttChart();
     return result;
   };
@@ -30232,6 +30311,8 @@ function bootPrototypeRuntime() {
     window2.domainNodeEndDate = domainNodeEndDate;
   if (typeof domainBaseOccurrenceDates === "function")
     window2.domainBaseOccurrenceDates = domainBaseOccurrenceDates;
+  if (typeof domainScheduleVersions === "function")
+    window2.domainScheduleVersions = domainScheduleVersions;
   if (typeof domainScheduleAt === "function")
     window2.domainScheduleAt = domainScheduleAt;
   if (typeof occurrenceDates === "function")
@@ -30240,6 +30321,8 @@ function bootPrototypeRuntime() {
     window2.taskInstanceId = taskInstanceId;
   if (typeof domainRecordMatchesOccurrence === "function")
     window2.domainRecordMatchesOccurrence = domainRecordMatchesOccurrence;
+  if (typeof projectAcceptance === "function")
+    window2.projectAcceptance = projectAcceptance;
   if (typeof projectProgress === "function")
     window2.projectProgress = projectProgress;
   if (typeof scheduleDomain === "function")

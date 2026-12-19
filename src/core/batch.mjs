@@ -1,4 +1,4 @@
-import {domainId,domainDate,domainShift,domainValidDate,domainDefaultNodeDate,domainNodeEndDate,domainScheduleAt,occurrenceDates} from './domain.mjs';
+import {domainId,domainDate,domainShift,domainValidDate,domainDefaultNodeDate,domainNodeEndDate,domainScheduleAt,occurrenceDates,domainRecordPlanDate,domainRecordMatchesOccurrence} from './domain.mjs';
 import {portfolioEntries,portfolioExportEntry} from './portfolio.mjs';
 import {personalPrincipleBody} from './principles.mjs';
 
@@ -43,7 +43,9 @@ export function previewScheduleBatch(state,projectId,ids,request,today=domainDat
     if(!node){errors.push('节点已不存在：'+id);continue;}
     if(!node.isCheckinNode||node.status==='archived'){skip('资料节点或已移出执行');continue;}
     let effectiveFrom=request.fromDate;
-    const protectedDates=(state.records||[]).filter(r=>r.projectId===projectId&&r.nodeId===id).map(r=>r.scheduledDate||r.date).filter(d=>domainValidDate(d)&&d>=effectiveFrom).sort();
+    const protectedDates=(state.records||[]).filter(r=>r.projectId===projectId&&r.nodeId===id)
+      .map(r=>[r,domainRecordPlanDate(r)]).filter(([r,date])=>domainValidDate(date)&&date>=effectiveFrom&&domainRecordMatchesOccurrence(r,id,date))
+      .map(([,date])=>date).sort();
     if(protectedDates.length){if(domainScheduleAt(node,effectiveFrom).frequency==='once'){skip('单次任务已有真实记录，不批量改写');continue;}effectiveFrom=domainShift(protectedDates.at(-1),1);}
     const first=occurrenceDates(node,project,effectiveFrom,null)[0];
     const hasExplicitTarget=request.mode==='fixed'&&domainValidDate(request.date);

@@ -12033,12 +12033,15 @@ function domainBaseOccurrenceDates(node,project,from,to) {
     result.push(cursor);
   }return result;
 }
+function domainScheduleVersions(node){
+  return (node.scheduleVersions||[]).filter(v=>domainValidDate(v.effectiveFrom)&&domainValidDate(v.plannedDate)).sort((a,b)=>a.effectiveFrom.localeCompare(b.effectiveFrom));
+}
 function domainScheduleAt(node,date){
-  const versions=(node.scheduleVersions||[]).filter(v=>domainValidDate(v.effectiveFrom)&&domainValidDate(v.plannedDate)).sort((a,b)=>a.effectiveFrom.localeCompare(b.effectiveFrom));
+  const versions=domainScheduleVersions(node);
   return [...versions].reverse().find(v=>v.effectiveFrom<=date)||node;
 }
 function occurrenceDates(node,project,from=null,to=null) {
-  const versions=(node.scheduleVersions||[]).filter(v=>domainValidDate(v.effectiveFrom)&&domainValidDate(v.plannedDate)).sort((a,b)=>a.effectiveFrom.localeCompare(b.effectiveFrom));
+  const versions=domainScheduleVersions(node);
   if(!versions.length)return domainBaseOccurrenceDates(node,project,from,to);
   const dates=[];
   for(let i=0;i<versions.length;i++){
@@ -12054,15 +12057,73 @@ function taskInstanceId(nodeId,date) { return nodeId+'@'+date; }
 function domainRecordMatchesOccurrence(record,nodeId,date) {
   return record.nodeId===nodeId&&(record.taskInstanceId?record.taskInstanceId===taskInstanceId(nodeId,date):(record.scheduledDate||record.date)===date);
 }
-function projectProgress(project,nodes,records) {
-  const required=nodes.filter(n=>n.isCheckinNode&&n.status!=='archived');
-  let weight=0,fulfilled=0,completedNodesCount=0,totalInstances=0,completedInstances=0;
-  for(const node of required){const dates=occurrenceDates(node,project);const done=dates.filter(date=>records.some(r=>r.projectId===project.id&&domainRecordMatchesOccurrence(r,node.id,date)&&r.validated===true&&(node.nodeType!=='evaluate'||(r.goalAchieved!==false&&r.outcome!=='unmet')))).length;
-    const w=node.weight||1;weight+=w;fulfilled+=w*(dates.length?done/dates.length:0);totalInstances+=dates.length;completedInstances+=done;
-    if(dates.length&&done===dates.length)completedNodesCount++;
+function projectAcceptance(project,nodes,records) {
+  const evaluations=new Map(nodes.filter(n=>n.nodeType==='evaluate').map(n=>[n.id,n]));
+  const byNode=new Map();
+  const passedGoals=new Map();
+  for(const [index,record] of records.entries()){
+    if(record.projectId!==project.id||record.validated!==true||!record.nodeId)continue;
+    const date=domainRecordPlanDate(record);
+    if(!domainValidDate(date)||!domainRecordMatchesOccurrence(record,record.nodeId,date))continue;
+    const evaluation=evaluations.get(record.nodeId);
+    const isEvaluation=record.sourceSnapshot?.nodeType==='evaluate'||Boolean(evaluation);
+    const passed=!isEvaluation||(record.goalAchieved!==false&&record.outcome!=='unmet');
+    // A saved association belongs to this assessment even if the current planning changes.
+    const goalId=isEvaluation&&(record.sourceSnapshot?.cardPayload?.targetGoalId??evaluation?.cardPayload?.targetGoalId);
+    const order=domainValidDate(record.date)?record.date:date;
+    const time=Date.parse(record.completedAt);
+    const fact={date,nodeId:record.nodeId,goalId,passed,order,time,index};
+    if(!byNode.has(record.nodeId))byNode.set(record.nodeId,new Map());
+    const nodeRecords=byNode.get(record.nodeId);
+    if(!nodeRecords.has(date)||passed)nodeRecords.set(date,fact);
+    if(goalId&&passed){
+      if(!passedGoals.has(goalId))passedGoals.set(goalId,[]);
+      passedGoals.get(goalId).push(fact);
+    }
   }
-  const progress=weight?Math.round(100*fulfilled/weight):0;
-  return {progress,completedNodesCount,totalNodesCount:required.length,completedInstances,totalInstances,complete:required.length>0&&completedNodesCount===required.length};
+  const follows=(later,earlier)=>{
+    if(later.order!==earlier.order)return later.order>earlier.order;
+    if(Number.isFinite(later.time)&&Number.isFinite(earlier.time)&&later.time!==earlier.time)return later.time>earlier.time;
+    return later.index>earlier.index;
+  };
+  const required=nodes.filter(node=>node.status!=='archived'&&node.isCheckinNode);
+  const requiredIds=new Set(required.map(node=>node.id));
+  const replacingFacts=new Map();
+  const acceptance=required.map(node=>{
+    const schedule=occurrenceDates(node,project);
+    const saved=byNode.get(node.id)||new Map();
+    // Keep verified dates that older edits removed from the live schedule.
+    const dates=[...new Set([...schedule,...saved.keys()])].sort();
+    const instances=dates.map(date=>{
+      const fact=saved.get(date);
+      const eligible=fact&&!fact.passed&&fact.goalId?passedGoals.get(fact.goalId)||[]:[];
+      const replacement=eligible.find(later=>later.nodeId!==node.id&&requiredIds.has(later.nodeId)&&follows(later,fact))||
+        eligible.find(later=>later.nodeId!==node.id&&follows(later,fact));
+      if(replacement&&!requiredIds.has(replacement.nodeId))replacingFacts.set(replacement.nodeId,replacement);
+      return {date,passed:fact?.passed===true,superseded:Boolean(replacement),unmet:Boolean(fact&&!fact.passed)};
+    });
+    return {node,instances};
+  });
+  for(const [id,fact] of replacingFacts){
+    acceptance.push({node:evaluations.get(id)||{id,weight:1},instances:[{date:fact.date,passed:true}]});
+  }
+  return acceptance;
+}
+function projectProgress(project,nodes,records,acceptance=projectAcceptance(project,nodes,records)) {
+  let weight=0,fulfilled=0,completedNodesCount=0,totalInstances=0,completedInstances=0;
+  let totalNodesCount=0,supersededInstances=0;
+  for(const {node,instances} of acceptance){
+    const relevant=instances.filter(instance=>!instance.superseded);
+    supersededInstances+=instances.length-relevant.length;
+    if(!relevant.length&&instances.length)continue;
+    const done=relevant.filter(instance=>instance.passed).length;
+    const w=node.weight||1;weight+=w;fulfilled+=w*(relevant.length?done/relevant.length:0);
+    totalNodesCount++;totalInstances+=relevant.length;completedInstances+=done;
+    if(relevant.length&&done===relevant.length)completedNodesCount++;
+  }
+  const complete=totalNodesCount>0&&totalNodesCount===completedNodesCount;
+  const progress=complete?100:weight?Math.min(99,Math.round(100*fulfilled/weight)):0;
+  return {progress,completedNodesCount,totalNodesCount,completedInstances,totalInstances,supersededInstances,complete};
 }
 function scheduleDomain(state,today=domainDate()) {
   const result=[];const records=state.records||[];
@@ -12309,14 +12370,16 @@ function projectMindmapPlanSpan(project,nodes=[]){
   const active=(nodes||[]).filter(n=>n&&n.status!=='archived'&&n.nodeType!=='text');
   const dates=[];
   for(const node of active){
-    if(node.isCheckinNode){
-      const occ=occurrenceDates(node,project);
-      if(occ.length){dates.push(occ[0],occ[occ.length-1]);continue;}
-    }
-    if(domainValidDate(node.plannedDate)){
-      dates.push(node.plannedDate);
-      const end=domainNodeEndDate(node,project);
-      if(domainValidDate(end)&&end>=node.plannedDate)dates.push(end);
+    const versions=domainScheduleVersions(node);
+    const schedules=versions.length?versions:[node];
+    for(const [index,schedule] of schedules.entries()){
+      const next=schedules[index+1], plan={...node,...schedule};
+      const start=schedule.effectiveFrom>plan.plannedDate?schedule.effectiveFrom:plan.plannedDate;
+      if(!domainValidDate(start))continue;
+      const end=domainNodeEndDate(plan,project);
+      const boundary=next?domainShift(next.effectiveFrom,-1):end;
+      const last=end<boundary?end:boundary;
+      if(domainValidDate(last)&&last>=start)dates.push(start,last);
     }
   }
   const validDates=dates.filter(domainValidDate).sort();
@@ -12349,23 +12412,25 @@ function syncProjectDerivedDates(project,nodes=[]){
   return project;
 }
 function projectState(project,nodes=[],records=[],today=domainDate()){
-  const result=projectProgress(project,nodes,records),span=projectMindmapPlanSpan(project,nodes),required=nodes.filter(n=>n.isCheckinNode&&n.status!=='archived');
+  const acceptance=projectAcceptance(project,nodes,records);
+  const result=projectProgress(project,nodes,records,acceptance),span=projectMindmapPlanSpan(project,nodes);
   const facts=records.filter(r=>r.projectId===project.id&&(r.validated===true||r.outcome==='attempted'));
-  const effStart=span.startDate||project.startDate,effEnd=span.endDate||project.endDate;
+  const outstanding=acceptance.flatMap(({instances})=>instances.filter(instance=>!instance.passed&&!instance.superseded));
+  const hasLockedUnmetEval=outstanding.some(instance=>instance.unmet);
+  const upcoming=outstanding.filter(instance=>!instance.unmet&&instance.date>=today);
   let key,reason;
   if(project.isArchived||project.status==='archived'){key='archived';reason='规划已收起，原始记录仍可回看。';}
   else if(['ended','cancelled'].includes(project.status)){key='ended';reason='已停止派发后续任务；可以继续探索。';}
   else if(project.status==='paused'){key='paused';reason='暂时停止派发，已有经历保持。';}
-  else if(result.complete){key='done';reason='全部执行节点的计划实例均已通过验收，可归档。';}
-  else if(!required.length){key='planned';reason='还没有执行节点；进入脑图添加卡片后自动确定项目周期。';}
-  else if(required.some(node=>!occurrenceDates(node,project).length)){key='planned';reason='有执行节点未能排入有效日期，请完善卡片的开始/结束日期与频次。';}
-  else if(domainValidDate(effEnd)&&today>effEnd){
-    const hasLockedUnmetEval=required.some(n=>n.nodeType==='evaluate'&&records.some(r=>r.projectId===project.id&&r.nodeId===n.id&&r.validated===true&&(r.goalAchieved===false||r.outcome==='unmet')));
+  else if(result.complete){key='done';reason=result.supersededInstances?'当前要求的计划实例均已验收通过，旧评估结论可在历史查看。':'全部执行节点的计划实例均已通过验收，可归档。';}
+  else if(!acceptance.length){key='planned';reason='还没有执行节点，可以在脑图中添加或启用打卡卡片。';}
+  else if(acceptance.some(({instances})=>!instances.length)){key='planned';reason='有执行节点未能排入有效日期，请完善卡片的开始日期、结束日期和频次。';}
+  else if(!upcoming.length){
     key='adjustment';
-    reason=hasLockedUnmetEval?'目标评估结论为未达成且已锁定；请完成项目复盘派生新一轮计划，或结束这次探索。':'卡片计划周期已结束且尚未完成，请进入脑图调整卡片日期，或结束这次探索。';
+    reason=hasLockedUnmetEval?'仍有目标未达成，可以复盘后添加关联同一目标的评估卡，或结束这次探索。':'未通过的执行排期已过，请进入脑图调整卡片日期，或结束这次探索。';
   }
-  else if((domainValidDate(effStart)&&today<effStart)||!facts.length){key='pending';reason=domainValidDate(effStart)&&today<effStart?'已安排脑图计划，等待开始。':'已有执行计划，还没有保存真实执行或尝试。';}
-  else {key='exec';reason='已有真实执行或尝试，还有计划实例尚未完成。';}
+  else if(!facts.length){key='pending';reason=upcoming.every(instance=>instance.date>today)?'已安排执行计划，等待开始。':'已有执行计划，还没有保存真实执行或尝试。';}
+  else {key='exec';reason=outstanding.some(instance=>instance.date<today||instance.unmet)?'还有待执行安排，也有过期或未通过的实例。':'已有真实执行或尝试，还有计划实例尚未完成。';}
   return {...result,planStartDate:span.startDate,planEndDate:span.endDate,planDays:span.days,planFromMindmap:span.fromMindmap,key,status:projectStateLabels[key],reason,hasStarted:!!facts.length};
 }
 function projectLifecycleError(project,next,summary){
@@ -12402,11 +12467,18 @@ function projectTimelineRange(projects,records=[],today=domainDate(),nodesByProj
   return {start,end,unit,unitLabel:{day:'天',week:'周',month:'月',year:'年'}[unit],buckets};
 }
 function projectTimelineCells(project,nodes,records,range){
-  const facts=records.filter(r=>r.projectId===project.id),valid=new Set(facts.filter(r=>r.validated===true&&r.goalAchieved!==false&&r.outcome!=='unmet').map(r=>r.nodeId+'|'+(r.taskInstanceId||taskInstanceId(r.nodeId,r.scheduledDate||r.date))));
+  const facts=records.filter(r=>r.projectId===project.id);
   const span=projectMindmapPlanSpan(project,nodes),spanStart=span.startDate||project.startDate,spanEnd=span.endDate||project.endDate;
-  const cells=range.buckets.map(bucket=>({...bucket,planned:0,completed:0,recordIds:[],actual:0,inside:Boolean(spanStart&&spanEnd&&bucket.end>=spanStart&&bucket.start<=spanEnd)}));
+  const cells=range.buckets.map(bucket=>({...bucket,planned:0,completed:0,superseded:0,recordIds:[],actual:0,inside:Boolean(spanStart&&spanEnd&&bucket.end>=spanStart&&bucket.start<=spanEnd)}));
   const index=date=>{let left=0,right=cells.length-1;while(left<=right){const middle=(left+right)>>1,c=cells[middle];if(date<c.start)right=middle-1;else if(date>c.end)left=middle+1;else return middle;}return -1;};
-  for(const node of nodes.filter(n=>n.isCheckinNode&&n.status!=='archived'))for(const date of occurrenceDates(node,project)){const i=index(date);if(i>=0){cells[i].planned++;if(valid.has(node.id+'|'+taskInstanceId(node.id,date)))cells[i].completed++;}}
+  for(const {instances} of projectAcceptance(project,nodes,records)){
+    for(const instance of instances){
+      const cell=cells[index(instance.date)];
+      if(!cell)continue;
+      if(instance.superseded){cell.superseded++;continue;}
+      cell.planned++;if(instance.passed)cell.completed++;
+    }
+  }
   for(const record of facts){
     const actual=index(record.date),scheduled=index(projectRecordPlanDate(record));
     for(const i of new Set([actual,scheduled]))if(i>=0)cells[i].recordIds.push(record.id);
@@ -13385,7 +13457,9 @@ function previewScheduleBatch(state,projectId,ids,request,today=domainDate()){
     if(!node){errors.push('节点已不存在：'+id);continue;}
     if(!node.isCheckinNode||node.status==='archived'){skip('资料节点或已移出执行');continue;}
     let effectiveFrom=request.fromDate;
-    const protectedDates=(state.records||[]).filter(r=>r.projectId===projectId&&r.nodeId===id).map(r=>r.scheduledDate||r.date).filter(d=>domainValidDate(d)&&d>=effectiveFrom).sort();
+    const protectedDates=(state.records||[]).filter(r=>r.projectId===projectId&&r.nodeId===id)
+      .map(r=>[r,domainRecordPlanDate(r)]).filter(([r,date])=>domainValidDate(date)&&date>=effectiveFrom&&domainRecordMatchesOccurrence(r,id,date))
+      .map(([,date])=>date).sort();
     if(protectedDates.length){if(domainScheduleAt(node,effectiveFrom).frequency==='once'){skip('单次任务已有真实记录，不批量改写');continue;}effectiveFrom=domainShift(protectedDates.at(-1),1);}
     const first=occurrenceDates(node,project,effectiveFrom,null)[0];
     const hasExplicitTarget=request.mode==='fixed'&&domainValidDate(request.date);
@@ -18159,16 +18233,19 @@ const managementUpdateNode=updateDomainNode;
 updateDomainNode=function(id,key,value){
   const node=getDomainNode(id);
   if(typeof isNodeCheckinLocked==='function'&&isNodeCheckinLocked(node)){showIslandToast('该节点已完成打卡，已打卡数据不可更改。');if(node?.projectId&&window.currentTertiaryProjId===node.projectId)renderDomainCanvas(node.projectId);return false;}
-  if(!node?.scheduleVersions?.length||!['plannedDate','endDate','frequency'].includes(key))return managementUpdateNode(id,key,value);
+  if(!node||!['plannedDate','endDate','frequency'].includes(key))return managementUpdateNode(id,key,value);
+  const state=getDomainState(),hasRecords=state.records.some(r=>r.projectId===node.projectId&&r.nodeId===id);
+  if(!node.scheduleVersions?.length&&!(node.isCheckinNode&&hasRecords))return managementUpdateNode(id,key,value);
   if(!planningWriteAllowed())return false;
-  const projObj=getDomainState().projects.find(item=>item.id===node.projectId);
-  const curEnd=domainNodeEndDate(node,projObj);
+  if(key==='endDate'&&!domainValidDate(value)){showIslandToast('请选择有效的循环结束日期。');renderDomainCanvas(node.projectId);return false;}
+  const project=state.projects.find(item=>item.id===node.projectId);
+  const curEnd=domainNodeEndDate(node,project);
   const autoEnd=key==='endDate'?value:(key==='plannedDate'&&node.frequency!=='once'&&domainValidDate(value)&&(!domainValidDate(curEnd)||value>curEnd)?domainShift(value,6):'');
   const request={mode:key==='plannedDate'?'fixed':'shift',date:key==='plannedDate'?value:'',endDate:autoEnd,days:0,fromDate:domainDate(),frequency:key==='frequency'?value:''};
-  const preview=previewScheduleBatch(getDomainState(),node.projectId,[id],request);
+  const preview=previewScheduleBatch(state,node.projectId,[id],request);
   if(preview.errors.length||!preview.changes.length){showIslandToast(preview.errors[0]||preview.skipped[0]?.reason||'没有待调整的未来计划');renderDomainCanvas(node.projectId);return false;}
   recordDomainHistory();Object.assign(node,preview.changes[0].after,{updatedAt:new Date().toISOString()});
-  const proj=getDomainState().projects.find(item=>item.id===node.projectId);if(proj)syncProjectDerivedDates(proj,getDomainState().nodesByProject[node.projectId]||[]);
+  if(project)syncProjectDerivedDates(project,state.nodesByProject[node.projectId]||[]);
   renderDomainCanvas(node.projectId);saveCurrentProjectCanvasSnapshot();refreshDomainProjections();notifyIslandStateChanged();return true;
 };
 const managementOpenSchedule=openBatchScheduleManager;
@@ -19526,7 +19603,7 @@ const controlsRenderCanvas=renderDomainCanvas;
 renderDomainCanvas=function(...args){const result=controlsRenderCanvas(...args);installPlanningDeleteControl();return result;};
 
 // Module-scoped project lists, lifecycle projections and synchronized timeline panes.
-let projectWorkspaceScope=null,projectWorkspaceRange=null,projectWorkspaceView='list',projectWorkspaceDay=null;
+let projectWorkspaceScope=null,projectWorkspaceRange=null,projectWorkspaceView='list';
 function scopedWorkspaceProjects(){return getDomainState().projects.filter(p=>!p.moduleRemoved&&projectBelongsToModule(p,currentWsPavilion,PAVILION_META));}
 const projectActionIcons={
   edit:'<path d="m15 4 5 5M4 20l5-1L20 8a2 2 0 0 0-5-5L4 14z"/>',
@@ -19573,7 +19650,8 @@ function renderProjectWorkspace(){
     const cycleHtml=s.planFromMindmap
       ? '<time>'+escapeIslandText(s.planStartDate)+'</time><span>至 '+escapeIslandText(s.planEndDate)+'（共 '+s.planDays+' 天 · 脑图排期）</span>'
       : '<time>待脑图排期</time><span>进入脑图添加规划卡片后自动确定周期</span>';
-    return '<article class="gantt-project-row" data-project-id="'+escapeIslandText(p.id)+'" data-project-state="'+s.key+'"><div class="project-row-title"><strong>'+escapeIslandText(p.title)+'</strong><p title="'+escapeIslandText(p.desc||p.description||'')+'">'+escapeIslandText(p.desc||p.description||'尚未填写说明')+'</p></div><div class="project-row-dates">'+cycleHtml+'<strong>验收 '+s.progress+'%</strong><small>'+s.completedNodesCount+'/'+s.totalNodesCount+' 脑图执行节点<br>'+s.completedInstances+'/'+s.totalInstances+' 计划实例</small></div><div class="project-row-status"><span class="project-state-pill state-'+s.key+'">'+s.status+'</span><small>'+escapeIslandText(s.reason)+'</small></div><div class="project-row-actions">'+actions+'</div></article>';
+    const reassessments=s.supersededInstances?' · '+s.supersededInstances+' 项已由复评替代':'';
+    return '<article class="gantt-project-row" data-project-id="'+escapeIslandText(p.id)+'" data-project-state="'+s.key+'"><div class="project-row-title"><strong>'+escapeIslandText(p.title)+'</strong><p title="'+escapeIslandText(p.desc||p.description||'')+'">'+escapeIslandText(p.desc||p.description||'尚未填写说明')+'</p></div><div class="project-row-dates">'+cycleHtml+'<strong>验收 '+s.progress+'%</strong><small>'+s.completedNodesCount+'/'+s.totalNodesCount+' 验收节点<br>'+s.completedInstances+'/'+s.totalInstances+' 计划实例'+reassessments+'</small></div><div class="project-row-status"><span class="project-state-pill state-'+s.key+'">'+s.status+'</span><small>'+escapeIslandText(s.reason)+'</small></div><div class="project-row-actions">'+actions+'</div></article>';
   }).join('')||'<p class="project-list-empty">'+(all.length?'当前状态没有项目，可选择“全部”查看。':'这个模块还没有项目，可以从上方新增一个探索计划。')+'</p>';
   const range=projectWorkspaceRange=projectTimelineRange(projects,state.records,domainDate(),state.nodesByProject),width=range.buckets.length*38;
   main.style.setProperty('--project-timeline-width',width+'px');window.domainGanttRangeStart=range.start;
@@ -19581,13 +19659,13 @@ function renderProjectWorkspace(){
   rows.innerHTML=projects.map(p=>'<div class="gantt-timeline-row" data-project-id="'+escapeIslandText(p.id)+'"><div class="project-timeline-name" title="'+escapeIslandText(p.title)+'">'+escapeIslandText(p.title)+'</div>'+projectTimelineCells(p,state.nodesByProject[p.id]||[],state.records,range).map((cell,index)=>{
     if(!cell.inside&&!cell.recordIds.length)return '';
     const done=cell.planned>0&&cell.completed===cell.planned,partial=cell.completed>0&&!done,inactive=['paused','ended','archived'].includes(summary.get(p.id).key),label=done?'✓':partial?cell.completed+'/'+cell.planned:cell.planned?(range.unit==='day'?cell.start.slice(-2):'…'):cell.recordIds.length?'·':'—';
-    const title=cell.start+(cell.end!==cell.start?' ～ '+cell.end:'')+'：计划验收 '+cell.completed+'/'+cell.planned+' 项，实际提交 '+cell.actual+' 条'+(inactive?'；当前停止派发':'');
+    const title=cell.start+(cell.end!==cell.start?' ～ '+cell.end:'')+'：计划验收 '+cell.completed+'/'+cell.planned+' 项，实际提交 '+cell.actual+' 条'+(cell.superseded?'，'+cell.superseded+' 项旧评估已由复评替代':'')+(inactive?'；当前停止派发':'');
     return '<button type="button" class="gantt-day-square '+(done?'sq-done':partial?'sq-partial':cell.planned?'sq-pending':'sq-no-plan')+(cell.today?' sq-today':'')+(inactive&&!done?' sq-inactive':'')+'" data-id="'+escapeIslandText(p.id)+'" data-date="'+cell.start+'" data-period-end="'+cell.end+'" style="left:calc(var(--project-name-gutter) + '+(index*38+4)+'px)" title="'+escapeIslandText(title)+'" aria-label="'+escapeIslandText(p.title+'，'+title)+'" onclick="openProjectTimelinePeriod('+escapeIslandText(JSON.stringify(p.id)+','+JSON.stringify(cell.start)+','+JSON.stringify(cell.end))+')">'+label+'</button>';
   }).join('')+'</div>').join('');
   installProjectWorkspaceControls(main);bindProjectPaneScrolling();left.scrollTop=right.scrollTop=oldTop;right.scrollLeft=oldLeft;
   if(changed)requestAnimationFrame(()=>{if(projectWorkspaceScope===currentWsPavilion)scrollProjectTimelineToday(false);});
   const tip=main.querySelector('.gantt-footer-tips');if(tip)tip.textContent='每格一'+range.unitLabel+'；横向滚动可查看完整周期。✓ 表示该格计划实例全部通过，部分完成单独标记；点击可回看原始记录。';
-  projectWorkspaceDay=domainDate();return {scope:currentWsPavilion,counts,projectIds:projects.map(p=>p.id),range};
+  return {scope:currentWsPavilion,counts,projectIds:projects.map(p=>p.id),range};
 }
 function installProjectWorkspaceControls(main){
   if(!main.querySelector('.project-mobile-views')){
@@ -19638,9 +19716,9 @@ toggleProjectArchive=function(id){
   return true;
 };
 function confirmGrowthProjectEnd(id){const modal=document.getElementById('growth-project-end'),p=getDomainState().projects.find(p=>p.id===id);if(!modal||modal.dataset.projectId!==id||!p||modal.dataset.projectToken!==projectBatchToken(p)){showIslandToast('项目状态已变化，请关闭后重新确认。');return false;}return setGrowthProjectStatus(id,'ended');}
-// Reuse the existing foreground/midnight refresh, without a second timer.
+// Recalculate the visible list on same-day writes as well as on midnight refresh.
 const projectRefreshProjections=refreshDomainProjections;
-refreshDomainProjections=function(...args){const result=projectRefreshProjections(...args);if(document.getElementById('ws-gantt-main-container')?.getClientRects().length&&projectWorkspaceDay!==domainDate())renderGanttChart();return result;};
+refreshDomainProjections=function(...args){const result=projectRefreshProjections(...args);if(document.getElementById('ws-gantt-main-container')?.getClientRects().length)renderGanttChart();return result;};
 
 // Keep original fields alive; horizontal pages replace tall, nested scroll areas.
 const compactDialogPages=new Map();
@@ -21301,10 +21379,12 @@ function openEarlyEvaluation(sourceId, selectedId = '') {
   if (typeof domainNode === "function") (window as any).domainNode = domainNode;
   if (typeof domainNodeEndDate === "function") (window as any).domainNodeEndDate = domainNodeEndDate;
   if (typeof domainBaseOccurrenceDates === "function") (window as any).domainBaseOccurrenceDates = domainBaseOccurrenceDates;
+  if (typeof domainScheduleVersions === "function") (window as any).domainScheduleVersions = domainScheduleVersions;
   if (typeof domainScheduleAt === "function") (window as any).domainScheduleAt = domainScheduleAt;
   if (typeof occurrenceDates === "function") (window as any).occurrenceDates = occurrenceDates;
   if (typeof taskInstanceId === "function") (window as any).taskInstanceId = taskInstanceId;
   if (typeof domainRecordMatchesOccurrence === "function") (window as any).domainRecordMatchesOccurrence = domainRecordMatchesOccurrence;
+  if (typeof projectAcceptance === "function") (window as any).projectAcceptance = projectAcceptance;
   if (typeof projectProgress === "function") (window as any).projectProgress = projectProgress;
   if (typeof scheduleDomain === "function") (window as any).scheduleDomain = scheduleDomain;
   if (typeof domainRecordTask === "function") (window as any).domainRecordTask = domainRecordTask;

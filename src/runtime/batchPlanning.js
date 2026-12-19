@@ -196,16 +196,19 @@ const managementUpdateNode=updateDomainNode;
 updateDomainNode=function(id,key,value){
   const node=getDomainNode(id);
   if(typeof isNodeCheckinLocked==='function'&&isNodeCheckinLocked(node)){showIslandToast('该节点已完成打卡，已打卡数据不可更改。');if(node?.projectId&&window.currentTertiaryProjId===node.projectId)renderDomainCanvas(node.projectId);return false;}
-  if(!node?.scheduleVersions?.length||!['plannedDate','endDate','frequency'].includes(key))return managementUpdateNode(id,key,value);
+  if(!node||!['plannedDate','endDate','frequency'].includes(key))return managementUpdateNode(id,key,value);
+  const state=getDomainState(),hasRecords=state.records.some(r=>r.projectId===node.projectId&&r.nodeId===id);
+  if(!node.scheduleVersions?.length&&!(node.isCheckinNode&&hasRecords))return managementUpdateNode(id,key,value);
   if(!planningWriteAllowed())return false;
-  const projObj=getDomainState().projects.find(item=>item.id===node.projectId);
-  const curEnd=domainNodeEndDate(node,projObj);
+  if(key==='endDate'&&!domainValidDate(value)){showIslandToast('请选择有效的循环结束日期。');renderDomainCanvas(node.projectId);return false;}
+  const project=state.projects.find(item=>item.id===node.projectId);
+  const curEnd=domainNodeEndDate(node,project);
   const autoEnd=key==='endDate'?value:(key==='plannedDate'&&node.frequency!=='once'&&domainValidDate(value)&&(!domainValidDate(curEnd)||value>curEnd)?domainShift(value,6):'');
   const request={mode:key==='plannedDate'?'fixed':'shift',date:key==='plannedDate'?value:'',endDate:autoEnd,days:0,fromDate:domainDate(),frequency:key==='frequency'?value:''};
-  const preview=previewScheduleBatch(getDomainState(),node.projectId,[id],request);
+  const preview=previewScheduleBatch(state,node.projectId,[id],request);
   if(preview.errors.length||!preview.changes.length){showIslandToast(preview.errors[0]||preview.skipped[0]?.reason||'没有待调整的未来计划');renderDomainCanvas(node.projectId);return false;}
   recordDomainHistory();Object.assign(node,preview.changes[0].after,{updatedAt:new Date().toISOString()});
-  const proj=getDomainState().projects.find(item=>item.id===node.projectId);if(proj)syncProjectDerivedDates(proj,getDomainState().nodesByProject[node.projectId]||[]);
+  if(project)syncProjectDerivedDates(project,state.nodesByProject[node.projectId]||[]);
   renderDomainCanvas(node.projectId);saveCurrentProjectCanvasSnapshot();refreshDomainProjections();notifyIslandStateChanged();return true;
 };
 const managementOpenSchedule=openBatchScheduleManager;

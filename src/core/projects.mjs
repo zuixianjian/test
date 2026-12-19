@@ -1,4 +1,4 @@
-import {domainDate,domainValidDate,domainShift,domainNodeEndDate,occurrenceDates,projectProgress,taskInstanceId,domainRecordPlanDate} from './domain.mjs';
+import {domainDate,domainValidDate,domainShift,domainNodeEndDate,domainScheduleVersions,projectAcceptance,projectProgress,domainRecordPlanDate} from './domain.mjs';
 
 export const projectStateLabels={planned:'待规划',pending:'待执行',exec:'进行中',adjustment:'待调整',paused:'已暂停',ended:'已结束探索',done:'已完成',archived:'已归档'};
 export const projectRecordPlanDate=domainRecordPlanDate;
@@ -12,14 +12,16 @@ export function projectMindmapPlanSpan(project,nodes=[]){
   const active=(nodes||[]).filter(n=>n&&n.status!=='archived'&&n.nodeType!=='text');
   const dates=[];
   for(const node of active){
-    if(node.isCheckinNode){
-      const occ=occurrenceDates(node,project);
-      if(occ.length){dates.push(occ[0],occ[occ.length-1]);continue;}
-    }
-    if(domainValidDate(node.plannedDate)){
-      dates.push(node.plannedDate);
-      const end=domainNodeEndDate(node,project);
-      if(domainValidDate(end)&&end>=node.plannedDate)dates.push(end);
+    const versions=domainScheduleVersions(node);
+    const schedules=versions.length?versions:[node];
+    for(const [index,schedule] of schedules.entries()){
+      const next=schedules[index+1], plan={...node,...schedule};
+      const start=schedule.effectiveFrom>plan.plannedDate?schedule.effectiveFrom:plan.plannedDate;
+      if(!domainValidDate(start))continue;
+      const end=domainNodeEndDate(plan,project);
+      const boundary=next?domainShift(next.effectiveFrom,-1):end;
+      const last=end<boundary?end:boundary;
+      if(domainValidDate(last)&&last>=start)dates.push(start,last);
     }
   }
   const validDates=dates.filter(domainValidDate).sort();
@@ -52,23 +54,25 @@ export function syncProjectDerivedDates(project,nodes=[]){
   return project;
 }
 export function projectState(project,nodes=[],records=[],today=domainDate()){
-  const result=projectProgress(project,nodes,records),span=projectMindmapPlanSpan(project,nodes),required=nodes.filter(n=>n.isCheckinNode&&n.status!=='archived');
+  const acceptance=projectAcceptance(project,nodes,records);
+  const result=projectProgress(project,nodes,records,acceptance),span=projectMindmapPlanSpan(project,nodes);
   const facts=records.filter(r=>r.projectId===project.id&&(r.validated===true||r.outcome==='attempted'));
-  const effStart=span.startDate||project.startDate,effEnd=span.endDate||project.endDate;
+  const outstanding=acceptance.flatMap(({instances})=>instances.filter(instance=>!instance.passed&&!instance.superseded));
+  const hasLockedUnmetEval=outstanding.some(instance=>instance.unmet);
+  const upcoming=outstanding.filter(instance=>!instance.unmet&&instance.date>=today);
   let key,reason;
   if(project.isArchived||project.status==='archived'){key='archived';reason='规划已收起，原始记录仍可回看。';}
   else if(['ended','cancelled'].includes(project.status)){key='ended';reason='已停止派发后续任务；可以继续探索。';}
   else if(project.status==='paused'){key='paused';reason='暂时停止派发，已有经历保持。';}
-  else if(result.complete){key='done';reason='全部执行节点的计划实例均已通过验收，可归档。';}
-  else if(!required.length){key='planned';reason='还没有执行节点；进入脑图添加卡片后自动确定项目周期。';}
-  else if(required.some(node=>!occurrenceDates(node,project).length)){key='planned';reason='有执行节点未能排入有效日期，请完善卡片的开始/结束日期与频次。';}
-  else if(domainValidDate(effEnd)&&today>effEnd){
-    const hasLockedUnmetEval=required.some(n=>n.nodeType==='evaluate'&&records.some(r=>r.projectId===project.id&&r.nodeId===n.id&&r.validated===true&&(r.goalAchieved===false||r.outcome==='unmet')));
+  else if(result.complete){key='done';reason=result.supersededInstances?'当前要求的计划实例均已验收通过，旧评估结论可在历史查看。':'全部执行节点的计划实例均已通过验收，可归档。';}
+  else if(!acceptance.length){key='planned';reason='还没有执行节点，可以在脑图中添加或启用打卡卡片。';}
+  else if(acceptance.some(({instances})=>!instances.length)){key='planned';reason='有执行节点未能排入有效日期，请完善卡片的开始日期、结束日期和频次。';}
+  else if(!upcoming.length){
     key='adjustment';
-    reason=hasLockedUnmetEval?'目标评估结论为未达成且已锁定；请完成项目复盘派生新一轮计划，或结束这次探索。':'卡片计划周期已结束且尚未完成，请进入脑图调整卡片日期，或结束这次探索。';
+    reason=hasLockedUnmetEval?'仍有目标未达成，可以复盘后添加关联同一目标的评估卡，或结束这次探索。':'未通过的执行排期已过，请进入脑图调整卡片日期，或结束这次探索。';
   }
-  else if((domainValidDate(effStart)&&today<effStart)||!facts.length){key='pending';reason=domainValidDate(effStart)&&today<effStart?'已安排脑图计划，等待开始。':'已有执行计划，还没有保存真实执行或尝试。';}
-  else {key='exec';reason='已有真实执行或尝试，还有计划实例尚未完成。';}
+  else if(!facts.length){key='pending';reason=upcoming.every(instance=>instance.date>today)?'已安排执行计划，等待开始。':'已有执行计划，还没有保存真实执行或尝试。';}
+  else {key='exec';reason=outstanding.some(instance=>instance.date<today||instance.unmet)?'还有待执行安排，也有过期或未通过的实例。':'已有真实执行或尝试，还有计划实例尚未完成。';}
   return {...result,planStartDate:span.startDate,planEndDate:span.endDate,planDays:span.days,planFromMindmap:span.fromMindmap,key,status:projectStateLabels[key],reason,hasStarted:!!facts.length};
 }
 export function projectLifecycleError(project,next,summary){
@@ -105,11 +109,18 @@ export function projectTimelineRange(projects,records=[],today=domainDate(),node
   return {start,end,unit,unitLabel:{day:'天',week:'周',month:'月',year:'年'}[unit],buckets};
 }
 export function projectTimelineCells(project,nodes,records,range){
-  const facts=records.filter(r=>r.projectId===project.id),valid=new Set(facts.filter(r=>r.validated===true&&r.goalAchieved!==false&&r.outcome!=='unmet').map(r=>r.nodeId+'|'+(r.taskInstanceId||taskInstanceId(r.nodeId,r.scheduledDate||r.date))));
+  const facts=records.filter(r=>r.projectId===project.id);
   const span=projectMindmapPlanSpan(project,nodes),spanStart=span.startDate||project.startDate,spanEnd=span.endDate||project.endDate;
-  const cells=range.buckets.map(bucket=>({...bucket,planned:0,completed:0,recordIds:[],actual:0,inside:Boolean(spanStart&&spanEnd&&bucket.end>=spanStart&&bucket.start<=spanEnd)}));
+  const cells=range.buckets.map(bucket=>({...bucket,planned:0,completed:0,superseded:0,recordIds:[],actual:0,inside:Boolean(spanStart&&spanEnd&&bucket.end>=spanStart&&bucket.start<=spanEnd)}));
   const index=date=>{let left=0,right=cells.length-1;while(left<=right){const middle=(left+right)>>1,c=cells[middle];if(date<c.start)right=middle-1;else if(date>c.end)left=middle+1;else return middle;}return -1;};
-  for(const node of nodes.filter(n=>n.isCheckinNode&&n.status!=='archived'))for(const date of occurrenceDates(node,project)){const i=index(date);if(i>=0){cells[i].planned++;if(valid.has(node.id+'|'+taskInstanceId(node.id,date)))cells[i].completed++;}}
+  for(const {instances} of projectAcceptance(project,nodes,records)){
+    for(const instance of instances){
+      const cell=cells[index(instance.date)];
+      if(!cell)continue;
+      if(instance.superseded){cell.superseded++;continue;}
+      cell.planned++;if(instance.passed)cell.completed++;
+    }
+  }
   for(const record of facts){
     const actual=index(record.date),scheduled=index(projectRecordPlanDate(record));
     for(const i of new Set([actual,scheduled]))if(i>=0)cells[i].recordIds.push(record.id);
