@@ -14,6 +14,7 @@ function mediaOwner(context){
   if(context==='journal')return typeof journalEditingDate!=='undefined'&&journalEditingDate?journalEditingDate:window.NOTE_STATE.dateKey||domainDate();
   if(context==='observation')return getDomainState().growth?.draft?.id||'';
   if(context==='achievement')return window.__accidentalUploadToken||'';
+  if(context==='manual-achievement')return document.getElementById('manual-achievement-dialog')?.dataset.mediaOwner||'';
   if(context==='resource')return window.currentTertiaryProjId||'';
   if(context==='mail')return typeof familyMailDraft!=='undefined'&&familyMailDraft?.id?familyMailDraft.id:'';
   if(context==='inquiry')return window.__inquiryDraftToken||'';
@@ -24,9 +25,15 @@ function mediaPickerControls(context,accept='image/*,video/*',disabled=false){
   const owner=mediaOwner(context),busy=mediaJobs.has(context+':'+owner),off=disabled||busy||mediaClosing;
   const input=(source,label,types,capture='')=>'<label class="island-media-source" aria-disabled="'+off+'">'+label+'<input class="island-native-media-input" type="file" accept="'+types+'" '+(capture?'capture="'+capture+'"':'multiple')+' data-media-context="'+context+'" data-media-owner="'+escapeIslandText(owner)+'" data-media-source="'+source+'" aria-label="'+label+'" onchange="handleNativeMediaFiles(this)"'+(off?' disabled':'')+'></label>';
   const audioOnly=context==='execution'&&accept==='audio/*';
-  const withVoice=['execution','journal','observation','achievement','mail','inquiry','principle'].includes(context);
+  const withVoice=['execution','journal','observation','achievement','manual-achievement','mail','inquiry','principle'].includes(context);
   const directRec=['journal','observation','achievement','mail','inquiry','principle'].includes(context);
-  const sources=audioOnly?input('audio','🎵 选择录音','audio/*')+input('recording','🎙 录制音频','audio/*','user'):input('gallery','🖼 选择照片/视频',accept.replace(',audio/*',''))+input('photo','📷 拍摄照片','image/*','environment')+input('video','🎥 拍摄视频','video/*','environment')+(withVoice?input('audio','🎙 选择录音','audio/*')+(directRec?input('recording','🎙 录制音频','audio/*','user'):''):'');
+  // Android can route an image-only or video-only request to the system Photo Picker.
+  const android=window.Capacitor?.getPlatform?.()==='android'||/\bAndroid\b/i.test(navigator.userAgent);
+  const gallery=android?input('gallery-photo','🖼 从相册选照片','image/*')+input('gallery-video','🎞 从相册选视频','video/*'):
+    input('gallery','🖼 选择照片/视频',accept.replace(',audio/*',''));
+  const sources=audioOnly?input('audio','🎵 选择录音','audio/*')+input('recording','🎙 录制音频','audio/*','user'):
+    gallery+input('photo','📷 拍摄照片','image/*','environment')+input('video','🎥 拍摄视频','video/*','environment')+
+    (withVoice?input('audio','🎙 选择录音','audio/*')+(directRec?input('recording','🎙 录制音频','audio/*','user'):''):'');
   return '<div class="island-media-picker" data-picker-context="'+context+'" aria-busy="'+busy+'">'+sources+'<span class="island-media-status" role="status">'+(busy?'正在保存原件…':audioOnly?'原件保存到当前知识库；系统不支持直接录制时，可先录音再选择文件':'原件保存到当前知识库')+'</span></div>';
 }
 function mediaFileWithType(file){
@@ -51,6 +58,7 @@ function refreshMediaBusy(context,owner){
   if(context==='execution'&&evidenceSession?.taskId===owner){const button=document.getElementById('island-real-submit');if(button)button.disabled=busy||expired||evidenceSession.saved;if(expired)refreshExecutionDateAccess();}
   if(context==='bounty'&&window.BOUNTY_STATE?.id===owner){const button=document.getElementById('bounty-action-redeem-btn');if(button)button.disabled=busy||window.BOUNTY_STATE.status!=='accepted';}
   if(context==='achievement'&&window.__accidentalUploadToken===owner){const button=document.querySelector('#register-accidental-achievement-modal [onclick="submitRegisterAccidentalAchievement()"]');if(button)button.disabled=busy;}
+  if(context==='manual-achievement'&&mediaOwner(context)===owner){const button=document.querySelector('#manual-achievement-dialog [onclick="submitManualAchievement()"]');if(button)button.disabled=busy;}
 }
 async function processNativeMediaFiles(input){
   const files=Array.from(input.files||[]),context=input.dataset.mediaContext,owner=input.dataset.mediaOwner,key=context+':'+owner;
@@ -61,6 +69,7 @@ async function processNativeMediaFiles(input){
   if(context==='bounty'&&bounty?.status!=='accepted')return false;
   if(context==='resource'&&window.currentTertiaryProjId!==owner)return false;
   if(context==='achievement'&&window.__accidentalUploadToken!==owner)return false;
+  if(context==='manual-achievement'&&(!owner||mediaOwner(context)!==owner))return false;
   if(context==='observation'&&getDomainState().growth?.draft?.id!==owner)return false;
   if(context==='mail'&&(!familyMailDraft||familyMailDraft.id!==owner))return false;
   if(context==='inquiry'&&window.__inquiryDraftToken!==owner)return false;
@@ -91,6 +100,9 @@ async function processNativeMediaFiles(input){
       }else if(context==='achievement'){
         if(window.__accidentalUploadToken!==owner)throw new Error('该高光记录已关闭，请重新选择附件');
         window.__accidentalDomainMediaList=[...getHighlightDraftMedia(),media];window.__accidentalDomainMedia=media;renderHighlightDraftMedia();
+      }else if(context==='manual-achievement'){
+        if(mediaOwner(context)!==owner)throw new Error('该成就记录已关闭，请重新选择附件');
+        manualAchievementMedia.push(media);renderManualAchievementMediaList();
       }else if(context==='resource'){
         if(window.currentTertiaryProjId!==owner)throw new Error('项目已切换，请在目标项目重新选择资料');
         if(!planningWriteAllowed())throw new Error('请返回规划视图插入资料');
@@ -120,7 +132,7 @@ function openMediaSourceDialog(context){
   const dialog=document.createElement('div');dialog.id='island-media-source-dialog';dialog.className='domain-modal';dialog.innerHTML='<div class="note-card-box"><h3>添加照片或视频</h3>'+mediaPickerControls(context)+'<button type="button" onclick="document.getElementById(\'island-media-source-dialog\').remove()">完成 / 关闭</button></div>';
   (document.querySelector('.youth-island-plugin-root')||document.body).append(dialog);
 }
-uploadBountyEvidence=function(){const input=document.querySelector('#bounty-media-controls [data-media-source="gallery"]');if(input&&!input.disabled)input.click();};
+uploadBountyEvidence=function(){const input=document.querySelector('#bounty-media-controls :is([data-media-source="gallery"],[data-media-source="gallery-photo"])');if(input&&!input.disabled)input.click();};
 createImageEvidencePrompt=function(){if(planningWriteAllowed())openMediaSourceDialog('resource');};
 const nativeMediaNoteRenderer=renderNoteSpecializedWorkspace;
 renderNoteSpecializedWorkspace=function(){const holder=document.createElement('div');holder.innerHTML=nativeMediaNoteRenderer();const input=holder.querySelector('#note-photo-file-input');if(input)input.parentElement.innerHTML=mediaPickerControls('journal');return holder.innerHTML;};

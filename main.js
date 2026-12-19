@@ -1236,7 +1236,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.8 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.9 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -20624,6 +20624,8 @@ function bootPrototypeRuntime() {
       return getDomainState().growth?.draft?.id || "";
     if (context === "achievement")
       return window2.__accidentalUploadToken || "";
+    if (context === "manual-achievement")
+      return document.getElementById("manual-achievement-dialog")?.dataset.mediaOwner || "";
     if (context === "resource")
       return window2.currentTertiaryProjId || "";
     if (context === "mail")
@@ -20638,9 +20640,11 @@ function bootPrototypeRuntime() {
     const owner = mediaOwner(context), busy = mediaJobs.has(context + ":" + owner), off = disabled || busy || mediaClosing;
     const input = (source, label, types, capture = "") => '<label class="island-media-source" aria-disabled="' + off + '">' + label + '<input class="island-native-media-input" type="file" accept="' + types + '" ' + (capture ? 'capture="' + capture + '"' : "multiple") + ' data-media-context="' + context + '" data-media-owner="' + escapeIslandText(owner) + '" data-media-source="' + source + '" aria-label="' + label + '" onchange="handleNativeMediaFiles(this)"' + (off ? " disabled" : "") + "></label>";
     const audioOnly = context === "execution" && accept === "audio/*";
-    const withVoice = ["execution", "journal", "observation", "achievement", "mail", "inquiry", "principle"].includes(context);
+    const withVoice = ["execution", "journal", "observation", "achievement", "manual-achievement", "mail", "inquiry", "principle"].includes(context);
     const directRec = ["journal", "observation", "achievement", "mail", "inquiry", "principle"].includes(context);
-    const sources = audioOnly ? input("audio", "\u{1F3B5} \u9009\u62E9\u5F55\u97F3", "audio/*") + input("recording", "\u{1F399} \u5F55\u5236\u97F3\u9891", "audio/*", "user") : input("gallery", "\u{1F5BC} \u9009\u62E9\u7167\u7247/\u89C6\u9891", accept.replace(",audio/*", "")) + input("photo", "\u{1F4F7} \u62CD\u6444\u7167\u7247", "image/*", "environment") + input("video", "\u{1F3A5} \u62CD\u6444\u89C6\u9891", "video/*", "environment") + (withVoice ? input("audio", "\u{1F399} \u9009\u62E9\u5F55\u97F3", "audio/*") + (directRec ? input("recording", "\u{1F399} \u5F55\u5236\u97F3\u9891", "audio/*", "user") : "") : "");
+    const android = window2.Capacitor?.getPlatform?.() === "android" || /\bAndroid\b/i.test(navigator.userAgent);
+    const gallery = android ? input("gallery-photo", "\u{1F5BC} \u4ECE\u76F8\u518C\u9009\u7167\u7247", "image/*") + input("gallery-video", "\u{1F39E} \u4ECE\u76F8\u518C\u9009\u89C6\u9891", "video/*") : input("gallery", "\u{1F5BC} \u9009\u62E9\u7167\u7247/\u89C6\u9891", accept.replace(",audio/*", ""));
+    const sources = audioOnly ? input("audio", "\u{1F3B5} \u9009\u62E9\u5F55\u97F3", "audio/*") + input("recording", "\u{1F399} \u5F55\u5236\u97F3\u9891", "audio/*", "user") : gallery + input("photo", "\u{1F4F7} \u62CD\u6444\u7167\u7247", "image/*", "environment") + input("video", "\u{1F3A5} \u62CD\u6444\u89C6\u9891", "video/*", "environment") + (withVoice ? input("audio", "\u{1F399} \u9009\u62E9\u5F55\u97F3", "audio/*") + (directRec ? input("recording", "\u{1F399} \u5F55\u5236\u97F3\u9891", "audio/*", "user") : "") : "");
     return '<div class="island-media-picker" data-picker-context="' + context + '" aria-busy="' + busy + '">' + sources + '<span class="island-media-status" role="status">' + (busy ? "\u6B63\u5728\u4FDD\u5B58\u539F\u4EF6\u2026" : audioOnly ? "\u539F\u4EF6\u4FDD\u5B58\u5230\u5F53\u524D\u77E5\u8BC6\u5E93\uFF1B\u7CFB\u7EDF\u4E0D\u652F\u6301\u76F4\u63A5\u5F55\u5236\u65F6\uFF0C\u53EF\u5148\u5F55\u97F3\u518D\u9009\u62E9\u6587\u4EF6" : "\u539F\u4EF6\u4FDD\u5B58\u5230\u5F53\u524D\u77E5\u8BC6\u5E93") + "</span></div>";
   }
   function mediaFileWithType(file) {
@@ -20708,6 +20712,11 @@ function bootPrototypeRuntime() {
       if (button)
         button.disabled = busy;
     }
+    if (context === "manual-achievement" && mediaOwner(context) === owner) {
+      const button = document.querySelector('#manual-achievement-dialog [onclick="submitManualAchievement()"]');
+      if (button)
+        button.disabled = busy;
+    }
   }
   async function processNativeMediaFiles(input) {
     const files = Array.from(input.files || []), context = input.dataset.mediaContext, owner = input.dataset.mediaOwner, key = context + ":" + owner;
@@ -20723,6 +20732,8 @@ function bootPrototypeRuntime() {
     if (context === "resource" && window2.currentTertiaryProjId !== owner)
       return false;
     if (context === "achievement" && window2.__accidentalUploadToken !== owner)
+      return false;
+    if (context === "manual-achievement" && (!owner || mediaOwner(context) !== owner))
       return false;
     if (context === "observation" && getDomainState().growth?.draft?.id !== owner)
       return false;
@@ -20783,6 +20794,11 @@ function bootPrototypeRuntime() {
           window2.__accidentalDomainMediaList = [...getHighlightDraftMedia(), media];
           window2.__accidentalDomainMedia = media;
           renderHighlightDraftMedia();
+        } else if (context === "manual-achievement") {
+          if (mediaOwner(context) !== owner)
+            throw new Error("\u8BE5\u6210\u5C31\u8BB0\u5F55\u5DF2\u5173\u95ED\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9\u9644\u4EF6");
+          manualAchievementMedia.push(media);
+          renderManualAchievementMediaList();
         } else if (context === "resource") {
           if (window2.currentTertiaryProjId !== owner)
             throw new Error("\u9879\u76EE\u5DF2\u5207\u6362\uFF0C\u8BF7\u5728\u76EE\u6807\u9879\u76EE\u91CD\u65B0\u9009\u62E9\u8D44\u6599");
@@ -20832,7 +20848,7 @@ function bootPrototypeRuntime() {
     (document.querySelector(".youth-island-plugin-root") || document.body).append(dialog);
   }
   uploadBountyEvidence = function() {
-    const input = document.querySelector('#bounty-media-controls [data-media-source="gallery"]');
+    const input = document.querySelector('#bounty-media-controls :is([data-media-source="gallery"],[data-media-source="gallery-photo"])');
     if (input && !input.disabled)
       input.click();
   };
@@ -28579,11 +28595,13 @@ function bootPrototypeRuntime() {
     const selectedCat = presetCategory || (simpleHall.category !== "all" && cats.some((c) => c.id === simpleHall.category) ? simpleHall.category : cats[0]?.id || "study");
     manualAchievementMedia = [];
     const catOptions = cats.map((c) => '<option value="' + escapeIslandText(c.id) + '"' + (c.id === selectedCat ? " selected" : "") + ">" + escapeIslandText(c.label) + "</option>").join("");
-    growthDialog(
+    const modal = growthDialog(
       "manual-achievement-dialog",
       "\u{1F3C6} \u65B0\u589E\u8363\u8A89\u6210\u5C31",
-      '<p class="growth-muted">\u8BB0\u5F55\u4E00\u4EFD\u771F\u6B63\u503C\u5F97\u7EAA\u5FF5\u7684\u8363\u8A89\u6210\u5C31\uFF0C\u53EF\u5F52\u7C7B\u5230\u5BF9\u5E94\u573A\u9986\u6216\u300C\u751F\u6D3B\u9AD8\u5149\u300D\u3002</p>' + growthInput("manual-ach-title", "\u6210\u5C31\u540D\u79F0\uFF082\uFF5E30\u5B57\uFF09", "", "text") + '<div class="growth-two-col"><label class="growth-field" for="manual-ach-category">\u6240\u5C5E\u5206\u7C7B<select id="manual-ach-category">' + catOptions + "</select></label>" + growthInput("manual-ach-date", "\u8FBE\u6210\u65E5\u671F", domainDate2(), "date") + "</div>" + growthInput("manual-ach-issuer", "\u6765\u6E90 / \u9881\u53D1\u65B9 / \u89C1\u8BC1\u4EBA\uFF08\u9009\u586B\uFF0C\u5982\uFF1A\u5B66\u6821\u7ADE\u8D5B\u3001\u7238\u7238\u5988\u5988\u89C1\u8BC1\uFF09", "", "text") + growthInput("manual-ach-desc", "\u6210\u5C31\u63CF\u8FF0\u4E0E\u6536\u83B7\uFF08\u9009\u586B\uFF09", "", "textarea") + '<div class="manual-ach-media-box"><label class="growth-field">\u7167\u7247\u3001\u89C6\u9891\u6216\u5F55\u97F3\u7269\u8BC1\uFF08\u9009\u586B\uFF09</label><input type="file" id="manual-ach-media-input" accept="image/*,video/*,audio/*" style="display:none;" onchange="uploadManualAchievementMedia(this)">' + growthAction("\u{1F4CE} \u4E0A\u4F20\u7167\u7247 / \u89C6\u9891 / \u5F55\u97F3", "document.getElementById('manual-ach-media-input').click()", true) + '<div id="manual-ach-media-list" class="manual-ach-media-list"></div></div><p id="manual-ach-error" class="batch-error" role="alert"></p>' + growthAction("\u{1F3C6} \u4FDD\u5B58\u5230\u6210\u5C31\u9986", "submitManualAchievement()")
+      '<p class="growth-muted">\u8BB0\u5F55\u4E00\u4EFD\u771F\u6B63\u503C\u5F97\u7EAA\u5FF5\u7684\u8363\u8A89\u6210\u5C31\uFF0C\u53EF\u5F52\u7C7B\u5230\u5BF9\u5E94\u573A\u9986\u6216\u300C\u751F\u6D3B\u9AD8\u5149\u300D\u3002</p>' + growthInput("manual-ach-title", "\u6210\u5C31\u540D\u79F0\uFF082\uFF5E30\u5B57\uFF09", "", "text") + '<div class="growth-two-col"><label class="growth-field" for="manual-ach-category">\u6240\u5C5E\u5206\u7C7B<select id="manual-ach-category">' + catOptions + "</select></label>" + growthInput("manual-ach-date", "\u8FBE\u6210\u65E5\u671F", domainDate2(), "date") + "</div>" + growthInput("manual-ach-issuer", "\u6765\u6E90 / \u9881\u53D1\u65B9 / \u89C1\u8BC1\u4EBA\uFF08\u9009\u586B\uFF0C\u5982\uFF1A\u5B66\u6821\u7ADE\u8D5B\u3001\u7238\u7238\u5988\u5988\u89C1\u8BC1\uFF09", "", "text") + growthInput("manual-ach-desc", "\u6210\u5C31\u63CF\u8FF0\u4E0E\u6536\u83B7\uFF08\u9009\u586B\uFF09", "", "textarea") + '<div class="manual-ach-media-box"><label class="growth-field">\u7167\u7247\u3001\u89C6\u9891\u6216\u5F55\u97F3\u7269\u8BC1\uFF08\u9009\u586B\uFF09</label><div id="manual-ach-media-controls"></div><div id="manual-ach-media-list" class="manual-ach-media-list"></div></div><p id="manual-ach-error" class="batch-error" role="alert"></p>' + growthAction("\u{1F3C6} \u4FDD\u5B58\u5230\u6210\u5C31\u9986", "submitManualAchievement()")
     );
+    modal.dataset.mediaOwner = domainId2("manual-achievement-draft");
+    modal.querySelector("#manual-ach-media-controls").innerHTML = mediaPickerControls("manual-achievement", "image/*,video/*,audio/*");
     const titleEl = document.getElementById("manual-ach-title");
     if (titleEl) {
       titleEl.maxLength = 30;
@@ -28593,23 +28611,6 @@ function bootPrototypeRuntime() {
     const dateEl = document.getElementById("manual-ach-date");
     if (dateEl)
       dateEl.max = domainDate2();
-    return true;
-  }
-  async function uploadManualAchievementMedia(input) {
-    const file = input?.files?.[0];
-    if (!file)
-      return false;
-    try {
-      const saved = await persistDomainMedia(file);
-      manualAchievementMedia.push(saved);
-      renderManualAchievementMediaList();
-      showIslandToast("\u{1F4CE} \u5DF2\u6DFB\u52A0\u7269\u8BC1\uFF1A" + saved.name);
-    } catch (error) {
-      showIslandToast(error?.message || "\u9644\u4EF6\u4E0A\u4F20\u5931\u8D25");
-    } finally {
-      if (input)
-        input.value = "";
-    }
     return true;
   }
   function removeManualAchievementMedia(index) {
@@ -28635,6 +28636,8 @@ function bootPrototypeRuntime() {
       showIslandToast(msg);
       return false;
     };
+    if (mediaJobs.has("manual-achievement:" + mediaOwner("manual-achievement")))
+      return fail("\u8BF7\u7B49\u5F85\u9644\u4EF6\u4FDD\u5B58\u5B8C\u6210\u3002");
     if (title.length < 2 || title.length > 30)
       return fail("\u6210\u5C31\u540D\u79F0\u8BF7\u586B\u5199 2\uFF5E30 \u5B57\u3002");
     if (!domainValidDate2(date) || date > domainDate2())
@@ -31696,8 +31699,6 @@ function bootPrototypeRuntime() {
     window2.simpleHallHeader = simpleHallHeader;
   if (typeof openManualAchievementModal === "function")
     window2.openManualAchievementModal = openManualAchievementModal;
-  if (typeof uploadManualAchievementMedia === "function")
-    window2.uploadManualAchievementMedia = uploadManualAchievementMedia;
   if (typeof removeManualAchievementMedia === "function")
     window2.removeManualAchievementMedia = removeManualAchievementMedia;
   if (typeof renderManualAchievementMediaList === "function")

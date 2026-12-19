@@ -130,7 +130,7 @@ function openManualAchievementModal(presetCategory=''){
   const selectedCat=presetCategory||(simpleHall.category!=='all'&&cats.some(c=>c.id===simpleHall.category)?simpleHall.category:cats[0]?.id||'study');
   manualAchievementMedia=[];
   const catOptions=cats.map(c=>'<option value="'+escapeIslandText(c.id)+'"'+(c.id===selectedCat?' selected':'')+'>'+escapeIslandText(c.label)+'</option>').join('');
-  growthDialog('manual-achievement-dialog','🏆 新增荣誉成就',
+  const modal=growthDialog('manual-achievement-dialog','🏆 新增荣誉成就',
     '<p class="growth-muted">记录一份真正值得纪念的荣誉成就，可归类到对应场馆或「生活高光」。</p>'
     +growthInput('manual-ach-title','成就名称（2～30字）','','text')
     +'<div class="growth-two-col">'
@@ -140,28 +140,13 @@ function openManualAchievementModal(presetCategory=''){
     +growthInput('manual-ach-issuer','来源 / 颁发方 / 见证人（选填，如：学校竞赛、爸爸妈妈见证）','','text')
     +growthInput('manual-ach-desc','成就描述与收获（选填）','','textarea')
     +'<div class="manual-ach-media-box"><label class="growth-field">照片、视频或录音物证（选填）</label>'
-    +'<input type="file" id="manual-ach-media-input" accept="image/*,video/*,audio/*" style="display:none;" onchange="uploadManualAchievementMedia(this)">'
-    +growthAction('📎 上传照片 / 视频 / 录音',"document.getElementById('manual-ach-media-input').click()",true)
-    +'<div id="manual-ach-media-list" class="manual-ach-media-list"></div></div>'
+    +'<div id="manual-ach-media-controls"></div><div id="manual-ach-media-list" class="manual-ach-media-list"></div></div>'
     +'<p id="manual-ach-error" class="batch-error" role="alert"></p>'
     +growthAction('🏆 保存到成就馆','submitManualAchievement()'));
+  modal.dataset.mediaOwner=domainId('manual-achievement-draft');
+  modal.querySelector('#manual-ach-media-controls').innerHTML=mediaPickerControls('manual-achievement','image/*,video/*,audio/*');
   const titleEl=document.getElementById('manual-ach-title');if(titleEl){titleEl.maxLength=30;titleEl.placeholder='例如：独立背完二十首古诗、少儿绘画获奖';titleEl.focus();}
   const dateEl=document.getElementById('manual-ach-date');if(dateEl)dateEl.max=domainDate();
-  return true;
-}
-
-async function uploadManualAchievementMedia(input){
-  const file=input?.files?.[0];if(!file)return false;
-  try{
-    const saved=await persistDomainMedia(file);
-    manualAchievementMedia.push(saved);
-    renderManualAchievementMediaList();
-    showIslandToast('📎 已添加物证：'+saved.name);
-  }catch(error){
-    showIslandToast(error?.message||'附件上传失败');
-  }finally{
-    if(input)input.value='';
-  }
   return true;
 }
 
@@ -183,6 +168,7 @@ function submitManualAchievement(){
   const desc=String(document.getElementById('manual-ach-desc')?.value||'').trim();
   const errEl=document.getElementById('manual-ach-error');
   const fail=msg=>{if(errEl)errEl.textContent=msg;showIslandToast(msg);return false;};
+  if(mediaJobs.has('manual-achievement:'+mediaOwner('manual-achievement')))return fail('请等待附件保存完成。');
   if(title.length<2||title.length>30)return fail('成就名称请填写 2～30 字。');
   if(!domainValidDate(date)||date>domainDate())return fail('请选择今天或之前的真实达成日期。');
   const cats=achievementHallCategories(),catMeta=cats.find(c=>c.id===category);

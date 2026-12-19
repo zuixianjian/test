@@ -1,6 +1,6 @@
 # 终身岛民 · 青少儿全人成长与自主进化系统
 
-产品需求与实现契约，版本 **2.4.8**。
+产品需求与实现契约，版本 **2.4.9**。
 
 悬赏成果汇总与项目结业邮件使用同一份项目明细，收录关联项目的全部打卡和尝试记录，包含计划日、实际提交日、指标、清单、自定义结果、复盘行动、心得和原件。没有关联项目的悬赏只汇总契约期间所属场馆的记录，并排除其他悬赏的专属项目。成长记录分享保留所选记录的正文和附件。附件按原件路径去重，发送前读取原件并检查单个文件 15 MB 上限。任何附件读取失败时，邮件留在亲子信箱，供编辑和重试。
 
@@ -130,7 +130,7 @@ CheckinRecord保持schemaVersion 3兼容：通过记录为 outcome=passed、vali
 
 ### 2.5 照片、视频与原件选择（1.2.0）
 
-执行物证、悬赏交付、每日随记、生活高光和规划资料使用统一入口：“选择照片/视频”“拍摄照片”“拍摄视频”。普通选择允许照片/视频多选，不设置capture；拍照请求image/*、拍视频请求video/*，两者设置capture=environment。执行另外保留录音选择。入口直接点击原生文件输入，交给Android/Obsidian系统选择器处理。拍摄能力取决于宿主FileChooser实现；这些属性是系统请求，不承诺特定相册应用或相机必定可用，真机需验收。[W3C媒体采集规范](https://www.w3.org/TR/html-media-capture/)与[Android宿主接口说明](https://developer.android.com/reference/android/webkit/WebChromeClient.FileChooserParams)。
+执行物证、悬赏交付、随记、观察、成就、规划资料、亲子信箱和行为规范共用媒体入口。Android 分开提供“从相册选照片”和“从相册选视频”，一次请求只传一种媒体类型（`image/*` 或 `video/*`），允许同类多选，交由系统决定是否打开照片选择器。其他平台保留照片与视频的合并选择。拍照、拍视频及已有录音各用独立入口。系统照片选择器和相机的可用性由 Android 和 Obsidian 决定，需在平板上验证。[Android 照片选择器说明](https://android-developers.googleblog.com/2023/04/photo-picker-everywhere.html) [Android WebView 文件选择接口](https://developer.android.com/reference/android/webkit/WebChromeClient.FileChooserParams)
 
 仅真实选中文件后保存Vault原件及Attachment，不用按钮点击或演示图片生成交付事实。限制单文件200MB，校验入口接受的媒体类型；系统返回空MIME时可按已知扩展名补类型，字节不改变。附件绑定发起时的任务、契约、随记日期、生活高光草稿或项目，切换页面不能串入另一对象。保存期间禁用重复选择及对应提交/核准；关闭视图或卸载先等待已启动写入，再保存元数据。已验收任务和已兑现契约不开放替换物证。
 

@@ -65,6 +65,25 @@ export default async function({evaluate,send,designMode}){
   await click('#island-real-media-list button');
   check(await evaluate(`(()=>{const a=document.querySelector('#note-preview-modal-body audio');return a?.controls&&a.getAttribute('src');})()`),'saved audio can be reopened in the actual audio playback control');
   await evaluate(`document.getElementById('note-media-preview-modal').style.display='none'`);
+  await evaluate(`window.closeExecCardPopupView();Object.defineProperty(navigator,'userAgent',{value:'Mozilla/5.0 (Linux; Android 14; Tablet) AppleWebKit/537.36',configurable:true});window.openManualAchievementModal()`);
+  const androidMedia='#manual-achievement-dialog .island-media-picker';
+  check(await evaluate(`(()=>{
+    const picker=document.querySelector('${androidMedia}');
+    const photo=picker.querySelector('[data-media-source="gallery-photo"]'),video=picker.querySelector('[data-media-source="gallery-video"]');
+    return photo?.accept==='image/*'&&video?.accept==='video/*'&&photo.multiple&&video.multiple&&!photo.hasAttribute('capture')&&!video.hasAttribute('capture')
+      &&!picker.querySelector('[data-media-source="gallery"]')&&picker.querySelector('[data-media-source="photo"]').getAttribute('capture')==='environment'
+      &&picker.querySelector('[data-media-source="video"]').getAttribute('capture')==='environment'&&picker.querySelector('[data-media-source="audio"]').accept==='audio/*';
+  })()`),'Android requests photos and videos through separate single-MIME inputs while keeping the capture and audio inputs');
+  await choose(androidMedia+' [data-media-source="gallery-photo"]',[png]);await settled();
+  await choose(androidMedia+' [data-media-source="gallery-video"]',[video]);await settled();
+  check(await evaluate(`(()=>{
+    const list=document.getElementById('manual-ach-media-list');
+    return list.textContent.includes('camera-photo.png')&&list.textContent.includes('camera-video.mp4')&&
+      window.__trustedMediaClicks.some(click=>click.source==='gallery-photo'&&click.trusted)&&window.__trustedMediaClicks.some(click=>click.source==='gallery-video'&&click.trusted);
+  })()`),'both Android album inputs are activated by user clicks and retain the selected originals');
+  await choose(androidMedia+' [data-media-source="gallery-photo"]',[video]);await settled();
+  check(await evaluate(`document.querySelectorAll('#manual-ach-media-list .manual-ach-media-chip').length===2`),'a photo-only Android input rejects a video without adding it to the draft');
+  await evaluate(`window.closeGrowthDialog('manual-achievement-dialog');delete navigator.userAgent`);
   if(process.argv.includes('--execution-only'))return {suite:'phase-media',scope:'planning boundary and execution media only; excludes the legacy bounty publisher',checks,screenshot:true};
   await evaluate(`window.closeExecCardPopupView();window.openBountyModal()`);
   check(await evaluate(`document.querySelector('#bounty-publish-form-box').getBoundingClientRect().height>0&&document.querySelector('.bounty-current').hidden`),'empty contract dialog starts with a clean publishing form');
