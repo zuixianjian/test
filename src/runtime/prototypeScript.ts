@@ -14482,6 +14482,7 @@ function openProjectReviewFromGoal(projectId){
 function renderDomainExecution(node,saved,draft={}) {
   node=evidenceSession?.planningNode||node;
   const p=node?.cardPayload||{},container=document.getElementById('exec-popup-task-view');delete container.dataset.activeCheckinType;
+  const early=Boolean(evidenceSession.task.earlySourceId);
   let fields='';
   const isGoalEval=['goal','evaluate'].includes(node?.nodeType),isEvaluate=node?.nodeType==='evaluate';
   if(isGoalEval&&!p.metrics.length)fields+='<p>尚无验收指标，请先回到目标规划维护标准。</p><button class="ui-btn" onclick="jumpToDomainSource(\''+node.projectId+'\',\''+(p.targetGoalId||node.id)+'\');editDomainList(\''+(p.targetGoalId||node.id)+'\',\'metrics\')">完善目标指标</button>';
@@ -14491,7 +14492,7 @@ function renderDomainExecution(node,saved,draft={}) {
     const confirmControl=isManual
       ?'<label><input class="domain-metric-confirm" data-key="'+m.id+'" type="checkbox">'+(isEvaluate?'本项已达成目标（如未达成请保持不勾选，将如实记录为未达成）':'文字结果已一起核对')+'</label>'
       :'<small class="growth-muted">数值指标 · 系统自动与目标标准比对'+(isEvaluate?'（达成或未达成均可提交评估）':'')+'</small>';
-    return '<label>'+escapeIslandText(m.name)+'（目标 '+escapeIslandText(m.targetValue)+'）<input class="domain-metric-value" data-key="'+m.id+'" placeholder="'+(isManual?'填写实际完成情况':'填写实测数字，如 95')+'" value="'+escapeIslandText(saved?.metricValues?.[m.id]||draft.metricValues?.[m.id]||'')+'">'+confirmControl+'</label>';
+    return '<div class="execution-metric-field"><label>'+escapeIslandText(m.name)+'（目标 '+escapeIslandText(m.targetValue)+'）<input class="domain-metric-value" data-key="'+escapeIslandText(m.id)+'" placeholder="'+(isManual?'填写实际完成情况':'填写实测数字，如 95')+'" value="'+escapeIslandText(saved?.metricValues?.[m.id]||draft.metricValues?.[m.id]||'')+'"></label>'+confirmControl+'</div>';
   }).join('');
   if(node?.nodeType==='habit')fields+='<h4>做完一项勾一项</h4>'+p.checklist.map(c=>'<label class="domain-check-row"><input class="domain-check-result" data-key="'+c.id+'" type="checkbox"'+(saved?.checklistResults?.[c.id]||draft.checklistResults?.[c.id]?' checked':'')+'>'+escapeIslandText(c.title)+(c.required!==false?' *':'')+'</label>').join('');
   if(node?.nodeType==='review')fields+='<label>下次想试的小办法（每行一条）<textarea id="domain-review-improvements">'+escapeIslandText((saved?.improvementList||draft.improvementList||p.improvementList).map(x=>x.actionItem).join('\n'))+'</textarea></label>';
@@ -14500,7 +14501,6 @@ function renderDomainExecution(node,saved,draft={}) {
     const date=escapeIslandText(saved?.measurementDate||draft.measurementDate||domainDate());
     fields='<label>实际测量日期<input id="island-measurement-date" type="date" value="'+date+'" max="'+domainDate()+'"></label>'+fields;
   }
-  if(evidenceSession.task.earlySourceId)fields='<p class="growth-muted">提前评估 · 原计划 '+escapeIslandText(evidenceSession.task.date)+'。提交后，这张目标评估卡会记为已评估。</p>'+fields;
   const bounty=evidenceSession.task.bountyId?getDomainState().bounties.find(b=>b.id===evidenceSession.task.bountyId):null;
   const projectSummaryHtml=renderProjectExecutionSummaryHtml(evidenceSession.projectId,node);
   const hasProjectReview=Boolean(node?.projectId&&(getDomainState().nodesByProject[node.projectId]||[]).some(n=>n.nodeType==='review'&&n.status!=='archived'));
@@ -14514,7 +14514,13 @@ function renderDomainExecution(node,saved,draft={}) {
   const timerRowHtml=showFocusTimer?'<div class="domain-planning-row"><strong id="island-real-elapsed">00:00</strong><button class="ui-btn" id="island-real-timer" onclick="toggleEvidenceTimer()">▶ 开始/继续专注</button></div>':'';
   const alreadyDeposited=Boolean(node?.achievementId&&window.ACHIEVEMENT_STATE?.cultivationItems?.some(a=>a.id===node.achievementId));
   container.innerHTML='<div class="note-card-box island-real-execution-form"><h3>'+escapeIslandText(evidenceSession.title)+'</h3>'+executionPlanningHtml(node,bounty,projectSummaryHtml)+'<section class="island-real-execution-entry'+(showFocusTimer?'':' is-no-timer')+'" oninput="saveExecutionDraft()">'+timerRowHtml+fields+'<label>'+(node?.nodeType==='review'?'说说这次的发现（至少15字）':isEvaluate?'写一句评估说明或感受（选填）':'写一句感受或经过（选填）')+'<textarea id="island-real-reflection">'+escapeIslandText(saved?.reflection||draft.reflection||'')+'</textarea></label>'+mediaPickerControls('execution',p.evidenceType==='audio'?'audio/*':'image/*,video/*',!!saved)+'<div id="island-real-media-list"></div><div id="domain-exec-errors" role="alert"></div><button class="ui-btn primary" id="island-real-submit" onclick="submitRealExecution()">'+submitLabel+'</button>'+(isGoalEval&&!savedUnmet?'<button class="ui-btn" onclick="depositGoalToAchievement(\''+node.id+'\',event)">'+(alreadyDeposited?'🏆 已沉淀 · 查看成就':'🏆 沉淀到成就馆')+'</button>':'')+evalToReviewBtn+reviewBridgeBtn+'</section></div>';
-  if(executionShortcut)container.querySelector('.island-real-execution-form h3').insertAdjacentHTML('afterend','<div class="execution-card-shortcuts">'+executionShortcut+'</div>');
+  if(early){
+    container.firstElementChild.classList.add('early-evaluation-form');
+    container.prepend(Object.assign(document.createElement('div'),{className:'early-evaluation-header',
+      innerHTML:'<div><strong>提前评估</strong><span>原计划 <time datetime="'+escapeIslandText(evidenceSession.task.date)+'">'+escapeIslandText(evidenceSession.task.date)+'</time></span></div><div class="execution-card-shortcuts">'+executionShortcut+'</div>'}));
+  }else if(executionShortcut){
+    container.querySelector('.island-real-execution-form h3').insertAdjacentHTML('afterend','<div class="execution-card-shortcuts">'+executionShortcut+'</div>');
+  }
   container.querySelectorAll('.domain-metric-confirm').forEach(el=>el.checked=!!(saved?.metricConfirmations||draft.metricConfirmations||{})[el.dataset.key]);
   container.querySelectorAll('.domain-custom-value[type=checkbox]').forEach(el=>el.checked=!!(saved?.customFieldValues||draft.customFieldValues||{})[el.dataset.key]);
   if(saved)container.querySelectorAll('input,textarea,#island-real-submit,#island-real-timer').forEach(el=>el.disabled=true);
@@ -16569,7 +16575,7 @@ const growthRenderExecution=renderDomainExecution;
 renderDomainExecution=function(...args){growthRenderExecution(...args);const saved=args[1],entry=document.querySelector('.island-real-execution-entry');if(!entry)return;
   const isEval=evidenceSession?.planningNode?.nodeType==='evaluate';
   const submit=document.getElementById('island-real-submit');if(submit&&!saved)submit.textContent=isEval?'提交评估结果':'检查是否达标并完成';
-  if(!saved&&evidenceSession?.nodeId){submit?.insertAdjacentHTML('beforebegin',growthAction(isEval?'暂存阶段实测':'保存这次尝试','saveExecutionAttempt()',true)+'<p class="growth-muted">'+(isEval?'目标评估会如实记录「达成」或「未达成」，提交后自动解锁项目复盘。':'还没达标也值得记录。保存尝试不会变成已完成或成果。')+'</p>');}
+  if(!saved&&evidenceSession?.nodeId){submit?.insertAdjacentHTML('beforebegin',growthAction(isEval?'暂存阶段实测':'保存这次尝试','saveExecutionAttempt()',true)+(evidenceSession.task.earlySourceId?'':'<p class="growth-muted">'+(isEval?'目标评估会如实记录「达成」或「未达成」，提交后自动解锁项目复盘。':'还没达标也值得记录。保存尝试不会变成已完成或成果。')+'</p>'));}
   entry.insertAdjacentHTML('beforeend','<div id="growth-attempt-history"></div>');refreshGrowthAttemptHistory();refreshExecutionDateAccess();
 };
 function refreshGrowthHome(){
@@ -19651,12 +19657,18 @@ function createCompactPages(host,label){
 }
 function installCompactExecution(passedSaved=null){
   const form=document.querySelector('.island-real-execution-form'),entry=form?.querySelector('.island-real-execution-entry'),standard=form?.querySelector('#island-execution-standard');if(!entry||!standard)return;
+  const early=form.classList.contains('early-evaluation-form');
+  const taskView=document.getElementById('exec-popup-task-view');
   form.classList.add('compact-execution');form.dataset.compactView='entry';
   const title=form.querySelector(':scope > h3');if(title){title.hidden=true;document.getElementById('exec-popup-title').title=title.textContent;}
   const standardHeading=standard.querySelector('h4');if(standardHeading)standardHeading.textContent='这次要做什么 · '+(title?.textContent||'只读');
-  const tabs=document.createElement('div');tabs.className='compact-execution-tabs';tabs.setAttribute('role','group');tabs.setAttribute('aria-label','任务内容');
-  for(const [key,label]of [['entry','我来做'],['standard','要做什么']]){const button=document.createElement('button');button.type='button';button.className='modal-3d-btn parchment';button.textContent=label;button.setAttribute('aria-pressed',String(key==='entry'));button.onclick=()=>{form.dataset.compactView=key;tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));compactExecutionPages.forEach(p=>p.refresh());};tabs.appendChild(button);}
-  form.prepend(tabs);
+  if(!early){
+    const tabs=document.createElement('div');tabs.className='compact-execution-tabs';tabs.setAttribute('role','group');tabs.setAttribute('aria-label','任务内容');
+    for(const [key,label]of [['entry','我来做'],['standard','要做什么']]){const button=document.createElement('button');button.type='button';button.className='modal-3d-btn parchment';button.textContent=label;button.setAttribute('aria-pressed',String(key==='entry'));button.onclick=()=>{form.dataset.compactView=key;tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));compactExecutionPages.forEach(p=>p.refresh());};tabs.appendChild(button);}
+    form.prepend(tabs);
+    const shortcuts=form.querySelector(':scope > .execution-card-shortcuts');
+    if(shortcuts){entry.prepend(shortcuts);shortcuts.classList.add('compact-inline-shortcuts');}
+  }
   const timer=entry.querySelector('.domain-planning-row'),actions=document.createElement('div'),body=document.createElement('div');actions.className='compact-execution-actions';actions.setAttribute('role','group');actions.setAttribute('aria-label','打卡操作');body.className='compact-execution-fields';
   const isEvaluate=evidenceSession?.planningNode?.nodeType==='evaluate';
   const savedRecord=passedSaved||(evidenceSession?.saved?getDomainState().records.find(r=>r.validated===true&&(r.id===evidenceSession.task?.recordId||r.taskInstanceId===evidenceSession.taskId||(evidenceSession.nodeId&&domainRecordMatchesOccurrence(r,evidenceSession.nodeId,evidenceSession.date)))):null);
@@ -19672,20 +19684,31 @@ function installCompactExecution(passedSaved=null){
     else if((button.getAttribute('onclick')||'').includes('depositGoalToAchievement')){button.hidden=!evidenceSession?.saved||savedUnmet;if(isEvaluate&&evidenceSession?.saved&&!savedUnmet){const node=getDomainNode(evidenceSession.nodeId);const archived=Boolean(node?.achievementId&&window.ACHIEVEMENT_STATE?.cultivationItems?.some(a=>a.id===node.achievementId));button.textContent=archived?'🏆 已沉淀 · 查看成就':'🏆 沉淀到成就馆';}}
     actions.appendChild(button);
   }
-  if(!evidenceSession?.saved){const hint=document.createElement('p');hint.className='child-task-save-hint';hint.textContent=isEvaluate?'填好实测结果后提交评估；无论目标达成还是未达成，都会如实记录并解锁后续复盘。':'做好了就检查并打卡；还没做完也能先记录，下次接着做。';actions.prepend(hint);}
+  if(!evidenceSession?.saved&&!early){const hint=document.createElement('p');hint.className='child-task-save-hint';hint.textContent=isEvaluate?'填好实测结果后提交评估；无论目标达成还是未达成，都会如实记录并解锁后续复盘。':'做好了就检查并打卡；还没做完也能先记录，下次接着做。';actions.prepend(hint);}
   const errors=entry.querySelector('#domain-exec-errors');
   if(evidenceSession?.saved){const banner=document.createElement('div');banner.className='child-complete-banner';banner.setAttribute('role','status');banner.textContent=isEvaluate?(savedUnmet?'📋 目标评估已完成（结论：目标未达成）。已如实保存实测数据并解锁后续复盘，可以去「📝 前往项目复盘」总结原因啦。':'🎉 目标评估已完成（结论：目标已达成）！已安全存进成长记录。'):'🎉 做好啦！这次的记录已经安全存进你的成长记录里。';body.appendChild(banner);}
   for(const element of [...entry.childNodes])if(element!==timer)body.appendChild(element);
   entry.replaceChildren(...(timer?[timer]:[]),body);
-  // A separate non-shrinking footer cannot be clipped by the paginated form.
-  document.getElementById('exec-popup-task-view').appendChild(actions);
+  // Keep the primary actions outside the content area.
+  if(early){
+    const details=document.createElement('details'),summary=document.createElement('summary');
+    details.className='early-evaluation-standard';summary.textContent='查看规划标准与项目记录';
+    standardHeading?.remove();
+    standard.replaceWith(details);details.append(summary,standard);
+    const scroll=document.createElement('div');
+    scroll.className='early-evaluation-scroll';
+    scroll.append(taskView.querySelector('.early-evaluation-header'),form);
+    taskView.replaceChildren(scroll,actions);
+    return;
+  }
+  taskView.appendChild(actions);
   standard.classList.add('compact-planning-standard');compactExecutionPages=[createCompactPages(standard,'规划'),createCompactPages(body,'填写')];
   if(errors?.textContent)compactExecutionPages[1].reveal(errors);
 }
 const compactRenderExecution=renderDomainExecution;
 renderDomainExecution=function(...args){compactExecutionPages.forEach(p=>p.dispose());compactExecutionPages=[];const result=compactRenderExecution(...args);installCompactExecution(args[1]||null);refreshExecutionDateAccess();return result;};
 const compactSubmitExecution=submitRealExecution;
-submitRealExecution=function(...args){const result=compactSubmitExecution(...args);if(!result)requestAnimationFrame(()=>{const error=document.getElementById('domain-exec-errors');if(!error?.textContent.trim())return;const form=document.querySelector('.compact-execution');if(form){form.dataset.compactView='entry';form.querySelectorAll('.compact-execution-tabs button').forEach((button,index)=>button.setAttribute('aria-pressed',String(index===0)));}compactExecutionPages[1]?.reveal(error);});return result;};
+submitRealExecution=function(...args){const result=compactSubmitExecution(...args);if(!result)requestAnimationFrame(()=>{const error=document.getElementById('domain-exec-errors');if(!error?.textContent.trim())return;const form=document.querySelector('.compact-execution');if(form?.classList.contains('early-evaluation-form')){error.scrollIntoView({block:'nearest'});return;}if(form){form.dataset.compactView='entry';form.querySelectorAll('.compact-execution-tabs button').forEach((button,index)=>button.setAttribute('aria-pressed',String(index===0)));}compactExecutionPages[1]?.reveal(error);});return result;};
 const compactCloseExecution=closeExecCardPopupView;
 closeExecCardPopupView=function(...args){const result=compactCloseExecution(...args);compactExecutionPages.forEach(p=>p.dispose());compactExecutionPages=[];return result;};
 const compactGrowthDialog=growthDialog,compactGrowthClose=closeGrowthDialog;

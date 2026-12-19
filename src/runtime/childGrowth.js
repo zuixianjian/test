@@ -140,7 +140,7 @@ const growthRenderExecution=renderDomainExecution;
 renderDomainExecution=function(...args){growthRenderExecution(...args);const saved=args[1],entry=document.querySelector('.island-real-execution-entry');if(!entry)return;
   const isEval=evidenceSession?.planningNode?.nodeType==='evaluate';
   const submit=document.getElementById('island-real-submit');if(submit&&!saved)submit.textContent=isEval?'提交评估结果':'检查是否达标并完成';
-  if(!saved&&evidenceSession?.nodeId){submit?.insertAdjacentHTML('beforebegin',growthAction(isEval?'暂存阶段实测':'保存这次尝试','saveExecutionAttempt()',true)+'<p class="growth-muted">'+(isEval?'目标评估会如实记录「达成」或「未达成」，提交后自动解锁项目复盘。':'还没达标也值得记录。保存尝试不会变成已完成或成果。')+'</p>');}
+  if(!saved&&evidenceSession?.nodeId){submit?.insertAdjacentHTML('beforebegin',growthAction(isEval?'暂存阶段实测':'保存这次尝试','saveExecutionAttempt()',true)+(evidenceSession.task.earlySourceId?'':'<p class="growth-muted">'+(isEval?'目标评估会如实记录「达成」或「未达成」，提交后自动解锁项目复盘。':'还没达标也值得记录。保存尝试不会变成已完成或成果。')+'</p>'));}
   entry.insertAdjacentHTML('beforeend','<div id="growth-attempt-history"></div>');refreshGrowthAttemptHistory();refreshExecutionDateAccess();
 };
 function refreshGrowthHome(){

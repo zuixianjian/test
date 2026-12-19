@@ -84,8 +84,34 @@ export default async function ({evaluate, send, designMode}) {
   await evaluate(`window.closeGrowthDialog('early-evaluation-choice')`);
   await check(`!window.openDomainTask('indicator-early@'+window.__indicatorDates.future)&&!window.openEarlyEvaluation('indicator-unrelated')`, 'ordinary task opening and an unrelated node cannot bypass the schedule');
   await check(`(()=>{document.querySelector('#indicator-practice .early-evaluation-launcher').click();return !!document.querySelector('.domain-metric-maximum')&&document.getElementById('exec-popup-task-view').textContent.includes('提前评估')})()`, 'the card button opens the original evaluation with inherited score and maximum fields');
+  for (const [width,height] of [[1024,600],[768,1024],[390,460]]) {
+    await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+    await check(`(()=>{
+      const scroll=document.querySelector('.early-evaluation-scroll'), header=scroll?.querySelector('.early-evaluation-header');
+      const panel=document.getElementById('exec-task-workspace'), actions=document.querySelector('.compact-execution-actions');
+      const hit=element=>{const r=element.getBoundingClientRect();return r.width>0&&r.height>=40&&element.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));};
+      if(!scroll||!header||!hit(actions.querySelector('#island-real-submit'))||!hit(actions.querySelector('[onclick*="saveExecutionAttempt"]'))||!hit(header.querySelector('button')))return false;
+      const panelBounds=panel.getBoundingClientRect();
+      if(actions.getBoundingClientRect().bottom>panelBounds.bottom||scroll.getBoundingClientRect().bottom>actions.getBoundingClientRect().top||scroll.scrollWidth>scroll.clientWidth+1)return false;
+      const details=scroll.querySelector('details.early-evaluation-standard');
+      details.open=true;
+      const readable=details.querySelector('#island-execution-standard').getBoundingClientRect().height>0;
+      details.open=false;
+      scroll.scrollTop=scroll.scrollHeight;
+      const visible=Array.from(scroll.querySelectorAll('#island-real-reflection,.island-media-source'),e=>e.getBoundingClientRect()).every(r=>r.left>=panelBounds.left&&r.right<=panelBounds.right&&r.bottom<=scroll.getBoundingClientRect().bottom+1);
+      scroll.scrollTop=0;
+      return readable&&visible;
+    })()`,'early assessment layout stays usable at '+width+'×'+height);
+  }
   await check(`(()=>{document.querySelector('.domain-metric-value').value=101;document.querySelector('.domain-metric-maximum').value=100;return !window.submitRealExecution()})()`, 'a score above the maximum is rejected in the real submission path');
+  await check(`new Promise(resolve=>requestAnimationFrame(()=>{
+    const alert=document.getElementById('domain-exec-errors'), scroll=document.querySelector('.early-evaluation-scroll');
+    const bounds=alert.getBoundingClientRect(), viewport=scroll.getBoundingClientRect();
+    resolve(alert.textContent.length>0&&bounds.top>=viewport.top&&bounds.bottom<=viewport.bottom+1);
+  }))`, 'invalid results scroll the error into view at a short viewport');
   await check(`(()=>{document.querySelector('.domain-metric-value').value=78;document.getElementById('island-measurement-date').value=window.__indicatorDates.past;return window.submitRealExecution()})()`, 'early evaluation can formally submit a below-target measurement');
+  await check(`(()=>{const actions=document.querySelector('.compact-execution-actions'),result=actions.querySelector('#island-real-submit'),r=result.getBoundingClientRect();return result.disabled&&result.textContent.includes('目标未达成')&&result.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))})()`, 'the saved result remains visible in the footer at the short viewport');
+  await send('Emulation.clearDeviceMetricsOverride');
   await check(`(()=>{const s=window.getDomainState(),r=s.records.find(r=>r.nodeId==='indicator-early'),d=window.__indicatorDates;return r?.date===d.today&&r.scheduledDate===d.future&&r.measurementDate===d.past&&r.earlySourceNodeId==='indicator-practice'&&r.outcome==='unmet'&&r.metrics[0].indicatorId===window.__indicatorId&&window.domainTasks().find(t=>t.nodeId==='indicator-early').status==='completed'&&!s.records.some(r=>r.nodeId==='indicator-practice')})()`, 'early result keeps measurement, submission and planned dates while leaving the prerequisite uncompleted');
   await evaluate(`window.closeExecCardPopupView();window.enterTertiaryWorkspace('indicator-a')`);
   await check(`(()=>{const state=window.getDomainState(),result=state.records.find(r=>r.nodeId==='indicator-early');return result.protectedPredecessorIds.includes('indicator-practice')&&result.protectedPredecessorIds.includes(window.__indicatorGoal)&&document.querySelector('#indicator-practice .planning-node-delete').disabled&&!window.deletePlanningNode('indicator-practice')})()`, 'early evaluation protects the unrecorded practice and its goal');

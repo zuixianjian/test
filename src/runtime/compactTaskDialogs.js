@@ -21,12 +21,18 @@ function createCompactPages(host,label){
 }
 function installCompactExecution(passedSaved=null){
   const form=document.querySelector('.island-real-execution-form'),entry=form?.querySelector('.island-real-execution-entry'),standard=form?.querySelector('#island-execution-standard');if(!entry||!standard)return;
+  const early=form.classList.contains('early-evaluation-form');
+  const taskView=document.getElementById('exec-popup-task-view');
   form.classList.add('compact-execution');form.dataset.compactView='entry';
   const title=form.querySelector(':scope > h3');if(title){title.hidden=true;document.getElementById('exec-popup-title').title=title.textContent;}
   const standardHeading=standard.querySelector('h4');if(standardHeading)standardHeading.textContent='这次要做什么 · '+(title?.textContent||'只读');
-  const tabs=document.createElement('div');tabs.className='compact-execution-tabs';tabs.setAttribute('role','group');tabs.setAttribute('aria-label','任务内容');
-  for(const [key,label]of [['entry','我来做'],['standard','要做什么']]){const button=document.createElement('button');button.type='button';button.className='modal-3d-btn parchment';button.textContent=label;button.setAttribute('aria-pressed',String(key==='entry'));button.onclick=()=>{form.dataset.compactView=key;tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));compactExecutionPages.forEach(p=>p.refresh());};tabs.appendChild(button);}
-  form.prepend(tabs);
+  if(!early){
+    const tabs=document.createElement('div');tabs.className='compact-execution-tabs';tabs.setAttribute('role','group');tabs.setAttribute('aria-label','任务内容');
+    for(const [key,label]of [['entry','我来做'],['standard','要做什么']]){const button=document.createElement('button');button.type='button';button.className='modal-3d-btn parchment';button.textContent=label;button.setAttribute('aria-pressed',String(key==='entry'));button.onclick=()=>{form.dataset.compactView=key;tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));compactExecutionPages.forEach(p=>p.refresh());};tabs.appendChild(button);}
+    form.prepend(tabs);
+    const shortcuts=form.querySelector(':scope > .execution-card-shortcuts');
+    if(shortcuts){entry.prepend(shortcuts);shortcuts.classList.add('compact-inline-shortcuts');}
+  }
   const timer=entry.querySelector('.domain-planning-row'),actions=document.createElement('div'),body=document.createElement('div');actions.className='compact-execution-actions';actions.setAttribute('role','group');actions.setAttribute('aria-label','打卡操作');body.className='compact-execution-fields';
   const isEvaluate=evidenceSession?.planningNode?.nodeType==='evaluate';
   const savedRecord=passedSaved||(evidenceSession?.saved?getDomainState().records.find(r=>r.validated===true&&(r.id===evidenceSession.task?.recordId||r.taskInstanceId===evidenceSession.taskId||(evidenceSession.nodeId&&domainRecordMatchesOccurrence(r,evidenceSession.nodeId,evidenceSession.date)))):null);
@@ -42,20 +48,31 @@ function installCompactExecution(passedSaved=null){
     else if((button.getAttribute('onclick')||'').includes('depositGoalToAchievement')){button.hidden=!evidenceSession?.saved||savedUnmet;if(isEvaluate&&evidenceSession?.saved&&!savedUnmet){const node=getDomainNode(evidenceSession.nodeId);const archived=Boolean(node?.achievementId&&window.ACHIEVEMENT_STATE?.cultivationItems?.some(a=>a.id===node.achievementId));button.textContent=archived?'🏆 已沉淀 · 查看成就':'🏆 沉淀到成就馆';}}
     actions.appendChild(button);
   }
-  if(!evidenceSession?.saved){const hint=document.createElement('p');hint.className='child-task-save-hint';hint.textContent=isEvaluate?'填好实测结果后提交评估；无论目标达成还是未达成，都会如实记录并解锁后续复盘。':'做好了就检查并打卡；还没做完也能先记录，下次接着做。';actions.prepend(hint);}
+  if(!evidenceSession?.saved&&!early){const hint=document.createElement('p');hint.className='child-task-save-hint';hint.textContent=isEvaluate?'填好实测结果后提交评估；无论目标达成还是未达成，都会如实记录并解锁后续复盘。':'做好了就检查并打卡；还没做完也能先记录，下次接着做。';actions.prepend(hint);}
   const errors=entry.querySelector('#domain-exec-errors');
   if(evidenceSession?.saved){const banner=document.createElement('div');banner.className='child-complete-banner';banner.setAttribute('role','status');banner.textContent=isEvaluate?(savedUnmet?'📋 目标评估已完成（结论：目标未达成）。已如实保存实测数据并解锁后续复盘，可以去「📝 前往项目复盘」总结原因啦。':'🎉 目标评估已完成（结论：目标已达成）！已安全存进成长记录。'):'🎉 做好啦！这次的记录已经安全存进你的成长记录里。';body.appendChild(banner);}
   for(const element of [...entry.childNodes])if(element!==timer)body.appendChild(element);
   entry.replaceChildren(...(timer?[timer]:[]),body);
-  // A separate non-shrinking footer cannot be clipped by the paginated form.
-  document.getElementById('exec-popup-task-view').appendChild(actions);
+  // Keep the primary actions outside the content area.
+  if(early){
+    const details=document.createElement('details'),summary=document.createElement('summary');
+    details.className='early-evaluation-standard';summary.textContent='查看规划标准与项目记录';
+    standardHeading?.remove();
+    standard.replaceWith(details);details.append(summary,standard);
+    const scroll=document.createElement('div');
+    scroll.className='early-evaluation-scroll';
+    scroll.append(taskView.querySelector('.early-evaluation-header'),form);
+    taskView.replaceChildren(scroll,actions);
+    return;
+  }
+  taskView.appendChild(actions);
   standard.classList.add('compact-planning-standard');compactExecutionPages=[createCompactPages(standard,'规划'),createCompactPages(body,'填写')];
   if(errors?.textContent)compactExecutionPages[1].reveal(errors);
 }
 const compactRenderExecution=renderDomainExecution;
 renderDomainExecution=function(...args){compactExecutionPages.forEach(p=>p.dispose());compactExecutionPages=[];const result=compactRenderExecution(...args);installCompactExecution(args[1]||null);refreshExecutionDateAccess();return result;};
 const compactSubmitExecution=submitRealExecution;
-submitRealExecution=function(...args){const result=compactSubmitExecution(...args);if(!result)requestAnimationFrame(()=>{const error=document.getElementById('domain-exec-errors');if(!error?.textContent.trim())return;const form=document.querySelector('.compact-execution');if(form){form.dataset.compactView='entry';form.querySelectorAll('.compact-execution-tabs button').forEach((button,index)=>button.setAttribute('aria-pressed',String(index===0)));}compactExecutionPages[1]?.reveal(error);});return result;};
+submitRealExecution=function(...args){const result=compactSubmitExecution(...args);if(!result)requestAnimationFrame(()=>{const error=document.getElementById('domain-exec-errors');if(!error?.textContent.trim())return;const form=document.querySelector('.compact-execution');if(form?.classList.contains('early-evaluation-form')){error.scrollIntoView({block:'nearest'});return;}if(form){form.dataset.compactView='entry';form.querySelectorAll('.compact-execution-tabs button').forEach((button,index)=>button.setAttribute('aria-pressed',String(index===0)));}compactExecutionPages[1]?.reveal(error);});return result;};
 const compactCloseExecution=closeExecCardPopupView;
 closeExecCardPopupView=function(...args){const result=compactCloseExecution(...args);compactExecutionPages.forEach(p=>p.dispose());compactExecutionPages=[];return result;};
 const compactGrowthDialog=growthDialog,compactGrowthClose=closeGrowthDialog;

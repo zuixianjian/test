@@ -15,6 +15,7 @@
 #exec-task-workspace #exec-popup-task-view { min-height:0!important; padding:12px!important; gap:0!important; overflow:hidden!important; background:#f7f2e8!important; }
 #exec-task-workspace .compact-execution { display:grid!important; grid-template-columns:minmax(240px,.9fr) minmax(280px,1.2fr)!important; grid-template-rows:minmax(0,1fr)!important; flex:1 1 0!important; width:100%!important; max-width:none!important; height:auto!important; min-height:0!important; margin:0!important; padding:0!important; gap:12px!important; border:0!important; box-shadow:none!important; background:transparent!important; color:#705335; box-sizing:border-box; }
 #exec-task-workspace .compact-execution > h3[hidden] { display:none!important; }
+#exec-task-workspace .compact-inline-shortcuts { flex-wrap:wrap; break-inside:avoid; }
 #exec-task-workspace :is(.compact-planning-standard,.island-real-execution-entry) { min-width:0; min-height:0; margin:0; padding:12px; border:1px solid #e0d2ba; border-radius:12px; background:#fffdf7; box-sizing:border-box; overflow:hidden; }
 #exec-task-workspace .island-real-execution-entry { display:grid!important; grid-template-rows:auto minmax(0,1fr); gap:10px; }
 #exec-task-workspace .island-real-execution-entry.is-no-timer { grid-template-rows:minmax(0,1fr); gap:0; }
@@ -36,7 +37,7 @@
 #exec-task-workspace .one-screen-flow textarea { height:72px!important; min-height:72px!important; max-height:72px!important; resize:none; }
 #exec-task-workspace .one-screen-flow .domain-check-row { display:flex; flex-direction:row; min-height:36px; margin:0 0 6px; gap:8px; }
 #exec-task-workspace .one-screen-flow input[type=checkbox] { flex:none; width:18px; height:18px; margin:0 7px 0 0; vertical-align:middle; }
-.one-screen-flow :is(input,textarea,button,.island-media-source) { break-inside:avoid; }
+.one-screen-flow :is(input,textarea,button,.island-media-source,.execution-metric-field) { break-inside:avoid; }
 .one-screen-flow .island-media-picker { gap:6px; margin:8px 0; }
 .one-screen-flow .island-media-source { min-height:40px; padding:7px 9px; font-size:11px; }
 .one-screen-flow #island-real-media-list button { display:inline-block; width:auto; max-width:100%; margin:0 5px 5px 0; overflow-wrap:anywhere; }

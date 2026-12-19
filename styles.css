@@ -12284,6 +12284,7 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root #exec-task-workspace #exec-popup-task-view{ min-height:0!important; padding:12px!important; gap:0!important; overflow:hidden!important; background:#f7f2e8!important; }
 .youth-island-plugin-root #exec-task-workspace .compact-execution{ display:grid!important; grid-template-columns:minmax(240px,.9fr) minmax(280px,1.2fr)!important; grid-template-rows:minmax(0,1fr)!important; flex:1 1 0!important; width:100%!important; max-width:none!important; height:auto!important; min-height:0!important; margin:0!important; padding:0!important; gap:12px!important; border:0!important; box-shadow:none!important; background:transparent!important; color:#705335; box-sizing:border-box; }
 .youth-island-plugin-root #exec-task-workspace .compact-execution > h3[hidden]{ display:none!important; }
+.youth-island-plugin-root #exec-task-workspace .compact-inline-shortcuts{ flex-wrap:wrap; break-inside:avoid; }
 .youth-island-plugin-root #exec-task-workspace :is(.compact-planning-standard,.island-real-execution-entry){ min-width:0; min-height:0; margin:0; padding:12px; border:1px solid #e0d2ba; border-radius:12px; background:#fffdf7; box-sizing:border-box; overflow:hidden; }
 .youth-island-plugin-root #exec-task-workspace .island-real-execution-entry{ display:grid!important; grid-template-rows:auto minmax(0,1fr); gap:10px; }
 .youth-island-plugin-root #exec-task-workspace .island-real-execution-entry.is-no-timer{ grid-template-rows:minmax(0,1fr); gap:0; }
@@ -12306,7 +12307,7 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root #exec-task-workspace .one-screen-flow textarea{ height:72px!important; min-height:72px!important; max-height:72px!important; resize:none; }
 .youth-island-plugin-root #exec-task-workspace .one-screen-flow .domain-check-row{ display:flex; flex-direction:row; min-height:36px; margin:0 0 6px; gap:8px; }
 .youth-island-plugin-root #exec-task-workspace .one-screen-flow input[type=checkbox]{ flex:none; width:18px; height:18px; margin:0 7px 0 0; vertical-align:middle; }
-.youth-island-plugin-root .one-screen-flow :is(input,textarea,button,.island-media-source){ break-inside:avoid; }
+.youth-island-plugin-root .one-screen-flow :is(input,textarea,button,.island-media-source,.execution-metric-field){ break-inside:avoid; }
 .youth-island-plugin-root .one-screen-flow .island-media-picker{ gap:6px; margin:8px 0; }
 .youth-island-plugin-root .one-screen-flow .island-media-source{ min-height:40px; padding:7px 9px; font-size:11px; }
 .youth-island-plugin-root .one-screen-flow #island-real-media-list button{ display:inline-block; width:auto; max-width:100%; margin:0 5px 5px 0; overflow-wrap:anywhere; }
@@ -12619,6 +12620,31 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root .node-early-action{ display: flex; }
 .youth-island-plugin-root .node-early-action:empty{ display: none; }
 .youth-island-plugin-root .execution-card-shortcuts{ display: flex; gap: 8px; margin-bottom: 8px; }
+.youth-island-plugin-root .early-evaluation-scroll{ flex:1 1 auto; min-height:0; min-width:0; overflow-y:auto; overscroll-behavior:contain; touch-action:pan-y; scrollbar-gutter:stable; }
+.youth-island-plugin-root .early-evaluation-header{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; padding:12px 16px; margin:0 0 12px; border:1px solid #d9c8a5; border-radius:12px; background:#fff8e9; color:#66461e; }
+.youth-island-plugin-root .early-evaluation-header > div:first-child{ display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; }
+.youth-island-plugin-root .early-evaluation-header strong{ font-size:17px; }
+.youth-island-plugin-root .early-evaluation-header span{ font-size:13px; }
+.youth-island-plugin-root .early-evaluation-header .execution-card-shortcuts{ margin:0; }
+.youth-island-plugin-root .early-evaluation-header .growth-button{ min-height:44px; margin:0; }
+.youth-island-plugin-root #exec-task-workspace .early-evaluation-form{ display:flex!important; flex-direction:column; gap:10px!important; max-height:none!important; }
+.youth-island-plugin-root #exec-task-workspace .early-evaluation-form[data-compact-view=entry] .compact-planning-standard{ display:block!important; }
+.youth-island-plugin-root #exec-task-workspace .early-evaluation-form .island-real-execution-entry{ display:flex!important; flex-direction:column; padding:clamp(12px,2.4vw,24px); }
+.youth-island-plugin-root .early-evaluation-standard{ border:1px solid #e0d2ba; border-radius:12px; background:#fffdf7; }
+.youth-island-plugin-root .early-evaluation-standard > summary{ min-height:44px; padding:11px 14px; box-sizing:border-box; font-weight:700; cursor:pointer; line-height:1.5; }
+.youth-island-plugin-root #exec-task-workspace .early-evaluation-standard .compact-planning-standard{ border:0; border-top:1px solid #eee3d0; border-radius:0 0 12px 12px; }
+.youth-island-plugin-root .early-evaluation-form .compact-execution-fields{ display:flex; flex-direction:column; gap:12px; min-width:0; overflow-wrap:anywhere; }
+.youth-island-plugin-root .early-evaluation-form .compact-execution-fields > :is(h4,p){ margin:0; }
+.youth-island-plugin-root .early-evaluation-form .compact-execution-fields label{ min-width:0; margin:0; font-size:14px; line-height:1.45; }
+.youth-island-plugin-root .early-evaluation-form .compact-execution-fields :is(input:not([type=checkbox]):not([type=file]),textarea){ min-height:44px; max-width:100%; box-sizing:border-box; padding:8px 10px; font-size:16px; border:1px solid #d9ccb5; border-radius:8px; background:#fffefb; }
+.youth-island-plugin-root .early-evaluation-form .compact-execution-fields textarea{ min-height:88px; }
+.youth-island-plugin-root .early-evaluation-form .growth-two-col{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.youth-island-plugin-root .early-evaluation-form .execution-metric-field{ display:grid; gap:6px; }
+.youth-island-plugin-root .early-evaluation-form .execution-metric-field label:has(input[type=checkbox]){ flex-direction:row; align-items:flex-start; }
+.youth-island-plugin-root .early-evaluation-form #domain-exec-errors:not(:empty){ padding:8px 10px; color:#912e2e; background:#fff1e9; border-radius:8px; scroll-margin:10px; }
+.youth-island-plugin-root .early-evaluation-form :is(#domain-exec-errors,#island-real-media-list,#growth-attempt-history):empty{ display:none; }
+.youth-island-plugin-root #exec-task-workspace .early-evaluation-scroll + .compact-execution-actions{ padding-bottom:env(safe-area-inset-bottom,0px); }
+.youth-island-plugin-root #exec-task-workspace .early-evaluation-scroll + .compact-execution-actions button{ min-height:44px; white-space:normal; overflow-wrap:anywhere; }
 .youth-island-plugin-root .node-indicator-actions{ display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .youth-island-plugin-root .node-library-reference{ display: block; margin-top: 3px; color: #6d5a41; }
 .youth-island-plugin-root .indicator-library-row{ margin-top: 10px; display: grid; gap: 8px; }

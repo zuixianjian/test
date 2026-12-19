@@ -1236,7 +1236,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.3 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.4 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -18562,6 +18562,7 @@ function bootPrototypeRuntime() {
     node = evidenceSession?.planningNode || node;
     const p = node?.cardPayload || {}, container = document.getElementById("exec-popup-task-view");
     delete container.dataset.activeCheckinType;
+    const early = Boolean(evidenceSession.task.earlySourceId);
     let fields = "";
     const isGoalEval = ["goal", "evaluate"].includes(node?.nodeType), isEvaluate = node?.nodeType === "evaluate";
     if (isGoalEval && !p.metrics.length)
@@ -18572,7 +18573,7 @@ function bootPrototypeRuntime() {
           return indicatorExecutionFields(m, saved, draft);
         const isManual = evaluateMetric(m.targetValue, "").manual;
         const confirmControl = isManual ? '<label><input class="domain-metric-confirm" data-key="' + m.id + '" type="checkbox">' + (isEvaluate ? "\u672C\u9879\u5DF2\u8FBE\u6210\u76EE\u6807\uFF08\u5982\u672A\u8FBE\u6210\u8BF7\u4FDD\u6301\u4E0D\u52FE\u9009\uFF0C\u5C06\u5982\u5B9E\u8BB0\u5F55\u4E3A\u672A\u8FBE\u6210\uFF09" : "\u6587\u5B57\u7ED3\u679C\u5DF2\u4E00\u8D77\u6838\u5BF9") + "</label>" : '<small class="growth-muted">\u6570\u503C\u6307\u6807 \xB7 \u7CFB\u7EDF\u81EA\u52A8\u4E0E\u76EE\u6807\u6807\u51C6\u6BD4\u5BF9' + (isEvaluate ? "\uFF08\u8FBE\u6210\u6216\u672A\u8FBE\u6210\u5747\u53EF\u63D0\u4EA4\u8BC4\u4F30\uFF09" : "") + "</small>";
-        return "<label>" + escapeIslandText(m.name) + "\uFF08\u76EE\u6807 " + escapeIslandText(m.targetValue) + '\uFF09<input class="domain-metric-value" data-key="' + m.id + '" placeholder="' + (isManual ? "\u586B\u5199\u5B9E\u9645\u5B8C\u6210\u60C5\u51B5" : "\u586B\u5199\u5B9E\u6D4B\u6570\u5B57\uFF0C\u5982 95") + '" value="' + escapeIslandText(saved?.metricValues?.[m.id] || draft.metricValues?.[m.id] || "") + '">' + confirmControl + "</label>";
+        return '<div class="execution-metric-field"><label>' + escapeIslandText(m.name) + "\uFF08\u76EE\u6807 " + escapeIslandText(m.targetValue) + '\uFF09<input class="domain-metric-value" data-key="' + escapeIslandText(m.id) + '" placeholder="' + (isManual ? "\u586B\u5199\u5B9E\u9645\u5B8C\u6210\u60C5\u51B5" : "\u586B\u5199\u5B9E\u6D4B\u6570\u5B57\uFF0C\u5982 95") + '" value="' + escapeIslandText(saved?.metricValues?.[m.id] || draft.metricValues?.[m.id] || "") + '"></label>' + confirmControl + "</div>";
       }).join("");
     if (node?.nodeType === "habit")
       fields += "<h4>\u505A\u5B8C\u4E00\u9879\u52FE\u4E00\u9879</h4>" + p.checklist.map((c) => '<label class="domain-check-row"><input class="domain-check-result" data-key="' + c.id + '" type="checkbox"' + (saved?.checklistResults?.[c.id] || draft.checklistResults?.[c.id] ? " checked" : "") + ">" + escapeIslandText(c.title) + (c.required !== false ? " *" : "") + "</label>").join("");
@@ -18584,8 +18585,6 @@ function bootPrototypeRuntime() {
       const date = escapeIslandText(saved?.measurementDate || draft.measurementDate || domainDate2());
       fields = '<label>\u5B9E\u9645\u6D4B\u91CF\u65E5\u671F<input id="island-measurement-date" type="date" value="' + date + '" max="' + domainDate2() + '"></label>' + fields;
     }
-    if (evidenceSession.task.earlySourceId)
-      fields = '<p class="growth-muted">\u63D0\u524D\u8BC4\u4F30 \xB7 \u539F\u8BA1\u5212 ' + escapeIslandText(evidenceSession.task.date) + "\u3002\u63D0\u4EA4\u540E\uFF0C\u8FD9\u5F20\u76EE\u6807\u8BC4\u4F30\u5361\u4F1A\u8BB0\u4E3A\u5DF2\u8BC4\u4F30\u3002</p>" + fields;
     const bounty = evidenceSession.task.bountyId ? getDomainState().bounties.find((b) => b.id === evidenceSession.task.bountyId) : null;
     const projectSummaryHtml = renderProjectExecutionSummaryHtml(evidenceSession.projectId, node);
     const hasProjectReview = Boolean(node?.projectId && (getDomainState().nodesByProject[node.projectId] || []).some((n) => n.nodeType === "review" && n.status !== "archived"));
@@ -18598,8 +18597,15 @@ function bootPrototypeRuntime() {
     const timerRowHtml = showFocusTimer ? '<div class="domain-planning-row"><strong id="island-real-elapsed">00:00</strong><button class="ui-btn" id="island-real-timer" onclick="toggleEvidenceTimer()">\u25B6 \u5F00\u59CB/\u7EE7\u7EED\u4E13\u6CE8</button></div>' : "";
     const alreadyDeposited = Boolean(node?.achievementId && window2.ACHIEVEMENT_STATE?.cultivationItems?.some((a) => a.id === node.achievementId));
     container.innerHTML = '<div class="note-card-box island-real-execution-form"><h3>' + escapeIslandText(evidenceSession.title) + "</h3>" + executionPlanningHtml(node, bounty, projectSummaryHtml) + '<section class="island-real-execution-entry' + (showFocusTimer ? "" : " is-no-timer") + '" oninput="saveExecutionDraft()">' + timerRowHtml + fields + "<label>" + (node?.nodeType === "review" ? "\u8BF4\u8BF4\u8FD9\u6B21\u7684\u53D1\u73B0\uFF08\u81F3\u5C1115\u5B57\uFF09" : isEvaluate ? "\u5199\u4E00\u53E5\u8BC4\u4F30\u8BF4\u660E\u6216\u611F\u53D7\uFF08\u9009\u586B\uFF09" : "\u5199\u4E00\u53E5\u611F\u53D7\u6216\u7ECF\u8FC7\uFF08\u9009\u586B\uFF09") + '<textarea id="island-real-reflection">' + escapeIslandText(saved?.reflection || draft.reflection || "") + "</textarea></label>" + mediaPickerControls("execution", p.evidenceType === "audio" ? "audio/*" : "image/*,video/*", !!saved) + '<div id="island-real-media-list"></div><div id="domain-exec-errors" role="alert"></div><button class="ui-btn primary" id="island-real-submit" onclick="submitRealExecution()">' + submitLabel + "</button>" + (isGoalEval && !savedUnmet ? `<button class="ui-btn" onclick="depositGoalToAchievement('` + node.id + `',event)">` + (alreadyDeposited ? "\u{1F3C6} \u5DF2\u6C89\u6DC0 \xB7 \u67E5\u770B\u6210\u5C31" : "\u{1F3C6} \u6C89\u6DC0\u5230\u6210\u5C31\u9986") + "</button>" : "") + evalToReviewBtn + reviewBridgeBtn + "</section></div>";
-    if (executionShortcut)
+    if (early) {
+      container.firstElementChild.classList.add("early-evaluation-form");
+      container.prepend(Object.assign(document.createElement("div"), {
+        className: "early-evaluation-header",
+        innerHTML: '<div><strong>\u63D0\u524D\u8BC4\u4F30</strong><span>\u539F\u8BA1\u5212 <time datetime="' + escapeIslandText(evidenceSession.task.date) + '">' + escapeIslandText(evidenceSession.task.date) + '</time></span></div><div class="execution-card-shortcuts">' + executionShortcut + "</div>"
+      }));
+    } else if (executionShortcut) {
       container.querySelector(".island-real-execution-form h3").insertAdjacentHTML("afterend", '<div class="execution-card-shortcuts">' + executionShortcut + "</div>");
+    }
     container.querySelectorAll(".domain-metric-confirm").forEach((el) => el.checked = !!(saved?.metricConfirmations || draft.metricConfirmations || {})[el.dataset.key]);
     container.querySelectorAll(".domain-custom-value[type=checkbox]").forEach((el) => el.checked = !!(saved?.customFieldValues || draft.customFieldValues || {})[el.dataset.key]);
     if (saved)
@@ -23256,7 +23262,7 @@ function bootPrototypeRuntime() {
     if (submit && !saved)
       submit.textContent = isEval ? "\u63D0\u4EA4\u8BC4\u4F30\u7ED3\u679C" : "\u68C0\u67E5\u662F\u5426\u8FBE\u6807\u5E76\u5B8C\u6210";
     if (!saved && evidenceSession?.nodeId) {
-      submit?.insertAdjacentHTML("beforebegin", growthAction(isEval ? "\u6682\u5B58\u9636\u6BB5\u5B9E\u6D4B" : "\u4FDD\u5B58\u8FD9\u6B21\u5C1D\u8BD5", "saveExecutionAttempt()", true) + '<p class="growth-muted">' + (isEval ? "\u76EE\u6807\u8BC4\u4F30\u4F1A\u5982\u5B9E\u8BB0\u5F55\u300C\u8FBE\u6210\u300D\u6216\u300C\u672A\u8FBE\u6210\u300D\uFF0C\u63D0\u4EA4\u540E\u81EA\u52A8\u89E3\u9501\u9879\u76EE\u590D\u76D8\u3002" : "\u8FD8\u6CA1\u8FBE\u6807\u4E5F\u503C\u5F97\u8BB0\u5F55\u3002\u4FDD\u5B58\u5C1D\u8BD5\u4E0D\u4F1A\u53D8\u6210\u5DF2\u5B8C\u6210\u6216\u6210\u679C\u3002") + "</p>");
+      submit?.insertAdjacentHTML("beforebegin", growthAction(isEval ? "\u6682\u5B58\u9636\u6BB5\u5B9E\u6D4B" : "\u4FDD\u5B58\u8FD9\u6B21\u5C1D\u8BD5", "saveExecutionAttempt()", true) + (evidenceSession.task.earlySourceId ? "" : '<p class="growth-muted">' + (isEval ? "\u76EE\u6807\u8BC4\u4F30\u4F1A\u5982\u5B9E\u8BB0\u5F55\u300C\u8FBE\u6210\u300D\u6216\u300C\u672A\u8FBE\u6210\u300D\uFF0C\u63D0\u4EA4\u540E\u81EA\u52A8\u89E3\u9501\u9879\u76EE\u590D\u76D8\u3002" : "\u8FD8\u6CA1\u8FBE\u6807\u4E5F\u503C\u5F97\u8BB0\u5F55\u3002\u4FDD\u5B58\u5C1D\u8BD5\u4E0D\u4F1A\u53D8\u6210\u5DF2\u5B8C\u6210\u6216\u6210\u679C\u3002") + "</p>"));
     }
     entry.insertAdjacentHTML("beforeend", '<div id="growth-attempt-history"></div>');
     refreshGrowthAttemptHistory();
@@ -27952,6 +27958,8 @@ function bootPrototypeRuntime() {
     const form = document.querySelector(".island-real-execution-form"), entry = form?.querySelector(".island-real-execution-entry"), standard = form?.querySelector("#island-execution-standard");
     if (!entry || !standard)
       return;
+    const early = form.classList.contains("early-evaluation-form");
+    const taskView = document.getElementById("exec-popup-task-view");
     form.classList.add("compact-execution");
     form.dataset.compactView = "entry";
     const title = form.querySelector(":scope > h3");
@@ -27962,24 +27970,31 @@ function bootPrototypeRuntime() {
     const standardHeading = standard.querySelector("h4");
     if (standardHeading)
       standardHeading.textContent = "\u8FD9\u6B21\u8981\u505A\u4EC0\u4E48 \xB7 " + (title?.textContent || "\u53EA\u8BFB");
-    const tabs = document.createElement("div");
-    tabs.className = "compact-execution-tabs";
-    tabs.setAttribute("role", "group");
-    tabs.setAttribute("aria-label", "\u4EFB\u52A1\u5185\u5BB9");
-    for (const [key, label] of [["entry", "\u6211\u6765\u505A"], ["standard", "\u8981\u505A\u4EC0\u4E48"]]) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "modal-3d-btn parchment";
-      button.textContent = label;
-      button.setAttribute("aria-pressed", String(key === "entry"));
-      button.onclick = () => {
-        form.dataset.compactView = key;
-        tabs.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
-        compactExecutionPages.forEach((p) => p.refresh());
-      };
-      tabs.appendChild(button);
+    if (!early) {
+      const tabs = document.createElement("div");
+      tabs.className = "compact-execution-tabs";
+      tabs.setAttribute("role", "group");
+      tabs.setAttribute("aria-label", "\u4EFB\u52A1\u5185\u5BB9");
+      for (const [key, label] of [["entry", "\u6211\u6765\u505A"], ["standard", "\u8981\u505A\u4EC0\u4E48"]]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "modal-3d-btn parchment";
+        button.textContent = label;
+        button.setAttribute("aria-pressed", String(key === "entry"));
+        button.onclick = () => {
+          form.dataset.compactView = key;
+          tabs.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+          compactExecutionPages.forEach((p) => p.refresh());
+        };
+        tabs.appendChild(button);
+      }
+      form.prepend(tabs);
+      const shortcuts = form.querySelector(":scope > .execution-card-shortcuts");
+      if (shortcuts) {
+        entry.prepend(shortcuts);
+        shortcuts.classList.add("compact-inline-shortcuts");
+      }
     }
-    form.prepend(tabs);
     const timer = entry.querySelector(".domain-planning-row"), actions = document.createElement("div"), body = document.createElement("div");
     actions.className = "compact-execution-actions";
     actions.setAttribute("role", "group");
@@ -28009,7 +28024,7 @@ function bootPrototypeRuntime() {
       }
       actions.appendChild(button);
     }
-    if (!evidenceSession?.saved) {
+    if (!evidenceSession?.saved && !early) {
       const hint = document.createElement("p");
       hint.className = "child-task-save-hint";
       hint.textContent = isEvaluate ? "\u586B\u597D\u5B9E\u6D4B\u7ED3\u679C\u540E\u63D0\u4EA4\u8BC4\u4F30\uFF1B\u65E0\u8BBA\u76EE\u6807\u8FBE\u6210\u8FD8\u662F\u672A\u8FBE\u6210\uFF0C\u90FD\u4F1A\u5982\u5B9E\u8BB0\u5F55\u5E76\u89E3\u9501\u540E\u7EED\u590D\u76D8\u3002" : "\u505A\u597D\u4E86\u5C31\u68C0\u67E5\u5E76\u6253\u5361\uFF1B\u8FD8\u6CA1\u505A\u5B8C\u4E5F\u80FD\u5148\u8BB0\u5F55\uFF0C\u4E0B\u6B21\u63A5\u7740\u505A\u3002";
@@ -28027,7 +28042,20 @@ function bootPrototypeRuntime() {
       if (element !== timer)
         body.appendChild(element);
     entry.replaceChildren(...timer ? [timer] : [], body);
-    document.getElementById("exec-popup-task-view").appendChild(actions);
+    if (early) {
+      const details = document.createElement("details"), summary = document.createElement("summary");
+      details.className = "early-evaluation-standard";
+      summary.textContent = "\u67E5\u770B\u89C4\u5212\u6807\u51C6\u4E0E\u9879\u76EE\u8BB0\u5F55";
+      standardHeading?.remove();
+      standard.replaceWith(details);
+      details.append(summary, standard);
+      const scroll = document.createElement("div");
+      scroll.className = "early-evaluation-scroll";
+      scroll.append(taskView.querySelector(".early-evaluation-header"), form);
+      taskView.replaceChildren(scroll, actions);
+      return;
+    }
+    taskView.appendChild(actions);
     standard.classList.add("compact-planning-standard");
     compactExecutionPages = [createCompactPages(standard, "\u89C4\u5212"), createCompactPages(body, "\u586B\u5199")];
     if (errors?.textContent)
@@ -28051,6 +28079,10 @@ function bootPrototypeRuntime() {
         if (!error?.textContent.trim())
           return;
         const form = document.querySelector(".compact-execution");
+        if (form?.classList.contains("early-evaluation-form")) {
+          error.scrollIntoView({ block: "nearest" });
+          return;
+        }
         if (form) {
           form.dataset.compactView = "entry";
           form.querySelectorAll(".compact-execution-tabs button").forEach((button, index) => button.setAttribute("aria-pressed", String(index === 0)));

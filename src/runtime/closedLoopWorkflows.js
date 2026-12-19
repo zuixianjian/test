@@ -132,6 +132,7 @@ function openProjectReviewFromGoal(projectId){
 function renderDomainExecution(node,saved,draft={}) {
   node=evidenceSession?.planningNode||node;
   const p=node?.cardPayload||{},container=document.getElementById('exec-popup-task-view');delete container.dataset.activeCheckinType;
+  const early=Boolean(evidenceSession.task.earlySourceId);
   let fields='';
   const isGoalEval=['goal','evaluate'].includes(node?.nodeType),isEvaluate=node?.nodeType==='evaluate';
   if(isGoalEval&&!p.metrics.length)fields+='<p>尚无验收指标，请先回到目标规划维护标准。</p><button class="ui-btn" onclick="jumpToDomainSource(\''+node.projectId+'\',\''+(p.targetGoalId||node.id)+'\');editDomainList(\''+(p.targetGoalId||node.id)+'\',\'metrics\')">完善目标指标</button>';
@@ -141,7 +142,7 @@ function renderDomainExecution(node,saved,draft={}) {
     const confirmControl=isManual
       ?'<label><input class="domain-metric-confirm" data-key="'+m.id+'" type="checkbox">'+(isEvaluate?'本项已达成目标（如未达成请保持不勾选，将如实记录为未达成）':'文字结果已一起核对')+'</label>'
       :'<small class="growth-muted">数值指标 · 系统自动与目标标准比对'+(isEvaluate?'（达成或未达成均可提交评估）':'')+'</small>';
-    return '<label>'+escapeIslandText(m.name)+'（目标 '+escapeIslandText(m.targetValue)+'）<input class="domain-metric-value" data-key="'+m.id+'" placeholder="'+(isManual?'填写实际完成情况':'填写实测数字，如 95')+'" value="'+escapeIslandText(saved?.metricValues?.[m.id]||draft.metricValues?.[m.id]||'')+'">'+confirmControl+'</label>';
+    return '<div class="execution-metric-field"><label>'+escapeIslandText(m.name)+'（目标 '+escapeIslandText(m.targetValue)+'）<input class="domain-metric-value" data-key="'+escapeIslandText(m.id)+'" placeholder="'+(isManual?'填写实际完成情况':'填写实测数字，如 95')+'" value="'+escapeIslandText(saved?.metricValues?.[m.id]||draft.metricValues?.[m.id]||'')+'"></label>'+confirmControl+'</div>';
   }).join('');
   if(node?.nodeType==='habit')fields+='<h4>做完一项勾一项</h4>'+p.checklist.map(c=>'<label class="domain-check-row"><input class="domain-check-result" data-key="'+c.id+'" type="checkbox"'+(saved?.checklistResults?.[c.id]||draft.checklistResults?.[c.id]?' checked':'')+'>'+escapeIslandText(c.title)+(c.required!==false?' *':'')+'</label>').join('');
   if(node?.nodeType==='review')fields+='<label>下次想试的小办法（每行一条）<textarea id="domain-review-improvements">'+escapeIslandText((saved?.improvementList||draft.improvementList||p.improvementList).map(x=>x.actionItem).join('\n'))+'</textarea></label>';
@@ -150,7 +151,6 @@ function renderDomainExecution(node,saved,draft={}) {
     const date=escapeIslandText(saved?.measurementDate||draft.measurementDate||domainDate());
     fields='<label>实际测量日期<input id="island-measurement-date" type="date" value="'+date+'" max="'+domainDate()+'"></label>'+fields;
   }
-  if(evidenceSession.task.earlySourceId)fields='<p class="growth-muted">提前评估 · 原计划 '+escapeIslandText(evidenceSession.task.date)+'。提交后，这张目标评估卡会记为已评估。</p>'+fields;
   const bounty=evidenceSession.task.bountyId?getDomainState().bounties.find(b=>b.id===evidenceSession.task.bountyId):null;
   const projectSummaryHtml=renderProjectExecutionSummaryHtml(evidenceSession.projectId,node);
   const hasProjectReview=Boolean(node?.projectId&&(getDomainState().nodesByProject[node.projectId]||[]).some(n=>n.nodeType==='review'&&n.status!=='archived'));
@@ -164,7 +164,13 @@ function renderDomainExecution(node,saved,draft={}) {
   const timerRowHtml=showFocusTimer?'<div class="domain-planning-row"><strong id="island-real-elapsed">00:00</strong><button class="ui-btn" id="island-real-timer" onclick="toggleEvidenceTimer()">▶ 开始/继续专注</button></div>':'';
   const alreadyDeposited=Boolean(node?.achievementId&&window.ACHIEVEMENT_STATE?.cultivationItems?.some(a=>a.id===node.achievementId));
   container.innerHTML='<div class="note-card-box island-real-execution-form"><h3>'+escapeIslandText(evidenceSession.title)+'</h3>'+executionPlanningHtml(node,bounty,projectSummaryHtml)+'<section class="island-real-execution-entry'+(showFocusTimer?'':' is-no-timer')+'" oninput="saveExecutionDraft()">'+timerRowHtml+fields+'<label>'+(node?.nodeType==='review'?'说说这次的发现（至少15字）':isEvaluate?'写一句评估说明或感受（选填）':'写一句感受或经过（选填）')+'<textarea id="island-real-reflection">'+escapeIslandText(saved?.reflection||draft.reflection||'')+'</textarea></label>'+mediaPickerControls('execution',p.evidenceType==='audio'?'audio/*':'image/*,video/*',!!saved)+'<div id="island-real-media-list"></div><div id="domain-exec-errors" role="alert"></div><button class="ui-btn primary" id="island-real-submit" onclick="submitRealExecution()">'+submitLabel+'</button>'+(isGoalEval&&!savedUnmet?'<button class="ui-btn" onclick="depositGoalToAchievement(\''+node.id+'\',event)">'+(alreadyDeposited?'🏆 已沉淀 · 查看成就':'🏆 沉淀到成就馆')+'</button>':'')+evalToReviewBtn+reviewBridgeBtn+'</section></div>';
-  if(executionShortcut)container.querySelector('.island-real-execution-form h3').insertAdjacentHTML('afterend','<div class="execution-card-shortcuts">'+executionShortcut+'</div>');
+  if(early){
+    container.firstElementChild.classList.add('early-evaluation-form');
+    container.prepend(Object.assign(document.createElement('div'),{className:'early-evaluation-header',
+      innerHTML:'<div><strong>提前评估</strong><span>原计划 <time datetime="'+escapeIslandText(evidenceSession.task.date)+'">'+escapeIslandText(evidenceSession.task.date)+'</time></span></div><div class="execution-card-shortcuts">'+executionShortcut+'</div>'}));
+  }else if(executionShortcut){
+    container.querySelector('.island-real-execution-form h3').insertAdjacentHTML('afterend','<div class="execution-card-shortcuts">'+executionShortcut+'</div>');
+  }
   container.querySelectorAll('.domain-metric-confirm').forEach(el=>el.checked=!!(saved?.metricConfirmations||draft.metricConfirmations||{})[el.dataset.key]);
   container.querySelectorAll('.domain-custom-value[type=checkbox]').forEach(el=>el.checked=!!(saved?.customFieldValues||draft.customFieldValues||{})[el.dataset.key]);
   if(saved)container.querySelectorAll('input,textarea,#island-real-submit,#island-real-timer').forEach(el=>el.disabled=true);
