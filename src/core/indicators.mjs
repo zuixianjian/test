@@ -3,21 +3,29 @@ import {domainValidDate, indicatorTarget, occurrenceDates, taskInstanceId} from 
 export function collectIndicatorSeries(state, indicatorId) {
   const points = [], measuredGoals = new Set(), measuredNodes = new Set();
   for (const record of state.records || []) {
-    if (record.validated !== true || !['goal', 'evaluate'].includes(record.sourceSnapshot?.nodeType)) continue;
+    const snapshot = record.sourceSnapshot;
+    if (record.validated !== true || !['goal', 'evaluate'].includes(snapshot?.nodeType)) continue;
+    const date = record.date;
+    if (!domainValidDate(date)) continue;
+    const submittedAt = Date.parse(record.completedAt);
+    const time = Number.isFinite(submittedAt) ? submittedAt : Date.parse(date + 'T00:00:00');
     for (const metric of record.metrics || []) {
       if (metric.indicatorId !== indicatorId || !Number.isFinite(metric.measurement?.value)) continue;
-      const date = record.measurementDate || record.date;
       const target = indicatorTarget(metric.targetValue, metric.indicatorKind);
-      if (!domainValidDate(date) || !target) continue;
+      if (!target) continue;
       points.push({recordId: record.id, metricId: metric.id, projectId: record.projectId, nodeId: record.nodeId,
-        title: record.title, projectTitle: record.sourceProjectSnapshot?.title, date, target: target.number,
+        nodeType: snapshot.nodeType, title: record.title, projectTitle: record.sourceProjectSnapshot?.title,
+        date, time, measurementDate: record.measurementDate, target: target.number,
         targetText: metric.targetValue, value: metric.measurement.value, rawScore: metric.measurement.rawScore,
         maxScore: metric.measurement.maxScore, passed: metric.passed});
       measuredNodes.add(record.nodeId);
-      if (record.sourceSnapshot.cardPayload?.targetGoalId) measuredGoals.add(record.sourceSnapshot.cardPayload.targetGoalId);
+      if (snapshot.nodeType === 'evaluate' && snapshot.cardPayload?.targetGoalId) {
+        measuredGoals.add(snapshot.cardPayload.targetGoalId);
+      }
     }
   }
-  points.sort((a, b) => a.date.localeCompare(b.date));
+  const plotted = points.filter(point => point.nodeType !== 'goal' || !measuredGoals.has(point.nodeId));
+  plotted.sort((a, b) => a.time - b.time);
   const plans = [];
   const projects = new Map((state.projects || []).map(p => [p.id, p]));
   for (const nodes of Object.values(state.nodesByProject || {})) {
@@ -40,13 +48,13 @@ export function collectIndicatorSeries(state, indicatorId) {
         if (target) {
           plans.push({nodeId: node.id, projectId: node.projectId, projectTitle: project.title,
             title: node.title, date: node.plannedDate, target: target.number, targetText: metric.targetValue});
-          if (inherited) linkedPlans.add(goal.id);
+          if (goal) linkedPlans.add(goal.id);
         }
       }
     }
   }
   plans.sort((a, b) => a.date.localeCompare(b.date));
-  return {points, plans};
+  return {points: plotted, plans};
 }
 
 export function earlyEvaluationTargets(state, sourceId, today, edges = []) {

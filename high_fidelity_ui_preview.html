@@ -13725,7 +13725,7 @@ select.island-select-native { display:none!important; }
 </style>
 </head>
 <body>
-<div class="global-header product-contract-banner" data-product-contract="3">2.4.4 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
+<div class="global-header product-contract-banner" data-product-contract="3">2.4.5 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
   <!-- 顶部主控导航栏 (设备控制与主模态切换) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -28437,21 +28437,29 @@ function validateDomainExecution(node,input) {
 function collectIndicatorSeries(state, indicatorId) {
   const points = [], measuredGoals = new Set(), measuredNodes = new Set();
   for (const record of state.records || []) {
-    if (record.validated !== true || !['goal', 'evaluate'].includes(record.sourceSnapshot?.nodeType)) continue;
+    const snapshot = record.sourceSnapshot;
+    if (record.validated !== true || !['goal', 'evaluate'].includes(snapshot?.nodeType)) continue;
+    const date = record.date;
+    if (!domainValidDate(date)) continue;
+    const submittedAt = Date.parse(record.completedAt);
+    const time = Number.isFinite(submittedAt) ? submittedAt : Date.parse(date + 'T00:00:00');
     for (const metric of record.metrics || []) {
       if (metric.indicatorId !== indicatorId || !Number.isFinite(metric.measurement?.value)) continue;
-      const date = record.measurementDate || record.date;
       const target = indicatorTarget(metric.targetValue, metric.indicatorKind);
-      if (!domainValidDate(date) || !target) continue;
+      if (!target) continue;
       points.push({recordId: record.id, metricId: metric.id, projectId: record.projectId, nodeId: record.nodeId,
-        title: record.title, projectTitle: record.sourceProjectSnapshot?.title, date, target: target.number,
+        nodeType: snapshot.nodeType, title: record.title, projectTitle: record.sourceProjectSnapshot?.title,
+        date, time, measurementDate: record.measurementDate, target: target.number,
         targetText: metric.targetValue, value: metric.measurement.value, rawScore: metric.measurement.rawScore,
         maxScore: metric.measurement.maxScore, passed: metric.passed});
       measuredNodes.add(record.nodeId);
-      if (record.sourceSnapshot.cardPayload?.targetGoalId) measuredGoals.add(record.sourceSnapshot.cardPayload.targetGoalId);
+      if (snapshot.nodeType === 'evaluate' && snapshot.cardPayload?.targetGoalId) {
+        measuredGoals.add(snapshot.cardPayload.targetGoalId);
+      }
     }
   }
-  points.sort((a, b) => a.date.localeCompare(b.date));
+  const plotted = points.filter(point => point.nodeType !== 'goal' || !measuredGoals.has(point.nodeId));
+  plotted.sort((a, b) => a.time - b.time);
   const plans = [];
   const projects = new Map((state.projects || []).map(p => [p.id, p]));
   for (const nodes of Object.values(state.nodesByProject || {})) {
@@ -28474,13 +28482,13 @@ function collectIndicatorSeries(state, indicatorId) {
         if (target) {
           plans.push({nodeId: node.id, projectId: node.projectId, projectTitle: project.title,
             title: node.title, date: node.plannedDate, target: target.number, targetText: metric.targetValue});
-          if (inherited) linkedPlans.add(goal.id);
+          if (goal) linkedPlans.add(goal.id);
         }
       }
     }
   }
   plans.sort((a, b) => a.date.localeCompare(b.date));
-  return {points, plans};
+  return {points: plotted, plans};
 }
 
 function earlyEvaluationTargets(state, sourceId, today, edges = []) {
@@ -36831,16 +36839,15 @@ function indicatorNumber(value) {
 }
 
 function paintIndicatorChart(container, series, indicator) {
-  const {points, plans} = series;
-  const dates = [...new Set([...points, ...plans].map(item => item.date))].sort();
-  if (!dates.length) {
-    container.textContent = '还没有目标或实测结果。可以在目标卡或评估卡里选用这个指标。';
+  const {points} = series;
+  if (!points.length) {
+    container.textContent = '还没有已打卡的评估结果。提交评估后，目标值和实测值会一起显示在打卡时间上。';
     return;
   }
   const canvas = document.createElement('canvas');
   canvas.className = 'indicator-chart';
   canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', '实测为实线，目标为虚线。每次测量的具体数值见下方明细。');
+  canvas.setAttribute('aria-label', '横轴为评估打卡时间。实测为实线，目标为虚线。具体数值见下方明细。');
   container.appendChild(canvas);
   const width = Math.max(260, canvas.clientWidth), height = 244, scale = window.devicePixelRatio || 1;
   canvas.width = width * scale;
@@ -36848,47 +36855,55 @@ function paintIndicatorChart(container, series, indicator) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   ctx.scale(scale, scale);
-  const area = {left: 51, right: width - 25, top: 19, bottom: height - 30};
-  const values = [...points.map(p => p.value), ...points.map(p => p.target), ...plans.map(p => p.target)];
-  let min = indicator.kind === 'number' ? Math.min(...values) : 0;
-  let max = indicator.kind === 'number' ? Math.max(...values) : 100;
+  const values = points.flatMap(point => [point.value, point.target]);
+  let min = indicator.kind === 'number' ? Math.floor(Math.min(...values)) : 0;
+  let max = indicator.kind === 'number' ? Math.ceil(Math.max(...values)) : 100;
   if (min === max) { min -= 1; max += 1; }
-  const time = date => Date.parse(date + 'T00:00:00Z');
-  const start = time(dates[0]), span = time(dates.at(-1)) - start;
-  const x = date => area.left + (area.right - area.left) * (span ? (time(date) - start) / span : 0.5);
-  const y = value => area.bottom - (area.bottom - area.top) * (value - min) / (max - min);
+  const step = Math.max(1, Math.ceil((max - min) / 4));
+  const ticks = Array.from({length: Math.ceil((max - min) / step) + 1}, (_, index) => min + index * step);
+  max = ticks.at(-1);
+  const tickLabels = ticks.map(value => String(value) + (indicator.unit === '%' ? '%' : ''));
   ctx.font = '11px sans-serif';
+  const axisWidth = Math.max(45, ...tickLabels.map(label => ctx.measureText(label).width + 12));
+  const area = {left: Math.min(axisWidth, width / 3), right: width - 25, top: 19, bottom: height - 30};
+  const first = points[0], last = points.at(-1), span = last.time - first.time;
+  const x = time => area.left + (area.right - area.left) * (span ? (time - first.time) / span : 0.5);
+  const y = value => area.bottom - (area.bottom - area.top) * (value - min) / (max - min);
   ctx.fillStyle = '#69563f';
   ctx.textAlign = 'right';
-  for (let i = 0; i <= 4; i++) {
-    const value = min + (max - min) * i / 4;
+  for (const [index, value] of ticks.entries()) {
     ctx.strokeStyle = '#e8ddcb';
     ctx.beginPath(); ctx.moveTo(area.left, y(value)); ctx.lineTo(area.right, y(value)); ctx.stroke();
-    ctx.fillText(indicatorNumber(value) + (indicator.unit === '%' ? '%' : ''), area.left - 6, y(value) + 4);
+    ctx.fillText(tickLabels[index], area.left - 6, y(value) + 4);
   }
   ctx.textAlign = 'center';
-  const labels = dates.length === 1 ? dates : [dates[0], dates.at(-1)];
-  for (const date of labels) ctx.fillText(date, Math.min(width - 35, x(date)), height - 7);
-  function draw(items, field, color, dashed) {
+  const showClock = span && first.date === last.date;
+  const clock = time => new Date(time).toLocaleTimeString('zh-CN', {hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false});
+  for (const point of span ? [first, last] : [first]) {
+    const label = showClock ? point.date.slice(5) + ' ' + clock(point.time) : point.date;
+    const margin = ctx.measureText(label).width / 2 + 4;
+    ctx.fillText(label, Math.max(margin, Math.min(width - margin, x(point.time))), height - 7);
+  }
+  function draw(field, color, dashed) {
     ctx.strokeStyle = color;
     ctx.fillStyle = color;
     ctx.lineWidth = 2;
     ctx.setLineDash(dashed ? [5, 4] : []);
     ctx.beginPath();
-    items.forEach((item, index) => index ? ctx.lineTo(x(item.date), y(item[field])) : ctx.moveTo(x(item.date), y(item[field])));
+    points.forEach((item, index) => index ? ctx.lineTo(x(item.time), y(item[field])) : ctx.moveTo(x(item.time), y(item[field])));
     ctx.stroke();
     ctx.setLineDash([]);
-    for (const item of items) {
-      ctx.beginPath(); ctx.arc(x(item.date), y(item[field]), 4, 0, Math.PI * 2); ctx.fill();
+    for (const item of points) {
+      ctx.beginPath(); ctx.arc(x(item.time), y(item[field]), 4, 0, Math.PI * 2); ctx.fill();
     }
   }
-  draw([...points, ...plans].sort((a, b) => a.date.localeCompare(b.date)), 'target', '#aa6427', true);
-  draw(points, 'value', '#267364', false);
+  draw('target', '#aa6427', true);
+  draw('value', '#267364', false);
   canvas.onclick = event => {
     const rect = canvas.getBoundingClientRect();
     const px = (event.clientX - rect.left) * width / rect.width;
     const py = (event.clientY - rect.top) * height / rect.height;
-    const hit = points.map((point, i) => ({i, distance: Math.hypot(px - x(point.date), py - y(point.value))})).sort((a, b) => a.distance - b.distance)[0];
+    const hit = points.map((point, i) => ({i, distance: Math.hypot(px - x(point.time), py - y(point.value))})).sort((a, b) => a.distance - b.distance)[0];
     if (hit?.distance < 16) {
       const detail = document.getElementById('indicator-point-' + hit.i);
       detail?.scrollIntoView({block: 'nearest'});
@@ -36912,10 +36927,10 @@ function openIndicatorTrends(indicatorId = '') {
   const unit = indicator.unit ? ' ' + indicator.unit : '';
   const actual = point => escapeIslandText(indicatorNumber(point.value) + unit + (point.maxScore ? '（' + point.rawScore + '/' + point.maxScore + '）' : ''));
   const content = modal.querySelector('#indicator-trend-content');
-  content.innerHTML = '<p class="indicator-legend"><span>实线 · 实测</span><span>虚线 · 目标</span></p><div id="indicator-chart-host"></div>' +
+  content.innerHTML = '<p class="indicator-legend"><span>实线 · 实测</span><span>虚线 · 目标</span><span>横轴 · 评估打卡时间</span></p><div id="indicator-chart-host"></div>' +
     (series.points.length ? '<h3>评估明细</h3><p>选择一到两次评估发起复盘。</p>' + series.points.map((point, index) =>
       `<article class="growth-story-card indicator-point" id="indicator-point-${index}"><label><input type="checkbox" data-indicator-record="${escapeIslandText(point.recordId)}"> ${point.date} · ${actual(point)} · ${point.passed ? '已达成' : '未达成'}</label>
-      <p>${where(point)} · 当时目标 ${escapeIslandText(point.targetText)}</p>${growthAction('查看原评估', 'openDomainRecord(' + JSON.stringify(point.recordId) + ')', true)}</article>`).join('') +
+      <p>${where(point)} · 当时目标 ${escapeIslandText(point.targetText)}${point.measurementDate && point.measurementDate !== point.date ? ' · 实际测量日 ' + escapeIslandText(point.measurementDate) : ''}</p>${growthAction('查看原评估', 'openDomainRecord(' + JSON.stringify(point.recordId) + ')', true)}</article>`).join('') +
       growthAction('用所选评估发起复盘', 'openIndicatorReview(' + JSON.stringify(indicator.id) + ')') : '') +
     (series.plans.length ? '<h3>尚未评估的目标</h3>' + series.plans.map(plan =>
       `<article class="growth-story-card"><p>${plan.date} · ${where(plan)} · 目标 ${escapeIslandText(plan.targetText)}</p>${growthAction('查看目标卡', 'closeGrowthDialog("indicator-trends");jumpToDomainSource(' + JSON.stringify(plan.projectId) + ',' + JSON.stringify(plan.nodeId) + ')', true)}</article>`).join('') : '') +

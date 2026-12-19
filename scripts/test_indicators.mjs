@@ -132,7 +132,35 @@ export default async function ({evaluate, send, designMode}) {
     return hiddenFromQueue&&submit&&r?.validated&&r.scheduledDate===d.today&&r.earlySourceNodeId==='indicator-unrelated'&&!window.openEarlyEvaluation('indicator-unrelated',key)&&keepsButton;
   })()`, 'same-day manual evaluation can be opened and submitted once without adding it to the task queue');
   await evaluate(`window.getDomainNode('indicator-goal-b').cardPayload.metrics[0].targetValue='≥99%';window.openIndicatorTrends(window.__indicatorId)`);
-  await check(`(()=>{const series=window.collectIndicatorSeries(window.getDomainState(),window.__indicatorId);return series.points.length===2&&series.points[0].value===78&&series.points[1].target===90&&series.plans.length===1&&series.plans[0].target===95&&!!document.querySelector('#indicator-trends canvas')})()`, 'trend joins distinct local IDs across projects and keeps historical target snapshots and unmeasured targets separate');
+  await check(`(()=>{const state=window.getDomainState(), series=window.collectIndicatorSeries(state,window.__indicatorId), d=window.__indicatorDates, first=series.points.find(p=>p.nodeId==='indicator-early'), second=series.points.find(p=>p.nodeId==='indicator-eval-b');
+    return series.points.length===2&&first.value===78&&first.target===80&&first.date===d.today&&first.measurementDate===d.past&&first.time===Date.parse(state.records.find(r=>r.id===first.recordId).completedAt)&&second.target===90&&second.date===d.today&&series.plans.length===1&&series.plans[0].target===95&&!!document.querySelector('#indicator-trends canvas');
+  })()`, 'trend uses submission time for historical target and result pairs across projects and keeps pending goals separate');
+  await check(`(()=>{
+    const fixture=window.getDomainState();
+    const evaluation=fixture.records.find(record=>record.nodeId==='indicator-early');
+    const goal={...evaluation,id:'direct-goal-result',nodeId:window.__indicatorGoal,sourceSnapshot:{nodeType:'goal'}};
+    const paired=window.collectIndicatorSeries({...fixture,records:[goal,evaluation]},window.__indicatorId);
+    return paired.points.length===1&&paired.points[0].recordId===evaluation.id;
+  })()`, 'a submitted evaluation replaces the separate point for its linked goal on the same indicator');
+  await check(`(()=>{
+    const host=document.createElement('div');host.style.width='320px';document.body.append(host);
+    const proto=CanvasRenderingContext2D.prototype;
+    const originals={fillText:proto.fillText,arc:proto.arc};
+    const ticks=[], xlabels=[], markers=[];
+    proto.fillText=function(label,...args){(this.textAlign==='right'?ticks:xlabels).push(label);originals.fillText.call(this,label,...args);};
+    proto.arc=function(x,y,...args){markers.push([x,y]);originals.arc.call(this,x,y,...args);};
+    try {
+      const points=[{date:'2026-05-01',time:Date.parse('2026-05-01T10:00:00'),target:2.6,value:2.4},{date:'2026-05-01',time:Date.parse('2026-05-01T12:00:00'),target:2.9,value:2.6}];
+      const plans=[{date:'2026-05-09',target:23}];
+      window.paintIndicatorChart(host,{points,plans},{kind:'number'});
+      const aligned=markers.length===4&&markers[0][0]===markers[2][0]&&markers[1][0]===markers[3][0]&&markers[0][0]<markers[1][0]&&markers[0][1]!==markers[2][1];
+      const integerTicks=ticks.join(',')==='2,3';
+      const sameDay=xlabels.some(label=>label.includes('10:00'))&&xlabels.some(label=>label.includes('12:00'));
+      host.replaceChildren();
+      window.paintIndicatorChart(host,{points:[],plans},{kind:'number'});
+      return aligned&&integerTicks&&sameDay&&!host.querySelector('canvas');
+    }finally{Object.assign(proto,originals);host.remove();}
+  })()`, 'both lines share each submission coordinate and integer axes preserve fractional point positions');
   await send('Emulation.setDeviceMetricsOverride', {width: 390, height: 844, deviceScaleFactor: 1, mobile: false});
   await evaluate(`window.openIndicatorTrends(window.__indicatorId)`);
   await check(`(()=>{const sheet=document.querySelector('#indicator-trends .growth-sheet'),chart=sheet.querySelector('canvas');return chart.width>0&&chart.getBoundingClientRect().right<=sheet.getBoundingClientRect().right+1})()`, 'chart remains inside the narrow trend dialog');

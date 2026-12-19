@@ -1236,7 +1236,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.4 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.5 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -15054,23 +15054,31 @@ function bootPrototypeRuntime() {
   function collectIndicatorSeries(state, indicatorId) {
     const points = [], measuredGoals = /* @__PURE__ */ new Set(), measuredNodes = /* @__PURE__ */ new Set();
     for (const record of state.records || []) {
-      if (record.validated !== true || !["goal", "evaluate"].includes(record.sourceSnapshot?.nodeType))
+      const snapshot = record.sourceSnapshot;
+      if (record.validated !== true || !["goal", "evaluate"].includes(snapshot?.nodeType))
         continue;
+      const date = record.date;
+      if (!domainValidDate2(date))
+        continue;
+      const submittedAt = Date.parse(record.completedAt);
+      const time = Number.isFinite(submittedAt) ? submittedAt : Date.parse(date + "T00:00:00");
       for (const metric of record.metrics || []) {
         if (metric.indicatorId !== indicatorId || !Number.isFinite(metric.measurement?.value))
           continue;
-        const date = record.measurementDate || record.date;
         const target = indicatorTarget(metric.targetValue, metric.indicatorKind);
-        if (!domainValidDate2(date) || !target)
+        if (!target)
           continue;
         points.push({
           recordId: record.id,
           metricId: metric.id,
           projectId: record.projectId,
           nodeId: record.nodeId,
+          nodeType: snapshot.nodeType,
           title: record.title,
           projectTitle: record.sourceProjectSnapshot?.title,
           date,
+          time,
+          measurementDate: record.measurementDate,
           target: target.number,
           targetText: metric.targetValue,
           value: metric.measurement.value,
@@ -15079,11 +15087,13 @@ function bootPrototypeRuntime() {
           passed: metric.passed
         });
         measuredNodes.add(record.nodeId);
-        if (record.sourceSnapshot.cardPayload?.targetGoalId)
-          measuredGoals.add(record.sourceSnapshot.cardPayload.targetGoalId);
+        if (snapshot.nodeType === "evaluate" && snapshot.cardPayload?.targetGoalId) {
+          measuredGoals.add(snapshot.cardPayload.targetGoalId);
+        }
       }
     }
-    points.sort((a, b) => a.date.localeCompare(b.date));
+    const plotted = points.filter((point) => point.nodeType !== "goal" || !measuredGoals.has(point.nodeId));
+    plotted.sort((a, b) => a.time - b.time);
     const plans = [];
     const projects = new Map((state.projects || []).map((p) => [p.id, p]));
     for (const nodes of Object.values(state.nodesByProject || {})) {
@@ -15116,14 +15126,14 @@ function bootPrototypeRuntime() {
               target: target.number,
               targetText: metric.targetValue
             });
-            if (inherited)
+            if (goal)
               linkedPlans.add(goal.id);
           }
         }
       }
     }
     plans.sort((a, b) => a.date.localeCompare(b.date));
-    return { points, plans };
+    return { points: plotted, plans };
   }
   function earlyEvaluationTargets(state, sourceId, today, edges = []) {
     const project = (state.projects || []).find((p) => state.nodesByProject[p.id]?.some((n) => n.id === sourceId));
@@ -29104,16 +29114,15 @@ function bootPrototypeRuntime() {
     return Number(value.toFixed(2)).toString();
   }
   function paintIndicatorChart(container, series, indicator) {
-    const { points, plans } = series;
-    const dates = [...new Set([...points, ...plans].map((item) => item.date))].sort();
-    if (!dates.length) {
-      container.textContent = "\u8FD8\u6CA1\u6709\u76EE\u6807\u6216\u5B9E\u6D4B\u7ED3\u679C\u3002\u53EF\u4EE5\u5728\u76EE\u6807\u5361\u6216\u8BC4\u4F30\u5361\u91CC\u9009\u7528\u8FD9\u4E2A\u6307\u6807\u3002";
+    const { points } = series;
+    if (!points.length) {
+      container.textContent = "\u8FD8\u6CA1\u6709\u5DF2\u6253\u5361\u7684\u8BC4\u4F30\u7ED3\u679C\u3002\u63D0\u4EA4\u8BC4\u4F30\u540E\uFF0C\u76EE\u6807\u503C\u548C\u5B9E\u6D4B\u503C\u4F1A\u4E00\u8D77\u663E\u793A\u5728\u6253\u5361\u65F6\u95F4\u4E0A\u3002";
       return;
     }
     const canvas = document.createElement("canvas");
     canvas.className = "indicator-chart";
     canvas.setAttribute("role", "img");
-    canvas.setAttribute("aria-label", "\u5B9E\u6D4B\u4E3A\u5B9E\u7EBF\uFF0C\u76EE\u6807\u4E3A\u865A\u7EBF\u3002\u6BCF\u6B21\u6D4B\u91CF\u7684\u5177\u4F53\u6570\u503C\u89C1\u4E0B\u65B9\u660E\u7EC6\u3002");
+    canvas.setAttribute("aria-label", "\u6A2A\u8F74\u4E3A\u8BC4\u4F30\u6253\u5361\u65F6\u95F4\u3002\u5B9E\u6D4B\u4E3A\u5B9E\u7EBF\uFF0C\u76EE\u6807\u4E3A\u865A\u7EBF\u3002\u5177\u4F53\u6570\u503C\u89C1\u4E0B\u65B9\u660E\u7EC6\u3002");
     container.appendChild(canvas);
     const width = Math.max(260, canvas.clientWidth), height = 244, scale = window2.devicePixelRatio || 1;
     canvas.width = width * scale;
@@ -29122,56 +29131,63 @@ function bootPrototypeRuntime() {
     if (!ctx)
       return;
     ctx.scale(scale, scale);
-    const area = { left: 51, right: width - 25, top: 19, bottom: height - 30 };
-    const values = [...points.map((p) => p.value), ...points.map((p) => p.target), ...plans.map((p) => p.target)];
-    let min = indicator.kind === "number" ? Math.min(...values) : 0;
-    let max = indicator.kind === "number" ? Math.max(...values) : 100;
+    const values = points.flatMap((point) => [point.value, point.target]);
+    let min = indicator.kind === "number" ? Math.floor(Math.min(...values)) : 0;
+    let max = indicator.kind === "number" ? Math.ceil(Math.max(...values)) : 100;
     if (min === max) {
       min -= 1;
       max += 1;
     }
-    const time = (date) => Date.parse(date + "T00:00:00Z");
-    const start = time(dates[0]), span = time(dates.at(-1)) - start;
-    const x = (date) => area.left + (area.right - area.left) * (span ? (time(date) - start) / span : 0.5);
-    const y = (value) => area.bottom - (area.bottom - area.top) * (value - min) / (max - min);
+    const step2 = Math.max(1, Math.ceil((max - min) / 4));
+    const ticks = Array.from({ length: Math.ceil((max - min) / step2) + 1 }, (_, index) => min + index * step2);
+    max = ticks.at(-1);
+    const tickLabels = ticks.map((value) => String(value) + (indicator.unit === "%" ? "%" : ""));
     ctx.font = "11px sans-serif";
+    const axisWidth = Math.max(45, ...tickLabels.map((label) => ctx.measureText(label).width + 12));
+    const area = { left: Math.min(axisWidth, width / 3), right: width - 25, top: 19, bottom: height - 30 };
+    const first = points[0], last = points.at(-1), span = last.time - first.time;
+    const x = (time) => area.left + (area.right - area.left) * (span ? (time - first.time) / span : 0.5);
+    const y = (value) => area.bottom - (area.bottom - area.top) * (value - min) / (max - min);
     ctx.fillStyle = "#69563f";
     ctx.textAlign = "right";
-    for (let i = 0; i <= 4; i++) {
-      const value = min + (max - min) * i / 4;
+    for (const [index, value] of ticks.entries()) {
       ctx.strokeStyle = "#e8ddcb";
       ctx.beginPath();
       ctx.moveTo(area.left, y(value));
       ctx.lineTo(area.right, y(value));
       ctx.stroke();
-      ctx.fillText(indicatorNumber(value) + (indicator.unit === "%" ? "%" : ""), area.left - 6, y(value) + 4);
+      ctx.fillText(tickLabels[index], area.left - 6, y(value) + 4);
     }
     ctx.textAlign = "center";
-    const labels = dates.length === 1 ? dates : [dates[0], dates.at(-1)];
-    for (const date of labels)
-      ctx.fillText(date, Math.min(width - 35, x(date)), height - 7);
-    function draw2(items, field, color, dashed) {
+    const showClock = span && first.date === last.date;
+    const clock = (time) => new Date(time).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+    for (const point of span ? [first, last] : [first]) {
+      const label = showClock ? point.date.slice(5) + " " + clock(point.time) : point.date;
+      const margin = ctx.measureText(label).width / 2 + 4;
+      ctx.fillText(label, Math.max(margin, Math.min(width - margin, x(point.time))), height - 7);
+    }
+    function draw2(field, color, dashed) {
       ctx.strokeStyle = color;
       ctx.fillStyle = color;
       ctx.lineWidth = 2;
       ctx.setLineDash(dashed ? [5, 4] : []);
       ctx.beginPath();
-      items.forEach((item, index) => index ? ctx.lineTo(x(item.date), y(item[field])) : ctx.moveTo(x(item.date), y(item[field])));
+      points.forEach((item, index) => index ? ctx.lineTo(x(item.time), y(item[field])) : ctx.moveTo(x(item.time), y(item[field])));
       ctx.stroke();
       ctx.setLineDash([]);
-      for (const item of items) {
+      for (const item of points) {
         ctx.beginPath();
-        ctx.arc(x(item.date), y(item[field]), 4, 0, Math.PI * 2);
+        ctx.arc(x(item.time), y(item[field]), 4, 0, Math.PI * 2);
         ctx.fill();
       }
     }
-    draw2([...points, ...plans].sort((a, b) => a.date.localeCompare(b.date)), "target", "#aa6427", true);
-    draw2(points, "value", "#267364", false);
+    draw2("target", "#aa6427", true);
+    draw2("value", "#267364", false);
     canvas.onclick = (event) => {
       const rect = canvas.getBoundingClientRect();
       const px = (event.clientX - rect.left) * width / rect.width;
       const py = (event.clientY - rect.top) * height / rect.height;
-      const hit = points.map((point, i) => ({ i, distance: Math.hypot(px - x(point.date), py - y(point.value)) })).sort((a, b) => a.distance - b.distance)[0];
+      const hit = points.map((point, i) => ({ i, distance: Math.hypot(px - x(point.time), py - y(point.value)) })).sort((a, b) => a.distance - b.distance)[0];
       if (hit?.distance < 16) {
         const detail = document.getElementById("indicator-point-" + hit.i);
         detail?.scrollIntoView({ block: "nearest" });
@@ -29196,8 +29212,8 @@ function bootPrototypeRuntime() {
     const unit = indicator.unit ? " " + indicator.unit : "";
     const actual = (point) => escapeIslandText(indicatorNumber(point.value) + unit + (point.maxScore ? "\uFF08" + point.rawScore + "/" + point.maxScore + "\uFF09" : ""));
     const content = modal.querySelector("#indicator-trend-content");
-    content.innerHTML = '<p class="indicator-legend"><span>\u5B9E\u7EBF \xB7 \u5B9E\u6D4B</span><span>\u865A\u7EBF \xB7 \u76EE\u6807</span></p><div id="indicator-chart-host"></div>' + (series.points.length ? "<h3>\u8BC4\u4F30\u660E\u7EC6</h3><p>\u9009\u62E9\u4E00\u5230\u4E24\u6B21\u8BC4\u4F30\u53D1\u8D77\u590D\u76D8\u3002</p>" + series.points.map((point, index) => `<article class="growth-story-card indicator-point" id="indicator-point-${index}"><label><input type="checkbox" data-indicator-record="${escapeIslandText(point.recordId)}"> ${point.date} \xB7 ${actual(point)} \xB7 ${point.passed ? "\u5DF2\u8FBE\u6210" : "\u672A\u8FBE\u6210"}</label>
-      <p>${where(point)} \xB7 \u5F53\u65F6\u76EE\u6807 ${escapeIslandText(point.targetText)}</p>${growthAction("\u67E5\u770B\u539F\u8BC4\u4F30", "openDomainRecord(" + JSON.stringify(point.recordId) + ")", true)}</article>`).join("") + growthAction("\u7528\u6240\u9009\u8BC4\u4F30\u53D1\u8D77\u590D\u76D8", "openIndicatorReview(" + JSON.stringify(indicator.id) + ")") : "") + (series.plans.length ? "<h3>\u5C1A\u672A\u8BC4\u4F30\u7684\u76EE\u6807</h3>" + series.plans.map((plan) => `<article class="growth-story-card"><p>${plan.date} \xB7 ${where(plan)} \xB7 \u76EE\u6807 ${escapeIslandText(plan.targetText)}</p>${growthAction("\u67E5\u770B\u76EE\u6807\u5361", 'closeGrowthDialog("indicator-trends");jumpToDomainSource(' + JSON.stringify(plan.projectId) + "," + JSON.stringify(plan.nodeId) + ")", true)}</article>`).join("") : "") + '<div id="indicator-trend-error" role="alert"></div><div id="indicator-past-reviews"></div>';
+    content.innerHTML = '<p class="indicator-legend"><span>\u5B9E\u7EBF \xB7 \u5B9E\u6D4B</span><span>\u865A\u7EBF \xB7 \u76EE\u6807</span><span>\u6A2A\u8F74 \xB7 \u8BC4\u4F30\u6253\u5361\u65F6\u95F4</span></p><div id="indicator-chart-host"></div>' + (series.points.length ? "<h3>\u8BC4\u4F30\u660E\u7EC6</h3><p>\u9009\u62E9\u4E00\u5230\u4E24\u6B21\u8BC4\u4F30\u53D1\u8D77\u590D\u76D8\u3002</p>" + series.points.map((point, index) => `<article class="growth-story-card indicator-point" id="indicator-point-${index}"><label><input type="checkbox" data-indicator-record="${escapeIslandText(point.recordId)}"> ${point.date} \xB7 ${actual(point)} \xB7 ${point.passed ? "\u5DF2\u8FBE\u6210" : "\u672A\u8FBE\u6210"}</label>
+      <p>${where(point)} \xB7 \u5F53\u65F6\u76EE\u6807 ${escapeIslandText(point.targetText)}${point.measurementDate && point.measurementDate !== point.date ? " \xB7 \u5B9E\u9645\u6D4B\u91CF\u65E5 " + escapeIslandText(point.measurementDate) : ""}</p>${growthAction("\u67E5\u770B\u539F\u8BC4\u4F30", "openDomainRecord(" + JSON.stringify(point.recordId) + ")", true)}</article>`).join("") + growthAction("\u7528\u6240\u9009\u8BC4\u4F30\u53D1\u8D77\u590D\u76D8", "openIndicatorReview(" + JSON.stringify(indicator.id) + ")") : "") + (series.plans.length ? "<h3>\u5C1A\u672A\u8BC4\u4F30\u7684\u76EE\u6807</h3>" + series.plans.map((plan) => `<article class="growth-story-card"><p>${plan.date} \xB7 ${where(plan)} \xB7 \u76EE\u6807 ${escapeIslandText(plan.targetText)}</p>${growthAction("\u67E5\u770B\u76EE\u6807\u5361", 'closeGrowthDialog("indicator-trends");jumpToDomainSource(' + JSON.stringify(plan.projectId) + "," + JSON.stringify(plan.nodeId) + ")", true)}</article>`).join("") : "") + '<div id="indicator-trend-error" role="alert"></div><div id="indicator-past-reviews"></div>';
     paintIndicatorChart(content.querySelector("#indicator-chart-host"), series, indicator);
     renderIndicatorReviewHistory(indicator.id);
     return true;
