@@ -1,7 +1,6 @@
 // Search, scoped selection and email sharing for factual history.
 let historyManagementSession=null;
 const HISTORY_MAIL_MAX_ITEMS=50;
-const HISTORY_MAIL_MAX_MEDIA=10;
 const historyKindNames={focus:'专注记录',observation:'观察与发现',record:'执行与尝试',journal:'每日随记',week:'每周回看',principle:'个人行为规范',highlight:'生活收藏',achievement:'成果档案',collection:'从记录收藏',inquiry:'古籍寻答'};
 const historyStatusNames={passed:'已验收通过',unmet:'评估未达成',attempted:'真实尝试',manual:'手动荣誉档案',legacy:'历史未核验',draft:'草稿',recorded:'已记录'};
 function currentHistoryEntries(){return historyEntries(getDomainState(),window.NOTE_STATE,window.ACHIEVEMENT_STATE);}
@@ -74,19 +73,16 @@ function buildHistoryMailDraft(entries){
   entries.forEach((e,idx)=>{
     const kindLabel=historyKindNames[e.kind]||'成长记录';
     const statusLabel=historyStatusNames[e.status]||'';
-    const header=(idx+1)+'. 【'+e.date+' · '+kindLabel+(statusLabel?' · '+statusLabel:'')+'】'+String(e.title||'未命名记录').slice(0,100);
+    const header=(idx+1)+'. 【'+e.date+' · '+kindLabel+(statusLabel?' · '+statusLabel:'')+'】'+String(e.title||'未命名记录');
     lines.push(header);
     const bodyText=String(e.body||'').trim();
-    if(bodyText)lines.push('   '+bodyText.replace(/\r?\n+/g,'\n   ').slice(0,360));
+    if(e.kind==='record')lines.push(...mailExecutionRecordLines(e.data));
+    else if(bodyText)lines.push('   '+bodyText.replace(/\r?\n/g,'\n   '));
     const entryMedia=collectionMedia([e]);
-    if(entryMedia.length)lines.push('   📎 附件（'+entryMedia.length+' 份）：'+entryMedia.map(m=>m.name).slice(0,4).join('、'));
+    if(e.kind!=='record'&&entryMedia.length)lines.push('   📎 附件（'+entryMedia.length+' 份）：'+entryMedia.map(m=>m.name).join('、'));
     lines.push('');
   });
-  const allMedia=collectionMedia(entries);
-  const media=allMedia.slice(0,HISTORY_MAIL_MAX_MEDIA);
-  if(allMedia.length>HISTORY_MAIL_MAX_MEDIA){
-    lines.push('（提示：本次记录共含 '+allMedia.length+' 份原件，邮件自动附带前 '+HISTORY_MAIL_MAX_MEDIA+' 份，可在下方自由增删。）');
-  }
+  const media=collectionMedia(entries);
   return {
     dialogTitle:'📮 编辑成长记录邮件并发送给'+parentLabel,
     category:'share',
@@ -101,8 +97,8 @@ function composeMailFromHistoryKeys(keys){
   if(!list.length){showIslandToast('请先勾选要发送给爸爸妈妈的记录。');return false;}
   if(list.length>HISTORY_MAIL_MAX_ITEMS){showIslandToast('单封邮件最多分享 '+HISTORY_MAIL_MAX_ITEMS+' 条记录，请缩小筛选或分批发送。');return false;}
   const all=currentHistoryEntries();
-  const entries=list.map(key=>all.find(e=>e.key===key)).filter(Boolean);
-  if(!entries.length){showIslandToast('所选记录暂时找不到，请重新打开列表后再选。');return false;}
+  const entries=list.map(key=>all.find(e=>e.key===key));
+  if(entries.some(entry=>!entry)){showIslandToast('有选中的记录已变化，请重新打开列表后再选。');return false;}
   entries.sort((a,b)=>String(b.date).localeCompare(String(a.date))||a.key.localeCompare(b.key));
   const draft=buildHistoryMailDraft(entries);
   closeGrowthDialog('growth-history-dialog');

@@ -12489,6 +12489,46 @@ function projectTimelineCells(project,nodes,records,range){
 
 
 
+function mailRecordStatus(record) {
+  if (record.validated === true) return record.goalAchieved === false || record.outcome === 'unmet' ? '未达标' : '已达标';
+  return record.outcome === 'attempted' ? '真实尝试' : '历史未核验';
+}
+
+function mailExecutionRecordLines(record, nodes = []) {
+  const snapshot = record.sourceSnapshot?.cardPayload;
+  const plan = snapshot || nodes.find(node => node.id === record.nodeId)?.cardPayload || {};
+  const fieldValue = value => typeof value === 'boolean' ? (value ? '是' : '否') : String(value ?? '');
+  const measurement = record.measurementDate;
+  const planned = domainRecordPlanDate(record);
+  const focus = Number(record.focusSeconds) || 0;
+  const minutes = Math.floor(focus / 60);
+  const seconds = focus % 60;
+  return [
+    ...(domainValidDate(planned) && planned !== record.date ? ['  计划日：' + planned] : []),
+    ...(domainValidDate(measurement) && measurement !== record.date ? ['  实际测量日：' + measurement] : []),
+    ...(focus > 0 ? ['  专注：' + minutes + ' 分钟' + (seconds ? ' ' + seconds + ' 秒' : '')] : []),
+    ...(record.metrics || []).map(metric => {
+      const actual = metric.measurement?.value ?? metric.actual;
+      const unit = metric.unit || '';
+      const target = String(metric.targetValue ?? metric.target ?? '');
+      const score = Number.isFinite(metric.measurement?.maxScore) ? '（原始得分 ' + metric.measurement.rawScore + '/' + metric.measurement.maxScore + '）' : '';
+      return '  指标 ' + metric.name + '：实测 ' + (actual === '' || actual == null ? '未填' : actual + (metric.measurement ? unit : '')) +
+        score + (target ? '，目标 ' + target + (target.endsWith(unit) ? '' : unit) : '') +
+        (typeof metric.passed === 'boolean' ? (metric.passed ? '（达标）' : '（未达标）') : '');
+    }),
+    ...Object.entries(record.checklistResults || {}).map(([id, value]) => '  清单 ' + (plan.checklist?.find(item => item.id === id)?.title || id) + '：' + (value ? '已完成' : '未完成')),
+    ...Object.entries(record.customFieldValues || {}).map(([key, value]) => '  ' + (plan.customFieldsSchema?.find(field => field.key === key)?.label || key) + '：' + fieldValue(value)),
+    ...(record.improvementList || []).map(item => '  下一步：' + item.actionItem),
+    ...(record.assessmentErrors || []).map(message => '  尚待完善：' + message),
+    ...(record.reflection ? ['  心得：' + String(record.reflection).replace(/\r?\n/g, '\n  ')] : []),
+    ...((record.media || []).length ? ['  附件：' + record.media.map(item => item.name || '未命名原件').join('、')] : [])
+  ];
+}
+
+function mailReportMedia(media) {
+  return [...new Map(media.filter(item => item?.path).map(item => [item.path, item])).values()];
+}
+
 const mailCategoryMeta = {
   bounty: { icon: '⚔️', label: '悬赏契约往来' },
   principle: { icon: '📜', label: '行为规范与家风' },
@@ -12619,22 +12659,42 @@ function ensureMailboxOnState(state) {
   return state.growth.mailbox;
 }
 
-function composeMailMessage(state, input, at = new Date().toISOString()) {
-  const box = ensureMailboxOnState(state);
+function mailDraftContent(input) {
   const subject = String(input.subject || '').trim();
   const body = String(input.body || '').trim();
-  const media = Array.isArray(input.media) ? input.media.filter(m => m && m.path) : [];
+  const media = Array.isArray(input.media) ? mailReportMedia(input.media) : [];
   if (!subject || subject.length > 120) throw Error('请填写 1～120 字的邮件主题。');
   if (!body && !media.length) throw Error('请写几句话，或附带照片、视频或录音后再发信。');
+  const displaySubject = subject.replace(/\s*\[YI-[A-Z]+:[^\]]+\]/gi, '').trim() || subject;
+  return {subject,displaySubject,body,media};
+}
+
+function reviseQueuedMailMessage(state, id, input, at = new Date().toISOString()) {
+  const box = ensureMailboxOnState(state);
+  const message = box.messages.find(item => item.id === id);
+  if (!message || message.direction !== 'outbound' || !['queued', 'failed'].includes(message.status)) throw Error('邮件状态已变化，请重新打开。');
+  const {subject,displaySubject,body,media} = mailDraftContent(input);
+  const thread = box.threads.find(item => item.id === message.threadId);
+  if (!thread) throw Error('找不到邮件会话，请重新打开亲子信箱。');
+  Object.assign(message,{subject:buildTaggedMailSubject(subject,{bountyId:message.bountyId}),displaySubject,body,media,status:'queued',errorMessage:''});
+  if (input.from) message.from = input.from;
+  if (input.to) message.to = input.to;
+  thread.updatedAt = at;
+  return {thread,message};
+}
+
+function composeMailMessage(state, input, at = new Date().toISOString()) {
+  const {subject,displaySubject,body,media} = mailDraftContent(input);
+  const box = ensureMailboxOnState(state);
   const category = normalizeMailCategory(input.category);
   const bountyId = String(input.bountyId || '').trim();
-  const sourceRefs = Array.isArray(input.sourceRefs) ? input.sourceRefs.slice(0, 20) : [];
+  const sourceRefs = Array.isArray(input.sourceRefs) ? [...input.sourceRefs] : [];
   let thread = input.threadId ? box.threads.find(t => t.id === input.threadId) : null;
   if (!thread && bountyId) thread = box.threads.find(t => t.bountyId === bountyId);
   if (!thread) {
     thread = {
       id: domainId('mail-thread'),
-      subject: subject.replace(/\s*\[YI-[A-Z]+:[^\]]+\]/gi, '').trim() || subject,
+      subject: displaySubject,
       category,
       bountyId: bountyId || '',
       createdAt: at,
@@ -12666,7 +12726,7 @@ function composeMailMessage(state, input, at = new Date().toISOString()) {
     senderName: String(input.senderName || '小岛民').trim(),
     recipientName: String(input.recipientName || '爸爸妈妈').trim(),
     subject: taggedSubject,
-    displaySubject: subject.replace(/\s*\[YI-[A-Z]+:[^\]]+\]/gi, '').trim() || subject,
+    displaySubject,
     body,
     date: domainDate(new Date(at)),
     createdAt: at,
@@ -17068,22 +17128,23 @@ async function mailUint8ToBase64(bytes) {
 }
 async function buildRelayAttachmentPayloads(mediaList = []) {
   const out = [];
-  for (const m of mediaList || []) {
-    if (!m || !m.path) continue;
-    const item = { id: m.id || '', name: m.name || 'attachment', mime: m.mime || m.type || 'application/octet-stream', size: Number(m.size || 0) };
-    if (typeof window.__readIslandAttachment === 'function' && item.size <= 15 * 1024 * 1024) {
-      try {
-        const buf = await window.__readIslandAttachment(m.path);
-        item.contentBase64 = await mailUint8ToBase64(new Uint8Array(buf));
-      } catch {}
-    }
-    out.push(item);
+  const limit = 15 * 1024 * 1024;
+  for (const m of mailReportMedia(mediaList)) {
+    const name = m.name || '未命名原件';
+    if (Number(m.size) > limit) throw Error('附件「' + name + '」超过 15 MB。请在亲子信箱编辑邮件，移除该附件或换用较小的文件。');
+    let bytes;
+    try { bytes = new Uint8Array(await window.__readIslandAttachment(m.path)); }
+    catch { throw Error('无法读取附件「' + name + '」。请在亲子信箱编辑邮件，重新添加原件。'); }
+    if (bytes.byteLength > limit) throw Error('附件「' + name + '」超过 15 MB。请在亲子信箱编辑邮件，移除该附件或换用较小的文件。');
+    if (!bytes.byteLength) throw Error('附件「' + name + '」内容为空。请在亲子信箱编辑邮件，重新添加原件。');
+    const mime = m.mime || (String(m.type).includes('/') ? m.type : 'application/octet-stream');
+    out.push({id:m.id||'', name, mime, size:bytes.byteLength, contentBase64:await mailUint8ToBase64(bytes)});
   }
   return out;
 }
 async function dispatchLocalMailMessage(localMessageId) {
   const state = getDomainState(), box = familyMailboxState(), msg = box.messages.find(m => m.id === localMessageId);
-  if (!msg) return false;
+  if (!msg || !['queued', 'failed'].includes(msg.status)) return false;
   const bridge = familyMailRelayBridge(), cfg = familyMailConfig();
   if (!bridge || typeof bridge.send !== 'function' || !cfg.configured) {
     markMailSendResult(state, localMessageId, { ok: false, error: '尚未配置自建邮件中继地址或收发邮箱，邮件已安全暂存本地，请配置后点「重试发送」。' });
@@ -17096,19 +17157,24 @@ async function dispatchLocalMailMessage(localMessageId) {
   msg.to = msg.to || cfg.parentEmail;
   notifyIslandStateChanged();
   refreshOpenMailViews();
-  const attachments = await buildRelayAttachmentPayloads(msg.media);
-  const res = await bridge.send({
-    messageId: msg.id,
-    threadId: msg.threadId,
-    inReplyTo: msg.inReplyTo || undefined,
-    from: msg.from,
-    to: msg.to,
-    subject: msg.subject,
-    text: msg.body,
-    category: msg.category,
-    metadata: msg.metadata || {},
-    attachments
-  });
+  let res;
+  try {
+    const attachments = await buildRelayAttachmentPayloads(msg.media);
+    res = await bridge.send({
+      messageId: msg.id,
+      threadId: msg.threadId,
+      inReplyTo: msg.inReplyTo || undefined,
+      from: msg.from,
+      to: msg.to,
+      subject: msg.subject,
+      text: msg.body,
+      category: msg.category,
+      metadata: msg.metadata || {},
+      attachments
+    });
+  } catch (error) {
+    res = {ok:false, error:error?.message || '中继服务未响应。'};
+  }
   markMailSendResult(state, localMessageId, res);
   if (res && res.ok) {
     if (msg.bountyId && msg.action === 'submit') {
@@ -17189,6 +17255,7 @@ function openComposeFamilyMail(preset = {}) {
   const cfg = familyMailConfig();
   familyMailDraft = {
     id: domainId('mail-draft'),
+    existingMessageId: preset.existingMessageId || '',
     threadId: preset.threadId || '',
     inReplyTo: preset.inReplyTo || '',
     bountyId: preset.bountyId || '',
@@ -17207,10 +17274,10 @@ function openComposeFamilyMail(preset = {}) {
     cfgBanner
     + '<div class="growth-two-col">'
     + '<label class="growth-field">信件主题<input id="family-mail-subject" type="text" maxlength="120" value="' + escapeIslandText(familyMailDraft.subject) + '" placeholder="例如：今天学会的新本领 / 悬赏交卷啦"></label>'
-    + '<label class="growth-field">信件分类<select id="family-mail-category">' + Object.entries(mailCategoryMeta).map(([k, v]) => '<option value="' + k + '"' + (familyMailDraft.category === k ? ' selected' : '') + '>' + escapeIslandText(v.icon + ' ' + v.label) + '</option>').join('') + '</select></label>'
+    + '<label class="growth-field">信件分类<select id="family-mail-category"'+(familyMailDraft.existingMessageId?' disabled':'')+'>' + Object.entries(mailCategoryMeta).map(([k, v]) => '<option value="' + k + '"' + (familyMailDraft.category === k ? ' selected' : '') + '>' + escapeIslandText(v.icon + ' ' + v.label) + '</option>').join('') + '</select></label>'
     + '</div>'
     + growthInput('family-mail-body', '想和爸爸妈妈说的话（不会打字可以直接在下面录语音或拍照片）', familyMailDraft.body)
-    + '<section class="mail-compose-media"><h4>🎙️ 附带照片、视频或语音（选填）</h4>' + mediaPickerControls('mail', 'image/*,video/*,audio/*') + '<div id="family-mail-draft-media"></div></section>'
+    + '<section class="mail-compose-media"><h4>🎙️ 附带照片、视频或语音（选填）</h4><p class="growth-muted">单个附件最多 15 MB。可在下方查看和调整本次实际随信发送的文件。</p>' + mediaPickerControls('mail', 'image/*,video/*,audio/*') + '<div id="family-mail-draft-media"></div></section>'
     + '<p id="family-mail-error" role="alert"></p>'
     + '<div class="mail-compose-actions">'
     + growthAction('📮 经邮件中继真实发送', 'submitComposeFamilyMail()')
@@ -17228,7 +17295,7 @@ async function submitComposeFamilyMail(saveOnly = false) {
   const body = document.getElementById('family-mail-body')?.value || '';
   let created;
   try {
-    created = composeMailMessage(getDomainState(), {
+    const input = {
       threadId: familyMailDraft.threadId,
       inReplyTo: familyMailDraft.inReplyTo,
       bountyId: familyMailDraft.bountyId,
@@ -17242,7 +17309,10 @@ async function submitComposeFamilyMail(saveOnly = false) {
       body,
       media: familyMailDraft.media || [],
       sourceRefs: familyMailDraft.sourceRefs || []
-    });
+    };
+    if(familyMailDraft.existingMessageId){
+      created=reviseQueuedMailMessage(getDomainState(),familyMailDraft.existingMessageId,input);
+    }else created=composeMailMessage(getDomainState(),input);
   } catch (error) {
     const err = document.getElementById('family-mail-error');
     if (err) err.textContent = error.message;
@@ -17257,8 +17327,14 @@ async function submitComposeFamilyMail(saveOnly = false) {
     refreshOpenMailViews();
     return created.message;
   }
-  await dispatchLocalMailMessage(created.message.id);
+  const sent=await dispatchLocalMailMessage(created.message.id);
+  if(!sent)openFamilyMailbox('all',created.thread.id);
   return created.message;
+}
+function editQueuedFamilyMail(id) {
+  const message=familyMailboxState().messages.find(item=>item.id===id);
+  if(!message||!['queued','failed'].includes(message.status))return false;
+  return openComposeFamilyMail({...message,subject:message.displaySubject||message.subject,existingMessageId:id,dialogTitle:'编辑待发送邮件'});
 }
 function openParentMailFormatGuide() {
   const cfg = familyMailConfig();
@@ -17369,6 +17445,7 @@ function renderFamilyMailboxBody() {
           + (m.errorMessage ? '<p class="batch-error">' + escapeIslandText(m.errorMessage) + '</p>' : '')
           + ((m.media || []).length ? '<div class="mailbox-msg-media">' + m.media.map(f => growthAction('📎 ' + f.name, 'openDomainMedia(' + JSON.stringify(f.id) + ')', true)).join('') + '</div>' : '')
           + '<div class="mailbox-msg-actions">'
+          + (['queued', 'failed'].includes(m.status) ? growthAction('编辑邮件', 'editQueuedFamilyMail(' + JSON.stringify(m.id) + ')', true) : '')
           + (['queued', 'failed'].includes(m.status) ? growthAction('🔄 经中继发送 / 重试', 'dispatchLocalMailMessage(' + JSON.stringify(m.id) + ')') : '')
           + (canCreateBounty ? growthAction('⚔️ 收到悬赏来信 · 生成契约并揭榜', 'adoptBountyProposalFromMail(' + JSON.stringify(m.id) + ')') : '')
           + (canAdoptPrinciple ? growthAction('🤝 同意规范约定 · 收进考察期', 'adoptPrincipleProposalFromMail(' + JSON.stringify(m.id) + ')') : '')
@@ -17395,11 +17472,12 @@ function saveBountyChildSummary(value) {
   b.childSummary = String(value || '');
   notifyIslandStateChanged();
 }
-function bountyLinkedProject(bounty) {
+function bountyLinkedProject(bounty, includeRemoved = false) {
   if (!bounty) return null;
   const projects = getDomainState().projects || [];
-  return (bounty.linkedProjectId && projects.find(p => p.id === bounty.linkedProjectId && !p.moduleRemoved))
-    || projects.find(p => p.sourceBountyId === bounty.id && !p.moduleRemoved)
+  const eligible = project => includeRemoved || !project.moduleRemoved;
+  return (bounty.linkedProjectId && projects.find(p => p.id === bounty.linkedProjectId && eligible(p)))
+    || projects.find(p => p.sourceBountyId === bounty.id && eligible(p))
     || null;
 }
 function createProjectForBounty(bountyId, openWizard = true) {
@@ -17498,9 +17576,9 @@ function unlinkProjectFromBounty(bountyId) {
 function bountyPeriodRecords(bounty) {
   if (!bounty) return [];
   const state = getDomainState();
-  const linked = bountyLinkedProject(bounty);
-  if (linked) {
-    return (state.records || []).filter(r => r && r.projectId === linked.id && !r.bountyId);
+  const projectId = bountyLinkedProject(bounty, true)?.id || bounty.linkedProjectId;
+  if (projectId) {
+    return (state.records || []).filter(r => r && r.projectId === projectId && !r.bountyId);
   }
   const otherBountyProjectIds = new Set();
   for (const other of state.bounties || []) {
@@ -17511,32 +17589,72 @@ function bountyPeriodRecords(bounty) {
   }
   const start = bounty.acceptedDate || bounty.createdDate || domainDate();
   const end = bounty.endDate || domainDate();
-  const all = (state.records || []).filter(r => r && !r.bountyId && (!r.projectId || !otherBountyProjectIds.has(r.projectId)) && r.date >= start && r.date <= (domainDate() > end ? domainDate() : end));
-  const matching = bounty.pavilionId ? all.filter(r => r.pavilionId === bounty.pavilionId) : all;
-  return matching.length ? matching : all;
+  return (state.records || []).filter(r => r && !r.bountyId && !otherBountyProjectIds.has(r.projectId) &&
+    (!bounty.pavilionId || r.pavilionId === bounty.pavilionId) && r.date >= start && r.date <= end && r.date <= domainDate());
+}
+function projectExecutionMailReport(project, records, evidence = []) {
+  const state = getDomainState();
+  const progress = project ? computeProjectProgressAndStatus(project) : null;
+  const nodes = project ? (state.nodesByProject?.[project.id] || []) : [];
+  const evalNodes = nodes.filter(node => ['evaluate','goal'].includes(node.nodeType) && node.status !== 'archived');
+  records = [...records].sort((a,b) => String(a.date||'').localeCompare(String(b.date||'')) || String(a.completedAt||'').localeCompare(String(b.completedAt||'')));
+  const evalRecords = records.filter(r => r.validated === true && (['evaluate','goal'].includes(r.sourceSnapshot?.nodeType) ||
+    evalNodes.some(node => node.id === r.nodeId) || typeof r.goalAchieved === 'boolean'));
+  const goalResults = new Map();
+  for (const record of evalRecords) {
+    const evaluation = evalNodes.find(node => node.id === record.nodeId);
+    const goalId = record.sourceSnapshot?.cardPayload?.targetGoalId ?? evaluation?.cardPayload?.targetGoalId;
+    goalResults.set(goalId || record.nodeId || record.id, record);
+  }
+  const assessed = new Set(evalRecords.map(record=>record.nodeId));
+  const linkedGoals = new Set(evalNodes.filter(node=>node.nodeType==='evaluate').map(node=>node.cardPayload?.targetGoalId).filter(Boolean));
+  const pendingGoals = evalNodes.filter(node => !assessed.has(node.id) && !goalResults.has(node.id) && !linkedGoals.has(node.id));
+  const currentResults = [...goalResults.values()];
+  const unmet = currentResults.filter(record => mailRecordStatus(record) === '未达标').length;
+  const pending = pendingGoals.length;
+  const goalSummary = currentResults.length || pending
+    ? (currentResults.length-unmet) + ' 项达标 · ' + unmet + ' 项未达标 · ' + pending + ' 张卡待评估'
+    : '尚未提交目标评估';
+  const totalMinutes = Math.floor(records.reduce((s, r) => s + (Number(r.focusSeconds) || 0), 0) / 60);
+  const passedCount = records.filter(r => mailRecordStatus(r) === '已达标').length;
+  const media = mailReportMedia([...evidence, ...records.flatMap(r => r.media || [])]);
+  const projectEnded = !!(project && (['archived','ended','done'].includes(progress?.key) || (domainValidDate(project.endDate) && domainDate() > project.endDate)));
+  return {project,progress,nodes,records,evalRecords,pendingGoals,goalSummary,totalMinutes,passedCount,media,projectEnded};
 }
 function bountyProjectExecutionReport(bounty) {
+  return projectExecutionMailReport(bountyLinkedProject(bounty,true),bountyPeriodRecords(bounty),bounty?.evidence||[]);
+}
+function projectMailReportLines(report) {
+  const {project,progress,records,nodes,evalRecords,pendingGoals,media} = report;
+  const assessment = new Set(evalRecords);
+  const recordLine = (record,index) => (index+1) + '. ' + (record.date || '日期未记录') + ' 《' +
+    (record.title || record.sourceSnapshot?.title || '打卡记录') + '》（' + mailRecordStatus(record) + '）';
+  return [
+    ...(project ? ['- 项目：《' + project.title + '》 · ' + progress.status,
+      ...(progress.planStartDate && progress.planEndDate ? ['- 规划周期：' + progress.planStartDate + ' ～ ' + progress.planEndDate + '（' + progress.planDays + ' 天）'] : []),
+      '- 节点验收：' + progress.progress + '% · ' + progress.completedNodesCount + '/' + progress.totalNodesCount + '；计划实例：' + progress.completedInstances + '/' + progress.totalInstances +
+        (progress.supersededInstances ? '；复评已替代 ' + progress.supersededInstances + ' 项旧评估' : '')] : []),
+    '- 汇总执行记录：' + records.length + ' 条（达标 ' + report.passedCount + ' 条，累计专注 ' + report.totalMinutes + ' 分钟，关联原件 ' + media.length + ' 份）',
+    '', '【目标达成情况】', report.goalSummary,
+    ...evalRecords.map((record,index) => recordLine(record,index)),
+    ...pendingGoals.map(node => '- 待评估：《' + node.title + '》' + (node.plannedDate ? ' · 计划 ' + node.plannedDate : '')),
+    ...(records.length ? ['', '【项目执行记录明细】', ...records.flatMap((record,index) =>
+      [recordLine(record,index) + (assessment.has(record) ? ' · 目标评估' : ''), ...mailExecutionRecordLines(record,nodes), ''])] : []),
+    ...(media.length ? ['【记录关联的原件】', ...media.map((item,index) => (index+1) + '. ' + (item.name || '未命名原件')), ''] : [])
+  ];
+}
+function openProjectCompletionMail(projectId) {
   const state = getDomainState();
-  const project = bountyLinkedProject(bounty);
-  const progress = project && typeof computeProjectProgressAndStatus === 'function' ? computeProjectProgressAndStatus(project) : null;
-  const records = bountyPeriodRecords(bounty);
-  const nodes = project ? (state.nodesByProject?.[project.id] || []) : [];
-  const evalNodes = nodes.filter(n => n && (n.nodeType === 'evaluate' || n.nodeType === 'goal'));
-  const evalRecords = records.filter(r => r.validated === true && (r.sourceSnapshot?.nodeType === 'evaluate' || evalNodes.some(n => n.id === r.nodeId && n.nodeType === 'evaluate') || typeof r.goalAchieved === 'boolean'));
-  const reviewRecords = records.filter(r => r.validated === true && (r.sourceSnapshot?.nodeType === 'review' || nodes.some(n => n.id === r.nodeId && n.nodeType === 'review')));
-  const latestEval = evalRecords.length ? evalRecords[evalRecords.length - 1] : null;
-  const goalOutcome = latestEval ? (latestEval.goalAchieved === true ? 'achieved' : 'unmet') : 'pending';
-  const totalMinutes = Math.floor(records.reduce((s, r) => s + (Number(r.focusSeconds) || 0), 0) / 60);
-  const passedCount = records.filter(r => r.validated === true && r.goalAchieved !== false && r.outcome !== 'unmet').length;
-  const seenPaths = new Set();
-  const media = [];
-  for (const m of [...(bounty?.evidence || []), ...records.flatMap(r => r.media || [])]) {
-    if (!m || !m.path || seenPaths.has(m.path)) continue;
-    seenPaths.add(m.path);
-    media.push(m);
-  }
-  const projectEnded = !!(project && (project.isArchived || project.status === 'ended' || progress?.complete || (domainValidDate(project.endDate) && domainDate() > project.endDate)));
-  return { project, progress, records, evalNodes, evalRecords, latestEval, goalOutcome, reviewRecords, totalMinutes, passedCount, media, projectEnded };
+  const project = state.projects.find(item => item.id === projectId);
+  if (!project) return false;
+  const report = projectExecutionMailReport(project,state.records.filter(record => record.projectId === project.id && !record.bountyId));
+  closeGrowthDialog('project-archive-bridge');
+  return openComposeFamilyMail({
+    category:'share', dialogTitle:'📮 把项目汇总寄给爸爸妈妈',
+    subject:'项目成长汇总：《' + project.title + '》',
+    body:['爸爸妈妈好！','和你们分享我在这个项目里的收获。','',...projectMailReportLines(report)].join('\n'),
+    media:report.media, sourceRefs:report.records.map(record=>({kind:'record',id:record.id,date:record.date}))
+  });
 }
 function submitBountySummaryEmail() {
   return openBountySubmissionMail();
@@ -17545,42 +17663,25 @@ function openBountySubmissionMail() {
   const b = window.BOUNTY_STATE;
   if (!b) return false;
   const report = bountyProjectExecutionReport(b);
-  const summary = String(b.childSummary || document.getElementById('bounty-child-summary-input')?.value || '').trim();
+  const summary = String(document.getElementById('bounty-child-summary-input')?.value ?? b.childSummary ?? '').trim();
   if (!report.media.length && !summary && !report.records.length) {
     showIslandToast('请先在关联项目中完成任务打卡，或上传实测物证、写几句成果总结，再汇总发给家长哦！');
     return false;
   }
   const pavName = (PAVILION_META[b.pavilionId]?.name) || b.pavilionLabel || '修身阁';
-  const goalLines = [];
-  if (report.evalRecords.length) {
-    for (const er of report.evalRecords) {
-      const tag = er.goalAchieved === true ? '✅ 已达标' : '❌ 未达标';
-      const metricSummary = (er.metrics || []).map(m => `${m.name}：实测 ${m.actual || '未填'} / 目标 ${m.targetValue || m.target || ''}${m.passed ? '（✓）' : '（未达）'}`).join('；');
-      goalLines.push(`- ${er.date}《${er.title || '目标评估'}》：${tag}${metricSummary ? '（' + metricSummary + '）' : ''}${er.reflection ? ' — ' + String(er.reflection).slice(0, 80) : ''}`);
-    }
-  } else if (report.project) {
-    goalLines.push('- 关联项目尚未提交目标评估节点记录（请参考下方执行记录核验）');
-  }
-  const recLines = report.records.slice(-15).map(r => '- ' + r.date + ' ' + r.title + (r.validated ? ((r.goalAchieved === false || r.outcome === 'unmet') ? '（评估未达成）' : '（已验收' + (r.focusSeconds ? ' · ' + Math.round(r.focusSeconds / 60) + '分钟' : '') + '）') : '（真实尝试）') + (r.reflection ? '：' + String(r.reflection).slice(0, 70) : ''));
-  const today = domainDate();
-  const isDue = today >= (b.endDate || today) || report.projectEnded;
   const existingThread = familyMailboxState().threads.find(t => t.bountyId === b.id);
   const bodyLines = [
     '爸爸妈妈好！',
-    (report.project
-      ? `我已完成悬赏关联项目《${report.project.title}》（${pavName}），现把全部项目执行记录与目标达成情况汇总发给你们核验：`
-      : (isDue ? '契约时间已到（' + (b.acceptedDate || b.createdDate) + ' ～ ' + b.endDate + '），我把这次悬赏挑战的全部成果汇总发给你们核验：' : '我完成了这次悬赏挑战《' + b.title + '》（原定到期 ' + b.endDate + '），把成果汇总发给你们核验：')),
+    '我把这次悬赏挑战的执行记录和目标评估汇总发给你们核验。',
     '',
     '【契约与关联项目】',
     '- 悬赏主题：' + b.title,
     '- 所属场馆：' + pavName,
-    ...(report.project ? ['- 关联项目：《' + report.project.title + '》（节点验收 ' + (report.progress?.progress ?? 0) + '% · ' + (report.progress?.completedNodesCount ?? 0) + '/' + (report.progress?.totalNodesCount ?? 0) + ' 节点）'] : []),
+    ...(b.endDate ? ['- 契约日期：' + (b.acceptedDate || b.createdDate || '未记录') + ' ～ ' + b.endDate] : []),
     '- 验收标准：' + b.criteria,
     '- 约定心愿奖励：' + (b.reward || '共同约定'),
-    '- 汇总执行记录：' + report.records.length + ' 条（达标 ' + report.passedCount + ' 条，累计专注 ' + report.totalMinutes + ' 分钟，附带物证 ' + report.media.length + ' 份）',
-    ...(goalLines.length ? ['', '【目标达成情况】', ...goalLines] : []),
     ...(summary ? ['', '【我的成果总结】', summary] : []),
-    ...(recLines.length ? ['', '【项目执行记录明细】', ...recLines] : []),
+    ...projectMailReportLines(report),
     '',
     '请爸爸妈妈审阅后直接回复这封邮件（请保留主题中的 [YI-BOUNTY:...] 标识）：',
     '1. 若核验已达标：回复鼓励寄语（可写一行“奖励：xxx”明确奖励），我会把悬赏标记为「已达标」，等真实收到奖励后再发信确认「奖励已收到」完结本次契约；',
@@ -17594,7 +17695,8 @@ function openBountySubmissionMail() {
     action: 'submit',
     subject: '悬赏成果汇总请核验：' + b.title,
     body: bodyLines.join('\n'),
-    media: [...report.media]
+    media: report.media,
+    sourceRefs: report.records.map(record=>({kind:'record',id:record.id,date:record.date}))
   });
 }
 function acceptBountyAndComposeMail() {
@@ -17895,11 +17997,9 @@ function renderBountyMailPanel() {
     const pavName = (PAVILION_META[pavId]?.name) || b.pavilionLabel || '修身阁';
     if (report.project) {
       const p = report.project, prog = report.progress;
-      const evalBadge = report.goalOutcome === 'achieved' ? '🏁 目标评估：✅ 已达标'
-        : report.goalOutcome === 'unmet' ? '🏁 目标评估：❌ 未达标'
-        : '🏁 目标评估：⏳ 待评估';
-      const pStateLabel = p.isArchived ? '已归档' : ({ paused: '已暂停', ended: '已结束' }[p.status] || '进行中');
-      const pSpanText = p.startDate && p.endDate ? (p.startDate + ' ～ ' + p.endDate) : '待脑图排期';
+      const evalBadge = escapeIslandText('🏁 ' + report.goalSummary);
+      const pStateLabel = p.moduleRemoved ? '所属模块已删除' : prog.status;
+      const pSpanText = prog.planStartDate && prog.planEndDate ? (prog.planStartDate + ' ～ ' + prog.planEndDate) : '待脑图排期';
       projGuide.innerHTML = '<h3>🧭 关联场馆项目与执行情况</h3>'
         + '<p><strong>' + escapeIslandText((PAVILION_META[p.pavilion]?.icon || '🧭') + ' ' + pavName + ' · 《' + p.title + '》') + '</strong>（' + escapeIslandText(pSpanText + ' · ' + pStateLabel) + '）</p>'
         + '<p class="growth-muted">节点验收进度：<strong>' + (prog?.progress ?? 0) + '%</strong>（' + (prog?.completedNodesCount ?? 0) + '/' + (prog?.totalNodesCount ?? 0) + ' 节点） · 执行记录 <strong>' + report.records.length + '</strong> 条（累计专注 ' + report.totalMinutes + ' 分钟，物证 ' + report.media.length + ' 份） · ' + evalBadge + '</p>'
@@ -17950,7 +18050,7 @@ function renderBountyMailPanel() {
   } else if (deadlineEl) { deadlineEl.innerHTML = ''; }
 
   if (b && periodEl && b.status === 'accepted' && report) {
-    const goalText = report.goalOutcome === 'achieved' ? '目标评估已达标' : report.goalOutcome === 'unmet' ? '目标评估未达标' : '尚未提交目标评估';
+    const goalText = escapeIslandText(report.goalSummary);
     periodEl.innerHTML = '<p class="growth-muted">📊 将自动汇总发送：' + (report.project ? '项目《' + escapeIslandText(report.project.title) + '》执行记录 ' : '契约期间相关打卡 ') + '<strong>' + report.records.length + ' 条</strong>（累计专注 ' + report.totalMinutes + ' 分钟，物证 ' + report.media.length + ' 份，' + goalText + '）。</p>';
   } else if (periodEl) { periodEl.innerHTML = ''; }
 
@@ -17993,6 +18093,7 @@ function renderBountyMailPanel() {
     + (msgs.length ? '<div class="bounty-mail-list">' + msgs.slice(0, 5).map(m => {
       const st = mailStatusMeta[m.status] || { icon: '✉️', label: m.status };
       return '<article class="bounty-mail-item is-' + escapeIslandText(m.direction) + '"><div class="mailbox-msg-head"><strong>' + (m.direction === 'inbound' ? '📩 家长来信' : '📤 我发出的邮件') + ' · ' + escapeIslandText(m.displaySubject || m.subject) + '</strong><span>' + st.icon + ' ' + escapeIslandText(st.label) + '</span></div><p>' + escapeIslandText(String(m.body || '').slice(0, 180)) + '</p>'
+        + growthAction('查看完整邮件','closeBountyModal();openFamilyMailbox("bounty",'+JSON.stringify(m.threadId)+')',true)
         + (['queued', 'failed'].includes(m.status) ? growthAction('🔄 重试发送', 'dispatchLocalMailMessage(' + JSON.stringify(m.id) + ')', true) : '')
         + '</article>';
     }).join('') + '</div>' : '<p class="growth-muted">这条悬赏还没有往来邮件。接受挑战或到期后点击「汇总成果发给家长」，家长回复确认即可发放奖励入成就馆。</p>');
@@ -18395,7 +18496,6 @@ function applyProjectLifecycleTemplate(){
 // Search, scoped selection and email sharing for factual history.
 let historyManagementSession=null;
 const HISTORY_MAIL_MAX_ITEMS=50;
-const HISTORY_MAIL_MAX_MEDIA=10;
 const historyKindNames={focus:'专注记录',observation:'观察与发现',record:'执行与尝试',journal:'每日随记',week:'每周回看',principle:'个人行为规范',highlight:'生活收藏',achievement:'成果档案',collection:'从记录收藏',inquiry:'古籍寻答'};
 const historyStatusNames={passed:'已验收通过',unmet:'评估未达成',attempted:'真实尝试',manual:'手动荣誉档案',legacy:'历史未核验',draft:'草稿',recorded:'已记录'};
 function currentHistoryEntries(){return historyEntries(getDomainState(),window.NOTE_STATE,window.ACHIEVEMENT_STATE);}
@@ -18468,19 +18568,16 @@ function buildHistoryMailDraft(entries){
   entries.forEach((e,idx)=>{
     const kindLabel=historyKindNames[e.kind]||'成长记录';
     const statusLabel=historyStatusNames[e.status]||'';
-    const header=(idx+1)+'. 【'+e.date+' · '+kindLabel+(statusLabel?' · '+statusLabel:'')+'】'+String(e.title||'未命名记录').slice(0,100);
+    const header=(idx+1)+'. 【'+e.date+' · '+kindLabel+(statusLabel?' · '+statusLabel:'')+'】'+String(e.title||'未命名记录');
     lines.push(header);
     const bodyText=String(e.body||'').trim();
-    if(bodyText)lines.push('   '+bodyText.replace(/\r?\n+/g,'\n   ').slice(0,360));
+    if(e.kind==='record')lines.push(...mailExecutionRecordLines(e.data));
+    else if(bodyText)lines.push('   '+bodyText.replace(/\r?\n/g,'\n   '));
     const entryMedia=collectionMedia([e]);
-    if(entryMedia.length)lines.push('   📎 附件（'+entryMedia.length+' 份）：'+entryMedia.map(m=>m.name).slice(0,4).join('、'));
+    if(e.kind!=='record'&&entryMedia.length)lines.push('   📎 附件（'+entryMedia.length+' 份）：'+entryMedia.map(m=>m.name).join('、'));
     lines.push('');
   });
-  const allMedia=collectionMedia(entries);
-  const media=allMedia.slice(0,HISTORY_MAIL_MAX_MEDIA);
-  if(allMedia.length>HISTORY_MAIL_MAX_MEDIA){
-    lines.push('（提示：本次记录共含 '+allMedia.length+' 份原件，邮件自动附带前 '+HISTORY_MAIL_MAX_MEDIA+' 份，可在下方自由增删。）');
-  }
+  const media=collectionMedia(entries);
   return {
     dialogTitle:'📮 编辑成长记录邮件并发送给'+parentLabel,
     category:'share',
@@ -18495,8 +18592,8 @@ function composeMailFromHistoryKeys(keys){
   if(!list.length){showIslandToast('请先勾选要发送给爸爸妈妈的记录。');return false;}
   if(list.length>HISTORY_MAIL_MAX_ITEMS){showIslandToast('单封邮件最多分享 '+HISTORY_MAIL_MAX_ITEMS+' 条记录，请缩小筛选或分批发送。');return false;}
   const all=currentHistoryEntries();
-  const entries=list.map(key=>all.find(e=>e.key===key)).filter(Boolean);
-  if(!entries.length){showIslandToast('所选记录暂时找不到，请重新打开列表后再选。');return false;}
+  const entries=list.map(key=>all.find(e=>e.key===key));
+  if(entries.some(entry=>!entry)){showIslandToast('有选中的记录已变化，请重新打开列表后再选。');return false;}
   entries.sort((a,b)=>String(b.date).localeCompare(String(a.date))||a.key.localeCompare(b.key));
   const draft=buildHistoryMailDraft(entries);
   closeGrowthDialog('growth-history-dialog');
@@ -19614,6 +19711,7 @@ const projectActionIcons={
   pause:'<path d="M8 4v16M16 4v16"/>',
   resume:'<path d="m7 3 14 9-14 9z"/>',
   end:'<rect x="4" y="4" width="16" height="16" rx="3"/>',
+  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/>',
   more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'
 };
 function projectRowAction(label,action,extra='',disabled=false,icon='edit'){
@@ -19629,7 +19727,8 @@ function projectWorkspaceActions(p,s){
 }
 function openChildProjectActions(id){
   const p=scopedWorkspaceProjects().find(item=>item.id===id);if(!p)return false;
-  growthDialog('child-project-actions','计划的其他操作','<h3>'+escapeIslandText(p.title)+'</h3><p>继续安排、暂停或收起来，都不会删除以前的记录。</p><div class="child-project-actions">'+projectWorkspaceActions(p,computeProjectProgressAndStatus(p))+'</div>');
+  growthDialog('child-project-actions','计划的其他操作','<h3>'+escapeIslandText(p.title)+'</h3><p>继续安排、暂停或收起来，都不会删除以前的记录。</p><div class="child-project-actions">'+projectWorkspaceActions(p,computeProjectProgressAndStatus(p))+
+    projectRowAction('寄信分享项目汇总','openProjectCompletionMail('+JSON.stringify(p.id)+')','',false,'mail')+'</div>');
   document.querySelectorAll('#child-project-actions .project-row-action').forEach(button=>button.addEventListener('click',()=>closeGrowthDialog('child-project-actions')));return true;
 }
 function renderProjectWorkspace(){
@@ -19709,7 +19808,7 @@ toggleProjectArchive=function(id){
       '<p>一路坚持完成这个项目真棒！要不要顺手把这次项目里的收获沉淀成一条《个人行为规范》，或者写封信分享给爸爸妈妈？（随时可跳过）</p>'
       +'<div class="mailbox-toolbar">'
       +growthAction('📜 总结本项目为行为规范','closeGrowthDialog(\'project-archive-bridge\');openPrincipleModuleFlow('+JSON.stringify(p.pavilion)+',\'\','+JSON.stringify(p.id)+')')
-      +growthAction('📮 寄信告诉爸爸妈妈我完成了','closeGrowthDialog(\'project-archive-bridge\');openShareItemByMail('+JSON.stringify({category:'share',dialogTitle:'📮 把结业好消息寄给爸爸妈妈',subject:'好消息！我完成了项目《'+p.title+'》',body:'爸爸妈妈好！\n我刚把成长项目《'+p.title+'》'+(p.startDate&&p.endDate?'（'+p.startDate+' ～ '+p.endDate+'）':'')+'全部完成并归档啦！\n我想和你们分享这次最开心的收获：'})+')',true)
+      +growthAction('📮 寄信分享项目汇总','openProjectCompletionMail('+JSON.stringify(p.id)+')',true)
       +growthAction('先跳过，稍后再说','closeGrowthDialog(\'project-archive-bridge\')',true)
       +'</div>');
   }
@@ -21405,12 +21504,17 @@ function openEarlyEvaluation(sourceId, selectedId = '') {
   if (typeof projectLifecycleError === "function") (window as any).projectLifecycleError = projectLifecycleError;
   if (typeof projectTimelineRange === "function") (window as any).projectTimelineRange = projectTimelineRange;
   if (typeof projectTimelineCells === "function") (window as any).projectTimelineCells = projectTimelineCells;
+  if (typeof mailRecordStatus === "function") (window as any).mailRecordStatus = mailRecordStatus;
+  if (typeof mailExecutionRecordLines === "function") (window as any).mailExecutionRecordLines = mailExecutionRecordLines;
+  if (typeof mailReportMedia === "function") (window as any).mailReportMedia = mailReportMedia;
   if (typeof normalizeMailCategory === "function") (window as any).normalizeMailCategory = normalizeMailCategory;
   if (typeof stripQuotedEmailReply === "function") (window as any).stripQuotedEmailReply = stripQuotedEmailReply;
   if (typeof normalizeMailbox === "function") (window as any).normalizeMailbox = normalizeMailbox;
   if (typeof extractMailTags === "function") (window as any).extractMailTags = extractMailTags;
   if (typeof buildTaggedMailSubject === "function") (window as any).buildTaggedMailSubject = buildTaggedMailSubject;
   if (typeof ensureMailboxOnState === "function") (window as any).ensureMailboxOnState = ensureMailboxOnState;
+  if (typeof mailDraftContent === "function") (window as any).mailDraftContent = mailDraftContent;
+  if (typeof reviseQueuedMailMessage === "function") (window as any).reviseQueuedMailMessage = reviseQueuedMailMessage;
   if (typeof composeMailMessage === "function") (window as any).composeMailMessage = composeMailMessage;
   if (typeof markMailSendResult === "function") (window as any).markMailSendResult = markMailSendResult;
   if (typeof ingestRemoteInboxMessages === "function") (window as any).ingestRemoteInboxMessages = ingestRemoteInboxMessages;
@@ -21712,6 +21816,7 @@ function openEarlyEvaluation(sourceId, selectedId = '') {
   if (typeof removeFamilyMailDraftMedia === "function") (window as any).removeFamilyMailDraftMedia = removeFamilyMailDraftMedia;
   if (typeof openComposeFamilyMail === "function") (window as any).openComposeFamilyMail = openComposeFamilyMail;
   if (typeof submitComposeFamilyMail === "function") (window as any).submitComposeFamilyMail = submitComposeFamilyMail;
+  if (typeof editQueuedFamilyMail === "function") (window as any).editQueuedFamilyMail = editQueuedFamilyMail;
   if (typeof openParentMailFormatGuide === "function") (window as any).openParentMailFormatGuide = openParentMailFormatGuide;
   if (typeof sendParentMailFormatGuide === "function") (window as any).sendParentMailFormatGuide = sendParentMailFormatGuide;
   if (typeof openFamilyMailbox === "function") (window as any).openFamilyMailbox = openFamilyMailbox;
@@ -21724,7 +21829,10 @@ function openEarlyEvaluation(sourceId, selectedId = '') {
   if (typeof linkProjectToBounty === "function") (window as any).linkProjectToBounty = linkProjectToBounty;
   if (typeof unlinkProjectFromBounty === "function") (window as any).unlinkProjectFromBounty = unlinkProjectFromBounty;
   if (typeof bountyPeriodRecords === "function") (window as any).bountyPeriodRecords = bountyPeriodRecords;
+  if (typeof projectExecutionMailReport === "function") (window as any).projectExecutionMailReport = projectExecutionMailReport;
   if (typeof bountyProjectExecutionReport === "function") (window as any).bountyProjectExecutionReport = bountyProjectExecutionReport;
+  if (typeof projectMailReportLines === "function") (window as any).projectMailReportLines = projectMailReportLines;
+  if (typeof openProjectCompletionMail === "function") (window as any).openProjectCompletionMail = openProjectCompletionMail;
   if (typeof submitBountySummaryEmail === "function") (window as any).submitBountySummaryEmail = submitBountySummaryEmail;
   if (typeof openBountySubmissionMail === "function") (window as any).openBountySubmissionMail = openBountySubmissionMail;
   if (typeof acceptBountyAndComposeMail === "function") (window as any).acceptBountyAndComposeMail = acceptBountyAndComposeMail;

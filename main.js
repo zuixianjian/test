@@ -1236,7 +1236,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.6 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.7 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -14654,7 +14654,7 @@ function bootPrototypeRuntime() {
   function domainTaskExpired(task, today = domainDate2()) {
     return Boolean(task?.nodeId && !task.bountyId && domainValidDate2(task.date) && task.date < today);
   }
-  function domainRecordPlanDate(record) {
+  function domainRecordPlanDate2(record) {
     const date = String(record.taskInstanceId || "").split("@").pop();
     return domainValidDate2(date) ? date : record.scheduledDate || record.date;
   }
@@ -14678,7 +14678,7 @@ function bootPrototypeRuntime() {
       if (!predecessors.has(record.nodeId) || record.projectId && record.projectId !== projectId)
         continue;
       protection.set(record.nodeId, "recorded");
-      const date = domainRecordPlanDate(record);
+      const date = domainRecordPlanDate2(record);
       if (domainValidDate2(date)) {
         datedRecords.add(record.nodeId);
         if (date > latest)
@@ -14845,7 +14845,7 @@ function bootPrototypeRuntime() {
     for (const [index, record] of records.entries()) {
       if (record.projectId !== project.id || record.validated !== true || !record.nodeId)
         continue;
-      const date = domainRecordPlanDate(record);
+      const date = domainRecordPlanDate2(record);
       if (!domainValidDate2(date) || !domainRecordMatchesOccurrence(record, record.nodeId, date))
         continue;
       const evaluation = evaluations.get(record.nodeId);
@@ -15255,7 +15255,7 @@ function bootPrototypeRuntime() {
     return Boolean(node?.isCheckinNode && node.status !== "archived" && !["evaluate", "text"].includes(node.nodeType));
   }
   const projectStateLabels = { planned: "\u5F85\u89C4\u5212", pending: "\u5F85\u6267\u884C", exec: "\u8FDB\u884C\u4E2D", adjustment: "\u5F85\u8C03\u6574", paused: "\u5DF2\u6682\u505C", ended: "\u5DF2\u7ED3\u675F\u63A2\u7D22", done: "\u5DF2\u5B8C\u6210", archived: "\u5DF2\u5F52\u6863" };
-  const projectRecordPlanDate = domainRecordPlanDate;
+  const projectRecordPlanDate = domainRecordPlanDate2;
   function projectStateKey(value) {
     return Object.keys(projectStateLabels).find((key) => key === value || projectStateLabels[key] === value) || "all";
   }
@@ -15440,6 +15440,42 @@ function bootPrototypeRuntime() {
     }
     return cells;
   }
+  function mailRecordStatus(record) {
+    if (record.validated === true)
+      return record.goalAchieved === false || record.outcome === "unmet" ? "\u672A\u8FBE\u6807" : "\u5DF2\u8FBE\u6807";
+    return record.outcome === "attempted" ? "\u771F\u5B9E\u5C1D\u8BD5" : "\u5386\u53F2\u672A\u6838\u9A8C";
+  }
+  function mailExecutionRecordLines(record, nodes = []) {
+    const snapshot = record.sourceSnapshot?.cardPayload;
+    const plan = snapshot || nodes.find((node) => node.id === record.nodeId)?.cardPayload || {};
+    const fieldValue = (value) => typeof value === "boolean" ? value ? "\u662F" : "\u5426" : String(value ?? "");
+    const measurement = record.measurementDate;
+    const planned = domainRecordPlanDate2(record);
+    const focus = Number(record.focusSeconds) || 0;
+    const minutes = Math.floor(focus / 60);
+    const seconds = focus % 60;
+    return [
+      ...domainValidDate2(planned) && planned !== record.date ? ["  \u8BA1\u5212\u65E5\uFF1A" + planned] : [],
+      ...domainValidDate2(measurement) && measurement !== record.date ? ["  \u5B9E\u9645\u6D4B\u91CF\u65E5\uFF1A" + measurement] : [],
+      ...focus > 0 ? ["  \u4E13\u6CE8\uFF1A" + minutes + " \u5206\u949F" + (seconds ? " " + seconds + " \u79D2" : "")] : [],
+      ...(record.metrics || []).map((metric) => {
+        const actual = metric.measurement?.value ?? metric.actual;
+        const unit = metric.unit || "";
+        const target = String(metric.targetValue ?? metric.target ?? "");
+        const score = Number.isFinite(metric.measurement?.maxScore) ? "\uFF08\u539F\u59CB\u5F97\u5206 " + metric.measurement.rawScore + "/" + metric.measurement.maxScore + "\uFF09" : "";
+        return "  \u6307\u6807 " + metric.name + "\uFF1A\u5B9E\u6D4B " + (actual === "" || actual == null ? "\u672A\u586B" : actual + (metric.measurement ? unit : "")) + score + (target ? "\uFF0C\u76EE\u6807 " + target + (target.endsWith(unit) ? "" : unit) : "") + (typeof metric.passed === "boolean" ? metric.passed ? "\uFF08\u8FBE\u6807\uFF09" : "\uFF08\u672A\u8FBE\u6807\uFF09" : "");
+      }),
+      ...Object.entries(record.checklistResults || {}).map(([id, value]) => "  \u6E05\u5355 " + (plan.checklist?.find((item) => item.id === id)?.title || id) + "\uFF1A" + (value ? "\u5DF2\u5B8C\u6210" : "\u672A\u5B8C\u6210")),
+      ...Object.entries(record.customFieldValues || {}).map(([key, value]) => "  " + (plan.customFieldsSchema?.find((field) => field.key === key)?.label || key) + "\uFF1A" + fieldValue(value)),
+      ...(record.improvementList || []).map((item) => "  \u4E0B\u4E00\u6B65\uFF1A" + item.actionItem),
+      ...(record.assessmentErrors || []).map((message) => "  \u5C1A\u5F85\u5B8C\u5584\uFF1A" + message),
+      ...record.reflection ? ["  \u5FC3\u5F97\uFF1A" + String(record.reflection).replace(/\r?\n/g, "\n  ")] : [],
+      ...(record.media || []).length ? ["  \u9644\u4EF6\uFF1A" + record.media.map((item) => item.name || "\u672A\u547D\u540D\u539F\u4EF6").join("\u3001")] : []
+    ];
+  }
+  function mailReportMedia(media) {
+    return [...new Map(media.filter((item) => item?.path).map((item) => [item.path, item])).values()];
+  }
   const mailCategoryMeta = {
     bounty: { icon: "\u2694\uFE0F", label: "\u60AC\u8D4F\u5951\u7EA6\u5F80\u6765" },
     principle: { icon: "\u{1F4DC}", label: "\u884C\u4E3A\u89C4\u8303\u4E0E\u5BB6\u98CE" },
@@ -15564,25 +15600,47 @@ function bootPrototypeRuntime() {
     state.growth.mailbox = normalizeMailbox(state.growth.mailbox);
     return state.growth.mailbox;
   }
-  function composeMailMessage(state, input, at = (/* @__PURE__ */ new Date()).toISOString()) {
-    const box = ensureMailboxOnState(state);
+  function mailDraftContent(input) {
     const subject = String(input.subject || "").trim();
     const body = String(input.body || "").trim();
-    const media = Array.isArray(input.media) ? input.media.filter((m) => m && m.path) : [];
+    const media = Array.isArray(input.media) ? mailReportMedia(input.media) : [];
     if (!subject || subject.length > 120)
       throw Error("\u8BF7\u586B\u5199 1\uFF5E120 \u5B57\u7684\u90AE\u4EF6\u4E3B\u9898\u3002");
     if (!body && !media.length)
       throw Error("\u8BF7\u5199\u51E0\u53E5\u8BDD\uFF0C\u6216\u9644\u5E26\u7167\u7247\u3001\u89C6\u9891\u6216\u5F55\u97F3\u540E\u518D\u53D1\u4FE1\u3002");
+    const displaySubject = subject.replace(/\s*\[YI-[A-Z]+:[^\]]+\]/gi, "").trim() || subject;
+    return { subject, displaySubject, body, media };
+  }
+  function reviseQueuedMailMessage(state, id, input, at = (/* @__PURE__ */ new Date()).toISOString()) {
+    const box = ensureMailboxOnState(state);
+    const message = box.messages.find((item) => item.id === id);
+    if (!message || message.direction !== "outbound" || !["queued", "failed"].includes(message.status))
+      throw Error("\u90AE\u4EF6\u72B6\u6001\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u6253\u5F00\u3002");
+    const { subject, displaySubject, body, media } = mailDraftContent(input);
+    const thread = box.threads.find((item) => item.id === message.threadId);
+    if (!thread)
+      throw Error("\u627E\u4E0D\u5230\u90AE\u4EF6\u4F1A\u8BDD\uFF0C\u8BF7\u91CD\u65B0\u6253\u5F00\u4EB2\u5B50\u4FE1\u7BB1\u3002");
+    Object.assign(message, { subject: buildTaggedMailSubject(subject, { bountyId: message.bountyId }), displaySubject, body, media, status: "queued", errorMessage: "" });
+    if (input.from)
+      message.from = input.from;
+    if (input.to)
+      message.to = input.to;
+    thread.updatedAt = at;
+    return { thread, message };
+  }
+  function composeMailMessage(state, input, at = (/* @__PURE__ */ new Date()).toISOString()) {
+    const { subject, displaySubject, body, media } = mailDraftContent(input);
+    const box = ensureMailboxOnState(state);
     const category = normalizeMailCategory(input.category);
     const bountyId = String(input.bountyId || "").trim();
-    const sourceRefs = Array.isArray(input.sourceRefs) ? input.sourceRefs.slice(0, 20) : [];
+    const sourceRefs = Array.isArray(input.sourceRefs) ? [...input.sourceRefs] : [];
     let thread = input.threadId ? box.threads.find((t) => t.id === input.threadId) : null;
     if (!thread && bountyId)
       thread = box.threads.find((t) => t.bountyId === bountyId);
     if (!thread) {
       thread = {
         id: domainId2("mail-thread"),
-        subject: subject.replace(/\s*\[YI-[A-Z]+:[^\]]+\]/gi, "").trim() || subject,
+        subject: displaySubject,
         category,
         bountyId: bountyId || "",
         createdAt: at,
@@ -15615,7 +15673,7 @@ function bootPrototypeRuntime() {
       senderName: String(input.senderName || "\u5C0F\u5C9B\u6C11").trim(),
       recipientName: String(input.recipientName || "\u7238\u7238\u5988\u5988").trim(),
       subject: taggedSubject,
-      displaySubject: subject.replace(/\s*\[YI-[A-Z]+:[^\]]+\]/gi, "").trim() || subject,
+      displaySubject,
       body,
       date: domainDate2(new Date(at)),
       createdAt: at,
@@ -16541,7 +16599,7 @@ function bootPrototypeRuntime() {
         continue;
       }
       let effectiveFrom = request.fromDate;
-      const protectedDates = (state.records || []).filter((r) => r.projectId === projectId && r.nodeId === id).map((r) => [r, domainRecordPlanDate(r)]).filter(([r, date]) => domainValidDate2(date) && date >= effectiveFrom && domainRecordMatchesOccurrence(r, id, date)).map(([, date]) => date).sort();
+      const protectedDates = (state.records || []).filter((r) => r.projectId === projectId && r.nodeId === id).map((r) => [r, domainRecordPlanDate2(r)]).filter(([r, date]) => domainValidDate2(date) && date >= effectiveFrom && domainRecordMatchesOccurrence(r, id, date)).map(([, date]) => date).sort();
       if (protectedDates.length) {
         if (domainScheduleAt(node, effectiveFrom).frequency === "once") {
           skip("\u5355\u6B21\u4EFB\u52A1\u5DF2\u6709\u771F\u5B9E\u8BB0\u5F55\uFF0C\u4E0D\u6279\u91CF\u6539\u5199");
@@ -24069,24 +24127,29 @@ function bootPrototypeRuntime() {
   }
   async function buildRelayAttachmentPayloads(mediaList = []) {
     const out = [];
-    for (const m of mediaList || []) {
-      if (!m || !m.path)
-        continue;
-      const item = { id: m.id || "", name: m.name || "attachment", mime: m.mime || m.type || "application/octet-stream", size: Number(m.size || 0) };
-      if (typeof window2.__readIslandAttachment === "function" && item.size <= 15 * 1024 * 1024) {
-        try {
-          const buf = await window2.__readIslandAttachment(m.path);
-          item.contentBase64 = await mailUint8ToBase64(new Uint8Array(buf));
-        } catch {
-        }
+    const limit = 15 * 1024 * 1024;
+    for (const m of mailReportMedia(mediaList)) {
+      const name = m.name || "\u672A\u547D\u540D\u539F\u4EF6";
+      if (Number(m.size) > limit)
+        throw Error("\u9644\u4EF6\u300C" + name + "\u300D\u8D85\u8FC7 15 MB\u3002\u8BF7\u5728\u4EB2\u5B50\u4FE1\u7BB1\u7F16\u8F91\u90AE\u4EF6\uFF0C\u79FB\u9664\u8BE5\u9644\u4EF6\u6216\u6362\u7528\u8F83\u5C0F\u7684\u6587\u4EF6\u3002");
+      let bytes;
+      try {
+        bytes = new Uint8Array(await window2.__readIslandAttachment(m.path));
+      } catch {
+        throw Error("\u65E0\u6CD5\u8BFB\u53D6\u9644\u4EF6\u300C" + name + "\u300D\u3002\u8BF7\u5728\u4EB2\u5B50\u4FE1\u7BB1\u7F16\u8F91\u90AE\u4EF6\uFF0C\u91CD\u65B0\u6DFB\u52A0\u539F\u4EF6\u3002");
       }
-      out.push(item);
+      if (bytes.byteLength > limit)
+        throw Error("\u9644\u4EF6\u300C" + name + "\u300D\u8D85\u8FC7 15 MB\u3002\u8BF7\u5728\u4EB2\u5B50\u4FE1\u7BB1\u7F16\u8F91\u90AE\u4EF6\uFF0C\u79FB\u9664\u8BE5\u9644\u4EF6\u6216\u6362\u7528\u8F83\u5C0F\u7684\u6587\u4EF6\u3002");
+      if (!bytes.byteLength)
+        throw Error("\u9644\u4EF6\u300C" + name + "\u300D\u5185\u5BB9\u4E3A\u7A7A\u3002\u8BF7\u5728\u4EB2\u5B50\u4FE1\u7BB1\u7F16\u8F91\u90AE\u4EF6\uFF0C\u91CD\u65B0\u6DFB\u52A0\u539F\u4EF6\u3002");
+      const mime = m.mime || (String(m.type).includes("/") ? m.type : "application/octet-stream");
+      out.push({ id: m.id || "", name, mime, size: bytes.byteLength, contentBase64: await mailUint8ToBase64(bytes) });
     }
     return out;
   }
   async function dispatchLocalMailMessage(localMessageId) {
     const state = getDomainState(), box = familyMailboxState(), msg = box.messages.find((m) => m.id === localMessageId);
-    if (!msg)
+    if (!msg || !["queued", "failed"].includes(msg.status))
       return false;
     const bridge = familyMailRelayBridge(), cfg = familyMailConfig();
     if (!bridge || typeof bridge.send !== "function" || !cfg.configured) {
@@ -24100,19 +24163,24 @@ function bootPrototypeRuntime() {
     msg.to = msg.to || cfg.parentEmail;
     notifyIslandStateChanged();
     refreshOpenMailViews();
-    const attachments = await buildRelayAttachmentPayloads(msg.media);
-    const res = await bridge.send({
-      messageId: msg.id,
-      threadId: msg.threadId,
-      inReplyTo: msg.inReplyTo || void 0,
-      from: msg.from,
-      to: msg.to,
-      subject: msg.subject,
-      text: msg.body,
-      category: msg.category,
-      metadata: msg.metadata || {},
-      attachments
-    });
+    let res;
+    try {
+      const attachments = await buildRelayAttachmentPayloads(msg.media);
+      res = await bridge.send({
+        messageId: msg.id,
+        threadId: msg.threadId,
+        inReplyTo: msg.inReplyTo || void 0,
+        from: msg.from,
+        to: msg.to,
+        subject: msg.subject,
+        text: msg.body,
+        category: msg.category,
+        metadata: msg.metadata || {},
+        attachments
+      });
+    } catch (error) {
+      res = { ok: false, error: error?.message || "\u4E2D\u7EE7\u670D\u52A1\u672A\u54CD\u5E94\u3002" };
+    }
     markMailSendResult(state, localMessageId, res);
     if (res && res.ok) {
       if (msg.bountyId && msg.action === "submit") {
@@ -24204,6 +24272,7 @@ function bootPrototypeRuntime() {
     const cfg = familyMailConfig();
     familyMailDraft = {
       id: domainId2("mail-draft"),
+      existingMessageId: preset.existingMessageId || "",
       threadId: preset.threadId || "",
       inReplyTo: preset.inReplyTo || "",
       bountyId: preset.bountyId || "",
@@ -24219,7 +24288,7 @@ function bootPrototypeRuntime() {
     growthDialog(
       "family-mail-compose",
       preset.dialogTitle || "\u270D\uFE0F \u7ED9\u7238\u7238\u5988\u5988\u5199\u4E00\u5C01\u4FE1",
-      cfgBanner + '<div class="growth-two-col"><label class="growth-field">\u4FE1\u4EF6\u4E3B\u9898<input id="family-mail-subject" type="text" maxlength="120" value="' + escapeIslandText(familyMailDraft.subject) + '" placeholder="\u4F8B\u5982\uFF1A\u4ECA\u5929\u5B66\u4F1A\u7684\u65B0\u672C\u9886 / \u60AC\u8D4F\u4EA4\u5377\u5566"></label><label class="growth-field">\u4FE1\u4EF6\u5206\u7C7B<select id="family-mail-category">' + Object.entries(mailCategoryMeta).map(([k, v]) => '<option value="' + k + '"' + (familyMailDraft.category === k ? " selected" : "") + ">" + escapeIslandText(v.icon + " " + v.label) + "</option>").join("") + "</select></label></div>" + growthInput("family-mail-body", "\u60F3\u548C\u7238\u7238\u5988\u5988\u8BF4\u7684\u8BDD\uFF08\u4E0D\u4F1A\u6253\u5B57\u53EF\u4EE5\u76F4\u63A5\u5728\u4E0B\u9762\u5F55\u8BED\u97F3\u6216\u62CD\u7167\u7247\uFF09", familyMailDraft.body) + '<section class="mail-compose-media"><h4>\u{1F399}\uFE0F \u9644\u5E26\u7167\u7247\u3001\u89C6\u9891\u6216\u8BED\u97F3\uFF08\u9009\u586B\uFF09</h4>' + mediaPickerControls("mail", "image/*,video/*,audio/*") + '<div id="family-mail-draft-media"></div></section><p id="family-mail-error" role="alert"></p><div class="mail-compose-actions">' + growthAction("\u{1F4EE} \u7ECF\u90AE\u4EF6\u4E2D\u7EE7\u771F\u5B9E\u53D1\u9001", "submitComposeFamilyMail()") + growthAction("\u5148\u5B58\u672C\u5730\u6682\u4E0D\u53D1", "submitComposeFamilyMail(true)", true) + "</div>"
+      cfgBanner + '<div class="growth-two-col"><label class="growth-field">\u4FE1\u4EF6\u4E3B\u9898<input id="family-mail-subject" type="text" maxlength="120" value="' + escapeIslandText(familyMailDraft.subject) + '" placeholder="\u4F8B\u5982\uFF1A\u4ECA\u5929\u5B66\u4F1A\u7684\u65B0\u672C\u9886 / \u60AC\u8D4F\u4EA4\u5377\u5566"></label><label class="growth-field">\u4FE1\u4EF6\u5206\u7C7B<select id="family-mail-category"' + (familyMailDraft.existingMessageId ? " disabled" : "") + ">" + Object.entries(mailCategoryMeta).map(([k, v]) => '<option value="' + k + '"' + (familyMailDraft.category === k ? " selected" : "") + ">" + escapeIslandText(v.icon + " " + v.label) + "</option>").join("") + "</select></label></div>" + growthInput("family-mail-body", "\u60F3\u548C\u7238\u7238\u5988\u5988\u8BF4\u7684\u8BDD\uFF08\u4E0D\u4F1A\u6253\u5B57\u53EF\u4EE5\u76F4\u63A5\u5728\u4E0B\u9762\u5F55\u8BED\u97F3\u6216\u62CD\u7167\u7247\uFF09", familyMailDraft.body) + '<section class="mail-compose-media"><h4>\u{1F399}\uFE0F \u9644\u5E26\u7167\u7247\u3001\u89C6\u9891\u6216\u8BED\u97F3\uFF08\u9009\u586B\uFF09</h4><p class="growth-muted">\u5355\u4E2A\u9644\u4EF6\u6700\u591A 15 MB\u3002\u53EF\u5728\u4E0B\u65B9\u67E5\u770B\u548C\u8C03\u6574\u672C\u6B21\u5B9E\u9645\u968F\u4FE1\u53D1\u9001\u7684\u6587\u4EF6\u3002</p>' + mediaPickerControls("mail", "image/*,video/*,audio/*") + '<div id="family-mail-draft-media"></div></section><p id="family-mail-error" role="alert"></p><div class="mail-compose-actions">' + growthAction("\u{1F4EE} \u7ECF\u90AE\u4EF6\u4E2D\u7EE7\u771F\u5B9E\u53D1\u9001", "submitComposeFamilyMail()") + growthAction("\u5148\u5B58\u672C\u5730\u6682\u4E0D\u53D1", "submitComposeFamilyMail(true)", true) + "</div>"
     );
     renderFamilyMailDraftMedia();
     return true;
@@ -24237,7 +24306,7 @@ function bootPrototypeRuntime() {
     const body = document.getElementById("family-mail-body")?.value || "";
     let created;
     try {
-      created = composeMailMessage(getDomainState(), {
+      const input = {
         threadId: familyMailDraft.threadId,
         inReplyTo: familyMailDraft.inReplyTo,
         bountyId: familyMailDraft.bountyId,
@@ -24251,7 +24320,11 @@ function bootPrototypeRuntime() {
         body,
         media: familyMailDraft.media || [],
         sourceRefs: familyMailDraft.sourceRefs || []
-      });
+      };
+      if (familyMailDraft.existingMessageId) {
+        created = reviseQueuedMailMessage(getDomainState(), familyMailDraft.existingMessageId, input);
+      } else
+        created = composeMailMessage(getDomainState(), input);
     } catch (error) {
       const err = document.getElementById("family-mail-error");
       if (err)
@@ -24267,8 +24340,16 @@ function bootPrototypeRuntime() {
       refreshOpenMailViews();
       return created.message;
     }
-    await dispatchLocalMailMessage(created.message.id);
+    const sent = await dispatchLocalMailMessage(created.message.id);
+    if (!sent)
+      openFamilyMailbox("all", created.thread.id);
     return created.message;
+  }
+  function editQueuedFamilyMail(id) {
+    const message = familyMailboxState().messages.find((item) => item.id === id);
+    if (!message || !["queued", "failed"].includes(message.status))
+      return false;
+    return openComposeFamilyMail({ ...message, subject: message.displaySubject || message.subject, existingMessageId: id, dialogTitle: "\u7F16\u8F91\u5F85\u53D1\u9001\u90AE\u4EF6" });
   }
   function openParentMailFormatGuide() {
     const cfg = familyMailConfig();
@@ -24369,7 +24450,7 @@ function bootPrototypeRuntime() {
         const st = mailStatusMeta[m.status] || { icon: "\u2709\uFE0F", label: m.status };
         const canCreateBounty = m.direction === "inbound" && m.isNewBountyProposal && !m.adoptedForBountyId;
         const canAdoptPrinciple = m.direction === "inbound" && m.isPrincipleProposal && !m.adoptedForPrincipleId;
-        return '<article class="mailbox-msg-card is-' + escapeIslandText(m.direction) + '"><div class="mailbox-msg-head"><strong>' + (m.direction === "inbound" ? "\u{1F4E9} " + escapeIslandText(m.senderName || "\u5BB6\u957F") : "\u{1F4E4} " + escapeIslandText(m.senderName || "\u6211") + " \u2192 " + escapeIslandText(m.recipientName || "\u5BB6\u957F")) + '</strong><span class="mailbox-status-pill is-' + escapeIslandText(m.status) + '">' + st.icon + " " + escapeIslandText(st.label) + '</span></div><small class="growth-muted">' + escapeIslandText((m.date || "") + (m.remoteMessageId ? " \xB7 \u90AE\u4EF6ID " + m.remoteMessageId.slice(0, 24) : "")) + '</small><p class="mailbox-msg-body">' + escapeIslandText(m.body || "\uFF08\u8BED\u97F3/\u56FE\u7247\u6765\u4FE1\uFF09") + "</p>" + (m.errorMessage ? '<p class="batch-error">' + escapeIslandText(m.errorMessage) + "</p>" : "") + ((m.media || []).length ? '<div class="mailbox-msg-media">' + m.media.map((f) => growthAction("\u{1F4CE} " + f.name, "openDomainMedia(" + JSON.stringify(f.id) + ")", true)).join("") + "</div>" : "") + '<div class="mailbox-msg-actions">' + (["queued", "failed"].includes(m.status) ? growthAction("\u{1F504} \u7ECF\u4E2D\u7EE7\u53D1\u9001 / \u91CD\u8BD5", "dispatchLocalMailMessage(" + JSON.stringify(m.id) + ")") : "") + (canCreateBounty ? growthAction("\u2694\uFE0F \u6536\u5230\u60AC\u8D4F\u6765\u4FE1 \xB7 \u751F\u6210\u5951\u7EA6\u5E76\u63ED\u699C", "adoptBountyProposalFromMail(" + JSON.stringify(m.id) + ")") : "") + (canAdoptPrinciple ? growthAction("\u{1F91D} \u540C\u610F\u89C4\u8303\u7EA6\u5B9A \xB7 \u6536\u8FDB\u8003\u5BDF\u671F", "adoptPrincipleProposalFromMail(" + JSON.stringify(m.id) + ")") : "") + "</div></article>";
+        return '<article class="mailbox-msg-card is-' + escapeIslandText(m.direction) + '"><div class="mailbox-msg-head"><strong>' + (m.direction === "inbound" ? "\u{1F4E9} " + escapeIslandText(m.senderName || "\u5BB6\u957F") : "\u{1F4E4} " + escapeIslandText(m.senderName || "\u6211") + " \u2192 " + escapeIslandText(m.recipientName || "\u5BB6\u957F")) + '</strong><span class="mailbox-status-pill is-' + escapeIslandText(m.status) + '">' + st.icon + " " + escapeIslandText(st.label) + '</span></div><small class="growth-muted">' + escapeIslandText((m.date || "") + (m.remoteMessageId ? " \xB7 \u90AE\u4EF6ID " + m.remoteMessageId.slice(0, 24) : "")) + '</small><p class="mailbox-msg-body">' + escapeIslandText(m.body || "\uFF08\u8BED\u97F3/\u56FE\u7247\u6765\u4FE1\uFF09") + "</p>" + (m.errorMessage ? '<p class="batch-error">' + escapeIslandText(m.errorMessage) + "</p>" : "") + ((m.media || []).length ? '<div class="mailbox-msg-media">' + m.media.map((f) => growthAction("\u{1F4CE} " + f.name, "openDomainMedia(" + JSON.stringify(f.id) + ")", true)).join("") + "</div>" : "") + '<div class="mailbox-msg-actions">' + (["queued", "failed"].includes(m.status) ? growthAction("\u7F16\u8F91\u90AE\u4EF6", "editQueuedFamilyMail(" + JSON.stringify(m.id) + ")", true) : "") + (["queued", "failed"].includes(m.status) ? growthAction("\u{1F504} \u7ECF\u4E2D\u7EE7\u53D1\u9001 / \u91CD\u8BD5", "dispatchLocalMailMessage(" + JSON.stringify(m.id) + ")") : "") + (canCreateBounty ? growthAction("\u2694\uFE0F \u6536\u5230\u60AC\u8D4F\u6765\u4FE1 \xB7 \u751F\u6210\u5951\u7EA6\u5E76\u63ED\u699C", "adoptBountyProposalFromMail(" + JSON.stringify(m.id) + ")") : "") + (canAdoptPrinciple ? growthAction("\u{1F91D} \u540C\u610F\u89C4\u8303\u7EA6\u5B9A \xB7 \u6536\u8FDB\u8003\u5BDF\u671F", "adoptPrincipleProposalFromMail(" + JSON.stringify(m.id) + ")") : "") + "</div></article>";
       }).join("") + "</div>";
     }
     host.innerHTML = statusBanner + (box.lastSyncError ? '<p class="batch-error">\u6700\u8FD1\u6536\u4FE1\u63D0\u793A\uFF1A' + escapeIslandText(box.lastSyncError) + "</p>" : "") + '<div class="mailbox-toolbar">' + growthAction("\u270D\uFE0F \u5199\u4E00\u5C01\u4FE1", "openComposeFamilyMail()") + growthAction("\u{1F504} \u6536\u53D6\u5BB6\u957F\u90AE\u4EF6", "syncFamilyMailboxInbox()", true) + growthAction("\u{1F4D8} \u53D1\u4EA4\u4E92\u683C\u5F0F\u7ED9\u5BB6\u957F", "openParentMailFormatGuide()", true) + growthAction("\u2699\uFE0F \u914D\u7F6E\u4E2D\u7EE7\u90AE\u7BB1", "openFamilyMailSettings()", true) + '</div><div class="mailbox-filter-tabs">' + tabs.map(([k, l]) => '<button type="button" class="modal-3d-btn parchment" aria-pressed="' + (familyMailUiState.filter === k) + '" onclick="setFamilyMailFilter(' + escapeIslandText(JSON.stringify(k)) + ')">' + escapeIslandText(l) + "</button>").join("") + '</div><div class="mailbox-split"><aside class="mailbox-thread-list">' + threadListHtml + '</aside><section class="mailbox-detail-pane">' + detailHtml + "</section></div>";
@@ -24381,11 +24462,12 @@ function bootPrototypeRuntime() {
     b.childSummary = String(value || "");
     notifyIslandStateChanged();
   }
-  function bountyLinkedProject(bounty) {
+  function bountyLinkedProject(bounty, includeRemoved = false) {
     if (!bounty)
       return null;
     const projects = getDomainState().projects || [];
-    return bounty.linkedProjectId && projects.find((p) => p.id === bounty.linkedProjectId && !p.moduleRemoved) || projects.find((p) => p.sourceBountyId === bounty.id && !p.moduleRemoved) || null;
+    const eligible = (project) => includeRemoved || !project.moduleRemoved;
+    return bounty.linkedProjectId && projects.find((p) => p.id === bounty.linkedProjectId && eligible(p)) || projects.find((p) => p.sourceBountyId === bounty.id && eligible(p)) || null;
   }
   function createProjectForBounty(bountyId, openWizard = true) {
     const state = getDomainState();
@@ -24498,9 +24580,9 @@ function bootPrototypeRuntime() {
     if (!bounty)
       return [];
     const state = getDomainState();
-    const linked = bountyLinkedProject(bounty);
-    if (linked) {
-      return (state.records || []).filter((r) => r && r.projectId === linked.id && !r.bountyId);
+    const projectId = bountyLinkedProject(bounty, true)?.id || bounty.linkedProjectId;
+    if (projectId) {
+      return (state.records || []).filter((r) => r && r.projectId === projectId && !r.bountyId);
     }
     const otherBountyProjectIds = /* @__PURE__ */ new Set();
     for (const other of state.bounties || []) {
@@ -24513,33 +24595,72 @@ function bootPrototypeRuntime() {
     }
     const start = bounty.acceptedDate || bounty.createdDate || domainDate2();
     const end = bounty.endDate || domainDate2();
-    const all = (state.records || []).filter((r) => r && !r.bountyId && (!r.projectId || !otherBountyProjectIds.has(r.projectId)) && r.date >= start && r.date <= (domainDate2() > end ? domainDate2() : end));
-    const matching = bounty.pavilionId ? all.filter((r) => r.pavilionId === bounty.pavilionId) : all;
-    return matching.length ? matching : all;
+    return (state.records || []).filter((r) => r && !r.bountyId && !otherBountyProjectIds.has(r.projectId) && (!bounty.pavilionId || r.pavilionId === bounty.pavilionId) && r.date >= start && r.date <= end && r.date <= domainDate2());
+  }
+  function projectExecutionMailReport(project, records, evidence2 = []) {
+    const state = getDomainState();
+    const progress = project ? computeProjectProgressAndStatus(project) : null;
+    const nodes = project ? state.nodesByProject?.[project.id] || [] : [];
+    const evalNodes = nodes.filter((node) => ["evaluate", "goal"].includes(node.nodeType) && node.status !== "archived");
+    records = [...records].sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")) || String(a.completedAt || "").localeCompare(String(b.completedAt || "")));
+    const evalRecords = records.filter((r) => r.validated === true && (["evaluate", "goal"].includes(r.sourceSnapshot?.nodeType) || evalNodes.some((node) => node.id === r.nodeId) || typeof r.goalAchieved === "boolean"));
+    const goalResults = /* @__PURE__ */ new Map();
+    for (const record of evalRecords) {
+      const evaluation = evalNodes.find((node) => node.id === record.nodeId);
+      const goalId = record.sourceSnapshot?.cardPayload?.targetGoalId ?? evaluation?.cardPayload?.targetGoalId;
+      goalResults.set(goalId || record.nodeId || record.id, record);
+    }
+    const assessed = new Set(evalRecords.map((record) => record.nodeId));
+    const linkedGoals = new Set(evalNodes.filter((node) => node.nodeType === "evaluate").map((node) => node.cardPayload?.targetGoalId).filter(Boolean));
+    const pendingGoals = evalNodes.filter((node) => !assessed.has(node.id) && !goalResults.has(node.id) && !linkedGoals.has(node.id));
+    const currentResults = [...goalResults.values()];
+    const unmet = currentResults.filter((record) => mailRecordStatus(record) === "\u672A\u8FBE\u6807").length;
+    const pending = pendingGoals.length;
+    const goalSummary = currentResults.length || pending ? currentResults.length - unmet + " \u9879\u8FBE\u6807 \xB7 " + unmet + " \u9879\u672A\u8FBE\u6807 \xB7 " + pending + " \u5F20\u5361\u5F85\u8BC4\u4F30" : "\u5C1A\u672A\u63D0\u4EA4\u76EE\u6807\u8BC4\u4F30";
+    const totalMinutes = Math.floor(records.reduce((s, r) => s + (Number(r.focusSeconds) || 0), 0) / 60);
+    const passedCount = records.filter((r) => mailRecordStatus(r) === "\u5DF2\u8FBE\u6807").length;
+    const media = mailReportMedia([...evidence2, ...records.flatMap((r) => r.media || [])]);
+    const projectEnded = !!(project && (["archived", "ended", "done"].includes(progress?.key) || domainValidDate2(project.endDate) && domainDate2() > project.endDate));
+    return { project, progress, nodes, records, evalRecords, pendingGoals, goalSummary, totalMinutes, passedCount, media, projectEnded };
   }
   function bountyProjectExecutionReport(bounty) {
+    return projectExecutionMailReport(bountyLinkedProject(bounty, true), bountyPeriodRecords(bounty), bounty?.evidence || []);
+  }
+  function projectMailReportLines(report) {
+    const { project, progress, records, nodes, evalRecords, pendingGoals, media } = report;
+    const assessment = new Set(evalRecords);
+    const recordLine = (record, index) => index + 1 + ". " + (record.date || "\u65E5\u671F\u672A\u8BB0\u5F55") + " \u300A" + (record.title || record.sourceSnapshot?.title || "\u6253\u5361\u8BB0\u5F55") + "\u300B\uFF08" + mailRecordStatus(record) + "\uFF09";
+    return [
+      ...project ? [
+        "- \u9879\u76EE\uFF1A\u300A" + project.title + "\u300B \xB7 " + progress.status,
+        ...progress.planStartDate && progress.planEndDate ? ["- \u89C4\u5212\u5468\u671F\uFF1A" + progress.planStartDate + " \uFF5E " + progress.planEndDate + "\uFF08" + progress.planDays + " \u5929\uFF09"] : [],
+        "- \u8282\u70B9\u9A8C\u6536\uFF1A" + progress.progress + "% \xB7 " + progress.completedNodesCount + "/" + progress.totalNodesCount + "\uFF1B\u8BA1\u5212\u5B9E\u4F8B\uFF1A" + progress.completedInstances + "/" + progress.totalInstances + (progress.supersededInstances ? "\uFF1B\u590D\u8BC4\u5DF2\u66FF\u4EE3 " + progress.supersededInstances + " \u9879\u65E7\u8BC4\u4F30" : "")
+      ] : [],
+      "- \u6C47\u603B\u6267\u884C\u8BB0\u5F55\uFF1A" + records.length + " \u6761\uFF08\u8FBE\u6807 " + report.passedCount + " \u6761\uFF0C\u7D2F\u8BA1\u4E13\u6CE8 " + report.totalMinutes + " \u5206\u949F\uFF0C\u5173\u8054\u539F\u4EF6 " + media.length + " \u4EFD\uFF09",
+      "",
+      "\u3010\u76EE\u6807\u8FBE\u6210\u60C5\u51B5\u3011",
+      report.goalSummary,
+      ...evalRecords.map((record, index) => recordLine(record, index)),
+      ...pendingGoals.map((node) => "- \u5F85\u8BC4\u4F30\uFF1A\u300A" + node.title + "\u300B" + (node.plannedDate ? " \xB7 \u8BA1\u5212 " + node.plannedDate : "")),
+      ...records.length ? ["", "\u3010\u9879\u76EE\u6267\u884C\u8BB0\u5F55\u660E\u7EC6\u3011", ...records.flatMap((record, index) => [recordLine(record, index) + (assessment.has(record) ? " \xB7 \u76EE\u6807\u8BC4\u4F30" : ""), ...mailExecutionRecordLines(record, nodes), ""])] : [],
+      ...media.length ? ["\u3010\u8BB0\u5F55\u5173\u8054\u7684\u539F\u4EF6\u3011", ...media.map((item, index) => index + 1 + ". " + (item.name || "\u672A\u547D\u540D\u539F\u4EF6")), ""] : []
+    ];
+  }
+  function openProjectCompletionMail(projectId) {
     const state = getDomainState();
-    const project = bountyLinkedProject(bounty);
-    const progress = project && typeof computeProjectProgressAndStatus === "function" ? computeProjectProgressAndStatus(project) : null;
-    const records = bountyPeriodRecords(bounty);
-    const nodes = project ? state.nodesByProject?.[project.id] || [] : [];
-    const evalNodes = nodes.filter((n) => n && (n.nodeType === "evaluate" || n.nodeType === "goal"));
-    const evalRecords = records.filter((r) => r.validated === true && (r.sourceSnapshot?.nodeType === "evaluate" || evalNodes.some((n) => n.id === r.nodeId && n.nodeType === "evaluate") || typeof r.goalAchieved === "boolean"));
-    const reviewRecords = records.filter((r) => r.validated === true && (r.sourceSnapshot?.nodeType === "review" || nodes.some((n) => n.id === r.nodeId && n.nodeType === "review")));
-    const latestEval = evalRecords.length ? evalRecords[evalRecords.length - 1] : null;
-    const goalOutcome = latestEval ? latestEval.goalAchieved === true ? "achieved" : "unmet" : "pending";
-    const totalMinutes = Math.floor(records.reduce((s, r) => s + (Number(r.focusSeconds) || 0), 0) / 60);
-    const passedCount = records.filter((r) => r.validated === true && r.goalAchieved !== false && r.outcome !== "unmet").length;
-    const seenPaths = /* @__PURE__ */ new Set();
-    const media = [];
-    for (const m of [...bounty?.evidence || [], ...records.flatMap((r) => r.media || [])]) {
-      if (!m || !m.path || seenPaths.has(m.path))
-        continue;
-      seenPaths.add(m.path);
-      media.push(m);
-    }
-    const projectEnded = !!(project && (project.isArchived || project.status === "ended" || progress?.complete || domainValidDate2(project.endDate) && domainDate2() > project.endDate));
-    return { project, progress, records, evalNodes, evalRecords, latestEval, goalOutcome, reviewRecords, totalMinutes, passedCount, media, projectEnded };
+    const project = state.projects.find((item) => item.id === projectId);
+    if (!project)
+      return false;
+    const report = projectExecutionMailReport(project, state.records.filter((record) => record.projectId === project.id && !record.bountyId));
+    closeGrowthDialog("project-archive-bridge");
+    return openComposeFamilyMail({
+      category: "share",
+      dialogTitle: "\u{1F4EE} \u628A\u9879\u76EE\u6C47\u603B\u5BC4\u7ED9\u7238\u7238\u5988\u5988",
+      subject: "\u9879\u76EE\u6210\u957F\u6C47\u603B\uFF1A\u300A" + project.title + "\u300B",
+      body: ["\u7238\u7238\u5988\u5988\u597D\uFF01", "\u548C\u4F60\u4EEC\u5206\u4EAB\u6211\u5728\u8FD9\u4E2A\u9879\u76EE\u91CC\u7684\u6536\u83B7\u3002", "", ...projectMailReportLines(report)].join("\n"),
+      media: report.media,
+      sourceRefs: report.records.map((record) => ({ kind: "record", id: record.id, date: record.date }))
+    });
   }
   function submitBountySummaryEmail() {
     return openBountySubmissionMail();
@@ -24549,40 +24670,25 @@ function bootPrototypeRuntime() {
     if (!b)
       return false;
     const report = bountyProjectExecutionReport(b);
-    const summary = String(b.childSummary || document.getElementById("bounty-child-summary-input")?.value || "").trim();
+    const summary = String(document.getElementById("bounty-child-summary-input")?.value ?? b.childSummary ?? "").trim();
     if (!report.media.length && !summary && !report.records.length) {
       showIslandToast("\u8BF7\u5148\u5728\u5173\u8054\u9879\u76EE\u4E2D\u5B8C\u6210\u4EFB\u52A1\u6253\u5361\uFF0C\u6216\u4E0A\u4F20\u5B9E\u6D4B\u7269\u8BC1\u3001\u5199\u51E0\u53E5\u6210\u679C\u603B\u7ED3\uFF0C\u518D\u6C47\u603B\u53D1\u7ED9\u5BB6\u957F\u54E6\uFF01");
       return false;
     }
     const pavName = PAVILION_META[b.pavilionId]?.name || b.pavilionLabel || "\u4FEE\u8EAB\u9601";
-    const goalLines = [];
-    if (report.evalRecords.length) {
-      for (const er of report.evalRecords) {
-        const tag = er.goalAchieved === true ? "\u2705 \u5DF2\u8FBE\u6807" : "\u274C \u672A\u8FBE\u6807";
-        const metricSummary = (er.metrics || []).map((m) => `${m.name}\uFF1A\u5B9E\u6D4B ${m.actual || "\u672A\u586B"} / \u76EE\u6807 ${m.targetValue || m.target || ""}${m.passed ? "\uFF08\u2713\uFF09" : "\uFF08\u672A\u8FBE\uFF09"}`).join("\uFF1B");
-        goalLines.push(`- ${er.date}\u300A${er.title || "\u76EE\u6807\u8BC4\u4F30"}\u300B\uFF1A${tag}${metricSummary ? "\uFF08" + metricSummary + "\uFF09" : ""}${er.reflection ? " \u2014 " + String(er.reflection).slice(0, 80) : ""}`);
-      }
-    } else if (report.project) {
-      goalLines.push("- \u5173\u8054\u9879\u76EE\u5C1A\u672A\u63D0\u4EA4\u76EE\u6807\u8BC4\u4F30\u8282\u70B9\u8BB0\u5F55\uFF08\u8BF7\u53C2\u8003\u4E0B\u65B9\u6267\u884C\u8BB0\u5F55\u6838\u9A8C\uFF09");
-    }
-    const recLines = report.records.slice(-15).map((r) => "- " + r.date + " " + r.title + (r.validated ? r.goalAchieved === false || r.outcome === "unmet" ? "\uFF08\u8BC4\u4F30\u672A\u8FBE\u6210\uFF09" : "\uFF08\u5DF2\u9A8C\u6536" + (r.focusSeconds ? " \xB7 " + Math.round(r.focusSeconds / 60) + "\u5206\u949F" : "") + "\uFF09" : "\uFF08\u771F\u5B9E\u5C1D\u8BD5\uFF09") + (r.reflection ? "\uFF1A" + String(r.reflection).slice(0, 70) : ""));
-    const today = domainDate2();
-    const isDue = today >= (b.endDate || today) || report.projectEnded;
     const existingThread = familyMailboxState().threads.find((t) => t.bountyId === b.id);
     const bodyLines = [
       "\u7238\u7238\u5988\u5988\u597D\uFF01",
-      report.project ? `\u6211\u5DF2\u5B8C\u6210\u60AC\u8D4F\u5173\u8054\u9879\u76EE\u300A${report.project.title}\u300B\uFF08${pavName}\uFF09\uFF0C\u73B0\u628A\u5168\u90E8\u9879\u76EE\u6267\u884C\u8BB0\u5F55\u4E0E\u76EE\u6807\u8FBE\u6210\u60C5\u51B5\u6C47\u603B\u53D1\u7ED9\u4F60\u4EEC\u6838\u9A8C\uFF1A` : isDue ? "\u5951\u7EA6\u65F6\u95F4\u5DF2\u5230\uFF08" + (b.acceptedDate || b.createdDate) + " \uFF5E " + b.endDate + "\uFF09\uFF0C\u6211\u628A\u8FD9\u6B21\u60AC\u8D4F\u6311\u6218\u7684\u5168\u90E8\u6210\u679C\u6C47\u603B\u53D1\u7ED9\u4F60\u4EEC\u6838\u9A8C\uFF1A" : "\u6211\u5B8C\u6210\u4E86\u8FD9\u6B21\u60AC\u8D4F\u6311\u6218\u300A" + b.title + "\u300B\uFF08\u539F\u5B9A\u5230\u671F " + b.endDate + "\uFF09\uFF0C\u628A\u6210\u679C\u6C47\u603B\u53D1\u7ED9\u4F60\u4EEC\u6838\u9A8C\uFF1A",
+      "\u6211\u628A\u8FD9\u6B21\u60AC\u8D4F\u6311\u6218\u7684\u6267\u884C\u8BB0\u5F55\u548C\u76EE\u6807\u8BC4\u4F30\u6C47\u603B\u53D1\u7ED9\u4F60\u4EEC\u6838\u9A8C\u3002",
       "",
       "\u3010\u5951\u7EA6\u4E0E\u5173\u8054\u9879\u76EE\u3011",
       "- \u60AC\u8D4F\u4E3B\u9898\uFF1A" + b.title,
       "- \u6240\u5C5E\u573A\u9986\uFF1A" + pavName,
-      ...report.project ? ["- \u5173\u8054\u9879\u76EE\uFF1A\u300A" + report.project.title + "\u300B\uFF08\u8282\u70B9\u9A8C\u6536 " + (report.progress?.progress ?? 0) + "% \xB7 " + (report.progress?.completedNodesCount ?? 0) + "/" + (report.progress?.totalNodesCount ?? 0) + " \u8282\u70B9\uFF09"] : [],
+      ...b.endDate ? ["- \u5951\u7EA6\u65E5\u671F\uFF1A" + (b.acceptedDate || b.createdDate || "\u672A\u8BB0\u5F55") + " \uFF5E " + b.endDate] : [],
       "- \u9A8C\u6536\u6807\u51C6\uFF1A" + b.criteria,
       "- \u7EA6\u5B9A\u5FC3\u613F\u5956\u52B1\uFF1A" + (b.reward || "\u5171\u540C\u7EA6\u5B9A"),
-      "- \u6C47\u603B\u6267\u884C\u8BB0\u5F55\uFF1A" + report.records.length + " \u6761\uFF08\u8FBE\u6807 " + report.passedCount + " \u6761\uFF0C\u7D2F\u8BA1\u4E13\u6CE8 " + report.totalMinutes + " \u5206\u949F\uFF0C\u9644\u5E26\u7269\u8BC1 " + report.media.length + " \u4EFD\uFF09",
-      ...goalLines.length ? ["", "\u3010\u76EE\u6807\u8FBE\u6210\u60C5\u51B5\u3011", ...goalLines] : [],
       ...summary ? ["", "\u3010\u6211\u7684\u6210\u679C\u603B\u7ED3\u3011", summary] : [],
-      ...recLines.length ? ["", "\u3010\u9879\u76EE\u6267\u884C\u8BB0\u5F55\u660E\u7EC6\u3011", ...recLines] : [],
+      ...projectMailReportLines(report),
       "",
       "\u8BF7\u7238\u7238\u5988\u5988\u5BA1\u9605\u540E\u76F4\u63A5\u56DE\u590D\u8FD9\u5C01\u90AE\u4EF6\uFF08\u8BF7\u4FDD\u7559\u4E3B\u9898\u4E2D\u7684 [YI-BOUNTY:...] \u6807\u8BC6\uFF09\uFF1A",
       "1. \u82E5\u6838\u9A8C\u5DF2\u8FBE\u6807\uFF1A\u56DE\u590D\u9F13\u52B1\u5BC4\u8BED\uFF08\u53EF\u5199\u4E00\u884C\u201C\u5956\u52B1\uFF1Axxx\u201D\u660E\u786E\u5956\u52B1\uFF09\uFF0C\u6211\u4F1A\u628A\u60AC\u8D4F\u6807\u8BB0\u4E3A\u300C\u5DF2\u8FBE\u6807\u300D\uFF0C\u7B49\u771F\u5B9E\u6536\u5230\u5956\u52B1\u540E\u518D\u53D1\u4FE1\u786E\u8BA4\u300C\u5956\u52B1\u5DF2\u6536\u5230\u300D\u5B8C\u7ED3\u672C\u6B21\u5951\u7EA6\uFF1B",
@@ -24596,7 +24702,8 @@ function bootPrototypeRuntime() {
       action: "submit",
       subject: "\u60AC\u8D4F\u6210\u679C\u6C47\u603B\u8BF7\u6838\u9A8C\uFF1A" + b.title,
       body: bodyLines.join("\n"),
-      media: [...report.media]
+      media: report.media,
+      sourceRefs: report.records.map((record) => ({ kind: "record", id: record.id, date: record.date }))
     });
   }
   function acceptBountyAndComposeMail() {
@@ -24922,9 +25029,9 @@ function bootPrototypeRuntime() {
       const pavName = PAVILION_META[pavId]?.name || b.pavilionLabel || "\u4FEE\u8EAB\u9601";
       if (report.project) {
         const p = report.project, prog = report.progress;
-        const evalBadge = report.goalOutcome === "achieved" ? "\u{1F3C1} \u76EE\u6807\u8BC4\u4F30\uFF1A\u2705 \u5DF2\u8FBE\u6807" : report.goalOutcome === "unmet" ? "\u{1F3C1} \u76EE\u6807\u8BC4\u4F30\uFF1A\u274C \u672A\u8FBE\u6807" : "\u{1F3C1} \u76EE\u6807\u8BC4\u4F30\uFF1A\u23F3 \u5F85\u8BC4\u4F30";
-        const pStateLabel = p.isArchived ? "\u5DF2\u5F52\u6863" : { paused: "\u5DF2\u6682\u505C", ended: "\u5DF2\u7ED3\u675F" }[p.status] || "\u8FDB\u884C\u4E2D";
-        const pSpanText = p.startDate && p.endDate ? p.startDate + " \uFF5E " + p.endDate : "\u5F85\u8111\u56FE\u6392\u671F";
+        const evalBadge = escapeIslandText("\u{1F3C1} " + report.goalSummary);
+        const pStateLabel = p.moduleRemoved ? "\u6240\u5C5E\u6A21\u5757\u5DF2\u5220\u9664" : prog.status;
+        const pSpanText = prog.planStartDate && prog.planEndDate ? prog.planStartDate + " \uFF5E " + prog.planEndDate : "\u5F85\u8111\u56FE\u6392\u671F";
         projGuide.innerHTML = "<h3>\u{1F9ED} \u5173\u8054\u573A\u9986\u9879\u76EE\u4E0E\u6267\u884C\u60C5\u51B5</h3><p><strong>" + escapeIslandText((PAVILION_META[p.pavilion]?.icon || "\u{1F9ED}") + " " + pavName + " \xB7 \u300A" + p.title + "\u300B") + "</strong>\uFF08" + escapeIslandText(pSpanText + " \xB7 " + pStateLabel) + '\uFF09</p><p class="growth-muted">\u8282\u70B9\u9A8C\u6536\u8FDB\u5EA6\uFF1A<strong>' + (prog?.progress ?? 0) + "%</strong>\uFF08" + (prog?.completedNodesCount ?? 0) + "/" + (prog?.totalNodesCount ?? 0) + " \u8282\u70B9\uFF09 \xB7 \u6267\u884C\u8BB0\u5F55 <strong>" + report.records.length + "</strong> \u6761\uFF08\u7D2F\u8BA1\u4E13\u6CE8 " + report.totalMinutes + " \u5206\u949F\uFF0C\u7269\u8BC1 " + report.media.length + " \u4EFD\uFF09 \xB7 " + evalBadge + '</p><div class="mailbox-toolbar">' + growthAction("\u{1F5FA}\uFE0F \u6253\u5F00\u9879\u76EE\u8111\u56FE\u7EE7\u7EED\u89C4\u5212/\u67E5\u770B", "closeBountyModal();enterTertiaryWorkspace(" + JSON.stringify(p.id) + ")", b.status !== "accepted") + (b.status === "accepted" ? growthAction("\u{1F517} \u89E3\u9664\u9879\u76EE\u5173\u8054", "unlinkProjectFromBounty(" + JSON.stringify(b.id) + ")", true) : "") + "</div>";
       } else if (b.status === "accepted") {
         const boundProjectIds = new Set((getDomainState().bounties || []).filter((x) => x && x.id !== b.id && x.linkedProjectId).map((x) => x.linkedProjectId));
@@ -24960,7 +25067,7 @@ function bootPrototypeRuntime() {
       deadlineEl.innerHTML = "";
     }
     if (b && periodEl && b.status === "accepted" && report) {
-      const goalText = report.goalOutcome === "achieved" ? "\u76EE\u6807\u8BC4\u4F30\u5DF2\u8FBE\u6807" : report.goalOutcome === "unmet" ? "\u76EE\u6807\u8BC4\u4F30\u672A\u8FBE\u6807" : "\u5C1A\u672A\u63D0\u4EA4\u76EE\u6807\u8BC4\u4F30";
+      const goalText = escapeIslandText(report.goalSummary);
       periodEl.innerHTML = '<p class="growth-muted">\u{1F4CA} \u5C06\u81EA\u52A8\u6C47\u603B\u53D1\u9001\uFF1A' + (report.project ? "\u9879\u76EE\u300A" + escapeIslandText(report.project.title) + "\u300B\u6267\u884C\u8BB0\u5F55 " : "\u5951\u7EA6\u671F\u95F4\u76F8\u5173\u6253\u5361 ") + "<strong>" + report.records.length + " \u6761</strong>\uFF08\u7D2F\u8BA1\u4E13\u6CE8 " + report.totalMinutes + " \u5206\u949F\uFF0C\u7269\u8BC1 " + report.media.length + " \u4EFD\uFF0C" + goalText + "\uFF09\u3002</p>";
     } else if (periodEl) {
       periodEl.innerHTML = "";
@@ -24999,7 +25106,7 @@ function bootPrototypeRuntime() {
     }
     panel.innerHTML = '<div class="bounty-mail-head"><div><h4>\u{1F4EE} \u60AC\u8D4F\u5951\u7EA6 \xB7 \u4EB2\u5B50\u5F80\u6765\u90AE\u4EF6\uFF08' + msgs.length + " \u5C01\uFF09</h4><small>" + (cfg.configured ? "\u81EA\u5EFA\u4E2D\u7EE7\uFF1A" + escapeIslandText(cfg.childEmail) + " \u21C4 " + escapeIslandText(cfg.parentEmail) : "\u8BF7\u5148\u70B9\u4E0A\u65B9\u300C\u914D\u7F6E\u4E2D\u7EE7\u90AE\u7BB1\u300D\u586B\u5199\u81EA\u5EFA\u4E2D\u7EE7\u4E0E\u53CC\u65B9\u90AE\u7BB1") + '</small></div><div class="bounty-mail-actions">' + growthAction("\u{1F504} \u6536\u53D6\u5BB6\u957F\u6838\u51C6\u90AE\u4EF6", "syncFamilyMailboxInbox({reopenBounty:true})", true) + growthAction("\u6253\u5F00\u4EB2\u5B50\u4FE1\u7BB1", "closeBountyModal();openFamilyMailbox('bounty')", true) + "</div></div>" + decisionCardHtml + (msgs.length ? '<div class="bounty-mail-list">' + msgs.slice(0, 5).map((m) => {
       const st = mailStatusMeta[m.status] || { icon: "\u2709\uFE0F", label: m.status };
-      return '<article class="bounty-mail-item is-' + escapeIslandText(m.direction) + '"><div class="mailbox-msg-head"><strong>' + (m.direction === "inbound" ? "\u{1F4E9} \u5BB6\u957F\u6765\u4FE1" : "\u{1F4E4} \u6211\u53D1\u51FA\u7684\u90AE\u4EF6") + " \xB7 " + escapeIslandText(m.displaySubject || m.subject) + "</strong><span>" + st.icon + " " + escapeIslandText(st.label) + "</span></div><p>" + escapeIslandText(String(m.body || "").slice(0, 180)) + "</p>" + (["queued", "failed"].includes(m.status) ? growthAction("\u{1F504} \u91CD\u8BD5\u53D1\u9001", "dispatchLocalMailMessage(" + JSON.stringify(m.id) + ")", true) : "") + "</article>";
+      return '<article class="bounty-mail-item is-' + escapeIslandText(m.direction) + '"><div class="mailbox-msg-head"><strong>' + (m.direction === "inbound" ? "\u{1F4E9} \u5BB6\u957F\u6765\u4FE1" : "\u{1F4E4} \u6211\u53D1\u51FA\u7684\u90AE\u4EF6") + " \xB7 " + escapeIslandText(m.displaySubject || m.subject) + "</strong><span>" + st.icon + " " + escapeIslandText(st.label) + "</span></div><p>" + escapeIslandText(String(m.body || "").slice(0, 180)) + "</p>" + growthAction("\u67E5\u770B\u5B8C\u6574\u90AE\u4EF6", 'closeBountyModal();openFamilyMailbox("bounty",' + JSON.stringify(m.threadId) + ")", true) + (["queued", "failed"].includes(m.status) ? growthAction("\u{1F504} \u91CD\u8BD5\u53D1\u9001", "dispatchLocalMailMessage(" + JSON.stringify(m.id) + ")", true) : "") + "</article>";
     }).join("") + "</div>" : '<p class="growth-muted">\u8FD9\u6761\u60AC\u8D4F\u8FD8\u6CA1\u6709\u5F80\u6765\u90AE\u4EF6\u3002\u63A5\u53D7\u6311\u6218\u6216\u5230\u671F\u540E\u70B9\u51FB\u300C\u6C47\u603B\u6210\u679C\u53D1\u7ED9\u5BB6\u957F\u300D\uFF0C\u5BB6\u957F\u56DE\u590D\u786E\u8BA4\u5373\u53EF\u53D1\u653E\u5956\u52B1\u5165\u6210\u5C31\u9986\u3002</p>');
   }
   function openShareItemByMail(preset = {}) {
@@ -25690,7 +25797,6 @@ function bootPrototypeRuntime() {
   }
   let historyManagementSession = null;
   const HISTORY_MAIL_MAX_ITEMS = 50;
-  const HISTORY_MAIL_MAX_MEDIA = 10;
   const historyKindNames = { focus: "\u4E13\u6CE8\u8BB0\u5F55", observation: "\u89C2\u5BDF\u4E0E\u53D1\u73B0", record: "\u6267\u884C\u4E0E\u5C1D\u8BD5", journal: "\u6BCF\u65E5\u968F\u8BB0", week: "\u6BCF\u5468\u56DE\u770B", principle: "\u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303", highlight: "\u751F\u6D3B\u6536\u85CF", achievement: "\u6210\u679C\u6863\u6848", collection: "\u4ECE\u8BB0\u5F55\u6536\u85CF", inquiry: "\u53E4\u7C4D\u5BFB\u7B54" };
   const historyStatusNames = { passed: "\u5DF2\u9A8C\u6536\u901A\u8FC7", unmet: "\u8BC4\u4F30\u672A\u8FBE\u6210", attempted: "\u771F\u5B9E\u5C1D\u8BD5", manual: "\u624B\u52A8\u8363\u8A89\u6863\u6848", legacy: "\u5386\u53F2\u672A\u6838\u9A8C", draft: "\u8349\u7A3F", recorded: "\u5DF2\u8BB0\u5F55" };
   function currentHistoryEntries() {
@@ -25838,21 +25944,19 @@ function bootPrototypeRuntime() {
     entries.forEach((e, idx) => {
       const kindLabel = historyKindNames[e.kind] || "\u6210\u957F\u8BB0\u5F55";
       const statusLabel = historyStatusNames[e.status] || "";
-      const header = idx + 1 + ". \u3010" + e.date + " \xB7 " + kindLabel + (statusLabel ? " \xB7 " + statusLabel : "") + "\u3011" + String(e.title || "\u672A\u547D\u540D\u8BB0\u5F55").slice(0, 100);
+      const header = idx + 1 + ". \u3010" + e.date + " \xB7 " + kindLabel + (statusLabel ? " \xB7 " + statusLabel : "") + "\u3011" + String(e.title || "\u672A\u547D\u540D\u8BB0\u5F55");
       lines2.push(header);
       const bodyText = String(e.body || "").trim();
-      if (bodyText)
-        lines2.push("   " + bodyText.replace(/\r?\n+/g, "\n   ").slice(0, 360));
+      if (e.kind === "record")
+        lines2.push(...mailExecutionRecordLines(e.data));
+      else if (bodyText)
+        lines2.push("   " + bodyText.replace(/\r?\n/g, "\n   "));
       const entryMedia = collectionMedia([e]);
-      if (entryMedia.length)
-        lines2.push("   \u{1F4CE} \u9644\u4EF6\uFF08" + entryMedia.length + " \u4EFD\uFF09\uFF1A" + entryMedia.map((m) => m.name).slice(0, 4).join("\u3001"));
+      if (e.kind !== "record" && entryMedia.length)
+        lines2.push("   \u{1F4CE} \u9644\u4EF6\uFF08" + entryMedia.length + " \u4EFD\uFF09\uFF1A" + entryMedia.map((m) => m.name).join("\u3001"));
       lines2.push("");
     });
-    const allMedia = collectionMedia(entries);
-    const media = allMedia.slice(0, HISTORY_MAIL_MAX_MEDIA);
-    if (allMedia.length > HISTORY_MAIL_MAX_MEDIA) {
-      lines2.push("\uFF08\u63D0\u793A\uFF1A\u672C\u6B21\u8BB0\u5F55\u5171\u542B " + allMedia.length + " \u4EFD\u539F\u4EF6\uFF0C\u90AE\u4EF6\u81EA\u52A8\u9644\u5E26\u524D " + HISTORY_MAIL_MAX_MEDIA + " \u4EFD\uFF0C\u53EF\u5728\u4E0B\u65B9\u81EA\u7531\u589E\u5220\u3002\uFF09");
-    }
+    const media = collectionMedia(entries);
     return {
       dialogTitle: "\u{1F4EE} \u7F16\u8F91\u6210\u957F\u8BB0\u5F55\u90AE\u4EF6\u5E76\u53D1\u9001\u7ED9" + parentLabel,
       category: "share",
@@ -25873,9 +25977,9 @@ function bootPrototypeRuntime() {
       return false;
     }
     const all = currentHistoryEntries();
-    const entries = list.map((key) => all.find((e) => e.key === key)).filter(Boolean);
-    if (!entries.length) {
-      showIslandToast("\u6240\u9009\u8BB0\u5F55\u6682\u65F6\u627E\u4E0D\u5230\uFF0C\u8BF7\u91CD\u65B0\u6253\u5F00\u5217\u8868\u540E\u518D\u9009\u3002");
+    const entries = list.map((key) => all.find((e) => e.key === key));
+    if (entries.some((entry) => !entry)) {
+      showIslandToast("\u6709\u9009\u4E2D\u7684\u8BB0\u5F55\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u6253\u5F00\u5217\u8868\u540E\u518D\u9009\u3002");
       return false;
     }
     entries.sort((a, b) => String(b.date).localeCompare(String(a.date)) || a.key.localeCompare(b.key));
@@ -27759,6 +27863,7 @@ function bootPrototypeRuntime() {
     pause: '<path d="M8 4v16M16 4v16"/>',
     resume: '<path d="m7 3 14 9-14 9z"/>',
     end: '<rect x="4" y="4" width="16" height="16" rx="3"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/>',
     more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'
   };
   function projectRowAction(label, action, extra = "", disabled = false, icon = "edit") {
@@ -27778,7 +27883,7 @@ function bootPrototypeRuntime() {
     const p = scopedWorkspaceProjects().find((item) => item.id === id);
     if (!p)
       return false;
-    growthDialog("child-project-actions", "\u8BA1\u5212\u7684\u5176\u4ED6\u64CD\u4F5C", "<h3>" + escapeIslandText(p.title) + '</h3><p>\u7EE7\u7EED\u5B89\u6392\u3001\u6682\u505C\u6216\u6536\u8D77\u6765\uFF0C\u90FD\u4E0D\u4F1A\u5220\u9664\u4EE5\u524D\u7684\u8BB0\u5F55\u3002</p><div class="child-project-actions">' + projectWorkspaceActions(p, computeProjectProgressAndStatus(p)) + "</div>");
+    growthDialog("child-project-actions", "\u8BA1\u5212\u7684\u5176\u4ED6\u64CD\u4F5C", "<h3>" + escapeIslandText(p.title) + '</h3><p>\u7EE7\u7EED\u5B89\u6392\u3001\u6682\u505C\u6216\u6536\u8D77\u6765\uFF0C\u90FD\u4E0D\u4F1A\u5220\u9664\u4EE5\u524D\u7684\u8BB0\u5F55\u3002</p><div class="child-project-actions">' + projectWorkspaceActions(p, computeProjectProgressAndStatus(p)) + projectRowAction("\u5BC4\u4FE1\u5206\u4EAB\u9879\u76EE\u6C47\u603B", "openProjectCompletionMail(" + JSON.stringify(p.id) + ")", "", false, "mail") + "</div>");
     document.querySelectorAll("#child-project-actions .project-row-action").forEach((button) => button.addEventListener("click", () => closeGrowthDialog("child-project-actions")));
     return true;
   }
@@ -27936,7 +28041,7 @@ function bootPrototypeRuntime() {
       growthDialog(
         "project-archive-bridge",
         "\u{1F389} \u9879\u76EE\u300A" + p.title + "\u300B\u5DF2\u7ED3\u4E1A\u5F52\u6863",
-        '<p>\u4E00\u8DEF\u575A\u6301\u5B8C\u6210\u8FD9\u4E2A\u9879\u76EE\u771F\u68D2\uFF01\u8981\u4E0D\u8981\u987A\u624B\u628A\u8FD9\u6B21\u9879\u76EE\u91CC\u7684\u6536\u83B7\u6C89\u6DC0\u6210\u4E00\u6761\u300A\u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303\u300B\uFF0C\u6216\u8005\u5199\u5C01\u4FE1\u5206\u4EAB\u7ED9\u7238\u7238\u5988\u5988\uFF1F\uFF08\u968F\u65F6\u53EF\u8DF3\u8FC7\uFF09</p><div class="mailbox-toolbar">' + growthAction("\u{1F4DC} \u603B\u7ED3\u672C\u9879\u76EE\u4E3A\u884C\u4E3A\u89C4\u8303", "closeGrowthDialog('project-archive-bridge');openPrincipleModuleFlow(" + JSON.stringify(p.pavilion) + ",''," + JSON.stringify(p.id) + ")") + growthAction("\u{1F4EE} \u5BC4\u4FE1\u544A\u8BC9\u7238\u7238\u5988\u5988\u6211\u5B8C\u6210\u4E86", "closeGrowthDialog('project-archive-bridge');openShareItemByMail(" + JSON.stringify({ category: "share", dialogTitle: "\u{1F4EE} \u628A\u7ED3\u4E1A\u597D\u6D88\u606F\u5BC4\u7ED9\u7238\u7238\u5988\u5988", subject: "\u597D\u6D88\u606F\uFF01\u6211\u5B8C\u6210\u4E86\u9879\u76EE\u300A" + p.title + "\u300B", body: "\u7238\u7238\u5988\u5988\u597D\uFF01\n\u6211\u521A\u628A\u6210\u957F\u9879\u76EE\u300A" + p.title + "\u300B" + (p.startDate && p.endDate ? "\uFF08" + p.startDate + " \uFF5E " + p.endDate + "\uFF09" : "") + "\u5168\u90E8\u5B8C\u6210\u5E76\u5F52\u6863\u5566\uFF01\n\u6211\u60F3\u548C\u4F60\u4EEC\u5206\u4EAB\u8FD9\u6B21\u6700\u5F00\u5FC3\u7684\u6536\u83B7\uFF1A" }) + ")", true) + growthAction("\u5148\u8DF3\u8FC7\uFF0C\u7A0D\u540E\u518D\u8BF4", "closeGrowthDialog('project-archive-bridge')", true) + "</div>"
+        '<p>\u4E00\u8DEF\u575A\u6301\u5B8C\u6210\u8FD9\u4E2A\u9879\u76EE\u771F\u68D2\uFF01\u8981\u4E0D\u8981\u987A\u624B\u628A\u8FD9\u6B21\u9879\u76EE\u91CC\u7684\u6536\u83B7\u6C89\u6DC0\u6210\u4E00\u6761\u300A\u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303\u300B\uFF0C\u6216\u8005\u5199\u5C01\u4FE1\u5206\u4EAB\u7ED9\u7238\u7238\u5988\u5988\uFF1F\uFF08\u968F\u65F6\u53EF\u8DF3\u8FC7\uFF09</p><div class="mailbox-toolbar">' + growthAction("\u{1F4DC} \u603B\u7ED3\u672C\u9879\u76EE\u4E3A\u884C\u4E3A\u89C4\u8303", "closeGrowthDialog('project-archive-bridge');openPrincipleModuleFlow(" + JSON.stringify(p.pavilion) + ",''," + JSON.stringify(p.id) + ")") + growthAction("\u{1F4EE} \u5BC4\u4FE1\u5206\u4EAB\u9879\u76EE\u6C47\u603B", "openProjectCompletionMail(" + JSON.stringify(p.id) + ")", true) + growthAction("\u5148\u8DF3\u8FC7\uFF0C\u7A0D\u540E\u518D\u8BF4", "closeGrowthDialog('project-archive-bridge')", true) + "</div>"
       );
     }
     return true;
@@ -30299,8 +30404,8 @@ function bootPrototypeRuntime() {
     window2.domainExecutionQueue = domainExecutionQueue;
   if (typeof domainTaskExpired === "function")
     window2.domainTaskExpired = domainTaskExpired;
-  if (typeof domainRecordPlanDate === "function")
-    window2.domainRecordPlanDate = domainRecordPlanDate;
+  if (typeof domainRecordPlanDate2 === "function")
+    window2.domainRecordPlanDate = domainRecordPlanDate2;
   if (typeof projectNodeDeletionProtection === "function")
     window2.projectNodeDeletionProtection = projectNodeDeletionProtection;
   if (typeof domainType === "function")
@@ -30363,6 +30468,12 @@ function bootPrototypeRuntime() {
     window2.projectTimelineRange = projectTimelineRange;
   if (typeof projectTimelineCells === "function")
     window2.projectTimelineCells = projectTimelineCells;
+  if (typeof mailRecordStatus === "function")
+    window2.mailRecordStatus = mailRecordStatus;
+  if (typeof mailExecutionRecordLines === "function")
+    window2.mailExecutionRecordLines = mailExecutionRecordLines;
+  if (typeof mailReportMedia === "function")
+    window2.mailReportMedia = mailReportMedia;
   if (typeof normalizeMailCategory === "function")
     window2.normalizeMailCategory = normalizeMailCategory;
   if (typeof stripQuotedEmailReply === "function")
@@ -30375,6 +30486,10 @@ function bootPrototypeRuntime() {
     window2.buildTaggedMailSubject = buildTaggedMailSubject;
   if (typeof ensureMailboxOnState === "function")
     window2.ensureMailboxOnState = ensureMailboxOnState;
+  if (typeof mailDraftContent === "function")
+    window2.mailDraftContent = mailDraftContent;
+  if (typeof reviseQueuedMailMessage === "function")
+    window2.reviseQueuedMailMessage = reviseQueuedMailMessage;
   if (typeof composeMailMessage === "function")
     window2.composeMailMessage = composeMailMessage;
   if (typeof markMailSendResult === "function")
@@ -30977,6 +31092,8 @@ function bootPrototypeRuntime() {
     window2.openComposeFamilyMail = openComposeFamilyMail;
   if (typeof submitComposeFamilyMail === "function")
     window2.submitComposeFamilyMail = submitComposeFamilyMail;
+  if (typeof editQueuedFamilyMail === "function")
+    window2.editQueuedFamilyMail = editQueuedFamilyMail;
   if (typeof openParentMailFormatGuide === "function")
     window2.openParentMailFormatGuide = openParentMailFormatGuide;
   if (typeof sendParentMailFormatGuide === "function")
@@ -31001,8 +31118,14 @@ function bootPrototypeRuntime() {
     window2.unlinkProjectFromBounty = unlinkProjectFromBounty;
   if (typeof bountyPeriodRecords === "function")
     window2.bountyPeriodRecords = bountyPeriodRecords;
+  if (typeof projectExecutionMailReport === "function")
+    window2.projectExecutionMailReport = projectExecutionMailReport;
   if (typeof bountyProjectExecutionReport === "function")
     window2.bountyProjectExecutionReport = bountyProjectExecutionReport;
+  if (typeof projectMailReportLines === "function")
+    window2.projectMailReportLines = projectMailReportLines;
+  if (typeof openProjectCompletionMail === "function")
+    window2.openProjectCompletionMail = openProjectCompletionMail;
   if (typeof submitBountySummaryEmail === "function")
     window2.submitBountySummaryEmail = submitBountySummaryEmail;
   if (typeof openBountySubmissionMail === "function")

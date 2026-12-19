@@ -1,4 +1,44 @@
-import { domainId, domainDate } from './domain.mjs';
+import { domainId, domainDate, domainRecordPlanDate, domainValidDate } from './domain.mjs';
+
+export function mailRecordStatus(record) {
+  if (record.validated === true) return record.goalAchieved === false || record.outcome === 'unmet' ? '未达标' : '已达标';
+  return record.outcome === 'attempted' ? '真实尝试' : '历史未核验';
+}
+
+export function mailExecutionRecordLines(record, nodes = []) {
+  const snapshot = record.sourceSnapshot?.cardPayload;
+  const plan = snapshot || nodes.find(node => node.id === record.nodeId)?.cardPayload || {};
+  const fieldValue = value => typeof value === 'boolean' ? (value ? '是' : '否') : String(value ?? '');
+  const measurement = record.measurementDate;
+  const planned = domainRecordPlanDate(record);
+  const focus = Number(record.focusSeconds) || 0;
+  const minutes = Math.floor(focus / 60);
+  const seconds = focus % 60;
+  return [
+    ...(domainValidDate(planned) && planned !== record.date ? ['  计划日：' + planned] : []),
+    ...(domainValidDate(measurement) && measurement !== record.date ? ['  实际测量日：' + measurement] : []),
+    ...(focus > 0 ? ['  专注：' + minutes + ' 分钟' + (seconds ? ' ' + seconds + ' 秒' : '')] : []),
+    ...(record.metrics || []).map(metric => {
+      const actual = metric.measurement?.value ?? metric.actual;
+      const unit = metric.unit || '';
+      const target = String(metric.targetValue ?? metric.target ?? '');
+      const score = Number.isFinite(metric.measurement?.maxScore) ? '（原始得分 ' + metric.measurement.rawScore + '/' + metric.measurement.maxScore + '）' : '';
+      return '  指标 ' + metric.name + '：实测 ' + (actual === '' || actual == null ? '未填' : actual + (metric.measurement ? unit : '')) +
+        score + (target ? '，目标 ' + target + (target.endsWith(unit) ? '' : unit) : '') +
+        (typeof metric.passed === 'boolean' ? (metric.passed ? '（达标）' : '（未达标）') : '');
+    }),
+    ...Object.entries(record.checklistResults || {}).map(([id, value]) => '  清单 ' + (plan.checklist?.find(item => item.id === id)?.title || id) + '：' + (value ? '已完成' : '未完成')),
+    ...Object.entries(record.customFieldValues || {}).map(([key, value]) => '  ' + (plan.customFieldsSchema?.find(field => field.key === key)?.label || key) + '：' + fieldValue(value)),
+    ...(record.improvementList || []).map(item => '  下一步：' + item.actionItem),
+    ...(record.assessmentErrors || []).map(message => '  尚待完善：' + message),
+    ...(record.reflection ? ['  心得：' + String(record.reflection).replace(/\r?\n/g, '\n  ')] : []),
+    ...((record.media || []).length ? ['  附件：' + record.media.map(item => item.name || '未命名原件').join('、')] : [])
+  ];
+}
+
+export function mailReportMedia(media) {
+  return [...new Map(media.filter(item => item?.path).map(item => [item.path, item])).values()];
+}
 
 export const mailCategoryMeta = {
   bounty: { icon: '⚔️', label: '悬赏契约往来' },
@@ -130,22 +170,42 @@ export function ensureMailboxOnState(state) {
   return state.growth.mailbox;
 }
 
-export function composeMailMessage(state, input, at = new Date().toISOString()) {
-  const box = ensureMailboxOnState(state);
+function mailDraftContent(input) {
   const subject = String(input.subject || '').trim();
   const body = String(input.body || '').trim();
-  const media = Array.isArray(input.media) ? input.media.filter(m => m && m.path) : [];
+  const media = Array.isArray(input.media) ? mailReportMedia(input.media) : [];
   if (!subject || subject.length > 120) throw Error('请填写 1～120 字的邮件主题。');
   if (!body && !media.length) throw Error('请写几句话，或附带照片、视频或录音后再发信。');
+  const displaySubject = subject.replace(/\s*\[YI-[A-Z]+:[^\]]+\]/gi, '').trim() || subject;
+  return {subject,displaySubject,body,media};
+}
+
+export function reviseQueuedMailMessage(state, id, input, at = new Date().toISOString()) {
+  const box = ensureMailboxOnState(state);
+  const message = box.messages.find(item => item.id === id);
+  if (!message || message.direction !== 'outbound' || !['queued', 'failed'].includes(message.status)) throw Error('邮件状态已变化，请重新打开。');
+  const {subject,displaySubject,body,media} = mailDraftContent(input);
+  const thread = box.threads.find(item => item.id === message.threadId);
+  if (!thread) throw Error('找不到邮件会话，请重新打开亲子信箱。');
+  Object.assign(message,{subject:buildTaggedMailSubject(subject,{bountyId:message.bountyId}),displaySubject,body,media,status:'queued',errorMessage:''});
+  if (input.from) message.from = input.from;
+  if (input.to) message.to = input.to;
+  thread.updatedAt = at;
+  return {thread,message};
+}
+
+export function composeMailMessage(state, input, at = new Date().toISOString()) {
+  const {subject,displaySubject,body,media} = mailDraftContent(input);
+  const box = ensureMailboxOnState(state);
   const category = normalizeMailCategory(input.category);
   const bountyId = String(input.bountyId || '').trim();
-  const sourceRefs = Array.isArray(input.sourceRefs) ? input.sourceRefs.slice(0, 20) : [];
+  const sourceRefs = Array.isArray(input.sourceRefs) ? [...input.sourceRefs] : [];
   let thread = input.threadId ? box.threads.find(t => t.id === input.threadId) : null;
   if (!thread && bountyId) thread = box.threads.find(t => t.bountyId === bountyId);
   if (!thread) {
     thread = {
       id: domainId('mail-thread'),
-      subject: subject.replace(/\s*\[YI-[A-Z]+:[^\]]+\]/gi, '').trim() || subject,
+      subject: displaySubject,
       category,
       bountyId: bountyId || '',
       createdAt: at,
@@ -177,7 +237,7 @@ export function composeMailMessage(state, input, at = new Date().toISOString()) 
     senderName: String(input.senderName || '小岛民').trim(),
     recipientName: String(input.recipientName || '爸爸妈妈').trim(),
     subject: taggedSubject,
-    displaySubject: subject.replace(/\s*\[YI-[A-Z]+:[^\]]+\]/gi, '').trim() || subject,
+    displaySubject,
     body,
     date: domainDate(new Date(at)),
     createdAt: at,

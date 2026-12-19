@@ -95,5 +95,44 @@ export default async function({evaluate,send,designMode}){
     return first?.outcome==='unmet'&&second?.outcome==='passed'&&row?.dataset.projectState==='done'&&row.textContent.includes('验收 100%')&&row.textContent.includes('1 项已由复评替代')
       &&state.records.find(record=>record.id===first.id).outcome==='unmet';
   })()`),'successful reassessment updates the visible project without rewriting the old result');
+  check(await evaluate(`(async()=>{
+    const state=window.getDomainState(), date=window.domainDate(), project=state.projects.find(item=>item.id==='project-retest-test');
+    const media=Array.from({length:12},(_,i)=>({id:'report-media-'+i,path:'test/attachment-'+i,name:'物证-'+i+'.jpg',type:'image',mime:'image/jpeg'}));
+    const reflection='这一段需要完整发送。'.repeat(60)+'心得末尾';
+    const records=Array.from({length:24},(_,i)=>({id:'report-record-'+i,nodeId:'report-node-'+i,projectId:project.id,pavilionId:'study',date,validated:true,title:'报告条目-'+i+'-结束',media:i===0?media:[],reflection:i===0?reflection:'',
+      sourceSnapshot:{nodeType:'custom',cardPayload:{checklist:[{id:'check',title:'按顺序检查'}],customFieldsSchema:[{key:'seconds',label:'实测秒数'}]}},
+      checklistResults:{check:false},customFieldValues:{seconds:0},improvementList:i===0?[{actionItem:'复盘后重新排练'}]:[]}));
+    state.records.push(...records,{...records[0],id:'report-private',projectId:'other-project',title:'其他项目私有记录'});
+    const bounty={id:'summary-bounty-test',title:'核验完整汇总',linkedProjectId:project.id,pavilionId:'study',status:'accepted',createdDate:date,endDate:date,evidence:[media[0]]};
+    state.bounties.push(bounty);
+    window.BOUNTY_STATE=bounty;
+    const payloads=[];
+    window.__islandMailRelay={getConfig:()=>({configured:true,childEmail:'child@example.test',parentEmail:'parent@example.test'}),send:async data=>{payloads.push(data);return {ok:true,remoteMessageId:'<mock-'+payloads.length+'@example.test>'};}};
+    window.__readIslandAttachment=async()=>Uint8Array.of(1,2,3);
+    const expected=text=>records.every(record=>text.includes(record.title))&&text.includes('心得末尾')&&text.includes('按顺序检查：未完成')&&text.includes('实测秒数：0')
+      &&text.includes('复盘后重新排练')&&text.includes('目标达成情况')&&!text.includes('其他项目私有记录');
+    if(!window.openBountySubmissionMail())return false;
+    const preview=document.getElementById('family-mail-body').value;
+    const mail=await window.submitComposeFamilyMail();
+    const sent=payloads[0];
+    const complete=expected(preview)&&expected(sent?.text||'')&&sent.attachments.length===12
+      &&sent.attachments.every(item=>item.contentBase64==='AQID')&&mail.sourceRefs.length===26&&mail.status==='sent';
+    window.openProjectCompletionMail(project.id);
+    const archive=expected(document.getElementById('family-mail-body').value)&&document.querySelectorAll('#family-mail-draft-media .mail-attachment-pill').length===12;
+    window.closeGrowthDialog('family-mail-compose');
+    const selected=window.buildHistoryMailDraft(records.slice(0,2).map(record=>({kind:'record',id:record.id,date,title:record.title,data:record,body:record.reflection})));
+    const history=selected.body.includes('心得末尾')&&selected.media.length===12;
+    window.__readIslandAttachment=async()=>{throw Error('missing');};
+    window.openProjectCompletionMail(project.id);
+    const failed=await window.submitComposeFamilyMail();
+    const noPartial=failed.status==='failed'&&payloads.length===1&&failed.errorMessage.includes('物证-0.jpg');
+    window.__readIslandAttachment=async()=>Uint8Array.of(1,2,3);
+    window.editQueuedFamilyMail(failed.id);
+    const retried=await window.submitComposeFamilyMail();
+    const recovery=retried.id===failed.id&&retried.status==='sent'&&expected(payloads[1]?.text||'')&&payloads[1]?.attachments.length===12;
+    delete window.__islandMailRelay;
+    window.closeGrowthDialog('family-mailbox-dialog');
+    return complete&&archive&&history&&noPartial&&recovery;
+  })()`),'parent email previews and submits all 26 linked records with original evidence and can retry one failed draft');
   return {suite:'projects',checks,screenshot:true};
 }

@@ -10,6 +10,7 @@ const projectActionIcons={
   pause:'<path d="M8 4v16M16 4v16"/>',
   resume:'<path d="m7 3 14 9-14 9z"/>',
   end:'<rect x="4" y="4" width="16" height="16" rx="3"/>',
+  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/>',
   more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'
 };
 function projectRowAction(label,action,extra='',disabled=false,icon='edit'){
@@ -25,7 +26,8 @@ function projectWorkspaceActions(p,s){
 }
 function openChildProjectActions(id){
   const p=scopedWorkspaceProjects().find(item=>item.id===id);if(!p)return false;
-  growthDialog('child-project-actions','计划的其他操作','<h3>'+escapeIslandText(p.title)+'</h3><p>继续安排、暂停或收起来，都不会删除以前的记录。</p><div class="child-project-actions">'+projectWorkspaceActions(p,computeProjectProgressAndStatus(p))+'</div>');
+  growthDialog('child-project-actions','计划的其他操作','<h3>'+escapeIslandText(p.title)+'</h3><p>继续安排、暂停或收起来，都不会删除以前的记录。</p><div class="child-project-actions">'+projectWorkspaceActions(p,computeProjectProgressAndStatus(p))+
+    projectRowAction('寄信分享项目汇总','openProjectCompletionMail('+JSON.stringify(p.id)+')','',false,'mail')+'</div>');
   document.querySelectorAll('#child-project-actions .project-row-action').forEach(button=>button.addEventListener('click',()=>closeGrowthDialog('child-project-actions')));return true;
 }
 function renderProjectWorkspace(){
@@ -105,7 +107,7 @@ toggleProjectArchive=function(id){
       '<p>一路坚持完成这个项目真棒！要不要顺手把这次项目里的收获沉淀成一条《个人行为规范》，或者写封信分享给爸爸妈妈？（随时可跳过）</p>'
       +'<div class="mailbox-toolbar">'
       +growthAction('📜 总结本项目为行为规范','closeGrowthDialog(\'project-archive-bridge\');openPrincipleModuleFlow('+JSON.stringify(p.pavilion)+',\'\','+JSON.stringify(p.id)+')')
-      +growthAction('📮 寄信告诉爸爸妈妈我完成了','closeGrowthDialog(\'project-archive-bridge\');openShareItemByMail('+JSON.stringify({category:'share',dialogTitle:'📮 把结业好消息寄给爸爸妈妈',subject:'好消息！我完成了项目《'+p.title+'》',body:'爸爸妈妈好！\n我刚把成长项目《'+p.title+'》'+(p.startDate&&p.endDate?'（'+p.startDate+' ～ '+p.endDate+'）':'')+'全部完成并归档啦！\n我想和你们分享这次最开心的收获：'})+')',true)
+      +growthAction('📮 寄信分享项目汇总','openProjectCompletionMail('+JSON.stringify(p.id)+')',true)
       +growthAction('先跳过，稍后再说','closeGrowthDialog(\'project-archive-bridge\')',true)
       +'</div>');
   }
