@@ -33,7 +33,26 @@ export default async function({evaluate,send,designMode}){
     check(window.openDomainRecord(approved.id)&&document.getElementById('growth-record-dialog').textContent.includes('92'),'completed instances retain a readable record after attempted planning changes');closeDialogs();
     p.isArchived=true;check(window.getRecordsForDate(today).some(r=>r.sourceNodeId===n.id),'archiving preserves historical calendar access');
     s.nodesByProject[p.id]=[];window.PROJECT_CANVAS_STORE[p.id].nodes=[];
-    check(window.openDomainRecord(approved.id)&&document.getElementById('growth-record-dialog').textContent.includes('>=90'),'deleted source nodes retain their original standards in a read-only record');closeDialogs();
+    const snapshotBefore=JSON.stringify(approved.sourceSnapshot);
+    check(window.openDomainRecord(approved.id),'a saved record opens after its planning node is removed');
+    const audit=document.getElementById('growth-record-dialog'),standard=audit.querySelector('.growth-readonly-details');
+    standard.querySelector('summary').click();
+    check(standard.open&&standard.textContent.includes('目标分解')&&standard.textContent.includes('>=90')&&standard.querySelector('dt')&&!audit.querySelector('pre,input,textarea')&&JSON.stringify(approved.sourceSnapshot)===snapshotBefore,'opening historical planning standards shows labeled read-only fields instead of JSON, without changing the snapshot');closeDialogs();
+    const collected=window.collectPortfolioSource(window.ACHIEVEMENT_STATE,window.currentHistoryEntries().find(entry=>entry.key==='record:'+attempt.id)).item;
+    const collectionKey='collection:'+collected.id;
+    window.enterSecondaryWorkspace('achieve','specialized');
+    document.querySelector('.simple-hall-tabs button[onclick*="collection"]').click();
+    check(!!document.querySelector('#portfolio-results .portfolio-card'),'the collection is visible from the current achievement hall');
+    window.openPortfolioItem(collectionKey);
+    document.querySelector('#portfolio-entry-dialog button[onclick^="openPortfolioOriginal"]').click();
+    check(!document.getElementById('portfolio-entry-dialog')&&document.querySelector('#growth-record-dialog .growth-readonly-fields'),'the original-record action opens the live record when it still exists');closeDialogs();
+    const attemptIndex=s.records.indexOf(attempt);s.records.splice(attemptIndex,1);
+    window.openPortfolioItem(collectionKey);
+    const collectionDialog=document.getElementById('portfolio-entry-dialog'),savedDetails=collectionDialog.querySelector('.portfolio-source-snapshot');
+    collectionDialog.querySelector('button[onclick^="openPortfolioOriginal"]').click();
+    check(savedDetails.open&&savedDetails.textContent.includes('换个方法再试')&&savedDetails.textContent.includes('70')&&!savedDetails.querySelector('pre,input,textarea'),'when the original is gone, the same action opens the readable saved snapshot');closeDialogs();s.records.splice(attemptIndex,0,attempt);
+    const journalSnapshot=window.portfolioSourceSnapshotHtml({sourceSnapshot:{kind:'journal',date:yesterday,data:{mood:'开心',energy:4,text:'看书随记',versions:[{text:'早些时候写的随记',energy:3}]}}});
+    check(journalSnapshot.includes('开心')&&journalSnapshot.includes('早些时候写的随记')&&!journalSnapshot.includes('<pre>'),'a saved journal snapshot displays the mood and earlier content with labels');
     window.enterSecondaryWorkspace('note','specialized');document.getElementById('note-journal-textarea').value='今天看到了雨后的小虫。';check(window.saveNoteDailyEntry(),'a short journal is a formal saved record');
     check(window.NOTE_STATE.historyEntries.find(e=>e.date===today).mood===null,'saving text does not invent a mood');
     window.switchNoteMood('难过');document.getElementById('note-journal-textarea').value='今天有点难过。';window.saveNoteDailyEntry();
@@ -118,6 +137,15 @@ export default async function({evaluate,send,designMode}){
     check(!layout.overflow&&layout.width>200&&layout.visible,name+' journal keeps the child text field visible without horizontal overflow');
     const shot=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(dir,(designMode?'design-':'plugin-')+name+'.png'),Buffer.from(shot.data,'base64'));
   }
+  await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:false});
+  check(await evaluate(`(()=>{
+    window.openDomainRecord(${JSON.stringify(result.ids.approved)});
+    const sheet=document.querySelector('#growth-record-dialog .growth-sheet-body');
+    sheet.querySelector('.growth-readonly-details > summary').click();
+    const layout=sheet.scrollWidth<=sheet.clientWidth+1&&sheet.clientWidth>250&&sheet.querySelector('dd').getBoundingClientRect().width>200;
+    window.closeGrowthDialog('growth-record-dialog');
+    return layout;
+  })()`),'expanded record details remain readable without horizontal overflow at 390px');
   fs.writeFileSync(path.join(dir,(designMode?'design':'plugin')+'.json'),JSON.stringify({checks,ids:result.ids},null,2));
   return {version:'1.3.0',suite:'growth',checks};
 }

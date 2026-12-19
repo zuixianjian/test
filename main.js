@@ -1236,7 +1236,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.7 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.8 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -23320,21 +23320,109 @@ function bootPrototypeRuntime() {
     const rows = observations.concat(facts, weeks, journals).sort((a, b) => b.date.localeCompare(a.date)).map((item) => '<article class="growth-story-card"><small>' + escapeIslandText(item.date) + "</small>" + item.html + "</article>").join("");
     growthDialog("growth-history-dialog", "\u6211\u7684\u6210\u957F\u8BB0\u5F55", "<p>\u8BB0\u5F55\u4FDD\u7559\u5F53\u65F6\u7684\u60F3\u6CD5\u548C\u5C1D\u8BD5\u3002\u8BA1\u5212\u540E\u6765\u6539\u53D8\uFF0C\u4E5F\u4E0D\u4F1A\u62B9\u6389\u5DF2\u7ECF\u53D1\u751F\u7684\u4E8B\u3002</p>" + (rows || "<p>\u8FD8\u6CA1\u6709\u8BB0\u5F55\u3002</p>"));
   }
+  function growthReadOnlyFields(fields) {
+    const rows = fields.filter(([, value]) => value != null && String(value).trim() !== "");
+    return rows.length ? '<dl class="growth-readonly-fields">' + rows.map(
+      ([label, value]) => "<div><dt>" + escapeIslandText(label) + "</dt><dd>" + escapeIslandText(typeof value === "boolean" ? value ? "\u662F" : "\u5426" : value) + "</dd></div>"
+    ).join("") + "</dl>" : "";
+  }
+  function growthReadOnlySection(title, content) {
+    return content ? '<section class="growth-readonly-section"><h3>' + escapeIslandText(title) + "</h3>" + content + "</section>" : "";
+  }
+  function growthReadOnlyList(items) {
+    const rows = items.filter((item) => item != null && String(item).trim() !== "");
+    return rows.length ? '<ul class="growth-readonly-list">' + rows.map((item) => "<li>" + escapeIslandText(item) + "</li>").join("") + "</ul>" : "";
+  }
+  function growthReadOnlyMedia(items) {
+    return items?.length ? '<div class="growth-readonly-media">' + items.map((item) => growthAction(item.name || "\u67E5\u770B\u9644\u4EF6", "openDomainMedia(" + JSON.stringify(item.id) + ")", true)).join("") + "</div>" : "";
+  }
+  function growthMetricValue(value, unit = "") {
+    if (value == null || value === "")
+      return "\u672A\u8BB0\u5F55";
+    const text = String(value);
+    return text + (text.endsWith(unit) ? "" : unit);
+  }
+  function growthRecordMetricDetails(metrics) {
+    return (metrics || []).map((metric) => {
+      const score = metric.measurement, unit = metric.unit || "";
+      return "<h4>" + escapeIslandText(metric.name || "\u6307\u6807") + "</h4>" + growthReadOnlyFields([
+        ["\u76EE\u6807", growthMetricValue(metric.targetValue ?? metric.target, unit)],
+        ["\u5B9E\u9645\u7ED3\u679C", growthMetricValue(score ? indicatorNumber(score.value) : metric.actual, unit)],
+        ["\u539F\u59CB\u5F97\u5206", score?.maxScore != null ? score.rawScore + " / " + score.maxScore : ""],
+        ["\u5224\u5B9A", typeof metric.passed === "boolean" ? metric.passed ? "\u8FBE\u6807" : "\u672A\u8FBE\u6807" : ""]
+      ]);
+    }).join("");
+  }
+  function growthRecordPlan(record) {
+    const snapshot = record.sourceSnapshot, plan = snapshot?.cardPayload;
+    const cardNames = { goal: "\u76EE\u6807\u5206\u89E3", drill: "\u653B\u575A\u5B9E\u8BAD", habit: "\u4E60\u60EF\u8DF5\u884C", evaluate: "\u76EE\u6807\u8BC4\u4F30", review: "\u8BC4\u4F30\u590D\u76D8", custom: "\u81EA\u5B9A\u4E49\u914D\u7F6E", text: "\u7B80\u5355\u6587\u672C", bounty: "\u60AC\u8D4F\u5951\u7EA6" };
+    const evidenceNames = { none: "\u65E0\u9700\u9644\u4EF6", text: "\u6587\u5B57\u8BF4\u660E", photo: "\u7167\u7247", video: "\u89C6\u9891", audio: "\u97F3\u9891" };
+    const fieldTypes = { text: "\u6587\u5B57", number: "\u6570\u503C", boolean: "\u662F\uFF0F\u5426", date: "\u65E5\u671F" };
+    const standard = snapshot ? growthReadOnlyFields([
+      ["\u8282\u70B9\u540D\u79F0", snapshot.title],
+      ["\u5361\u7247\u7C7B\u578B", cardNames[snapshot.nodeType] || snapshot.nodeType],
+      ["\u89C4\u5212\u8BF4\u660E", plan?.description],
+      ["\u8BA1\u5212\u4E13\u6CE8", Number(plan?.plannedMinutes) > 0 ? plan.plannedMinutes + " \u5206\u949F" : ""],
+      ["\u7269\u8BC1\u8981\u6C42", evidenceNames[plan?.evidenceType] || plan?.evidenceType],
+      ["\u9A8C\u6536\u6807\u51C6", plan?.acceptanceCriteria],
+      ["\u76EE\u6807\u622A\u6B62\u65E5", plan?.targetDeadline],
+      ["\u6CBF\u7528\u76EE\u6807\u6307\u6807", plan?.inheritGoalMetrics],
+      ["\u6587\u672C\u5185\u5BB9", plan?.textContent !== plan?.description ? plan?.textContent : ""]
+    ]) + growthReadOnlySection("\u76EE\u6807\u6307\u6807", growthReadOnlyFields((plan?.metrics || []).map(
+      (metric) => [metric.name || "\u6307\u6807", growthMetricValue(metric.targetValue ?? metric.target, metric.unit)]
+    ))) + growthReadOnlySection("\u8BA1\u5212\u6E05\u5355", growthReadOnlyList((plan?.checklist || []).map(
+      (item) => item.title + (typeof item.required === "boolean" ? item.required ? "\uFF08\u5FC5\u505A\uFF09" : "\uFF08\u9009\u505A\uFF09" : "")
+    ))) + growthReadOnlySection("\u8BA1\u5212\u6539\u8FDB\u884C\u52A8", growthReadOnlyList((plan?.improvementList || []).map((item) => item.actionItem))) + growthReadOnlySection("\u81EA\u5B9A\u4E49\u4EA4\u4ED8\u5B57\u6BB5", (plan?.customFieldsSchema || []).map(
+      (field) => "<h4>" + escapeIslandText(field.label || field.key || "\u81EA\u5B9A\u4E49\u5B57\u6BB5") + "</h4>" + growthReadOnlyFields([
+        ["\u586B\u5199\u7C7B\u578B", fieldTypes[field.type] || field.type],
+        ["\u5FC5\u586B", field.required],
+        ["\u63D0\u793A", field.placeholder],
+        ["\u9ED8\u8BA4\u503C", field.defaultValue]
+      ])
+    ).join("")) : '<p class="growth-muted">\u8FD9\u6761\u5386\u53F2\u8BB0\u5F55\u6CA1\u6709\u4FDD\u5B58\u89C4\u5212\u6807\u51C6\u3002</p>';
+    const references = growthReadOnlyFields([
+      ["\u8BB0\u5F55\u7F16\u53F7", record.id],
+      ["\u4EFB\u52A1\u5B9E\u4F8B\u7F16\u53F7", record.taskInstanceId || record.taskId],
+      ["\u9879\u76EE\u7F16\u53F7", snapshot?.projectId || record.sourceProjectSnapshot?.id || record.projectId],
+      ["\u8282\u70B9\u7F16\u53F7", record.nodeId],
+      ["\u76EE\u6807\u8282\u70B9\u7F16\u53F7", plan?.targetGoalId],
+      ["\u63D0\u524D\u8BC4\u4F30\u53D1\u8D77\u8282\u70B9\u7F16\u53F7", record.earlySourceNodeId],
+      ["\u6307\u6807\u590D\u76D8\u7F16\u53F7", plan?.indicatorReviewId],
+      ["\u6D3E\u751F\u6765\u6E90\u8282\u70B9\u7F16\u53F7", plan?.derivedFrom?.nodeId],
+      ["\u6D3E\u751F\u6765\u6E90\u8BB0\u5F55\u7F16\u53F7", plan?.derivedFrom?.recordId],
+      ["\u60AC\u8D4F\u7F16\u53F7", record.bountyId],
+      ["\u5173\u8054\u89C4\u8303\u7F16\u53F7", plan?.principleOrigin?.id],
+      ["\u89C4\u8303\u7248\u672C\u7F16\u53F7", plan?.principleOrigin?.revisionId]
+    ]);
+    return '<details class="growth-readonly-details"><summary>\u5F53\u65F6\u7684\u89C4\u5212\u6807\u51C6\u4E0E\u6765\u6E90</summary>' + standard + (references && !isChildSimpleMode() ? '<details class="growth-readonly-details"><summary>\u8BB0\u5F55\u4E0E\u6765\u6E90\u7F16\u53F7</summary>' + references + "</details>" : "") + "</details>";
+  }
+  function growthExecutionRecordDetails(record, projectTitle = "") {
+    const plan = record.sourceSnapshot?.cardPayload;
+    const status = record.validated ? "\u5DF2\u6253\u5361\u901A\u8FC7" : record.outcome === "attempted" ? "\u5DF2\u8BB0\u5F55\u5C1D\u8BD5" : "\u5386\u53F2\u672A\u6838\u9A8C";
+    const goalResult = record.goalAchieved === false || record.outcome === "unmet" ? "\u76EE\u6807\u672A\u8FBE\u6210" : record.goalAchieved === true ? "\u76EE\u6807\u5DF2\u8FBE\u6210" : "";
+    const focus = Number(record.focusSeconds);
+    return growthReadOnlyFields([
+      ["\u6267\u884C\u7ED3\u679C", goalResult || status],
+      ["\u6765\u6E90\u9879\u76EE", record.sourceProjectSnapshot?.title || projectTitle],
+      ["\u8BA1\u5212\u65E5", record.scheduledDate],
+      ["\u6253\u5361\u65E5\u671F", record.date],
+      ["\u63D0\u4EA4\u65F6\u95F4", formatLocalLedgerTime(record.completedAt)],
+      ["\u5B9E\u9645\u6D4B\u91CF\u65E5", record.measurementDate],
+      ["\u4E13\u6CE8\u65F6\u95F4", Number.isFinite(focus) && record.focusSeconds != null ? Math.floor(focus / 60) + " \u5206\u949F " + focus % 60 + " \u79D2" : ""]
+    ]) + growthReadOnlySection("\u6253\u5361\u5FC3\u5F97", record.reflection ? '<p class="growth-story">' + escapeIslandText(record.reflection) + "</p>" : "") + growthReadOnlySection("\u6307\u6807\u4E0E\u5B9E\u6D4B", growthRecordMetricDetails(record.metrics)) + growthReadOnlySection("\u6E05\u5355\u5B8C\u6210\u60C5\u51B5", growthReadOnlyFields(Object.entries(record.checklistResults || {}).map(
+      ([key, value]) => [plan?.checklist?.find((item) => item.id === key)?.title || key, value ? "\u5DF2\u5B8C\u6210" : "\u672A\u5B8C\u6210"]
+    ))) + growthReadOnlySection("\u81EA\u5B9A\u4E49\u586B\u5199\u9879", growthReadOnlyFields(Object.entries(record.customFieldValues || {}).map(
+      ([key, value]) => [plan?.customFieldsSchema?.find((field) => field.key === key)?.label || key, value]
+    ))) + growthReadOnlySection("\u4E0B\u4E00\u6B65\u884C\u52A8", growthReadOnlyList((record.improvementList || []).map((item) => item.actionItem))) + growthReadOnlySection("\u9A8C\u6536\u63D0\u793A", growthReadOnlyList(record.assessmentErrors || [])) + growthReadOnlySection("\u7167\u7247\u3001\u89C6\u9891\u548C\u5F55\u97F3", growthReadOnlyMedia(record.media)) + growthRecordPlan(record);
+  }
   function openDomainRecord(id) {
-    const record = getDomainState().records.find((r) => r.id === id);
+    const state = getDomainState(), record = state.records.find((item) => item.id === id);
     if (!record) {
       showIslandToast("\u6CA1\u6709\u627E\u5230\u8FD9\u6761\u539F\u59CB\u8BB0\u5F55\u3002");
       return false;
     }
-    const snapshot = record.sourceSnapshot, p = snapshot?.cardPayload || {};
-    const actual = [
-      ...(record.metrics || []).map((m) => m.name + "\uFF1A\u76EE\u6807 " + m.targetValue + "\uFF0C\u5B9E\u9645 " + (m.measurement ? indicatorNumber(m.measurement.value) + (m.unit || "") + (m.measurement.maxScore ? "\uFF08" + m.measurement.rawScore + "/" + m.measurement.maxScore + "\uFF09" : "") : m.actual) + (m.passed ? "\uFF08\u901A\u8FC7\uFF09" : "\uFF08\u672A\u8FBE\u6807\uFF09")),
-      ...Object.entries(record.checklistResults || {}).map(([key, value]) => (p.checklist?.find((c) => c.id === key)?.title || key) + "\uFF1A" + (value ? "\u5DF2\u5C1D\u8BD5\u5B8C\u6210" : "\u8FD8\u672A\u5B8C\u6210")),
-      ...Object.entries(record.customFieldValues || {}).map(([key, value]) => (p.customFieldsSchema?.find((f) => f.key === key)?.label || key) + "\uFF1A" + value),
-      ...(record.improvementList || []).map((a) => "\u4E0B\u4E00\u6B65\uFF1A" + a.actionItem)
-    ];
-    const measurement = record.measurementDate ? "<p>\u5B9E\u9645\u6D4B\u91CF\u65E5 " + escapeIslandText(record.measurementDate) + "</p>" : "";
-    growthDialog("growth-record-dialog", record.title || "\u5F53\u65F6\u7684\u8BB0\u5F55", "<p>" + escapeIslandText(record.date) + " \xB7 " + (record.validated ? record.goalAchieved === false || record.outcome === "unmet" ? "\u{1F4CB} \u76EE\u6807\u8BC4\u4F30\u5B8C\u6210 \xB7 \u7ED3\u679C\uFF1A\u76EE\u6807\u672A\u8FBE\u6210" : "\u2713 \u5DF2\u505A\u597D" : record.outcome === "attempted" ? "\u7559\u4E0B\u4E86\u4E00\u6B21\u5C1D\u8BD5\uFF08\u8FD8\u6CA1\u5168\u90E8\u5B8C\u6210\uFF09" : "\u4EE5\u524D\u7684\u8BB0\u5F55") + '</p><p class="growth-muted">\u8BA1\u5212\u65E5\uFF1A' + escapeIslandText(record.scheduledDate || record.date) + " \xB7 \u6765\u81EA\uFF1A" + escapeIslandText(record.sourceProjectSnapshot?.title || getDomainState().projects.find((p2) => p2.id === record.projectId)?.title || "\u4EE5\u524D\u7684\u8BA1\u5212") + "</p>" + measurement + '<p class="growth-story">' + escapeIslandText(record.reflection || "") + "</p><p>\u4E13\u6CE8\u65F6\u95F4\uFF1A" + Math.floor((record.focusSeconds || 0) / 60) + " \u5206\u949F</p><ul>" + actual.map((s) => "<li>" + escapeIslandText(s) + "</li>").join("") + "</ul>" + (record.assessmentErrors?.length ? "<p>\u5F53\u65F6\u8FD8\u5DEE\u4E00\u70B9\uFF1A" + escapeIslandText(record.assessmentErrors.join("\uFF1B")) + "</p>" : "") + (record.media || []).map((m) => growthAction(m.name, "openDomainMedia(" + JSON.stringify(m.id) + ")", true)).join("") + (isChildSimpleMode() ? "" : "<details><summary>\u67E5\u770B\u5F53\u65F6\u7684\u89C4\u5212\u6807\u51C6\u4E0E\u6765\u6E90</summary><p>\u8BB0\u5F55ID\uFF1A" + escapeIslandText(record.id) + "</p><p>\u4EFB\u52A1\u5B9E\u4F8B\uFF1A" + escapeIslandText(record.taskInstanceId || "\u5386\u53F2\u672A\u8BB0\u5F55") + "</p><pre>" + escapeIslandText(snapshot ? JSON.stringify(snapshot, null, 2) : "\u5F53\u65F6\u6CA1\u6709\u5B8C\u6574\u6807\u51C6\u5FEB\u7167\uFF0C\u672A\u8865\u9020\u5185\u5BB9\u3002") + "</pre></details>"));
+    const projectTitle = state.projects.find((project) => project.id === record.projectId)?.title;
+    growthDialog("growth-record-dialog", record.title || "\u5F53\u65F6\u7684\u8BB0\u5F55", growthExecutionRecordDetails(record, projectTitle));
     return true;
   }
   function saveExecutionAttempt() {
@@ -26281,8 +26369,37 @@ function bootPrototypeRuntime() {
     notifyIslandStateChanged();
     renderPortfolioResults();
   }
+  function portfolioJournalSnapshot(data) {
+    return growthReadOnlyFields([["\u5FC3\u60C5", data.mood], ["\u7CBE\u529B", data.energy], ["\u4FDD\u5B58\u72B6\u6001", data.draft ? "\u8349\u7A3F" : "\u5DF2\u4FDD\u5B58"]]) + growthReadOnlySection("\u968F\u8BB0\u6B63\u6587", data.text ? '<p class="growth-story">' + escapeIslandText(data.text) + "</p>" : "") + growthReadOnlySection("\u5F53\u65F6\u7684\u6D3B\u52A8", growthReadOnlyList((data.autoLogs || []).map((log) => typeof log === "string" ? log : log?.text))) + growthReadOnlySection("\u7167\u7247\u3001\u89C6\u9891\u548C\u5F55\u97F3", growthReadOnlyMedia(data.media)) + growthReadOnlySection("\u4E4B\u524D\u4FDD\u5B58\u7684\u7248\u672C", (data.versions || []).map(
+      (version) => '<article class="growth-story-card">' + growthReadOnlyFields([
+        ["\u4FDD\u5B58\u65F6\u95F4", formatLocalLedgerTime(version.savedAt || version.updatedAt)],
+        ["\u5FC3\u60C5", version.mood],
+        ["\u7CBE\u529B", version.energy]
+      ]) + (version.text ? "<p>" + escapeIslandText(version.text) + "</p>" : "") + growthReadOnlyMedia(version.media) + "</article>"
+    ).join(""));
+  }
+  function portfolioSourceSnapshotHtml(entry) {
+    const snapshot = entry.sourceSnapshot;
+    if (!snapshot)
+      return "";
+    const kind = snapshot.kind || entry.sourceRef?.kind, data = snapshot.data;
+    let content;
+    if (data && kind === "record")
+      content = growthExecutionRecordDetails(data);
+    else if (data && kind === "observation")
+      content = observationContent(data);
+    else if (data && kind === "journal")
+      content = portfolioJournalSnapshot(data);
+    else if (data && kind === "principle") {
+      content = '<p class="growth-story">' + escapeIslandText(snapshot.body || personalPrincipleBody(data)) + "</p>" + growthReadOnlySection("\u5F53\u65F6\u5173\u8054\u7684\u7ECF\u5386", growthReadOnlyList((data.sourceRefs || []).map((ref) => [ref.date, ref.title].filter(Boolean).join(" \xB7 ")))) + growthReadOnlySection("\u7167\u7247\u3001\u89C6\u9891\u548C\u5F55\u97F3", growthReadOnlyMedia(data.media)) + growthReadOnlySection("\u4E4B\u524D\u7684\u89C4\u8303\u7248\u672C", (data.versions || []).map(
+        (version) => '<article class="growth-story-card"><h4>' + escapeIslandText([version.date, version.title].filter(Boolean).join(" \xB7 ")) + "</h4><p>" + escapeIslandText(personalPrincipleBody(version)) + "</p>" + growthReadOnlyMedia(version.media) + "</article>"
+      ).join(""));
+    } else
+      content = '<p class="growth-story">' + escapeIslandText(snapshot.body || entry.description || "\u5F53\u65F6\u6CA1\u6709\u4FDD\u5B58\u66F4\u591A\u5185\u5BB9\u3002") + "</p>";
+    return '<details class="growth-readonly-details portfolio-source-snapshot"><summary>\u6536\u85CF\u65F6\u7684\u6765\u6E90\u4E0E\u5185\u5BB9</summary>' + growthReadOnlyFields([["\u8BB0\u5F55\u540D\u79F0", snapshot.title], ["\u8BB0\u5F55\u7C7B\u578B", historyKindNames[kind]], ["\u8BB0\u5F55\u65E5\u671F", snapshot.date || entry.sourceRef?.date]]) + content + "</details>";
+  }
   function portfolioDetailHtml(entry) {
-    return '<article class="portfolio-detail"><p class="portfolio-detail-meta">' + escapeIslandText(entry.date + " \xB7 " + portfolioThemes2[entry.theme].label + " \xB7 " + portfolioMoments2[entry.moment]) + "</p><h2>" + escapeIslandText(entry.title) + '</h2><p class="portfolio-source-state">' + escapeIslandText(portfolioStatusText(entry)) + '</p><p class="portfolio-story">' + escapeIslandText(entry.description || "\u8FD9\u6B21\u7559\u4F4F\u4E86\u5F71\u50CF\u3002") + "</p>" + (entry.meaning ? '<section><h3>\u6211\u60F3\u8BB0\u4F4F</h3><p class="portfolio-story">' + escapeIslandText(entry.meaning) + "</p></section>" : "") + (entry.interest ? "<p>\u548C\u6211\u7684\u5174\u8DA3\u201C" + escapeIslandText(entry.interest) + "\u201D\u6709\u5173</p>" : "") + (entry.metrics.length ? "<details><summary>\u5F53\u65F6\u8BB0\u5F55\u7684\u6307\u6807\u4E0E\u7ED3\u679C</summary>" + entry.metrics.map((m) => "<p>" + escapeIslandText(m.name) + "\uFF1A\u76EE\u6807 " + escapeIslandText(m.target ?? m.targetValue ?? "\u672A\u8BB0\u5F55") + "\uFF1B\u5B9E\u9645 " + escapeIslandText(m.actual ?? "\u672A\u8BB0\u5F55") + "</p>").join("") + "</details>" : "") + '<div class="portfolio-detail-media">' + entry.media.map((m) => growthAction(m.name, "openDomainMedia(" + JSON.stringify(m.id) + ")", true)).join("") + '</div><div class="portfolio-detail-actions">' + growthAction("\u7528\u81EA\u5DF1\u7684\u8BDD\u8BB0\u4F4F", "openPortfolioMeaning(" + JSON.stringify(entry.key) + ")") + growthAction("\u5199\u4E0B\u540E\u6765\u7684\u53D1\u73B0", "openPortfolioReflection(" + JSON.stringify(entry.key) + ")", true) + (entry.sourceRef ? growthAction("\u67E5\u770B\u539F\u59CB\u8BB0\u5F55", "openPortfolioOriginal(" + JSON.stringify(entry.key) + ")", true) : entry.sourceRecordId ? growthAction("\u67E5\u770B\u5F53\u65F6\u7684\u6267\u884C\u8BB0\u5F55", "openDomainRecord(" + JSON.stringify(entry.sourceRecordId) + ")", true) : "") + (entry.sourceProjectId ? growthAction("\u56DE\u5230\u6E90\u9879\u76EE", "jumpFromAchieveToProjectWorkspace(" + JSON.stringify(entry.raw.projectType) + "," + JSON.stringify(entry.id) + ")", true) : "") + growthAction("\u{1F4EE} \u53D1\u90AE\u4EF6\u7ED9\u5BB6\u957F", "sharePortfolioKeysByMail(" + JSON.stringify([entry.key]) + ")", true) + (entry.kind === "collection" ? growthAction("\u79FB\u51FA\u6536\u85CF", "confirmPortfolioRemoval(" + JSON.stringify(entry.key) + ")", true) : "") + "</div>" + (entry.reflections.length ? "<section><h3>\u540E\u6765\u7684\u53D1\u73B0</h3>" + entry.reflections.map((r) => '<article class="portfolio-reflection"><small>' + escapeIslandText(r.date) + '</small><p class="portfolio-story">' + escapeIslandText(r.noticed) + "</p>" + (r.next ? "<p>\u63A5\u4E0B\u6765\u60F3\u8BD5\uFF1A" + escapeIslandText(r.next) + "</p>" : "") + "</article>").join("") + "</section>" : "") + (entry.sourceSnapshot && !isChildSimpleMode() ? "<details><summary>\u6536\u85CF\u65F6\u7684\u6765\u6E90\u4E0E\u5185\u5BB9</summary><p>\u539F\u8BB0\u5F55\u4E4B\u540E\u53D8\u5316\u6216\u88AB\u79FB\u8D70\uFF0C\u4E5F\u4FDD\u7559\u8FD9\u6B21\u6536\u85CF\u7684\u5185\u5BB9\u3002</p><pre>" + escapeIslandText(JSON.stringify(entry.sourceSnapshot, null, 2)) + "</pre></details>" : "") + "</article>";
+    return '<article class="portfolio-detail"><p class="portfolio-detail-meta">' + escapeIslandText(entry.date + " \xB7 " + portfolioThemes2[entry.theme].label + " \xB7 " + portfolioMoments2[entry.moment]) + "</p><h2>" + escapeIslandText(entry.title) + '</h2><p class="portfolio-source-state">' + escapeIslandText(portfolioStatusText(entry)) + '</p><p class="portfolio-story">' + escapeIslandText(entry.description || "\u8FD9\u6B21\u7559\u4F4F\u4E86\u5F71\u50CF\u3002") + "</p>" + (entry.meaning ? '<section><h3>\u6211\u60F3\u8BB0\u4F4F</h3><p class="portfolio-story">' + escapeIslandText(entry.meaning) + "</p></section>" : "") + (entry.interest ? "<p>\u548C\u6211\u7684\u5174\u8DA3\u201C" + escapeIslandText(entry.interest) + "\u201D\u6709\u5173</p>" : "") + (entry.metrics.length ? "<details><summary>\u5F53\u65F6\u8BB0\u5F55\u7684\u6307\u6807\u4E0E\u7ED3\u679C</summary>" + entry.metrics.map((m) => "<p>" + escapeIslandText(m.name) + "\uFF1A\u76EE\u6807 " + escapeIslandText(m.target ?? m.targetValue ?? "\u672A\u8BB0\u5F55") + "\uFF1B\u5B9E\u9645 " + escapeIslandText(m.actual ?? "\u672A\u8BB0\u5F55") + "</p>").join("") + "</details>" : "") + '<div class="portfolio-detail-media">' + entry.media.map((m) => growthAction(m.name, "openDomainMedia(" + JSON.stringify(m.id) + ")", true)).join("") + '</div><div class="portfolio-detail-actions">' + growthAction("\u7528\u81EA\u5DF1\u7684\u8BDD\u8BB0\u4F4F", "openPortfolioMeaning(" + JSON.stringify(entry.key) + ")") + growthAction("\u5199\u4E0B\u540E\u6765\u7684\u53D1\u73B0", "openPortfolioReflection(" + JSON.stringify(entry.key) + ")", true) + (entry.sourceRef ? growthAction("\u67E5\u770B\u539F\u59CB\u8BB0\u5F55", "openPortfolioOriginal(" + JSON.stringify(entry.key) + ")", true) : entry.sourceRecordId ? growthAction("\u67E5\u770B\u5F53\u65F6\u7684\u6267\u884C\u8BB0\u5F55", "openDomainRecord(" + JSON.stringify(entry.sourceRecordId) + ")", true) : "") + (entry.sourceProjectId ? growthAction("\u56DE\u5230\u6E90\u9879\u76EE", "jumpFromAchieveToProjectWorkspace(" + JSON.stringify(entry.raw.projectType) + "," + JSON.stringify(entry.id) + ")", true) : "") + growthAction("\u{1F4EE} \u53D1\u90AE\u4EF6\u7ED9\u5BB6\u957F", "sharePortfolioKeysByMail(" + JSON.stringify([entry.key]) + ")", true) + (entry.kind === "collection" ? growthAction("\u79FB\u51FA\u6536\u85CF", "confirmPortfolioRemoval(" + JSON.stringify(entry.key) + ")", true) : "") + "</div>" + (entry.reflections.length ? "<section><h3>\u540E\u6765\u7684\u53D1\u73B0</h3>" + entry.reflections.map((r) => '<article class="portfolio-reflection"><small>' + escapeIslandText(r.date) + '</small><p class="portfolio-story">' + escapeIslandText(r.noticed) + "</p>" + (r.next ? "<p>\u63A5\u4E0B\u6765\u60F3\u8BD5\uFF1A" + escapeIslandText(r.next) + "</p>" : "") + "</article>").join("") + "</section>" : "") + portfolioSourceSnapshotHtml(entry) + "</article>";
   }
   renderAchievementModalBody = function(type, item) {
     const kind = type === "cultivation" ? "achievement" : "highlight";
@@ -26301,21 +26418,32 @@ function bootPrototypeRuntime() {
       openAchievementDetailModal(entry.kind === "achievement" ? "cultivation" : "accidental", entry.id);
       return true;
     }
-    growthDialog("portfolio-entry-dialog", "\u770B\u770B\u5F53\u65F6\u7684\u81EA\u5DF1", portfolioDetailHtml(entry));
+    growthDialog("portfolio-entry-dialog", "\u770B\u770B\u5F53\u65F6\u7684\u81EA\u5DF1", portfolioDetailHtml(entry)).dataset.portfolioKey = key;
     return true;
   }
   function openPortfolioOriginal(key) {
-    const e = currentPortfolioEntries().find((e2) => e2.key === key), ref = e?.sourceRef;
+    const entry = currentPortfolioEntries().find((item) => item.key === key), ref = entry?.sourceRef;
     if (!ref)
       return false;
-    const source = currentHistoryEntries().find((i) => i.kind === ref.kind && i.id === ref.id);
-    if (!source) {
-      showIslandToast("\u539F\u8BB0\u5F55\u76EE\u524D\u4E0D\u5B58\u5728\uFF1B\u8FD9\u9875\u4ECD\u4FDD\u7559\u6536\u85CF\u65F6\u7684\u5185\u5BB9\u3002");
+    const source = currentHistoryEntries().find((item) => item.kind === ref.kind && item.id === ref.id);
+    if (source) {
+      closeGrowthDialog("portfolio-entry-dialog");
+      closeAchievementDetailModal();
+      return openManagedHistoryItem(source.key);
+    }
+    if (!entry.sourceSnapshot) {
+      showIslandToast("\u6CA1\u6709\u627E\u5230\u8FD9\u6761\u539F\u59CB\u8BB0\u5F55\u3002");
       return false;
     }
-    closeGrowthDialog("portfolio-entry-dialog");
-    closeAchievementDetailModal();
-    return openManagedHistoryItem(source.key);
+    if (document.getElementById("portfolio-entry-dialog")?.dataset.portfolioKey !== key)
+      openPortfolioItem(key);
+    const details = document.querySelector("#portfolio-entry-dialog .portfolio-source-snapshot");
+    if (!details)
+      return false;
+    details.open = true;
+    details.querySelector("summary")?.focus();
+    showIslandToast("\u539F\u8BB0\u5F55\u5DF2\u4E0D\u53EF\u7528\uFF0C\u6B63\u5728\u67E5\u770B\u6536\u85CF\u65F6\u7684\u5185\u5BB9\u3002");
+    return true;
   }
   function openPortfolioMeaning(key) {
     const e = currentPortfolioEntries().find((e2) => e2.key === key);
@@ -26638,7 +26766,7 @@ function bootPrototypeRuntime() {
   };
   const portfolioAllMedia = allDomainMedia;
   allDomainMedia = function() {
-    return [...portfolioAllMedia(), ...portfolioData().items.flatMap((i) => [...i.media || [], ...(i.sourceSnapshot?.data?.versions || []).flatMap((v) => v.media || [])])];
+    return [...portfolioAllMedia(), ...portfolioData().items.flatMap((i) => [...i.media || [], ...i.sourceSnapshot?.data?.media || [], ...(i.sourceSnapshot?.data?.versions || []).flatMap((v) => v.media || [])])];
   };
   const portfolioRestore = restoreBusinessViews;
   function configurePortfolioMetadata() {
@@ -31022,6 +31150,22 @@ function bootPrototypeRuntime() {
     window2.setGrowthMode = setGrowthMode;
   if (typeof openGrowthHistory === "function")
     window2.openGrowthHistory = openGrowthHistory;
+  if (typeof growthReadOnlyFields === "function")
+    window2.growthReadOnlyFields = growthReadOnlyFields;
+  if (typeof growthReadOnlySection === "function")
+    window2.growthReadOnlySection = growthReadOnlySection;
+  if (typeof growthReadOnlyList === "function")
+    window2.growthReadOnlyList = growthReadOnlyList;
+  if (typeof growthReadOnlyMedia === "function")
+    window2.growthReadOnlyMedia = growthReadOnlyMedia;
+  if (typeof growthMetricValue === "function")
+    window2.growthMetricValue = growthMetricValue;
+  if (typeof growthRecordMetricDetails === "function")
+    window2.growthRecordMetricDetails = growthRecordMetricDetails;
+  if (typeof growthRecordPlan === "function")
+    window2.growthRecordPlan = growthRecordPlan;
+  if (typeof growthExecutionRecordDetails === "function")
+    window2.growthExecutionRecordDetails = growthExecutionRecordDetails;
   if (typeof openDomainRecord === "function")
     window2.openDomainRecord = openDomainRecord;
   if (typeof saveExecutionAttempt === "function")
@@ -31288,6 +31432,10 @@ function bootPrototypeRuntime() {
     window2.setPortfolioPage = setPortfolioPage;
   if (typeof favoritePortfolioItem === "function")
     window2.favoritePortfolioItem = favoritePortfolioItem;
+  if (typeof portfolioJournalSnapshot === "function")
+    window2.portfolioJournalSnapshot = portfolioJournalSnapshot;
+  if (typeof portfolioSourceSnapshotHtml === "function")
+    window2.portfolioSourceSnapshotHtml = portfolioSourceSnapshotHtml;
   if (typeof portfolioDetailHtml === "function")
     window2.portfolioDetailHtml = portfolioDetailHtml;
   if (typeof openPortfolioItem === "function")

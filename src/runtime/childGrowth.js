@@ -102,14 +102,99 @@ function openGrowthHistory(){
   const rows=observations.concat(facts,weeks,journals).sort((a,b)=>b.date.localeCompare(a.date)).map(item=>'<article class="growth-story-card"><small>'+escapeIslandText(item.date)+'</small>'+item.html+'</article>').join('');
   growthDialog('growth-history-dialog','我的成长记录','<p>记录保留当时的想法和尝试。计划后来改变，也不会抹掉已经发生的事。</p>'+(rows||'<p>还没有记录。</p>'));
 }
+function growthReadOnlyFields(fields){
+  const rows=fields.filter(([,value])=>value!=null&&String(value).trim()!=='');
+  return rows.length?'<dl class="growth-readonly-fields">'+rows.map(([label,value])=>
+    '<div><dt>'+escapeIslandText(label)+'</dt><dd>'+escapeIslandText(typeof value==='boolean'?(value?'是':'否'):value)+'</dd></div>'
+  ).join('')+'</dl>':'';
+}
+function growthReadOnlySection(title,content){
+  return content?'<section class="growth-readonly-section"><h3>'+escapeIslandText(title)+'</h3>'+content+'</section>':'';
+}
+function growthReadOnlyList(items){
+  const rows=items.filter(item=>item!=null&&String(item).trim()!=='');
+  return rows.length?'<ul class="growth-readonly-list">'+rows.map(item=>'<li>'+escapeIslandText(item)+'</li>').join('')+'</ul>':'';
+}
+function growthReadOnlyMedia(items){
+  return items?.length?'<div class="growth-readonly-media">'+items.map(item=>growthAction(item.name||'查看附件','openDomainMedia('+JSON.stringify(item.id)+')',true)).join('')+'</div>':'';
+}
+function growthMetricValue(value,unit=''){
+  if(value==null||value==='')return '未记录';
+  const text=String(value);
+  return text+(text.endsWith(unit)?'':unit);
+}
+function growthRecordMetricDetails(metrics){
+  return (metrics||[]).map(metric=>{
+    const score=metric.measurement,unit=metric.unit||'';
+    return '<h4>'+escapeIslandText(metric.name||'指标')+'</h4>'+growthReadOnlyFields([
+      ['目标',growthMetricValue(metric.targetValue??metric.target,unit)],
+      ['实际结果',growthMetricValue(score?indicatorNumber(score.value):metric.actual,unit)],
+      ['原始得分',score?.maxScore!=null?score.rawScore+' / '+score.maxScore:''],
+      ['判定',typeof metric.passed==='boolean'?(metric.passed?'达标':'未达标'):'']
+    ]);
+  }).join('');
+}
+function growthRecordPlan(record){
+  const snapshot=record.sourceSnapshot,plan=snapshot?.cardPayload;
+  const cardNames={goal:'目标分解',drill:'攻坚实训',habit:'习惯践行',evaluate:'目标评估',review:'评估复盘',custom:'自定义配置',text:'简单文本',bounty:'悬赏契约'};
+  const evidenceNames={none:'无需附件',text:'文字说明',photo:'照片',video:'视频',audio:'音频'};
+  const fieldTypes={text:'文字',number:'数值',boolean:'是／否',date:'日期'};
+  const standard=snapshot?growthReadOnlyFields([
+    ['节点名称',snapshot.title],['卡片类型',cardNames[snapshot.nodeType]||snapshot.nodeType],
+    ['规划说明',plan?.description],['计划专注',Number(plan?.plannedMinutes)>0?plan.plannedMinutes+' 分钟':''],
+    ['物证要求',evidenceNames[plan?.evidenceType]||plan?.evidenceType],['验收标准',plan?.acceptanceCriteria],
+    ['目标截止日',plan?.targetDeadline],['沿用目标指标',plan?.inheritGoalMetrics],
+    ['文本内容',plan?.textContent!==plan?.description?plan?.textContent:'']
+  ])+growthReadOnlySection('目标指标',growthReadOnlyFields((plan?.metrics||[]).map(metric=>
+    [metric.name||'指标',growthMetricValue(metric.targetValue??metric.target,metric.unit)]
+  )))+growthReadOnlySection('计划清单',growthReadOnlyList((plan?.checklist||[]).map(item=>
+    item.title+(typeof item.required==='boolean'?(item.required?'（必做）':'（选做）'):'')
+  )))
+    +growthReadOnlySection('计划改进行动',growthReadOnlyList((plan?.improvementList||[]).map(item=>item.actionItem)))
+    +growthReadOnlySection('自定义交付字段',(plan?.customFieldsSchema||[]).map(field=>
+      '<h4>'+escapeIslandText(field.label||field.key||'自定义字段')+'</h4>'+growthReadOnlyFields([
+        ['填写类型',fieldTypes[field.type]||field.type],['必填',field.required],['提示',field.placeholder],['默认值',field.defaultValue]
+      ])
+    ).join('')):'<p class="growth-muted">这条历史记录没有保存规划标准。</p>';
+  const references=growthReadOnlyFields([
+    ['记录编号',record.id],['任务实例编号',record.taskInstanceId||record.taskId],
+    ['项目编号',snapshot?.projectId||record.sourceProjectSnapshot?.id||record.projectId],['节点编号',record.nodeId],
+    ['目标节点编号',plan?.targetGoalId],['提前评估发起节点编号',record.earlySourceNodeId],
+    ['指标复盘编号',plan?.indicatorReviewId],['派生来源节点编号',plan?.derivedFrom?.nodeId],
+    ['派生来源记录编号',plan?.derivedFrom?.recordId],['悬赏编号',record.bountyId],
+    ['关联规范编号',plan?.principleOrigin?.id],['规范版本编号',plan?.principleOrigin?.revisionId]
+  ]);
+  return '<details class="growth-readonly-details"><summary>当时的规划标准与来源</summary>'+standard+
+    (references&&!isChildSimpleMode()?'<details class="growth-readonly-details"><summary>记录与来源编号</summary>'+references+'</details>':'')+'</details>';
+}
+function growthExecutionRecordDetails(record,projectTitle=''){
+  const plan=record.sourceSnapshot?.cardPayload;
+  const status=record.validated?'已打卡通过':record.outcome==='attempted'?'已记录尝试':'历史未核验';
+  const goalResult=record.goalAchieved===false||record.outcome==='unmet'?'目标未达成':record.goalAchieved===true?'目标已达成':'';
+  const focus=Number(record.focusSeconds);
+  return growthReadOnlyFields([
+    ['执行结果',goalResult||status],['来源项目',record.sourceProjectSnapshot?.title||projectTitle],
+    ['计划日',record.scheduledDate],['打卡日期',record.date],['提交时间',formatLocalLedgerTime(record.completedAt)],['实际测量日',record.measurementDate],
+    ['专注时间',Number.isFinite(focus)&&record.focusSeconds!=null?Math.floor(focus/60)+' 分钟 '+focus%60+' 秒':'']
+  ])+growthReadOnlySection('打卡心得',record.reflection?'<p class="growth-story">'+escapeIslandText(record.reflection)+'</p>':'')
+    +growthReadOnlySection('指标与实测',growthRecordMetricDetails(record.metrics))
+    +growthReadOnlySection('清单完成情况',growthReadOnlyFields(Object.entries(record.checklistResults||{}).map(([key,value])=>
+      [plan?.checklist?.find(item=>item.id===key)?.title||key,value?'已完成':'未完成']
+    )))
+    +growthReadOnlySection('自定义填写项',growthReadOnlyFields(Object.entries(record.customFieldValues||{}).map(([key,value])=>
+      [plan?.customFieldsSchema?.find(field=>field.key===key)?.label||key,value]
+    )))
+    +growthReadOnlySection('下一步行动',growthReadOnlyList((record.improvementList||[]).map(item=>item.actionItem)))
+    +growthReadOnlySection('验收提示',growthReadOnlyList(record.assessmentErrors||[]))
+    +growthReadOnlySection('照片、视频和录音',growthReadOnlyMedia(record.media))
+    +growthRecordPlan(record);
+}
 function openDomainRecord(id){
-  const record=getDomainState().records.find(r=>r.id===id);if(!record){showIslandToast('没有找到这条原始记录。');return false;}
-  const snapshot=record.sourceSnapshot,p=snapshot?.cardPayload||{};
-  const actual=[...(record.metrics||[]).map(m=>m.name+'：目标 '+m.targetValue+'，实际 '+(m.measurement?indicatorNumber(m.measurement.value)+(m.unit||'')+(m.measurement.maxScore?'（'+m.measurement.rawScore+'/'+m.measurement.maxScore+'）':''):m.actual)+(m.passed?'（通过）':'（未达标）')),
-    ...Object.entries(record.checklistResults||{}).map(([key,value])=>(p.checklist?.find(c=>c.id===key)?.title||key)+'：'+(value?'已尝试完成':'还未完成')),
-    ...Object.entries(record.customFieldValues||{}).map(([key,value])=>(p.customFieldsSchema?.find(f=>f.key===key)?.label||key)+'：'+value),...(record.improvementList||[]).map(a=>'下一步：'+a.actionItem)];
-  const measurement=record.measurementDate?'<p>\u5b9e\u9645\u6d4b\u91cf\u65e5 '+escapeIslandText(record.measurementDate)+'</p>':'';
-  growthDialog('growth-record-dialog',record.title||'当时的记录','<p>'+escapeIslandText(record.date)+' · '+(record.validated?(record.goalAchieved===false||record.outcome==='unmet'?'📋 目标评估完成 · 结果：目标未达成':'✓ 已做好'):record.outcome==='attempted'?'留下了一次尝试（还没全部完成）':'以前的记录')+'</p><p class="growth-muted">计划日：'+escapeIslandText(record.scheduledDate||record.date)+' · 来自：'+escapeIslandText(record.sourceProjectSnapshot?.title||getDomainState().projects.find(p=>p.id===record.projectId)?.title||'以前的计划')+'</p>'+measurement+'<p class="growth-story">'+escapeIslandText(record.reflection||'')+'</p><p>专注时间：'+Math.floor((record.focusSeconds||0)/60)+' 分钟</p><ul>'+actual.map(s=>'<li>'+escapeIslandText(s)+'</li>').join('')+'</ul>'+(record.assessmentErrors?.length?'<p>当时还差一点：'+escapeIslandText(record.assessmentErrors.join('；'))+'</p>':'')+(record.media||[]).map(m=>growthAction(m.name,'openDomainMedia('+JSON.stringify(m.id)+')',true)).join('')+(isChildSimpleMode()?'':'<details><summary>查看当时的规划标准与来源</summary><p>记录ID：'+escapeIslandText(record.id)+'</p><p>任务实例：'+escapeIslandText(record.taskInstanceId||'历史未记录')+'</p><pre>'+escapeIslandText(snapshot?JSON.stringify(snapshot,null,2):'当时没有完整标准快照，未补造内容。')+'</pre></details>'));return true;
+  const state=getDomainState(),record=state.records.find(item=>item.id===id);
+  if(!record){showIslandToast('没有找到这条原始记录。');return false;}
+  const projectTitle=state.projects.find(project=>project.id===record.projectId)?.title;
+  growthDialog('growth-record-dialog',record.title||'当时的记录',growthExecutionRecordDetails(record,projectTitle));
+  return true;
 }
 function saveExecutionAttempt(){
   const session=evidenceSession;if(!session||session.saved)return false;
