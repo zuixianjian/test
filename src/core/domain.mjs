@@ -319,7 +319,7 @@ export function validateDomainExecution(node,input) {
   const type=p.evidenceType;
   if(!['none','text','photo','video','audio'].includes(type))errors.push('规划物证类型无效，请先返回规划修正');
   if(node.nodeType==='drill'&&(!Number.isFinite(Number(p.plannedMinutes))||Number(p.plannedMinutes)<0||Number(p.plannedMinutes)>120))errors.push('规划专注时长须为0～120分钟，请先返回规划修正');
-  if(['photo','video','audio'].includes(type)&&!media.some(m=>m.type===(type==='photo'?'image':type)))errors.push('请提交规划要求的'+({photo:'照片',video:'视频',audio:'音频'}[type])+'物证');
+  if(['photo','video','audio'].includes(type)&&!media.some(m=>m.source!=='drawing'&&m.type===(type==='photo'?'image':type)))errors.push('请提交规划要求的'+({photo:'照片',video:'视频',audio:'音频'}[type])+'物证');
   if(type==='text'&&text.length<15)errors.push('文字交付至少15字');
   if(node.nodeType==='drill'&&(input.focusSeconds||0)<p.plannedMinutes*60)errors.push('实际专注时长尚未达到规划的'+p.plannedMinutes+'分钟');
   if(node.nodeType==='review'&&text.length<15)errors.push('复盘说明至少15字');

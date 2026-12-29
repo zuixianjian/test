@@ -1,0 +1,21 @@
+.checkin-drawing-modal { z-index:30500!important; padding:clamp(6px,2vw,20px); }
+.checkin-drawing-modal .growth-sheet { width:min(1080px,100%); height:min(820px,calc(100dvh - 24px)); max-height:100%; }
+.checkin-drawing-modal .growth-sheet>header { padding:8px 16px; }
+.checkin-drawing-modal .growth-sheet>header button { margin:0; }
+.checkin-drawing-modal .growth-sheet-body { display:flex; flex:1; flex-direction:column; min-height:0; overflow:hidden; padding:0; touch-action:auto; }
+.checkin-drawing-tools { display:flex; align-items:center; gap:6px; overflow-x:auto; padding:6px 10px; flex:none; }
+.checkin-drawing-tools button,.checkin-drawing-tools label { flex:none; min-height:40px; padding:5px 9px; font:inherit; font-size:13px; white-space:nowrap; }
+.checkin-drawing-tools button { border:1px solid #ccdcca; border-radius:9px; background:#f4f8ef; color:#335647; cursor:pointer; }
+.checkin-drawing-tools button[aria-pressed=true] { background:#326f5a; color:white; border-color:#326f5a; }
+.checkin-drawing-tools button:disabled,.island-media-source:disabled { opacity:.5; cursor:default; }
+.checkin-drawing-tools label { display:inline-flex; align-items:center; gap:5px; }
+.checkin-drawing-tools input[type=range] { width:66px; }
+.checkin-drawing-tools input[type=color] { width:36px; min-height:32px; }
+.checkin-drawing-modal canvas { display:block; width:100%; flex:1; height:0; min-height:0; touch-action:none; user-select:none; cursor:crosshair; background-color:#fffdf7; background-image:radial-gradient(#c6d5c6 1px,transparent 1px); }
+.checkin-drawing-modal canvas[data-tool=hand] { cursor:grab; }
+.checkin-drawing-footer { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; flex:none; border-top:1px solid #d5dfcd; padding:4px 8px; }
+.checkin-drawing-footer .checkin-drawing-tools { max-width:100%; }
+.checkin-drawing-footer p { flex-basis:100%; margin:0 10px 5px; font-size:13px; }
+.checkin-drawing-footer p:empty { display:none; }
+.checkin-drawing-attachment { display:inline-flex; align-items:center; flex-wrap:wrap; gap:4px; max-width:100%; }
+@media(max-height:480px) { .checkin-drawing-modal .growth-sheet { height:calc(100dvh - 12px); } }

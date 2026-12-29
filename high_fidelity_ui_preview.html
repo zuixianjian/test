@@ -13733,11 +13733,33 @@ select.island-select-native { display:none!important; }
 .indicator-library-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .domain-node-card button.node-library-button { background: var(--node-soft)!important; }
 
+.checkin-drawing-modal { z-index:30500!important; padding:clamp(6px,2vw,20px); }
+.checkin-drawing-modal .growth-sheet { width:min(1080px,100%); height:min(820px,calc(100dvh - 24px)); max-height:100%; }
+.checkin-drawing-modal .growth-sheet>header { padding:8px 16px; }
+.checkin-drawing-modal .growth-sheet>header button { margin:0; }
+.checkin-drawing-modal .growth-sheet-body { display:flex; flex:1; flex-direction:column; min-height:0; overflow:hidden; padding:0; touch-action:auto; }
+.checkin-drawing-tools { display:flex; align-items:center; gap:6px; overflow-x:auto; padding:6px 10px; flex:none; }
+.checkin-drawing-tools button,.checkin-drawing-tools label { flex:none; min-height:40px; padding:5px 9px; font:inherit; font-size:13px; white-space:nowrap; }
+.checkin-drawing-tools button { border:1px solid #ccdcca; border-radius:9px; background:#f4f8ef; color:#335647; cursor:pointer; }
+.checkin-drawing-tools button[aria-pressed=true] { background:#326f5a; color:white; border-color:#326f5a; }
+.checkin-drawing-tools button:disabled,.island-media-source:disabled { opacity:.5; cursor:default; }
+.checkin-drawing-tools label { display:inline-flex; align-items:center; gap:5px; }
+.checkin-drawing-tools input[type=range] { width:66px; }
+.checkin-drawing-tools input[type=color] { width:36px; min-height:32px; }
+.checkin-drawing-modal canvas { display:block; width:100%; flex:1; height:0; min-height:0; touch-action:none; user-select:none; cursor:crosshair; background-color:#fffdf7; background-image:radial-gradient(#c6d5c6 1px,transparent 1px); }
+.checkin-drawing-modal canvas[data-tool=hand] { cursor:grab; }
+.checkin-drawing-footer { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; flex:none; border-top:1px solid #d5dfcd; padding:4px 8px; }
+.checkin-drawing-footer .checkin-drawing-tools { max-width:100%; }
+.checkin-drawing-footer p { flex-basis:100%; margin:0 10px 5px; font-size:13px; }
+.checkin-drawing-footer p:empty { display:none; }
+.checkin-drawing-attachment { display:inline-flex; align-items:center; flex-wrap:wrap; gap:4px; max-width:100%; }
+@media(max-height:480px) { .checkin-drawing-modal .growth-sheet { height:calc(100dvh - 12px); } }
+
 /* PRODUCT_CSS_END */
 </style>
 </head>
 <body>
-<div class="global-header product-contract-banner" data-product-contract="3">2.4.9 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
+<div class="global-header product-contract-banner" data-product-contract="3">2.4.10 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
   <!-- 顶部主控导航栏 (设备控制与主模态切换) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -28101,6 +28123,31 @@ function recordTreeTestDemo() {
   showIslandToast('🏆 成功盖上【百炼成金】品格印章，今日防守考验 +1！');
 }
 // PRODUCT_RULES_START
+/*! Infinite Whiteboard 0.5.0, wuenhao/obsidian-infinite-whiteboard
+MIT License
+
+Copyright (c) 2026 贤思齐
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+var checkinInk=(()=>{var __defProp=Object.defineProperty;var __getOwnPropDesc=Object.getOwnPropertyDescriptor;var __getOwnPropNames=Object.getOwnPropertyNames;var __hasOwnProp=Object.prototype.hasOwnProperty;var __export=(target,all)=>{for(var name in all)__defProp(target,name,{get:all[name],enumerable:true})};var __copyProps=(to,from,except,desc)=>{if(from&&typeof from==="object"||typeof from==="function"){for(let key of __getOwnPropNames(from))if(!__hasOwnProp.call(to,key)&&key!==except)__defProp(to,key,{get:()=>from[key],enumerable:!(desc=__getOwnPropDesc(from,key))||desc.enumerable})}return to};var __toCommonJS=mod=>__copyProps(__defProp({},"__esModule",{value:true}),mod);var stdin_exports={};__export(stdin_exports,{appendFoldedCapsules:()=>appendFoldedCapsules,getFoldedCapsuleGeometry:()=>getFoldedCapsuleGeometry,pressureOutline:()=>pressureOutline,pressureScale:()=>pressureScale});function pressureScale(pressure,mode){const normalized=Math.min(1,Math.max(.05,pressure));if(mode==="off")return 1;if(mode==="soft")return .82+.36*normalized;if(mode==="standard")return .62+.78*normalized;return Math.min(1.67,.42+1.25*Math.pow(normalized,.72))}function smoothCenterline(points){if(points.length<3)return points;const smoothed=points.map(point=>({...point}));for(let index=1;index<smoothed.length-1;index++){smoothed[index].x=smoothed[index-1].x*.28+points[index].x*.5+points[index+1].x*.22;smoothed[index].y=smoothed[index-1].y*.28+points[index].y*.5+points[index+1].y*.22}for(let index=smoothed.length-2;index>0;index--){smoothed[index].x=smoothed[index].x*.78+smoothed[index+1].x*.22;smoothed[index].y=smoothed[index].y*.78+smoothed[index+1].y*.22}return smoothed}function stabilizePressure(values,mode){const len=values.length;const normalized=new Array(len);for(let i=0;i<len;i++){const value=values[i];normalized[i]=Number.isFinite(value)&&value>0?Math.min(1,Math.max(.05,value)):i>0?normalized[i-1]:.35}const result=new Array(len);for(let index=0;index<len;index++){let total=0;let weightTotal=0;for(let offset=-6;offset<=6;offset++){const sampleIndex=Math.min(len-1,Math.max(0,index+offset));const weight=7-Math.abs(offset);total+=normalized[sampleIndex]*weight;weightTotal+=weight}result[index]=total/weightTotal}const maxDelta=mode==="soft"?.012:mode==="strong"?.03:.02;for(let index=1;index<len;index++){const delta=Math.max(-maxDelta,Math.min(maxDelta,result[index]-result[index-1]));result[index]=result[index-1]+delta}return result}var MAX_CLASSIC_RESAMPLE_SAMPLES=2e5;function resampleCenterline(points,spacing){const filtered=[];for(const point of points){const previous=filtered[filtered.length-1];if(!previous||Math.hypot(point.x-previous.x,point.y-previous.y)>=.28)filtered.push(point)}const finalPoint=points[points.length-1];if(finalPoint&&filtered[filtered.length-1]!==finalPoint)filtered.push(finalPoint);if(filtered.length<2)return smoothCenterline(filtered);const budget=MAX_CLASSIC_RESAMPLE_SAMPLES-1;const safeSpacing=Math.max(.01,spacing);let sourcePoints=filtered;let reduced=false;if(filtered.length-1>budget){reduced=true;const strided=new Array(budget+1);const stride=(filtered.length-1)/budget;for(let i=0;i<budget;i++){strided[i]=filtered[Math.min(filtered.length-1,Math.round(i*stride))]}strided[budget]=filtered[filtered.length-1];sourcePoints=strided}const base=smoothCenterline(sourcePoints);if(base.length<2)return base;let totalLen=0;let estimatedSteps=0;for(let index=0;index<base.length-1;index++){const segLen=Math.hypot(base[index+1].x-base[index].x,base[index+1].y-base[index].y);totalLen+=segLen;if(!Number.isFinite(totalLen))break;estimatedSteps+=Math.max(1,Math.ceil(segLen/safeSpacing))}const reserveRemaining=reduced||!Number.isFinite(totalLen)||estimatedSteps>budget;const effectiveSpacing=!Number.isFinite(totalLen)?Infinity:reserveRemaining?Math.max(safeSpacing,totalLen/Math.max(1,budget-(base.length-1))):spacing;const result=[];for(let index=0;index<base.length-1;index++){const p0=base[Math.max(0,index-1)];const p1=base[index];const p2=base[index+1];const p3=base[Math.min(base.length-1,index+2)];const segLen=Math.hypot(p2.x-p1.x,p2.y-p1.y);const rawSteps=Number.isFinite(segLen)&&Number.isFinite(effectiveSpacing)?Math.max(1,Math.ceil(segLen/effectiveSpacing)):1;let steps;if(reserveRemaining){const remainingSegs=base.length-1-index;const remainingBudget=budget-result.length;steps=Math.max(1,Math.min(rawSteps,Math.max(1,remainingBudget-(remainingSegs-1))))}else{steps=Math.max(1,Math.min(MAX_CLASSIC_RESAMPLE_SAMPLES,rawSteps))}for(let step=0;step<steps;step++){const t=step/steps;const t2=t*t;const t3=t2*t;result.push({x:.5*(2*p1.x+(-p0.x+p2.x)*t+(2*p0.x-5*p1.x+4*p2.x-p3.x)*t2+(-p0.x+3*p1.x-3*p2.x+p3.x)*t3),y:.5*(2*p1.y+(-p0.y+p2.y)*t+(2*p0.y-5*p1.y+4*p2.y-p3.y)*t2+(-p0.y+3*p1.y-3*p2.y+p3.y)*t3),pressure:p1.pressure+(p2.pressure-p1.pressure)*t,time:p1.time+(p2.time-p1.time)*t})}}result.push({...base[base.length-1]});return result}var foldedCapsuleMap=new WeakMap;function getFoldedCapsuleGeometry(outline){return foldedCapsuleMap.get(outline)}function pressureOutline(points,size,mode){const samples=resampleCenterline(points,.9);const n=samples.length;if(n<2)return samples;const rawPressures=new Array(n);for(let i=0;i<n;i++)rawPressures[i]=samples[i].pressure;const pressures=stabilizePressure(rawPressures,mode);const left=new Array(n);const right=new Array(n);const radii=new Array(n);for(let index=0;index<n;index++){const before=samples[index>0?index-1:0];const after=samples[index<n-1?index+1:n-1];const dx=after.x-before.x;const dy=after.y-before.y;const length=Math.max(1e-4,Math.hypot(dx,dy));const nx=-dy/length;const ny=dx/length;const radius=size*pressureScale(pressures[index],mode)/2;const s=samples[index];radii[index]=radius;left[index]={x:s.x+nx*radius,y:s.y+ny*radius,pressure:s.pressure,time:s.time};right[index]={x:s.x-nx*radius,y:s.y-ny*radius,pressure:s.pressure,time:s.time}}let hasFold=false;for(let index=0;index<samples.length-1;index++){const cx=samples[index+1].x-samples[index].x;const cy=samples[index+1].y-samples[index].y;if(cx*cx+cy*cy<1e-8)continue;const lx=left[index+1].x-left[index].x;const ly=left[index+1].y-left[index].y;const rx=right[index+1].x-right[index].x;const ry=right[index+1].y-right[index].y;if(lx*cx+ly*cy<0||rx*cx+ry*cy<0){hasFold=true;break}}const outline=[...left];const capSteps=8;const end=samples[samples.length-1];const endBefore=samples[samples.length-2];const endAngle=Math.atan2(end.y-endBefore.y,end.x-endBefore.x);const endRadius=size*pressureScale(pressures[pressures.length-1],mode)/2;for(let step=1;step<=capSteps;step++){const angle=endAngle+Math.PI/2-Math.PI*step/capSteps;outline.push({...end,x:end.x+Math.cos(angle)*endRadius,y:end.y+Math.sin(angle)*endRadius})}for(let index=right.length-2;index>=0;index--)outline.push(right[index]);const start=samples[0];const startAfter=samples[1];const startAngle=Math.atan2(startAfter.y-start.y,startAfter.x-start.x);const startRadius=size*pressureScale(pressures[0],mode)/2;for(let step=1;step<=capSteps;step++){const angle=startAngle-Math.PI/2-Math.PI*step/capSteps;outline.push({...start,x:start.x+Math.cos(angle)*startRadius,y:start.y+Math.sin(angle)*startRadius})}if(hasFold)foldedCapsuleMap.set(outline,{samples,radii});return outline}var packCapsules="chrome"in globalThis&&!("WebKitPoint"in globalThis);var emitters=[appendDisks,appendBridges];function appendFoldedCapsules(target,samples,radii,indices,allowPacking=packCapsules){const pack=allowPacking&&indices.length>=16&&typeof target.addPath==="function";for(const emit of emitters){if(!pack){emit(target,samples,radii,indices,0,indices.length);continue}for(let start=0;start<indices.length;start+=8){const part=new Path2D;emit(part,samples,radii,indices,start,Math.min(start+8,indices.length));target.addPath(part)}}}function appendDisks(path,samples,radii,indices,start,end){for(let k=start;k<end;k++){const idx=indices[k];const p=samples[idx];const r=radii[idx];if(r<=0)continue;path.moveTo(p.x+r,p.y);path.arc(p.x,p.y,r,0,Math.PI*2,false);path.closePath()}}function appendBridges(path,samples,radii,indices,start,end){for(let k=start;k<end&&k<indices.length-1;k++){const i0=indices[k];const i1=indices[k+1];const p0=samples[i0];const p1=samples[i1];const r0=radii[i0];const r1=radii[i1];const dx=p1.x-p0.x;const dy=p1.y-p0.y;const dist=Math.hypot(dx,dy);if(dist>Math.abs(r1-r0)+1e-4){const ux=dx/dist;const uy=dy/dist;const sinA=Math.max(-1,Math.min(1,(r0-r1)/dist));const cosA=Math.sqrt(Math.max(0,1-sinA*sinA));const n1x=ux*sinA-uy*cosA;const n1y=uy*sinA+ux*cosA;const n2x=ux*sinA+uy*cosA;const n2y=uy*sinA-ux*cosA;path.moveTo(p0.x+n2x*r0,p0.y+n2y*r0);path.lineTo(p1.x+n2x*r1,p1.y+n2y*r1);path.lineTo(p1.x+n1x*r1,p1.y+n1y*r1);path.lineTo(p0.x+n1x*r0,p0.y+n1y*r0);path.closePath()}}}return __toCommonJS(stdin_exports);})();
+
 /** Calendar keys always use the user's local day, including before UTC midnight. */
 function localDateKey(date = new Date()) {
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -28464,7 +28511,7 @@ function validateDomainExecution(node,input) {
   const type=p.evidenceType;
   if(!['none','text','photo','video','audio'].includes(type))errors.push('规划物证类型无效，请先返回规划修正');
   if(node.nodeType==='drill'&&(!Number.isFinite(Number(p.plannedMinutes))||Number(p.plannedMinutes)<0||Number(p.plannedMinutes)>120))errors.push('规划专注时长须为0～120分钟，请先返回规划修正');
-  if(['photo','video','audio'].includes(type)&&!media.some(m=>m.type===(type==='photo'?'image':type)))errors.push('请提交规划要求的'+({photo:'照片',video:'视频',audio:'音频'}[type])+'物证');
+  if(['photo','video','audio'].includes(type)&&!media.some(m=>m.source!=='drawing'&&m.type===(type==='photo'?'image':type)))errors.push('请提交规划要求的'+({photo:'照片',video:'视频',audio:'音频'}[type])+'物证');
   if(type==='text'&&text.length<15)errors.push('文字交付至少15字');
   if(node.nodeType==='drill'&&(input.focusSeconds||0)<p.plannedMinutes*60)errors.push('实际专注时长尚未达到规划的'+p.plannedMinutes+'分钟');
   if(node.nodeType==='review'&&text.length<15)errors.push('复盘说明至少15字');
@@ -30930,7 +30977,16 @@ function collectDomainExecution(){const data={reflection:document.getElementById
   data.improvementList=improvements.map(text=>({...node?.cardPayload.improvementList.find(x=>x.actionItem===text),actionItem:text,id:node?.cardPayload.improvementList.find(x=>x.actionItem===text)?.id||domainId('improvement'),isChecked:true}));return data;
 }
 saveExecutionDraft=function(){if(!evidenceSession||evidenceSession.saved)return;getDomainState().drafts[evidenceSession.taskId]={...collectDomainExecution(),seconds:getEvidenceElapsed(),savedAt:new Date().toISOString()};notifyIslandStateChanged();};
-function renderDomainEvidence(){const list=document.getElementById('island-real-media-list');if(list)list.innerHTML=(evidenceSession?.media||[]).map(m=>'<button class="note-media-action-btn" onclick="openDomainMedia(\''+m.id+'\')">'+escapeIslandText(m.name)+'</button>').join('');}
+function renderDomainEvidence(){
+  const list=document.getElementById('island-real-media-list');
+  if(!list)return;
+  list.innerHTML=(evidenceSession?.media||[]).map(media=>{
+    const id=JSON.stringify(media.id);
+    const preview='<button type="button" class="note-media-action-btn" onclick="'+escapeIslandText('openDomainMedia('+id+')')+'">'+escapeIslandText(media.name)+'</button>';
+    if(media.source!=='drawing'||evidenceSession.saved)return preview;
+    return '<span class="checkin-drawing-attachment">'+preview+growthAction('移除绘图','removeCheckinDrawing('+id+')',true)+'</span>';
+  }).join('');
+}
 uploadExecutionEvidence=async function(input){const file=input.files?.[0],session=evidenceSession;if(!file||!session||session.saved)return;try{const result=await persistDomainMedia(file);session.media.push(result);if(session===evidenceSession){renderDomainEvidence();saveExecutionDraft();}}catch(error){showIslandToast(error.message);}input.value='';};
 submitRealExecution=function(){if(!evidenceSession||evidenceSession.saved)return false;const result=triggerGlobalCheckinClosedLoop({...collectDomainExecution(),taskInstanceId:evidenceSession.taskId,acceptance:evidenceSession.task.acceptance});if(result){evidenceSession.pendingParentReview=Boolean(result.pendingParentReview);evidenceSession.saved=!result.pendingParentReview;evidenceSession.seconds=getEvidenceElapsed();evidenceSession.startedAt=0;renderDomainExecution(getDomainNode(evidenceSession.nodeId),result.pendingParentReview?null:result);}return !!result;};
 triggerGlobalCheckinClosedLoop=function(input){
@@ -30991,7 +31047,7 @@ triggerGlobalCheckinClosedLoop=function(input){
   }
   return record;
 };
-closeExecCardPopupView=function(){saveExecutionDraft();evidenceSession=null;const container=document.getElementById('exec-popup-task-view');if(container){delete container.dataset.activeCheckinType;container.replaceChildren();}originalCloseExec();};
+closeExecCardPopupView=function(){document.getElementById('checkin-drawing-dialog')?.closeCheckinDrawing?.();saveExecutionDraft();evidenceSession=null;const container=document.getElementById('exec-popup-task-view');if(container){delete container.dataset.activeCheckinType;container.replaceChildren();}originalCloseExec();};
 function precipitateGoalAchievement(node,record){
   if(!node||!['goal','evaluate'].includes(node.nodeType))return null;
   if(!record||record.validated!==true||record.goalAchieved===false||record.outcome==='unmet')return null;
@@ -31771,7 +31827,8 @@ function mediaPickerControls(context,accept='image/*,video/*',disabled=false){
   const sources=audioOnly?input('audio','🎵 选择录音','audio/*')+input('recording','🎙 录制音频','audio/*','user'):
     gallery+input('photo','📷 拍摄照片','image/*','environment')+input('video','🎥 拍摄视频','video/*','environment')+
     (withVoice?input('audio','🎙 选择录音','audio/*')+(directRec?input('recording','🎙 录制音频','audio/*','user'):''):'');
-  return '<div class="island-media-picker" data-picker-context="'+context+'" aria-busy="'+busy+'">'+sources+'<span class="island-media-status" role="status">'+(busy?'正在保存原件…':audioOnly?'原件保存到当前知识库；系统不支持直接录制时，可先录音再选择文件':'原件保存到当前知识库')+'</span></div>';
+  const drawing=context==='execution'&&!disabled?'<button type="button" class="island-media-source" data-checkin-drawing onclick="openCheckinDrawing()"'+(off?' disabled':'')+'>✏️ 画图</button>':'';
+  return '<div class="island-media-picker" data-picker-context="'+context+'" aria-busy="'+busy+'">'+sources+drawing+'<span class="island-media-status" role="status">'+(busy?'正在保存原件…':audioOnly?'原件保存到当前知识库；系统不支持直接录制时，可先录音再选择文件':'原件保存到当前知识库')+'</span></div>';
 }
 function mediaFileWithType(file){
   if(file.type)return file;
@@ -31792,7 +31849,10 @@ function moveHighlightDraftMedia(id,delta){if(mediaJobs.has('achievement:'+windo
 function refreshMediaBusy(context,owner){
   const busy=mediaJobs.has(context+':'+owner),expired=context==='execution'&&evidenceSession?.taskId===owner&&domainTaskExpired({...evidenceSession.task,date:evidenceSession.date});
   document.querySelectorAll('.island-native-media-input').forEach(input=>{if(input.dataset.mediaContext===context&&input.dataset.mediaOwner===owner){input.disabled=busy||expired||(context==='execution'&&!!evidenceSession?.saved);input.parentElement.setAttribute('aria-disabled',String(input.disabled));input.closest('.island-media-picker').setAttribute('aria-busy',String(busy));input.closest('.island-media-picker').querySelector('.island-media-status').textContent=busy?'正在保存原件…':expired?'计划日已过期，不能新增打卡物证':'原件保存到当前知识库';}});
-  if(context==='execution'&&evidenceSession?.taskId===owner){const button=document.getElementById('island-real-submit');if(button)button.disabled=busy||expired||evidenceSession.saved;if(expired)refreshExecutionDateAccess();}
+  if(context==='execution'&&evidenceSession?.taskId===owner){
+    document.querySelectorAll('#island-real-submit,[data-checkin-drawing]').forEach(button=>button.disabled=busy||expired||evidenceSession.saved);
+    if(expired)refreshExecutionDateAccess();
+  }
   if(context==='bounty'&&window.BOUNTY_STATE?.id===owner){const button=document.getElementById('bounty-action-redeem-btn');if(button)button.disabled=busy||window.BOUNTY_STATE.status!=='accepted';}
   if(context==='achievement'&&window.__accidentalUploadToken===owner){const button=document.querySelector('#register-accidental-achievement-modal [onclick="submitRegisterAccidentalAchievement()"]');if(button)button.disabled=busy;}
   if(context==='manual-achievement'&&mediaOwner(context)===owner){const button=document.querySelector('#manual-achievement-dialog [onclick="submitManualAchievement()"]');if(button)button.disabled=busy;}
@@ -31818,6 +31878,7 @@ async function processNativeMediaFiles(input){
       if(!accept.some(a=>a.endsWith('/*')?file.type.startsWith(a.slice(0,-1)):file.type===a))throw new Error('请选择此入口支持的照片、视频或录音');
       const media=await persistDomainMedia(file);
       if(context==='execution'){
+        if(input.dataset.mediaSource==='drawing')media.source='drawing';
         const active=evidenceSession?.taskId===owner&&!evidenceSession.saved?evidenceSession:session;
         active.media.push(media);
         if(active===evidenceSession){renderDomainEvidence();saveExecutionDraft();}
@@ -33021,7 +33082,7 @@ function growthExecutionRecordDetails(record,projectTitle=''){
     )))
     +growthReadOnlySection('下一步行动',growthReadOnlyList((record.improvementList||[]).map(item=>item.actionItem)))
     +growthReadOnlySection('验收提示',growthReadOnlyList(record.assessmentErrors||[]))
-    +growthReadOnlySection('照片、视频和录音',growthReadOnlyMedia(record.media))
+    +growthReadOnlySection('附件',growthReadOnlyMedia(record.media))
     +growthRecordPlan(record);
 }
 function openDomainRecord(id){
@@ -37449,6 +37510,247 @@ function openEarlyEvaluation(sourceId, selectedId = '') {
   }
   growthDialog('early-evaluation-choice', '选择要提前评估的目标', options.map(task =>
     growthAction(task.title + ' · 原计划 ' + task.date, 'openEarlyEvaluation(' + JSON.stringify(sourceId) + ',' + JSON.stringify(task.id) + ')', true)).join(''));
+  return true;
+}
+
+function openCheckinDrawing(){
+  const session=evidenceSession;
+  if(!session||session.saved||mediaClosing||mediaJobs.has('execution:'+session.taskId))return false;
+  if(!requireExecutionDate({...session.task,date:session.date}))return false;
+  const id='checkin-drawing-dialog';
+  if(document.getElementById(id))return false;
+  const modal=growthDialog(id,'打卡画板',
+    '<div class="checkin-drawing-tools" role="group" aria-label="画板工具">'+
+    '<button type="button" data-tool="ballpoint" aria-pressed="true">圆珠笔</button><button type="button" data-tool="pen" aria-pressed="false">压感笔</button>'+
+    '<button type="button" data-tool="highlighter" aria-pressed="false">荧光笔</button><button type="button" data-tool="eraser" aria-pressed="false">整笔橡皮</button>'+
+    '<button type="button" data-tool="hand" aria-pressed="false">平移</button>'+
+    '<label>颜色 <input type="color" value="#244939" aria-label="画笔颜色"></label>'+
+    '<label>粗细 <input type="range" min="1" max="16" value="4" aria-label="画笔粗细"></label></div>'+
+    '<canvas tabindex="0" aria-label="绘图区域"></canvas>'+
+    '<div class="checkin-drawing-footer"><div class="checkin-drawing-tools">'+
+    '<button type="button" data-action="undo">撤销</button><button type="button" data-action="redo">重做</button>'+
+    '<button type="button" data-action="out" aria-label="缩小">−</button><output aria-label="缩放比例"></output>'+
+    '<button type="button" data-action="in" aria-label="放大">＋</button><button type="button" data-action="fit">适合内容</button></div>'+
+    '<button type="button" class="growth-button" data-action="save">保存为打卡附件</button>'+
+    '<p data-drawing-status role="status"></p></div>');
+  const board=modal.querySelector('canvas'),brushColor=modal.querySelector('input[type=color]'),brushSize=modal.querySelector('input[type=range]');
+  const action=name=>modal.querySelector('[data-action="'+name+'"]');
+  const status=modal.querySelector('[data-drawing-status]'),close=modal.querySelector('header button');
+  modal.classList.add('checkin-drawing-modal');
+  close.textContent='放弃绘图';
+  close.removeAttribute('onclick');
+  const context=board.getContext('2d'),paths=new WeakMap(),contacts=new Map();
+  if(!context){closeGrowthDialog(id);showIslandToast('当前设备无法打开画板。');return false;}
+  const undo=[],redo=[];
+  let strokes=[],remaining=null,active=null,tool='ballpoint',camera={x:0,y:0,zoom:1};
+  let frame=0,saving=false,disposed=false,discardPrompt=false;
+
+  function brushPath(stroke){
+    if(paths.has(stroke))return paths.get(stroke);
+    const path=new Path2D(),{points,width,pressureMode}=stroke;
+    if(points.length===1){
+      const point=points[0];
+      path.arc(point.x,point.y,width*checkinInk.pressureScale(point.pressure,pressureMode)/2,0,Math.PI*2);
+    }else{
+      const outline=checkinInk.pressureOutline(points,width,pressureMode),fold=checkinInk.getFoldedCapsuleGeometry(outline);
+      if(fold)checkinInk.appendFoldedCapsules(path,fold.samples,fold.radii,fold.samples.map((_,index)=>index));
+      else{
+        path.moveTo(outline[0].x,outline[0].y);
+        for(const point of outline.slice(1))path.lineTo(point.x,point.y);
+        path.closePath();
+      }
+    }
+    if(stroke!==active)paths.set(stroke,path);
+    return path;
+  }
+  function paintStroke(ctx,stroke){
+    ctx.globalAlpha=stroke.opacity;
+    ctx.fillStyle=stroke.color;
+    ctx.fill(brushPath(stroke));
+  }
+  function queuePaint(){
+    if(frame||disposed)return;
+    frame=requestAnimationFrame(()=>{
+      frame=0;
+      if(!board.isConnected)return;
+      const dpr=Math.min(2,window.devicePixelRatio||1),width=Math.round(board.clientWidth*dpr),height=Math.round(board.clientHeight*dpr);
+      if(board.width!==width||board.height!==height){board.width=width;board.height=height;}
+      context.setTransform(1,0,0,1,0,0);
+      context.clearRect(0,0,width,height);
+      context.setTransform(camera.zoom*dpr,0,0,camera.zoom*dpr,camera.x*dpr,camera.y*dpr);
+      for(const stroke of remaining||strokes)paintStroke(context,stroke);
+      if(active)paintStroke(context,active);
+      board.style.backgroundSize=24*camera.zoom+'px '+24*camera.zoom+'px';
+      board.style.backgroundPosition=camera.x+'px '+camera.y+'px';
+      modal.querySelector('output').textContent=Math.round(camera.zoom*100)+'%';
+      action('undo').disabled=saving||!undo.length;
+      action('redo').disabled=saving||!redo.length;
+      action('save').disabled=saving||!strokes.length||contacts.size>0;
+    });
+  }
+  function recordEdit(next){
+    if(next===strokes)return;
+    undo.push(strokes);
+    if(undo.length>50)undo.shift();
+    redo.length=0;
+    strokes=next;
+    discardPrompt=false;
+    status.textContent='';
+  }
+  function screenPoint(event){
+    const rectangle=board.getBoundingClientRect();
+    return {x:event.clientX-rectangle.left,y:event.clientY-rectangle.top};
+  }
+  const toWorld=point=>({x:(point.x-camera.x)/camera.zoom,y:(point.y-camera.y)/camera.zoom});
+  function eraseBetween(from,to){
+    const distance=Math.hypot(to.x-from.x,to.y-from.y);
+    const steps=Math.min(128,Math.max(1,Math.ceil(distance/6)));
+    context.save();
+    context.setTransform(1,0,0,1,0,0);
+    for(let i=0;i<=steps;i++){
+      const p=toWorld({x:from.x+(to.x-from.x)*i/steps,y:from.y+(to.y-from.y)*i/steps});
+      remaining=remaining.filter(stroke=>!context.isPointInPath(brushPath(stroke),p.x,p.y));
+    }
+    context.restore();
+  }
+  function addSample(event){
+    const p=toWorld(screenPoint(event)),last=active.points.at(-1);
+    if(last&&Math.hypot(last.x-p.x,last.y-p.y)<0.35/camera.zoom)return;
+    const pressure=event.pointerType==='pen'?(event.pressure||last?.pressure||0.5):0.5;
+    active.points.push({...p,pressure,time:event.timeStamp});
+  }
+  board.addEventListener('pointerdown',event=>{
+    if(saving||event.button!==0||contacts.size>=2)return;
+    event.stopPropagation();
+    board.setPointerCapture(event.pointerId);
+    const p=screenPoint(event);
+    contacts.set(event.pointerId,p);
+    if(contacts.size===2){active=null;remaining=null;}
+    else if(tool==='eraser'){remaining=strokes;eraseBetween(p,p);}
+    else if(tool!=='hand'){
+      active={points:[],color:brushColor.value,width:Number(brushSize.value)*(tool==='highlighter'?3:1),
+        opacity:tool==='highlighter'?0.32:1,pressureMode:tool==='pen'?'strong':tool==='ballpoint'?'soft':'off'};
+      addSample(event);
+    }
+    queuePaint();
+  });
+  board.addEventListener('pointermove',event=>{
+    const previous=contacts.get(event.pointerId);
+    if(!previous)return;
+    const next=screenPoint(event);
+    if(contacts.size===2){
+      const other=[...contacts.entries()].find(([id])=>id!==event.pointerId)[1];
+      const anchor={x:(previous.x+other.x)/2,y:(previous.y+other.y)/2};
+      const ratio=Math.hypot(next.x-other.x,next.y-other.y)/Math.max(1,Math.hypot(previous.x-other.x,previous.y-other.y));
+      camera=canvasZoomAt(camera,ratio,anchor);
+      camera.x+=(next.x-previous.x)/2;
+      camera.y+=(next.y-previous.y)/2;
+    }else if(active){
+      const events=event.getCoalescedEvents?.();
+      for(const sample of events?.length?events:[event])addSample(sample);
+    }else if(remaining)eraseBetween(previous,next);
+    else if(tool==='hand'){camera.x+=next.x-previous.x;camera.y+=next.y-previous.y;}
+    contacts.set(event.pointerId,next);
+    queuePaint();
+  });
+  const finish=event=>{
+    if(!contacts.delete(event.pointerId))return;
+    if(event.type==='pointerup'){
+      if(active){addSample(event);recordEdit([...strokes,active]);}
+      if(remaining&&remaining.length!==strokes.length)recordEdit(remaining);
+    }
+    active=null;
+    remaining=null;
+    queuePaint();
+  };
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])board.addEventListener(event,finish);
+  board.addEventListener('wheel',event=>{
+    event.preventDefault();
+    camera=canvasZoomAt(camera,canvasWheelFactor(canvasWheelUnits(event.deltaY,event.deltaMode)),screenPoint(event));
+    queuePaint();
+  },{passive:false});
+  const observer=new window.ResizeObserver(queuePaint);
+  observer.observe(board);
+
+  function drawingBounds(){
+    let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
+    for(const stroke of strokes){
+      const padding=stroke.width+24;
+      for(const point of stroke.points){
+        left=Math.min(left,point.x-padding);
+        top=Math.min(top,point.y-padding);
+        right=Math.max(right,point.x+padding);
+        bottom=Math.max(bottom,point.y+padding);
+      }
+    }
+    return {x:left,y:top,width:right-left,height:bottom-top};
+  }
+  function dismiss(force=false){
+    if(saving&&!force)return;
+    if(strokes.length&&!force&&!discardPrompt){
+      discardPrompt=true;
+      status.textContent='再次选择「放弃绘图」即可关闭。';
+      return;
+    }
+    disposed=true;
+    cancelAnimationFrame(frame);
+    observer.disconnect();
+    closeGrowthDialog(id);
+  }
+  modal.closeCheckinDrawing=()=>dismiss(true);
+  close.addEventListener('click',()=>dismiss());
+  modal.addEventListener('keydown',event=>{
+    if(event.key!=='Escape')return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    dismiss();
+  },true);
+  modal.querySelectorAll('[data-tool]').forEach(button=>button.addEventListener('click',()=>{
+    tool=button.dataset.tool;
+    for(const candidate of modal.querySelectorAll('[data-tool]'))candidate.setAttribute('aria-pressed',String(candidate===button));
+    board.dataset.tool=tool;
+  }));
+  action('undo').onclick=()=>{if(undo.length&&!contacts.size){redo.push(strokes);strokes=undo.pop();queuePaint();}};
+  action('redo').onclick=()=>{if(redo.length&&!contacts.size){undo.push(strokes);strokes=redo.pop();queuePaint();}};
+  for(const [name,factor] of [['in',1.25],['out',0.8]])action(name).onclick=()=>{
+    camera=canvasZoomAt(camera,factor,{x:board.clientWidth/2,y:board.clientHeight/2});queuePaint();
+  };
+  action('fit').onclick=()=>{camera=canvasFit(strokes.length?[drawingBounds()]:[],board.clientWidth,board.clientHeight,24);queuePaint();};
+
+  action('save').onclick=async()=>{
+    if(saving||contacts.size||!strokes.length)return;
+    saving=true;close.disabled=true;status.textContent='正在保存绘图…';queuePaint();
+    try{
+      const bounds=drawingBounds(),scale=Math.min(2,2048/Math.max(bounds.width,bounds.height));
+      const output=document.createElement('canvas');
+      output.width=Math.ceil(bounds.width*scale);output.height=Math.ceil(bounds.height*scale);
+      const ctx=output.getContext('2d');
+      ctx.fillStyle='#fffdf7';ctx.fillRect(0,0,output.width,output.height);
+      ctx.setTransform(scale,0,0,scale,-bounds.x*scale,-bounds.y*scale);
+      for(const stroke of strokes)paintStroke(ctx,stroke);
+      const blob=await new Promise(resolve=>output.toBlob(resolve,'image/png'));
+      if(!blob)throw Error('生成图片失败，请重试。');
+      if(evidenceSession!==session||session.saved||mediaClosing)throw Error('打卡已切换，请返回原打卡项。');
+      const file=new File([blob],'打卡绘图-'+domainDate()+'-'+Date.now()+'.png',{type:'image/png'});
+      const saved=await handleNativeMediaFiles({files:[file],accept:'image/*',
+        dataset:{mediaContext:'execution',mediaOwner:session.taskId,mediaSource:'drawing'},value:''});
+      if(!saved)throw Error('绘图暂未写入打卡草稿，可重试保存。');
+      dismiss(true);
+    }catch(error){status.textContent=error.message;}
+    finally{saving=false;close.disabled=false;queuePaint();}
+  };
+  queuePaint();
+  return true;
+}
+
+function removeCheckinDrawing(id){
+  const session=evidenceSession;
+  if(!session||session.saved||mediaJobs.has('execution:'+session.taskId))return false;
+  const index=session.media.findIndex(media=>media.id===id&&media.source==='drawing');
+  if(index<0)return false;
+  session.media.splice(index,1);
+  renderDomainEvidence();
+  saveExecutionDraft();
   return true;
 }
 

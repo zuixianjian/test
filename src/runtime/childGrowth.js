@@ -186,7 +186,7 @@ function growthExecutionRecordDetails(record,projectTitle=''){
     )))
     +growthReadOnlySection('下一步行动',growthReadOnlyList((record.improvementList||[]).map(item=>item.actionItem)))
     +growthReadOnlySection('验收提示',growthReadOnlyList(record.assessmentErrors||[]))
-    +growthReadOnlySection('照片、视频和录音',growthReadOnlyMedia(record.media))
+    +growthReadOnlySection('附件',growthReadOnlyMedia(record.media))
     +growthRecordPlan(record);
 }
 function openDomainRecord(id){

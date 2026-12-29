@@ -192,7 +192,16 @@ function collectDomainExecution(){const data={reflection:document.getElementById
   data.improvementList=improvements.map(text=>({...node?.cardPayload.improvementList.find(x=>x.actionItem===text),actionItem:text,id:node?.cardPayload.improvementList.find(x=>x.actionItem===text)?.id||domainId('improvement'),isChecked:true}));return data;
 }
 saveExecutionDraft=function(){if(!evidenceSession||evidenceSession.saved)return;getDomainState().drafts[evidenceSession.taskId]={...collectDomainExecution(),seconds:getEvidenceElapsed(),savedAt:new Date().toISOString()};notifyIslandStateChanged();};
-function renderDomainEvidence(){const list=document.getElementById('island-real-media-list');if(list)list.innerHTML=(evidenceSession?.media||[]).map(m=>'<button class="note-media-action-btn" onclick="openDomainMedia(\''+m.id+'\')">'+escapeIslandText(m.name)+'</button>').join('');}
+function renderDomainEvidence(){
+  const list=document.getElementById('island-real-media-list');
+  if(!list)return;
+  list.innerHTML=(evidenceSession?.media||[]).map(media=>{
+    const id=JSON.stringify(media.id);
+    const preview='<button type="button" class="note-media-action-btn" onclick="'+escapeIslandText('openDomainMedia('+id+')')+'">'+escapeIslandText(media.name)+'</button>';
+    if(media.source!=='drawing'||evidenceSession.saved)return preview;
+    return '<span class="checkin-drawing-attachment">'+preview+growthAction('移除绘图','removeCheckinDrawing('+id+')',true)+'</span>';
+  }).join('');
+}
 uploadExecutionEvidence=async function(input){const file=input.files?.[0],session=evidenceSession;if(!file||!session||session.saved)return;try{const result=await persistDomainMedia(file);session.media.push(result);if(session===evidenceSession){renderDomainEvidence();saveExecutionDraft();}}catch(error){showIslandToast(error.message);}input.value='';};
 submitRealExecution=function(){if(!evidenceSession||evidenceSession.saved)return false;const result=triggerGlobalCheckinClosedLoop({...collectDomainExecution(),taskInstanceId:evidenceSession.taskId,acceptance:evidenceSession.task.acceptance});if(result){evidenceSession.pendingParentReview=Boolean(result.pendingParentReview);evidenceSession.saved=!result.pendingParentReview;evidenceSession.seconds=getEvidenceElapsed();evidenceSession.startedAt=0;renderDomainExecution(getDomainNode(evidenceSession.nodeId),result.pendingParentReview?null:result);}return !!result;};
 triggerGlobalCheckinClosedLoop=function(input){
@@ -253,7 +262,7 @@ triggerGlobalCheckinClosedLoop=function(input){
   }
   return record;
 };
-closeExecCardPopupView=function(){saveExecutionDraft();evidenceSession=null;const container=document.getElementById('exec-popup-task-view');if(container){delete container.dataset.activeCheckinType;container.replaceChildren();}originalCloseExec();};
+closeExecCardPopupView=function(){document.getElementById('checkin-drawing-dialog')?.closeCheckinDrawing?.();saveExecutionDraft();evidenceSession=null;const container=document.getElementById('exec-popup-task-view');if(container){delete container.dataset.activeCheckinType;container.replaceChildren();}originalCloseExec();};
 function precipitateGoalAchievement(node,record){
   if(!node||!['goal','evaluate'].includes(node.nodeType))return null;
   if(!record||record.validated!==true||record.goalAchieved===false||record.outcome==='unmet')return null;

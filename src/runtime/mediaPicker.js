@@ -34,7 +34,8 @@ function mediaPickerControls(context,accept='image/*,video/*',disabled=false){
   const sources=audioOnly?input('audio','🎵 选择录音','audio/*')+input('recording','🎙 录制音频','audio/*','user'):
     gallery+input('photo','📷 拍摄照片','image/*','environment')+input('video','🎥 拍摄视频','video/*','environment')+
     (withVoice?input('audio','🎙 选择录音','audio/*')+(directRec?input('recording','🎙 录制音频','audio/*','user'):''):'');
-  return '<div class="island-media-picker" data-picker-context="'+context+'" aria-busy="'+busy+'">'+sources+'<span class="island-media-status" role="status">'+(busy?'正在保存原件…':audioOnly?'原件保存到当前知识库；系统不支持直接录制时，可先录音再选择文件':'原件保存到当前知识库')+'</span></div>';
+  const drawing=context==='execution'&&!disabled?'<button type="button" class="island-media-source" data-checkin-drawing onclick="openCheckinDrawing()"'+(off?' disabled':'')+'>✏️ 画图</button>':'';
+  return '<div class="island-media-picker" data-picker-context="'+context+'" aria-busy="'+busy+'">'+sources+drawing+'<span class="island-media-status" role="status">'+(busy?'正在保存原件…':audioOnly?'原件保存到当前知识库；系统不支持直接录制时，可先录音再选择文件':'原件保存到当前知识库')+'</span></div>';
 }
 function mediaFileWithType(file){
   if(file.type)return file;
@@ -55,7 +56,10 @@ function moveHighlightDraftMedia(id,delta){if(mediaJobs.has('achievement:'+windo
 function refreshMediaBusy(context,owner){
   const busy=mediaJobs.has(context+':'+owner),expired=context==='execution'&&evidenceSession?.taskId===owner&&domainTaskExpired({...evidenceSession.task,date:evidenceSession.date});
   document.querySelectorAll('.island-native-media-input').forEach(input=>{if(input.dataset.mediaContext===context&&input.dataset.mediaOwner===owner){input.disabled=busy||expired||(context==='execution'&&!!evidenceSession?.saved);input.parentElement.setAttribute('aria-disabled',String(input.disabled));input.closest('.island-media-picker').setAttribute('aria-busy',String(busy));input.closest('.island-media-picker').querySelector('.island-media-status').textContent=busy?'正在保存原件…':expired?'计划日已过期，不能新增打卡物证':'原件保存到当前知识库';}});
-  if(context==='execution'&&evidenceSession?.taskId===owner){const button=document.getElementById('island-real-submit');if(button)button.disabled=busy||expired||evidenceSession.saved;if(expired)refreshExecutionDateAccess();}
+  if(context==='execution'&&evidenceSession?.taskId===owner){
+    document.querySelectorAll('#island-real-submit,[data-checkin-drawing]').forEach(button=>button.disabled=busy||expired||evidenceSession.saved);
+    if(expired)refreshExecutionDateAccess();
+  }
   if(context==='bounty'&&window.BOUNTY_STATE?.id===owner){const button=document.getElementById('bounty-action-redeem-btn');if(button)button.disabled=busy||window.BOUNTY_STATE.status!=='accepted';}
   if(context==='achievement'&&window.__accidentalUploadToken===owner){const button=document.querySelector('#register-accidental-achievement-modal [onclick="submitRegisterAccidentalAchievement()"]');if(button)button.disabled=busy;}
   if(context==='manual-achievement'&&mediaOwner(context)===owner){const button=document.querySelector('#manual-achievement-dialog [onclick="submitManualAchievement()"]');if(button)button.disabled=busy;}
@@ -81,6 +85,7 @@ async function processNativeMediaFiles(input){
       if(!accept.some(a=>a.endsWith('/*')?file.type.startsWith(a.slice(0,-1)):file.type===a))throw new Error('请选择此入口支持的照片、视频或录音');
       const media=await persistDomainMedia(file);
       if(context==='execution'){
+        if(input.dataset.mediaSource==='drawing')media.source='drawing';
         const active=evidenceSession?.taskId===owner&&!evidenceSession.saved?evidenceSession:session;
         active.media.push(media);
         if(active===evidenceSession){renderDomainEvidence();saveExecutionDraft();}

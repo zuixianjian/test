@@ -1236,7 +1236,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.9 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.10 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -14590,6 +14590,270 @@ function bootPrototypeRuntime() {
   function recordTreeTestDemo() {
     showIslandToast("\u{1F3C6} \u6210\u529F\u76D6\u4E0A\u3010\u767E\u70BC\u6210\u91D1\u3011\u54C1\u683C\u5370\u7AE0\uFF0C\u4ECA\u65E5\u9632\u5B88\u8003\u9A8C +1\uFF01");
   }
+  var checkinInk = (() => {
+    var __defProp2 = Object.defineProperty;
+    var __getOwnPropDesc2 = Object.getOwnPropertyDescriptor;
+    var __getOwnPropNames2 = Object.getOwnPropertyNames;
+    var __hasOwnProp2 = Object.prototype.hasOwnProperty;
+    var __export2 = (target, all) => {
+      for (var name in all)
+        __defProp2(target, name, { get: all[name], enumerable: true });
+    };
+    var __copyProps2 = (to, from, except, desc) => {
+      if (from && typeof from === "object" || typeof from === "function") {
+        for (let key of __getOwnPropNames2(from))
+          if (!__hasOwnProp2.call(to, key) && key !== except)
+            __defProp2(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc2(from, key)) || desc.enumerable });
+      }
+      return to;
+    };
+    var __toCommonJS2 = (mod) => __copyProps2(__defProp2({}, "__esModule", { value: true }), mod);
+    var stdin_exports = {};
+    __export2(stdin_exports, { appendFoldedCapsules: () => appendFoldedCapsules, getFoldedCapsuleGeometry: () => getFoldedCapsuleGeometry, pressureOutline: () => pressureOutline, pressureScale: () => pressureScale });
+    function pressureScale(pressure, mode) {
+      const normalized = Math.min(1, Math.max(0.05, pressure));
+      if (mode === "off")
+        return 1;
+      if (mode === "soft")
+        return 0.82 + 0.36 * normalized;
+      if (mode === "standard")
+        return 0.62 + 0.78 * normalized;
+      return Math.min(1.67, 0.42 + 1.25 * Math.pow(normalized, 0.72));
+    }
+    function smoothCenterline(points) {
+      if (points.length < 3)
+        return points;
+      const smoothed = points.map((point) => ({ ...point }));
+      for (let index = 1; index < smoothed.length - 1; index++) {
+        smoothed[index].x = smoothed[index - 1].x * 0.28 + points[index].x * 0.5 + points[index + 1].x * 0.22;
+        smoothed[index].y = smoothed[index - 1].y * 0.28 + points[index].y * 0.5 + points[index + 1].y * 0.22;
+      }
+      for (let index = smoothed.length - 2; index > 0; index--) {
+        smoothed[index].x = smoothed[index].x * 0.78 + smoothed[index + 1].x * 0.22;
+        smoothed[index].y = smoothed[index].y * 0.78 + smoothed[index + 1].y * 0.22;
+      }
+      return smoothed;
+    }
+    function stabilizePressure(values, mode) {
+      const len = values.length;
+      const normalized = new Array(len);
+      for (let i = 0; i < len; i++) {
+        const value = values[i];
+        normalized[i] = Number.isFinite(value) && value > 0 ? Math.min(1, Math.max(0.05, value)) : i > 0 ? normalized[i - 1] : 0.35;
+      }
+      const result = new Array(len);
+      for (let index = 0; index < len; index++) {
+        let total = 0;
+        let weightTotal = 0;
+        for (let offset = -6; offset <= 6; offset++) {
+          const sampleIndex = Math.min(len - 1, Math.max(0, index + offset));
+          const weight = 7 - Math.abs(offset);
+          total += normalized[sampleIndex] * weight;
+          weightTotal += weight;
+        }
+        result[index] = total / weightTotal;
+      }
+      const maxDelta = mode === "soft" ? 0.012 : mode === "strong" ? 0.03 : 0.02;
+      for (let index = 1; index < len; index++) {
+        const delta = Math.max(-maxDelta, Math.min(maxDelta, result[index] - result[index - 1]));
+        result[index] = result[index - 1] + delta;
+      }
+      return result;
+    }
+    var MAX_CLASSIC_RESAMPLE_SAMPLES = 2e5;
+    function resampleCenterline(points, spacing) {
+      const filtered = [];
+      for (const point of points) {
+        const previous = filtered[filtered.length - 1];
+        if (!previous || Math.hypot(point.x - previous.x, point.y - previous.y) >= 0.28)
+          filtered.push(point);
+      }
+      const finalPoint = points[points.length - 1];
+      if (finalPoint && filtered[filtered.length - 1] !== finalPoint)
+        filtered.push(finalPoint);
+      if (filtered.length < 2)
+        return smoothCenterline(filtered);
+      const budget = MAX_CLASSIC_RESAMPLE_SAMPLES - 1;
+      const safeSpacing = Math.max(0.01, spacing);
+      let sourcePoints = filtered;
+      let reduced = false;
+      if (filtered.length - 1 > budget) {
+        reduced = true;
+        const strided = new Array(budget + 1);
+        const stride = (filtered.length - 1) / budget;
+        for (let i = 0; i < budget; i++) {
+          strided[i] = filtered[Math.min(filtered.length - 1, Math.round(i * stride))];
+        }
+        strided[budget] = filtered[filtered.length - 1];
+        sourcePoints = strided;
+      }
+      const base = smoothCenterline(sourcePoints);
+      if (base.length < 2)
+        return base;
+      let totalLen = 0;
+      let estimatedSteps = 0;
+      for (let index = 0; index < base.length - 1; index++) {
+        const segLen = Math.hypot(base[index + 1].x - base[index].x, base[index + 1].y - base[index].y);
+        totalLen += segLen;
+        if (!Number.isFinite(totalLen))
+          break;
+        estimatedSteps += Math.max(1, Math.ceil(segLen / safeSpacing));
+      }
+      const reserveRemaining = reduced || !Number.isFinite(totalLen) || estimatedSteps > budget;
+      const effectiveSpacing = !Number.isFinite(totalLen) ? Infinity : reserveRemaining ? Math.max(safeSpacing, totalLen / Math.max(1, budget - (base.length - 1))) : spacing;
+      const result = [];
+      for (let index = 0; index < base.length - 1; index++) {
+        const p0 = base[Math.max(0, index - 1)];
+        const p1 = base[index];
+        const p2 = base[index + 1];
+        const p3 = base[Math.min(base.length - 1, index + 2)];
+        const segLen = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+        const rawSteps = Number.isFinite(segLen) && Number.isFinite(effectiveSpacing) ? Math.max(1, Math.ceil(segLen / effectiveSpacing)) : 1;
+        let steps;
+        if (reserveRemaining) {
+          const remainingSegs = base.length - 1 - index;
+          const remainingBudget = budget - result.length;
+          steps = Math.max(1, Math.min(rawSteps, Math.max(1, remainingBudget - (remainingSegs - 1))));
+        } else {
+          steps = Math.max(1, Math.min(MAX_CLASSIC_RESAMPLE_SAMPLES, rawSteps));
+        }
+        for (let step2 = 0; step2 < steps; step2++) {
+          const t = step2 / steps;
+          const t2 = t * t;
+          const t3 = t2 * t;
+          result.push({ x: 0.5 * (2 * p1.x + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3), y: 0.5 * (2 * p1.y + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3), pressure: p1.pressure + (p2.pressure - p1.pressure) * t, time: p1.time + (p2.time - p1.time) * t });
+        }
+      }
+      result.push({ ...base[base.length - 1] });
+      return result;
+    }
+    var foldedCapsuleMap = /* @__PURE__ */ new WeakMap();
+    function getFoldedCapsuleGeometry(outline) {
+      return foldedCapsuleMap.get(outline);
+    }
+    function pressureOutline(points, size, mode) {
+      const samples = resampleCenterline(points, 0.9);
+      const n = samples.length;
+      if (n < 2)
+        return samples;
+      const rawPressures = new Array(n);
+      for (let i = 0; i < n; i++)
+        rawPressures[i] = samples[i].pressure;
+      const pressures = stabilizePressure(rawPressures, mode);
+      const left = new Array(n);
+      const right = new Array(n);
+      const radii = new Array(n);
+      for (let index = 0; index < n; index++) {
+        const before = samples[index > 0 ? index - 1 : 0];
+        const after = samples[index < n - 1 ? index + 1 : n - 1];
+        const dx = after.x - before.x;
+        const dy = after.y - before.y;
+        const length = Math.max(1e-4, Math.hypot(dx, dy));
+        const nx = -dy / length;
+        const ny = dx / length;
+        const radius = size * pressureScale(pressures[index], mode) / 2;
+        const s = samples[index];
+        radii[index] = radius;
+        left[index] = { x: s.x + nx * radius, y: s.y + ny * radius, pressure: s.pressure, time: s.time };
+        right[index] = { x: s.x - nx * radius, y: s.y - ny * radius, pressure: s.pressure, time: s.time };
+      }
+      let hasFold = false;
+      for (let index = 0; index < samples.length - 1; index++) {
+        const cx = samples[index + 1].x - samples[index].x;
+        const cy = samples[index + 1].y - samples[index].y;
+        if (cx * cx + cy * cy < 1e-8)
+          continue;
+        const lx = left[index + 1].x - left[index].x;
+        const ly = left[index + 1].y - left[index].y;
+        const rx = right[index + 1].x - right[index].x;
+        const ry = right[index + 1].y - right[index].y;
+        if (lx * cx + ly * cy < 0 || rx * cx + ry * cy < 0) {
+          hasFold = true;
+          break;
+        }
+      }
+      const outline = [...left];
+      const capSteps = 8;
+      const end = samples[samples.length - 1];
+      const endBefore = samples[samples.length - 2];
+      const endAngle = Math.atan2(end.y - endBefore.y, end.x - endBefore.x);
+      const endRadius = size * pressureScale(pressures[pressures.length - 1], mode) / 2;
+      for (let step2 = 1; step2 <= capSteps; step2++) {
+        const angle = endAngle + Math.PI / 2 - Math.PI * step2 / capSteps;
+        outline.push({ ...end, x: end.x + Math.cos(angle) * endRadius, y: end.y + Math.sin(angle) * endRadius });
+      }
+      for (let index = right.length - 2; index >= 0; index--)
+        outline.push(right[index]);
+      const start = samples[0];
+      const startAfter = samples[1];
+      const startAngle = Math.atan2(startAfter.y - start.y, startAfter.x - start.x);
+      const startRadius = size * pressureScale(pressures[0], mode) / 2;
+      for (let step2 = 1; step2 <= capSteps; step2++) {
+        const angle = startAngle - Math.PI / 2 - Math.PI * step2 / capSteps;
+        outline.push({ ...start, x: start.x + Math.cos(angle) * startRadius, y: start.y + Math.sin(angle) * startRadius });
+      }
+      if (hasFold)
+        foldedCapsuleMap.set(outline, { samples, radii });
+      return outline;
+    }
+    var packCapsules = "chrome" in globalThis && !("WebKitPoint" in globalThis);
+    var emitters = [appendDisks, appendBridges];
+    function appendFoldedCapsules(target, samples, radii, indices, allowPacking = packCapsules) {
+      const pack = allowPacking && indices.length >= 16 && typeof target.addPath === "function";
+      for (const emit of emitters) {
+        if (!pack) {
+          emit(target, samples, radii, indices, 0, indices.length);
+          continue;
+        }
+        for (let start = 0; start < indices.length; start += 8) {
+          const part = new Path2D();
+          emit(part, samples, radii, indices, start, Math.min(start + 8, indices.length));
+          target.addPath(part);
+        }
+      }
+    }
+    function appendDisks(path, samples, radii, indices, start, end) {
+      for (let k = start; k < end; k++) {
+        const idx = indices[k];
+        const p = samples[idx];
+        const r = radii[idx];
+        if (r <= 0)
+          continue;
+        path.moveTo(p.x + r, p.y);
+        path.arc(p.x, p.y, r, 0, Math.PI * 2, false);
+        path.closePath();
+      }
+    }
+    function appendBridges(path, samples, radii, indices, start, end) {
+      for (let k = start; k < end && k < indices.length - 1; k++) {
+        const i0 = indices[k];
+        const i1 = indices[k + 1];
+        const p0 = samples[i0];
+        const p1 = samples[i1];
+        const r0 = radii[i0];
+        const r1 = radii[i1];
+        const dx = p1.x - p0.x;
+        const dy = p1.y - p0.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > Math.abs(r1 - r0) + 1e-4) {
+          const ux = dx / dist;
+          const uy = dy / dist;
+          const sinA = Math.max(-1, Math.min(1, (r0 - r1) / dist));
+          const cosA = Math.sqrt(Math.max(0, 1 - sinA * sinA));
+          const n1x = ux * sinA - uy * cosA;
+          const n1y = uy * sinA + ux * cosA;
+          const n2x = ux * sinA + uy * cosA;
+          const n2y = uy * sinA - ux * cosA;
+          path.moveTo(p0.x + n2x * r0, p0.y + n2y * r0);
+          path.lineTo(p1.x + n2x * r1, p1.y + n2y * r1);
+          path.lineTo(p1.x + n1x * r1, p1.y + n1y * r1);
+          path.lineTo(p0.x + n1x * r0, p0.y + n1y * r0);
+          path.closePath();
+        }
+      }
+    }
+    return __toCommonJS2(stdin_exports);
+  })();
   function localDateKey2(date = /* @__PURE__ */ new Date()) {
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
   }
@@ -15054,7 +15318,7 @@ function bootPrototypeRuntime() {
       errors.push("\u89C4\u5212\u7269\u8BC1\u7C7B\u578B\u65E0\u6548\uFF0C\u8BF7\u5148\u8FD4\u56DE\u89C4\u5212\u4FEE\u6B63");
     if (node.nodeType === "drill" && (!Number.isFinite(Number(p.plannedMinutes)) || Number(p.plannedMinutes) < 0 || Number(p.plannedMinutes) > 120))
       errors.push("\u89C4\u5212\u4E13\u6CE8\u65F6\u957F\u987B\u4E3A0\uFF5E120\u5206\u949F\uFF0C\u8BF7\u5148\u8FD4\u56DE\u89C4\u5212\u4FEE\u6B63");
-    if (["photo", "video", "audio"].includes(type) && !media.some((m) => m.type === (type === "photo" ? "image" : type)))
+    if (["photo", "video", "audio"].includes(type) && !media.some((m) => m.source !== "drawing" && m.type === (type === "photo" ? "image" : type)))
       errors.push("\u8BF7\u63D0\u4EA4\u89C4\u5212\u8981\u6C42\u7684" + { photo: "\u7167\u7247", video: "\u89C6\u9891", audio: "\u97F3\u9891" }[type] + "\u7269\u8BC1");
     if (type === "text" && text.length < 15)
       errors.push("\u6587\u5B57\u4EA4\u4ED8\u81F3\u5C1115\u5B57");
@@ -18784,8 +19048,15 @@ function bootPrototypeRuntime() {
   };
   function renderDomainEvidence() {
     const list = document.getElementById("island-real-media-list");
-    if (list)
-      list.innerHTML = (evidenceSession?.media || []).map((m) => `<button class="note-media-action-btn" onclick="openDomainMedia('` + m.id + `')">` + escapeIslandText(m.name) + "</button>").join("");
+    if (!list)
+      return;
+    list.innerHTML = (evidenceSession?.media || []).map((media) => {
+      const id = JSON.stringify(media.id);
+      const preview = '<button type="button" class="note-media-action-btn" onclick="' + escapeIslandText("openDomainMedia(" + id + ")") + '">' + escapeIslandText(media.name) + "</button>";
+      if (media.source !== "drawing" || evidenceSession.saved)
+        return preview;
+      return '<span class="checkin-drawing-attachment">' + preview + growthAction("\u79FB\u9664\u7ED8\u56FE", "removeCheckinDrawing(" + id + ")", true) + "</span>";
+    }).join("");
   }
   uploadExecutionEvidence = async function(input) {
     const file = input.files?.[0], session = evidenceSession;
@@ -18930,6 +19201,7 @@ function bootPrototypeRuntime() {
     return record;
   };
   closeExecCardPopupView = function() {
+    document.getElementById("checkin-drawing-dialog")?.closeCheckinDrawing?.();
     saveExecutionDraft();
     evidenceSession = null;
     const container = document.getElementById("exec-popup-task-view");
@@ -20645,7 +20917,8 @@ function bootPrototypeRuntime() {
     const android = window2.Capacitor?.getPlatform?.() === "android" || /\bAndroid\b/i.test(navigator.userAgent);
     const gallery = android ? input("gallery-photo", "\u{1F5BC} \u4ECE\u76F8\u518C\u9009\u7167\u7247", "image/*") + input("gallery-video", "\u{1F39E} \u4ECE\u76F8\u518C\u9009\u89C6\u9891", "video/*") : input("gallery", "\u{1F5BC} \u9009\u62E9\u7167\u7247/\u89C6\u9891", accept.replace(",audio/*", ""));
     const sources = audioOnly ? input("audio", "\u{1F3B5} \u9009\u62E9\u5F55\u97F3", "audio/*") + input("recording", "\u{1F399} \u5F55\u5236\u97F3\u9891", "audio/*", "user") : gallery + input("photo", "\u{1F4F7} \u62CD\u6444\u7167\u7247", "image/*", "environment") + input("video", "\u{1F3A5} \u62CD\u6444\u89C6\u9891", "video/*", "environment") + (withVoice ? input("audio", "\u{1F399} \u9009\u62E9\u5F55\u97F3", "audio/*") + (directRec ? input("recording", "\u{1F399} \u5F55\u5236\u97F3\u9891", "audio/*", "user") : "") : "");
-    return '<div class="island-media-picker" data-picker-context="' + context + '" aria-busy="' + busy + '">' + sources + '<span class="island-media-status" role="status">' + (busy ? "\u6B63\u5728\u4FDD\u5B58\u539F\u4EF6\u2026" : audioOnly ? "\u539F\u4EF6\u4FDD\u5B58\u5230\u5F53\u524D\u77E5\u8BC6\u5E93\uFF1B\u7CFB\u7EDF\u4E0D\u652F\u6301\u76F4\u63A5\u5F55\u5236\u65F6\uFF0C\u53EF\u5148\u5F55\u97F3\u518D\u9009\u62E9\u6587\u4EF6" : "\u539F\u4EF6\u4FDD\u5B58\u5230\u5F53\u524D\u77E5\u8BC6\u5E93") + "</span></div>";
+    const drawing = context === "execution" && !disabled ? '<button type="button" class="island-media-source" data-checkin-drawing onclick="openCheckinDrawing()"' + (off ? " disabled" : "") + ">\u270F\uFE0F \u753B\u56FE</button>" : "";
+    return '<div class="island-media-picker" data-picker-context="' + context + '" aria-busy="' + busy + '">' + sources + drawing + '<span class="island-media-status" role="status">' + (busy ? "\u6B63\u5728\u4FDD\u5B58\u539F\u4EF6\u2026" : audioOnly ? "\u539F\u4EF6\u4FDD\u5B58\u5230\u5F53\u524D\u77E5\u8BC6\u5E93\uFF1B\u7CFB\u7EDF\u4E0D\u652F\u6301\u76F4\u63A5\u5F55\u5236\u65F6\uFF0C\u53EF\u5148\u5F55\u97F3\u518D\u9009\u62E9\u6587\u4EF6" : "\u539F\u4EF6\u4FDD\u5B58\u5230\u5F53\u524D\u77E5\u8BC6\u5E93") + "</span></div>";
   }
   function mediaFileWithType(file) {
     if (file.type)
@@ -20696,9 +20969,7 @@ function bootPrototypeRuntime() {
       }
     });
     if (context === "execution" && evidenceSession?.taskId === owner) {
-      const button = document.getElementById("island-real-submit");
-      if (button)
-        button.disabled = busy || expired || evidenceSession.saved;
+      document.querySelectorAll("#island-real-submit,[data-checkin-drawing]").forEach((button) => button.disabled = busy || expired || evidenceSession.saved);
       if (expired)
         refreshExecutionDateAccess();
     }
@@ -20752,6 +21023,8 @@ function bootPrototypeRuntime() {
           throw new Error("\u8BF7\u9009\u62E9\u6B64\u5165\u53E3\u652F\u6301\u7684\u7167\u7247\u3001\u89C6\u9891\u6216\u5F55\u97F3");
         const media = await persistDomainMedia(file);
         if (context === "execution") {
+          if (input.dataset.mediaSource === "drawing")
+            media.source = "drawing";
           const active = evidenceSession?.taskId === owner && !evidenceSession.saved ? evidenceSession : session;
           active.media.push(media);
           if (active === evidenceSession) {
@@ -23429,7 +23702,7 @@ function bootPrototypeRuntime() {
       ([key, value]) => [plan?.checklist?.find((item) => item.id === key)?.title || key, value ? "\u5DF2\u5B8C\u6210" : "\u672A\u5B8C\u6210"]
     ))) + growthReadOnlySection("\u81EA\u5B9A\u4E49\u586B\u5199\u9879", growthReadOnlyFields(Object.entries(record.customFieldValues || {}).map(
       ([key, value]) => [plan?.customFieldsSchema?.find((field) => field.key === key)?.label || key, value]
-    ))) + growthReadOnlySection("\u4E0B\u4E00\u6B65\u884C\u52A8", growthReadOnlyList((record.improvementList || []).map((item) => item.actionItem))) + growthReadOnlySection("\u9A8C\u6536\u63D0\u793A", growthReadOnlyList(record.assessmentErrors || [])) + growthReadOnlySection("\u7167\u7247\u3001\u89C6\u9891\u548C\u5F55\u97F3", growthReadOnlyMedia(record.media)) + growthRecordPlan(record);
+    ))) + growthReadOnlySection("\u4E0B\u4E00\u6B65\u884C\u52A8", growthReadOnlyList((record.improvementList || []).map((item) => item.actionItem))) + growthReadOnlySection("\u9A8C\u6536\u63D0\u793A", growthReadOnlyList(record.assessmentErrors || [])) + growthReadOnlySection("\u9644\u4EF6", growthReadOnlyMedia(record.media)) + growthRecordPlan(record);
   }
   function openDomainRecord(id) {
     const state = getDomainState(), record = state.records.find((item) => item.id === id);
@@ -29747,6 +30020,317 @@ function bootPrototypeRuntime() {
     growthDialog("early-evaluation-choice", "\u9009\u62E9\u8981\u63D0\u524D\u8BC4\u4F30\u7684\u76EE\u6807", options.map((task) => growthAction(task.title + " \xB7 \u539F\u8BA1\u5212 " + task.date, "openEarlyEvaluation(" + JSON.stringify(sourceId) + "," + JSON.stringify(task.id) + ")", true)).join(""));
     return true;
   }
+  function openCheckinDrawing() {
+    const session = evidenceSession;
+    if (!session || session.saved || mediaClosing || mediaJobs.has("execution:" + session.taskId))
+      return false;
+    if (!requireExecutionDate({ ...session.task, date: session.date }))
+      return false;
+    const id = "checkin-drawing-dialog";
+    if (document.getElementById(id))
+      return false;
+    const modal = growthDialog(
+      id,
+      "\u6253\u5361\u753B\u677F",
+      '<div class="checkin-drawing-tools" role="group" aria-label="\u753B\u677F\u5DE5\u5177"><button type="button" data-tool="ballpoint" aria-pressed="true">\u5706\u73E0\u7B14</button><button type="button" data-tool="pen" aria-pressed="false">\u538B\u611F\u7B14</button><button type="button" data-tool="highlighter" aria-pressed="false">\u8367\u5149\u7B14</button><button type="button" data-tool="eraser" aria-pressed="false">\u6574\u7B14\u6A61\u76AE</button><button type="button" data-tool="hand" aria-pressed="false">\u5E73\u79FB</button><label>\u989C\u8272 <input type="color" value="#244939" aria-label="\u753B\u7B14\u989C\u8272"></label><label>\u7C97\u7EC6 <input type="range" min="1" max="16" value="4" aria-label="\u753B\u7B14\u7C97\u7EC6"></label></div><canvas tabindex="0" aria-label="\u7ED8\u56FE\u533A\u57DF"></canvas><div class="checkin-drawing-footer"><div class="checkin-drawing-tools"><button type="button" data-action="undo">\u64A4\u9500</button><button type="button" data-action="redo">\u91CD\u505A</button><button type="button" data-action="out" aria-label="\u7F29\u5C0F">\u2212</button><output aria-label="\u7F29\u653E\u6BD4\u4F8B"></output><button type="button" data-action="in" aria-label="\u653E\u5927">\uFF0B</button><button type="button" data-action="fit">\u9002\u5408\u5185\u5BB9</button></div><button type="button" class="growth-button" data-action="save">\u4FDD\u5B58\u4E3A\u6253\u5361\u9644\u4EF6</button><p data-drawing-status role="status"></p></div>'
+    );
+    const board = modal.querySelector("canvas"), brushColor = modal.querySelector("input[type=color]"), brushSize = modal.querySelector("input[type=range]");
+    const action = (name) => modal.querySelector('[data-action="' + name + '"]');
+    const status = modal.querySelector("[data-drawing-status]"), close = modal.querySelector("header button");
+    modal.classList.add("checkin-drawing-modal");
+    close.textContent = "\u653E\u5F03\u7ED8\u56FE";
+    close.removeAttribute("onclick");
+    const context = board.getContext("2d"), paths = /* @__PURE__ */ new WeakMap(), contacts = /* @__PURE__ */ new Map();
+    if (!context) {
+      closeGrowthDialog(id);
+      showIslandToast("\u5F53\u524D\u8BBE\u5907\u65E0\u6CD5\u6253\u5F00\u753B\u677F\u3002");
+      return false;
+    }
+    const undo = [], redo = [];
+    let strokes = [], remaining = null, active = null, tool = "ballpoint", camera = { x: 0, y: 0, zoom: 1 };
+    let frame = 0, saving = false, disposed = false, discardPrompt = false;
+    function brushPath2(stroke) {
+      if (paths.has(stroke))
+        return paths.get(stroke);
+      const path = new Path2D(), { points, width, pressureMode } = stroke;
+      if (points.length === 1) {
+        const point = points[0];
+        path.arc(point.x, point.y, width * checkinInk.pressureScale(point.pressure, pressureMode) / 2, 0, Math.PI * 2);
+      } else {
+        const outline = checkinInk.pressureOutline(points, width, pressureMode), fold = checkinInk.getFoldedCapsuleGeometry(outline);
+        if (fold)
+          checkinInk.appendFoldedCapsules(path, fold.samples, fold.radii, fold.samples.map((_, index) => index));
+        else {
+          path.moveTo(outline[0].x, outline[0].y);
+          for (const point of outline.slice(1))
+            path.lineTo(point.x, point.y);
+          path.closePath();
+        }
+      }
+      if (stroke !== active)
+        paths.set(stroke, path);
+      return path;
+    }
+    function paintStroke2(ctx, stroke) {
+      ctx.globalAlpha = stroke.opacity;
+      ctx.fillStyle = stroke.color;
+      ctx.fill(brushPath2(stroke));
+    }
+    function queuePaint2() {
+      if (frame || disposed)
+        return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        if (!board.isConnected)
+          return;
+        const dpr = Math.min(2, window2.devicePixelRatio || 1), width = Math.round(board.clientWidth * dpr), height = Math.round(board.clientHeight * dpr);
+        if (board.width !== width || board.height !== height) {
+          board.width = width;
+          board.height = height;
+        }
+        context.setTransform(1, 0, 0, 1, 0, 0);
+        context.clearRect(0, 0, width, height);
+        context.setTransform(camera.zoom * dpr, 0, 0, camera.zoom * dpr, camera.x * dpr, camera.y * dpr);
+        for (const stroke of remaining || strokes)
+          paintStroke2(context, stroke);
+        if (active)
+          paintStroke2(context, active);
+        board.style.backgroundSize = 24 * camera.zoom + "px " + 24 * camera.zoom + "px";
+        board.style.backgroundPosition = camera.x + "px " + camera.y + "px";
+        modal.querySelector("output").textContent = Math.round(camera.zoom * 100) + "%";
+        action("undo").disabled = saving || !undo.length;
+        action("redo").disabled = saving || !redo.length;
+        action("save").disabled = saving || !strokes.length || contacts.size > 0;
+      });
+    }
+    function recordEdit2(next) {
+      if (next === strokes)
+        return;
+      undo.push(strokes);
+      if (undo.length > 50)
+        undo.shift();
+      redo.length = 0;
+      strokes = next;
+      discardPrompt = false;
+      status.textContent = "";
+    }
+    function screenPoint2(event) {
+      const rectangle = board.getBoundingClientRect();
+      return { x: event.clientX - rectangle.left, y: event.clientY - rectangle.top };
+    }
+    const toWorld = (point) => ({ x: (point.x - camera.x) / camera.zoom, y: (point.y - camera.y) / camera.zoom });
+    function eraseBetween2(from, to) {
+      const distance = Math.hypot(to.x - from.x, to.y - from.y);
+      const steps = Math.min(128, Math.max(1, Math.ceil(distance / 6)));
+      context.save();
+      context.setTransform(1, 0, 0, 1, 0, 0);
+      for (let i = 0; i <= steps; i++) {
+        const p = toWorld({ x: from.x + (to.x - from.x) * i / steps, y: from.y + (to.y - from.y) * i / steps });
+        remaining = remaining.filter((stroke) => !context.isPointInPath(brushPath2(stroke), p.x, p.y));
+      }
+      context.restore();
+    }
+    function addSample2(event) {
+      const p = toWorld(screenPoint2(event)), last = active.points.at(-1);
+      if (last && Math.hypot(last.x - p.x, last.y - p.y) < 0.35 / camera.zoom)
+        return;
+      const pressure = event.pointerType === "pen" ? event.pressure || last?.pressure || 0.5 : 0.5;
+      active.points.push({ ...p, pressure, time: event.timeStamp });
+    }
+    board.addEventListener("pointerdown", (event) => {
+      if (saving || event.button !== 0 || contacts.size >= 2)
+        return;
+      event.stopPropagation();
+      board.setPointerCapture(event.pointerId);
+      const p = screenPoint2(event);
+      contacts.set(event.pointerId, p);
+      if (contacts.size === 2) {
+        active = null;
+        remaining = null;
+      } else if (tool === "eraser") {
+        remaining = strokes;
+        eraseBetween2(p, p);
+      } else if (tool !== "hand") {
+        active = {
+          points: [],
+          color: brushColor.value,
+          width: Number(brushSize.value) * (tool === "highlighter" ? 3 : 1),
+          opacity: tool === "highlighter" ? 0.32 : 1,
+          pressureMode: tool === "pen" ? "strong" : tool === "ballpoint" ? "soft" : "off"
+        };
+        addSample2(event);
+      }
+      queuePaint2();
+    });
+    board.addEventListener("pointermove", (event) => {
+      const previous = contacts.get(event.pointerId);
+      if (!previous)
+        return;
+      const next = screenPoint2(event);
+      if (contacts.size === 2) {
+        const other = [...contacts.entries()].find(([id2]) => id2 !== event.pointerId)[1];
+        const anchor = { x: (previous.x + other.x) / 2, y: (previous.y + other.y) / 2 };
+        const ratio = Math.hypot(next.x - other.x, next.y - other.y) / Math.max(1, Math.hypot(previous.x - other.x, previous.y - other.y));
+        camera = canvasZoomAt(camera, ratio, anchor);
+        camera.x += (next.x - previous.x) / 2;
+        camera.y += (next.y - previous.y) / 2;
+      } else if (active) {
+        const events = event.getCoalescedEvents?.();
+        for (const sample of events?.length ? events : [event])
+          addSample2(sample);
+      } else if (remaining)
+        eraseBetween2(previous, next);
+      else if (tool === "hand") {
+        camera.x += next.x - previous.x;
+        camera.y += next.y - previous.y;
+      }
+      contacts.set(event.pointerId, next);
+      queuePaint2();
+    });
+    const finish = (event) => {
+      if (!contacts.delete(event.pointerId))
+        return;
+      if (event.type === "pointerup") {
+        if (active) {
+          addSample2(event);
+          recordEdit2([...strokes, active]);
+        }
+        if (remaining && remaining.length !== strokes.length)
+          recordEdit2(remaining);
+      }
+      active = null;
+      remaining = null;
+      queuePaint2();
+    };
+    for (const event of ["pointerup", "pointercancel", "lostpointercapture"])
+      board.addEventListener(event, finish);
+    board.addEventListener("wheel", (event) => {
+      event.preventDefault();
+      camera = canvasZoomAt(camera, canvasWheelFactor(canvasWheelUnits(event.deltaY, event.deltaMode)), screenPoint2(event));
+      queuePaint2();
+    }, { passive: false });
+    const observer = new window2.ResizeObserver(queuePaint2);
+    observer.observe(board);
+    function drawingBounds2() {
+      let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+      for (const stroke of strokes) {
+        const padding = stroke.width + 24;
+        for (const point of stroke.points) {
+          left = Math.min(left, point.x - padding);
+          top = Math.min(top, point.y - padding);
+          right = Math.max(right, point.x + padding);
+          bottom = Math.max(bottom, point.y + padding);
+        }
+      }
+      return { x: left, y: top, width: right - left, height: bottom - top };
+    }
+    function dismiss2(force = false) {
+      if (saving && !force)
+        return;
+      if (strokes.length && !force && !discardPrompt) {
+        discardPrompt = true;
+        status.textContent = "\u518D\u6B21\u9009\u62E9\u300C\u653E\u5F03\u7ED8\u56FE\u300D\u5373\u53EF\u5173\u95ED\u3002";
+        return;
+      }
+      disposed = true;
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      closeGrowthDialog(id);
+    }
+    modal.closeCheckinDrawing = () => dismiss2(true);
+    close.addEventListener("click", () => dismiss2());
+    modal.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape")
+        return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      dismiss2();
+    }, true);
+    modal.querySelectorAll("[data-tool]").forEach((button) => button.addEventListener("click", () => {
+      tool = button.dataset.tool;
+      for (const candidate of modal.querySelectorAll("[data-tool]"))
+        candidate.setAttribute("aria-pressed", String(candidate === button));
+      board.dataset.tool = tool;
+    }));
+    action("undo").onclick = () => {
+      if (undo.length && !contacts.size) {
+        redo.push(strokes);
+        strokes = undo.pop();
+        queuePaint2();
+      }
+    };
+    action("redo").onclick = () => {
+      if (redo.length && !contacts.size) {
+        undo.push(strokes);
+        strokes = redo.pop();
+        queuePaint2();
+      }
+    };
+    for (const [name, factor] of [["in", 1.25], ["out", 0.8]])
+      action(name).onclick = () => {
+        camera = canvasZoomAt(camera, factor, { x: board.clientWidth / 2, y: board.clientHeight / 2 });
+        queuePaint2();
+      };
+    action("fit").onclick = () => {
+      camera = canvasFit(strokes.length ? [drawingBounds2()] : [], board.clientWidth, board.clientHeight, 24);
+      queuePaint2();
+    };
+    action("save").onclick = async () => {
+      if (saving || contacts.size || !strokes.length)
+        return;
+      saving = true;
+      close.disabled = true;
+      status.textContent = "\u6B63\u5728\u4FDD\u5B58\u7ED8\u56FE\u2026";
+      queuePaint2();
+      try {
+        const bounds = drawingBounds2(), scale = Math.min(2, 2048 / Math.max(bounds.width, bounds.height));
+        const output = document.createElement("canvas");
+        output.width = Math.ceil(bounds.width * scale);
+        output.height = Math.ceil(bounds.height * scale);
+        const ctx = output.getContext("2d");
+        ctx.fillStyle = "#fffdf7";
+        ctx.fillRect(0, 0, output.width, output.height);
+        ctx.setTransform(scale, 0, 0, scale, -bounds.x * scale, -bounds.y * scale);
+        for (const stroke of strokes)
+          paintStroke2(ctx, stroke);
+        const blob = await new Promise((resolve) => output.toBlob(resolve, "image/png"));
+        if (!blob)
+          throw Error("\u751F\u6210\u56FE\u7247\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5\u3002");
+        if (evidenceSession !== session || session.saved || mediaClosing)
+          throw Error("\u6253\u5361\u5DF2\u5207\u6362\uFF0C\u8BF7\u8FD4\u56DE\u539F\u6253\u5361\u9879\u3002");
+        const file = new File([blob], "\u6253\u5361\u7ED8\u56FE-" + domainDate2() + "-" + Date.now() + ".png", { type: "image/png" });
+        const saved = await handleNativeMediaFiles({
+          files: [file],
+          accept: "image/*",
+          dataset: { mediaContext: "execution", mediaOwner: session.taskId, mediaSource: "drawing" },
+          value: ""
+        });
+        if (!saved)
+          throw Error("\u7ED8\u56FE\u6682\u672A\u5199\u5165\u6253\u5361\u8349\u7A3F\uFF0C\u53EF\u91CD\u8BD5\u4FDD\u5B58\u3002");
+        dismiss2(true);
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        saving = false;
+        close.disabled = false;
+        queuePaint2();
+      }
+    };
+    queuePaint2();
+    return true;
+  }
+  function removeCheckinDrawing(id) {
+    const session = evidenceSession;
+    if (!session || session.saved || mediaJobs.has("execution:" + session.taskId))
+      return false;
+    const index = session.media.findIndex((media) => media.id === id && media.source === "drawing");
+    if (index < 0)
+      return false;
+    session.media.splice(index, 1);
+    renderDomainEvidence();
+    saveExecutionDraft();
+    return true;
+  }
   if (typeof applyIslandTransform === "function")
     window2.applyIslandTransform = applyIslandTransform;
   if (typeof zoomIslandCanvas === "function")
@@ -31845,6 +32429,28 @@ function bootPrototypeRuntime() {
     window2.showEarlyEvaluationChoices = showEarlyEvaluationChoices;
   if (typeof openEarlyEvaluation === "function")
     window2.openEarlyEvaluation = openEarlyEvaluation;
+  if (typeof openCheckinDrawing === "function")
+    window2.openCheckinDrawing = openCheckinDrawing;
+  if (typeof brushPath === "function")
+    window2.brushPath = brushPath;
+  if (typeof paintStroke === "function")
+    window2.paintStroke = paintStroke;
+  if (typeof queuePaint === "function")
+    window2.queuePaint = queuePaint;
+  if (typeof recordEdit === "function")
+    window2.recordEdit = recordEdit;
+  if (typeof screenPoint === "function")
+    window2.screenPoint = screenPoint;
+  if (typeof eraseBetween === "function")
+    window2.eraseBetween = eraseBetween;
+  if (typeof addSample === "function")
+    window2.addSample = addSample;
+  if (typeof drawingBounds === "function")
+    window2.drawingBounds = drawingBounds;
+  if (typeof dismiss === "function")
+    window2.dismiss = dismiss;
+  if (typeof removeCheckinDrawing === "function")
+    window2.removeCheckinDrawing = removeCheckinDrawing;
   if (typeof USER_PROFILE_STATE !== "undefined")
     window2.USER_PROFILE_STATE = USER_PROFILE_STATE;
   if (typeof GANTT_PROJECTS !== "undefined")
@@ -32708,3 +33314,26 @@ var YouthGrowthIslandPlugin = class extends import_obsidian5.Plugin {
     }
   }
 };
+/*! Infinite Whiteboard 0.5.0, wuenhao/obsidian-infinite-whiteboard
+MIT License
+
+Copyright (c) 2026 贤思齐
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/

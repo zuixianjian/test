@@ -12663,5 +12663,29 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root .indicator-library-row{ margin-top: 10px; display: grid; gap: 8px; }
 .youth-island-plugin-root .indicator-library-actions{ display: flex; flex-wrap: wrap; gap: 6px; }
 .youth-island-plugin-root .domain-node-card button.node-library-button{ background: var(--node-soft)!important; }
+.youth-island-plugin-root .checkin-drawing-modal{ z-index:30500!important; padding:clamp(6px,2vw,20px); }
+.youth-island-plugin-root .checkin-drawing-modal .growth-sheet{ width:min(1080px,100%); height:min(820px,calc(100dvh - 24px)); max-height:100%; }
+.youth-island-plugin-root .checkin-drawing-modal .growth-sheet>header{ padding:8px 16px; }
+.youth-island-plugin-root .checkin-drawing-modal .growth-sheet>header button{ margin:0; }
+.youth-island-plugin-root .checkin-drawing-modal .growth-sheet-body{ display:flex; flex:1; flex-direction:column; min-height:0; overflow:hidden; padding:0; touch-action:auto; }
+.youth-island-plugin-root .checkin-drawing-tools{ display:flex; align-items:center; gap:6px; overflow-x:auto; padding:6px 10px; flex:none; }
+.youth-island-plugin-root .checkin-drawing-tools button,
+.youth-island-plugin-root .checkin-drawing-tools label{ flex:none; min-height:40px; padding:5px 9px; font:inherit; font-size:13px; white-space:nowrap; }
+.youth-island-plugin-root .checkin-drawing-tools button{ border:1px solid #ccdcca; border-radius:9px; background:#f4f8ef; color:#335647; cursor:pointer; }
+.youth-island-plugin-root .checkin-drawing-tools button[aria-pressed=true]{ background:#326f5a; color:white; border-color:#326f5a; }
+.youth-island-plugin-root .checkin-drawing-tools button:disabled,
+.youth-island-plugin-root .island-media-source:disabled{ opacity:.5; cursor:default; }
+.youth-island-plugin-root .checkin-drawing-tools label{ display:inline-flex; align-items:center; gap:5px; }
+.youth-island-plugin-root .checkin-drawing-tools input[type=range]{ width:66px; }
+.youth-island-plugin-root .checkin-drawing-tools input[type=color]{ width:36px; min-height:32px; }
+.youth-island-plugin-root .checkin-drawing-modal canvas{ display:block; width:100%; flex:1; height:0; min-height:0; touch-action:none; user-select:none; cursor:crosshair; background-color:#fffdf7; background-image:radial-gradient(#c6d5c6 1px,transparent 1px); }
+.youth-island-plugin-root .checkin-drawing-modal canvas[data-tool=hand]{ cursor:grab; }
+.youth-island-plugin-root .checkin-drawing-footer{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; flex:none; border-top:1px solid #d5dfcd; padding:4px 8px; }
+.youth-island-plugin-root .checkin-drawing-footer .checkin-drawing-tools{ max-width:100%; }
+.youth-island-plugin-root .checkin-drawing-footer p{ flex-basis:100%; margin:0 10px 5px; font-size:13px; }
+.youth-island-plugin-root .checkin-drawing-footer p:empty{ display:none; }
+.youth-island-plugin-root .checkin-drawing-attachment{ display:inline-flex; align-items:center; flex-wrap:wrap; gap:4px; max-width:100%; }
+@media(max-height:480px) {
+.youth-island-plugin-root .checkin-drawing-modal .growth-sheet{ height:calc(100dvh - 12px); } }
 
 /* PRODUCT_CSS_END */

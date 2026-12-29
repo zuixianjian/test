@@ -21,6 +21,7 @@ export interface CanvasNavigation { planning: { collapsed: boolean; layoutIndex?
 export interface Attachment {
   id: string; path: string; name: string; type: "image" | "video" | "audio";
   mime: string; size: number; uploadedAt: string; duration?: number | null;
+  source?: "drawing";
 }
 export interface DomainWorkNode {
   id: string; projectId: string; pavilionId: string; title: string; nodeType: NodeType;
