@@ -1,4 +1,4 @@
-import type { Point } from "./types";
+import type { Point } from "../model/types";
 
 // Blink repeatedly materializes long mutable paths after arc/line transitions.
 // Only use this grouping on tested Chromium hosts. WebKit changes the raster

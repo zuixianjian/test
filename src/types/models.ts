@@ -248,6 +248,7 @@ export interface YouthIslandPluginSettings {
   defaultStartupView: "exec" | "plan";
   openOnStartup: boolean;
   mailRelay: MailRelaySettings;
+  checkinWhiteboard?: import("../vendor/infinite-whiteboard/model/types").PluginSettings;
 }
 
 export const DEFAULT_MAIL_RELAY_SETTINGS: MailRelaySettings = {

@@ -2,6 +2,14 @@ function openCheckinDrawing(){
   const session=evidenceSession;
   if(!session||session.saved||mediaClosing||mediaJobs.has('execution:'+session.taskId))return false;
   if(!requireExecutionDate({...session.task,date:session.date}))return false;
+  if(typeof window.__openCheckinBoardEditor==='function'){
+    const key='execution:'+session.taskId;
+    mediaJobs.add(key);refreshMediaBusy('execution',session.taskId);
+    return window.__openCheckinBoardEditor(media=>attachCheckinDrawing(session,media))
+      .then(()=>true).catch(error=>{showIslandToast(error.message);return false;})
+      .finally(()=>{mediaJobs.delete(key);refreshMediaBusy('execution',session.taskId);});
+  }
+  // The browser design preview has no Obsidian workspace or FileView.
   const id='checkin-drawing-dialog';
   if(document.getElementById(id))return false;
   const modal=growthDialog(id,'打卡画板',
@@ -16,7 +24,7 @@ function openCheckinDrawing(){
     '<button type="button" data-action="undo">撤销</button><button type="button" data-action="redo">重做</button>'+
     '<button type="button" data-action="out" aria-label="缩小">−</button><output aria-label="缩放比例"></output>'+
     '<button type="button" data-action="in" aria-label="放大">＋</button><button type="button" data-action="fit">适合内容</button></div>'+
-    '<button type="button" class="growth-button" data-action="save">保存为打卡附件</button>'+
+    '<button type="button" class="growth-button" data-action="save">保存到打卡</button>'+
     '<p data-drawing-status role="status"></p></div>');
   const board=modal.querySelector('canvas'),brushColor=modal.querySelector('input[type=color]'),brushSize=modal.querySelector('input[type=range]');
   const action=name=>modal.querySelector('[data-action="'+name+'"]');
@@ -206,26 +214,55 @@ function openCheckinDrawing(){
     if(saving||contacts.size||!strokes.length)return;
     saving=true;close.disabled=true;status.textContent='正在保存绘图…';queuePaint();
     try{
-      const bounds=drawingBounds(),scale=Math.min(2,2048/Math.max(bounds.width,bounds.height));
-      const output=document.createElement('canvas');
-      output.width=Math.ceil(bounds.width*scale);output.height=Math.ceil(bounds.height*scale);
-      const ctx=output.getContext('2d');
-      ctx.fillStyle='#fffdf7';ctx.fillRect(0,0,output.width,output.height);
-      ctx.setTransform(scale,0,0,scale,-bounds.x*scale,-bounds.y*scale);
-      for(const stroke of strokes)paintStroke(ctx,stroke);
-      const blob=await new Promise(resolve=>output.toBlob(resolve,'image/png'));
-      if(!blob)throw Error('生成图片失败，请重试。');
       if(evidenceSession!==session||session.saved||mediaClosing)throw Error('打卡已切换，请返回原打卡项。');
-      const file=new File([blob],'打卡绘图-'+domainDate()+'-'+Date.now()+'.png',{type:'image/png'});
-      const saved=await handleNativeMediaFiles({files:[file],accept:'image/*',
-        dataset:{mediaContext:'execution',mediaOwner:session.taskId,mediaSource:'drawing'},value:''});
-      if(!saved)throw Error('绘图暂未写入打卡草稿，可重试保存。');
+      const boardData=checkinInk.emptyBoard();
+      boardData.camera={...camera};
+      boardData.elements=strokes.map(stroke=>{
+        const {color,width,opacity,pressureMode,points}=stroke;
+        const tool=pressureMode==='off'?'highlighter':pressureMode==='strong'?'pen':'ballpoint';
+        return {id:checkinInk.makeId('stroke'),type:'stroke',tool,color,size:width,opacity,points,
+          createdAt:boardData.updatedAt,updatedAt:boardData.updatedAt,
+          brush:{kind:tool,color,size:width,opacity,pressure:pressureMode,inkEngine:'classic'}};
+      });
+      const mime='application/vnd.infinite-whiteboard+json',name='打卡绘图-'+domainDate()+'-'+Date.now()+'.board';
+      const file=new File([checkinInk.serializeBoard(boardData)],name,{type:mime});
+      const saved=await window.__saveIslandAttachment(file);
+      if(!attachCheckinDrawing(session,{id:domainId('board'),path:saved.path,name,type:'board',mime,source:'drawing',size:file.size,uploadedAt:new Date().toISOString()}))
+        throw Error('打卡已切换或过期，画板未关联。');
       dismiss(true);
     }catch(error){status.textContent=error.message;}
     finally{saving=false;close.disabled=false;queuePaint();}
   };
   queuePaint();
   return true;
+}
+
+function attachCheckinDrawing(session,media){
+  if(mediaClosing||evidenceSession!==session||session.saved||!requireExecutionDate({...session.task,date:session.date}))return false;
+  if(!session.media.some(item=>item.path===media.path))session.media.push(media);
+  renderDomainEvidence();saveExecutionDraft();
+  return true;
+}
+
+async function openCheckinBoardPreview(media){
+  const id='checkin-board-reader',modal=growthDialog(id,media.name,'<p role="status">正在读取画板…</p>');
+  modal.classList.add('checkin-board-reader-modal');
+  const body=modal.querySelector('.growth-sheet-body');
+  try{
+    let dispose;
+    if(typeof window.__previewCheckinBoard==='function')dispose=await window.__previewCheckinBoard(body,media.path);
+    else {
+      const raw=new TextDecoder().decode(await window.__readIslandAttachment(media.path));
+      if(!modal.isConnected)return false;
+      dispose=checkinInk.mountBoardReader(body,raw);
+    }
+    if(!modal.isConnected){dispose();return false;}
+    modal.disposeBoardReader=dispose;
+    return true;
+  }catch(error){
+    if(modal.isConnected)body.textContent='画板暂时无法读取，请同步知识库后重试。';
+    return false;
+  }
 }
 
 function removeCheckinDrawing(id){

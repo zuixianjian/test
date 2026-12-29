@@ -18,4 +18,14 @@
 .checkin-drawing-footer p { flex-basis:100%; margin:0 10px 5px; font-size:13px; }
 .checkin-drawing-footer p:empty { display:none; }
 .checkin-drawing-attachment { display:inline-flex; align-items:center; flex-wrap:wrap; gap:4px; max-width:100%; }
+.workspace-leaf-content[data-type="youth-island-infinite-board"] .view-content { position:relative; height:100%; padding:0; overflow:hidden; }
+.island-board-attach { position:absolute; z-index:30; right:max(12px,env(safe-area-inset-right)); top:max(12px,env(safe-area-inset-top)); min-height:44px; padding:6px 14px; border-radius:10px; font-weight:650; }
+.checkin-board-reader-modal { z-index:30500!important; }
+.checkin-board-reader-modal .growth-sheet { width:min(1050px,100%); }
+.checkin-board-reader-modal .growth-sheet-body { padding:0; }
+.island-board-reader { position:relative; min-height:0; }
+.island-board-reader canvas { display:block; width:100%; height:clamp(150px,58dvh,620px); touch-action:none; cursor:grab; }
+.island-board-reader canvas:active { cursor:grabbing; }
+.island-board-reader-controls { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:8px; padding:8px; }
+.island-board-reader-controls button { min-height:40px; }
 @media(max-height:480px) { .checkin-drawing-modal .growth-sheet { height:calc(100dvh - 12px); } }

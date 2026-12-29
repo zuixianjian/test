@@ -85,7 +85,6 @@ async function processNativeMediaFiles(input){
       if(!accept.some(a=>a.endsWith('/*')?file.type.startsWith(a.slice(0,-1)):file.type===a))throw new Error('请选择此入口支持的照片、视频或录音');
       const media=await persistDomainMedia(file);
       if(context==='execution'){
-        if(input.dataset.mediaSource==='drawing')media.source='drawing';
         const active=evidenceSession?.taskId===owner&&!evidenceSession.saved?evidenceSession:session;
         active.media.push(media);
         if(active===evidenceSession){renderDomainEvidence();saveExecutionDraft();}

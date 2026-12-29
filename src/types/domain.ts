@@ -19,7 +19,7 @@ export interface CanvasViewport { x: number; y: number; zoom: number; }
 export interface CanvasViewports { planning: CanvasViewport | null; projects: Record<string, CanvasViewport>; }
 export interface CanvasNavigation { planning: { collapsed: boolean; layoutIndex?: number; freeLayout?: Record<string, { left: string; top: string }> }; projects: Record<string, { collapsed: boolean; collapsedNodeIds?: string[] }>; followChildren?: boolean; }
 export interface Attachment {
-  id: string; path: string; name: string; type: "image" | "video" | "audio";
+  id: string; path: string; name: string; type: "image" | "video" | "audio" | "board";
   mime: string; size: number; uploadedAt: string; duration?: number | null;
   source?: "drawing";
 }

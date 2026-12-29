@@ -18,6 +18,7 @@ function growthDialog(id,title,content){
 }
 function closeGrowthDialog(id){
   const modal=document.getElementById(id);if(!modal)return;
+  modal.disposeBoardReader?.();
   if(id==='growth-observation-dialog')captureGrowthObservationDraft();
   modal.remove();modal.__returnFocus?.isConnected&&modal.__returnFocus.focus({preventScroll:true});
 }

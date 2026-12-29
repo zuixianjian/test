@@ -1,4 +1,4 @@
-import { Point, PressureMode } from "./types";
+import { Point, PressureMode } from "../model/types";
 
 export function pressureScale(pressure: number, mode: PressureMode): number {
   const normalized = Math.min(1, Math.max(0.05, pressure));

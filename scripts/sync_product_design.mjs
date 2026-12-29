@@ -3,7 +3,7 @@ import ts from 'typescript';
 import { build } from 'esbuild';
 const whiteboardVendor='src/vendor/infinite-whiteboard';
 const whiteboard=await build({
-  stdin:{contents:'export { pressureScale, pressureOutline, getFoldedCapsuleGeometry } from "./stroke-geometry"; export { appendFoldedCapsules } from "./folded-capsules";',resolveDir:whiteboardVendor},
+  stdin:{contents:'export { pressureScale, pressureOutline, getFoldedCapsuleGeometry } from "./rendering/stroke-geometry"; export { appendFoldedCapsules } from "./rendering/folded-capsules"; export { emptyBoard, makeId } from "./model/board"; export { serializeBoard } from "./persistence/serialization"; export { mountBoardReader } from "../../whiteboard/BoardReader";',resolveDir:whiteboardVendor},
   bundle:true,write:false,format:'iife',globalName:'checkinInk',target:'es2020',minifyWhitespace:true,
   banner:{js:'/*! Infinite Whiteboard 0.5.0, wuenhao/obsidian-infinite-whiteboard\n'+fs.readFileSync(whiteboardVendor+'/LICENSE','utf8').trim()+'\n*/'}
 });
@@ -43,7 +43,8 @@ if(html.includes(start))html=html.slice(0,html.indexOf(start))+block+html.slice(
 else html=html.replace('</script>',block+'\n</script>');
 const cssStart='/* PRODUCT_CSS_START */',cssEnd='/* PRODUCT_CSS_END */';
 const cssBlock=cssStart+'\n'+['closedLoop.css','nodeCards.css','homeExecutionQueue.css','nodeCreator.css','phaseMedia.css','pageBackground.css','routeSettings.css','selectControls.css','childGrowth.css','batchManagement.css','achievementPortfolio.css','moduleManagement.css','personalPrinciples.css','familyMail.css','workbenchControls.css','projectWorkspace.css','bountyDialog.css','dialogCloseControls.css','compactTaskDialogs.css','simpleAchievementHall.css','quickFocus.css','childExperience.css','islandTheme.css','indicatorTrends.css'].map(f=>fs.readFileSync('src/ui/'+f,'utf8')).join('\n')+'\n'+cssEnd;
-const productCss=cssBlock.replace(cssEnd,fs.readFileSync('src/ui/checkinDrawing.css','utf8')+'\n'+cssEnd);
+const boardCss=fs.readFileSync(whiteboardVendor+'/whiteboard.css','utf8').replaceAll('data-type="infinite-board-view"','data-type="youth-island-infinite-board"');
+const productCss=cssBlock.replace(cssEnd,boardCss+'\n'+fs.readFileSync('src/ui/checkinDrawing.css','utf8')+'\n'+cssEnd);
 if(html.includes(cssStart))html=html.slice(0,html.indexOf(cssStart))+productCss+html.slice(html.indexOf(cssEnd)+cssEnd.length);
 else html=html.replace('</style>',productCss+'\n</style>');
 if(!html.includes('data-product-contract="3"'))html=html.replace('<body>','<body>\n<div class="global-header product-contract-banner" data-product-contract="3">1.1.0 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>');

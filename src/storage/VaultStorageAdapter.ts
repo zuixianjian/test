@@ -1,4 +1,4 @@
-import { App, normalizePath, Notice } from "obsidian";
+import { App, normalizePath, Notice, TFile } from "obsidian";
 import { YouthIslandPluginSettings } from "../types/models";
 import { globalIslandEventBus } from "../core/EventBus";
 import { localDateKey, safeFileStem, validateVaultRoot } from "../core/GrowthMetrics";
@@ -446,6 +446,13 @@ export class VaultStorageAdapter {
     return { path, url: this.app.vault.adapter.getResourcePath(path) };
   }
   public attachmentUrl(path: string): string { return this.app.vault.adapter.getResourcePath(path); }
+  public async createCheckinBoard(content: string): Promise<TFile> {
+    this.assertHydratedRoot();
+    if (!this.hydrated || this.blocked) throw new Error("成长档案尚未读取，无法新建打卡画板。");
+    const folder = this.resolvePath(`attachments/${localDateKey()}`);
+    await this.ensureFolder(folder);
+    return this.app.vault.create(`${folder}/打卡画板-${globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + "-" + Math.random().toString(36).slice(2)}.board`, content);
+  }
   public async readAttachment(path: string): Promise<Uint8Array> {
     this.assertHydratedRoot();
     const normalized=normalizePath(path),prefix=this.resolvePath('attachments')+'/';

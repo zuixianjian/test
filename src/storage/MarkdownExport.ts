@@ -23,7 +23,7 @@ export const isNoteDate = (value: unknown): value is string => typeof value === 
 export const projectNoteRelativePath = (project: any, dir: string) => `${dir}/02_Projects/${safeFileStem(project.title)}--${safeFileStem(project.id)}.md`;
 const lines = (values: any[], render: (value: any) => string) => (values || []).map(render).join("\n") || "未设置";
 export function mediaMarkdown(media: any[] = []): string {
-  return media.filter(m => m.path).map(m => `- 原件ID: ${m.id || "历史缺失"}；文件: ${m.name || "未命名"}；类型: ${m.mime || m.type || "未知"}；大小: ${m.size ?? "未记录"}字节${m.duration == null ? "" : `；时长: ${m.duration}秒`}\n![[${m.path}]]`).join("\n");
+  return media.filter(m => m.path).map(m => `- 原件ID: ${m.id || "历史缺失"}；文件: ${m.name || "未命名"}；类型: ${m.mime || m.type || "未知"}；大小: ${m.size ?? "未记录"}字节${m.duration == null ? "" : `；时长: ${m.duration}秒`}\n${m.type === "board" ? '\n```island-board\n' + m.path + '\n```\n' : '![[' + m.path + ']]'}`).join("\n");
 }
 export function planningMarkdown(data: any): string {
   return (data?.nodes || []).map((node: any) => {

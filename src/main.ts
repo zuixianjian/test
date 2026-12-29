@@ -12,6 +12,7 @@ import {
 } from "./views/YouthIslandView";
 import { YouthIslandSettingTab } from "./settings/YouthIslandSettingTab";
 import { validateVaultRoot } from "./core/GrowthMetrics";
+import { registerCheckinWhiteboard } from "./whiteboard/CheckinWhiteboard";
 
 export default class YouthGrowthIslandPlugin extends Plugin {
   public settings: YouthIslandPluginSettings = DEFAULT_PLUGIN_SETTINGS;
@@ -22,6 +23,7 @@ export default class YouthGrowthIslandPlugin extends Plugin {
     await this.loadSettings();
 
     this.vaultStorage = new VaultStorageAdapter(this.app, () => this.settings);
+    registerCheckinWhiteboard(this);
     this.mailRelay = new MailRelayClient(() => this.settings.mailRelay);
     (window as any).__islandMailRelay = {
       getConfig: () => this.mailRelay.getPublicConfig(),
