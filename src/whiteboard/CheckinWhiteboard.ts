@@ -154,10 +154,12 @@ export function registerCheckinWhiteboard(plugin: Plugin & { vaultStorage: Vault
 
     const doc = overlay.ownerDocument;
     const workbench = root.closest<HTMLElement>('.workspace-leaf-content[data-type="youth-holistic-growth-island-view"]');
+    const workspaceLeaf = workbench?.closest<HTMLElement>(".workspace-leaf");
     const setFullscreen = (active: boolean) => {
       overlay.classList.toggle("is-drawing-fullscreen", active);
       sheet.classList.toggle("growth-sheet", !active);
       workbench?.classList.toggle("island-drawing-fullscreen-host", active);
+      workspaceLeaf?.classList.toggle("island-drawing-fullscreen-leaf", active);
       doc.body.classList.toggle("island-drawing-fullscreen-open", active);
       const title = active ? "退出全屏" : "全屏";
       fullscreen.setAttrs({ "aria-pressed": String(active), "aria-label": title, title });

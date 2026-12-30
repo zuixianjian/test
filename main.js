@@ -1266,7 +1266,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.15 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.16 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -60462,10 +60462,12 @@ function registerCheckinWhiteboard(plugin) {
     back.focus({ preventScroll: true });
     const doc = overlay.ownerDocument;
     const workbench = root.closest('.workspace-leaf-content[data-type="youth-holistic-growth-island-view"]');
+    const workspaceLeaf = workbench?.closest(".workspace-leaf");
     const setFullscreen = (active) => {
       overlay.classList.toggle("is-drawing-fullscreen", active);
       sheet.classList.toggle("growth-sheet", !active);
       workbench?.classList.toggle("island-drawing-fullscreen-host", active);
+      workspaceLeaf?.classList.toggle("island-drawing-fullscreen-leaf", active);
       doc.body.classList.toggle("island-drawing-fullscreen-open", active);
       const title = active ? "\u9000\u51FA\u5168\u5C4F" : "\u5168\u5C4F";
       fullscreen.setAttrs({ "aria-pressed": String(active), "aria-label": title, title });

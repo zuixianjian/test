@@ -127,6 +127,11 @@ const obsidianHostCss = `/* ====================================================
 }
 
 /* True 100% Full-Screen Immersive Mode on Android Tablet / iPad in Obsidian */
+.workspace-leaf.island-drawing-fullscreen-leaf {
+  contain: none !important;
+  overflow: visible !important;
+}
+
 :is(body.youth-island-tablet-fullscreen .workspace-leaf-content[data-type="youth-holistic-growth-island-view"], .workspace-leaf-content.island-drawing-fullscreen-host) {
   position: fixed !important;
   top: 0 !important;
