@@ -7,10 +7,12 @@ export const getLanguage=()=>'zh';
 export const setIcon=()=>{};
 export class Component {
  constructor(){this.cleanup=[];}
- load(){}
+ load(){this.onload?.();}
  register(fn){this.cleanup.push(fn);}
+ registerEvent(off){if(typeof off==='function')this.register(off);}
+ registerInterval(id){this.register(()=>clearInterval(id));return id;}
  registerDomEvent(target,type,listener,options){target.addEventListener(type,listener,options);this.register(()=>target.removeEventListener(type,listener,options));}
- unload(){for(const fn of this.cleanup.splice(0).reverse())fn();}
+ unload(){this.onunload?.();for(const fn of this.cleanup.splice(0).reverse())fn();}
 }
 export class Modal {constructor(app){this.app=app;}}
 export class FuzzySuggestModal extends Modal {}
@@ -27,6 +29,7 @@ export async function requestUrl(req){const r=await fetch(req.url,{method:req.me
 export const normalizePath=p=>p.split(String.fromCharCode(92)).join('/').split('/').filter(Boolean).join('/');
 export class ItemView {constructor(leaf){this.leaf=leaf;this.app=leaf.app;this.cleanups=[];this.containerEl=document.createElement('div');this.containerEl.className='workspace-leaf-content';this.containerEl.dataset.type='youth-holistic-growth-island-view';this.contentEl=document.createElement('div');this.contentEl.className='view-content';this.containerEl.append(this.contentEl);document.body.append(this.containerEl);}registerEvent(off){if(typeof off==='function')this.cleanups.push(off);}registerDomEvent(target,type,listener,options){target.addEventListener(type,listener,options);this.cleanups.push(()=>target.removeEventListener(type,listener,options));}releaseTestComponent(){for(const cleanup of this.cleanups.splice(0))cleanup();this.containerEl.remove();}}
 export class FileView extends ItemView {
+ addChild(child){child.load();this.cleanups.push(()=>child.unload());return child;}
  async onOpen(){}
  async onLoadFile(file){this.file=file;}
  async onUnloadFile(){this.file=null;}

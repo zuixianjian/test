@@ -2,6 +2,7 @@ import { versionStrokeId } from "../rendering/ink-version";
 import { deepClone } from "../model/clone";
 import * as obsidian from "obsidian";
 import {
+  App,
   FileView,
   Notice,
   Platform,
@@ -96,8 +97,7 @@ import { BoardViewportController } from "./board-viewport-controller";
 import { InputDiagnosticsTracker } from "./input-diagnostics-tracker";
 import { SelectionActionsController } from "./selection-actions";
 
-export const VIEW_TYPE = "infinite-board-view";
-export const BOARD_EXTENSION = "board";
+const BOARD_EXTENSION = "board";
 
 export interface InfiniteBoardPluginHost {
   readonly manifest: { readonly id: string; readonly version: string };
@@ -113,10 +113,19 @@ export interface InfiniteBoardPluginHost {
   createBoard?(folderPath?: string): Promise<void>;
 }
 
-export class InfiniteBoardView extends FileView {
-  private plugin: InfiniteBoardPluginHost;
-  public attachCheckinBoard?: (file: TFile) => Promise<void>;
-  public attachCheckinLabel?: string;
+type AddHeaderAction = FileView["addAction"];
+
+interface BoardEditorHost {
+  viewType: string;
+  ownerView?: FileView;
+  addHeaderAction: AddHeaderAction;
+  isActiveLeaf(leaf: WorkspaceLeaf | null): boolean;
+  titleContainer?: HTMLElement;
+  startInAnnotateMode?: boolean;
+}
+
+export class InfiniteBoardEditor extends Component {
+  private file: TFile | null = null;
   private readonly recoveryOwnerId = makeId("view");
   private readonly uiEvents = new Component();
   private data: BoardData = {
@@ -267,9 +276,13 @@ export class InfiniteBoardView extends FileView {
   private get presentationRecoveryFrames(): number { return this.diagnostics.presentationRecoveryFrames; }
   private set presentationRecoveryFrames(value: number) { this.diagnostics.presentationRecoveryFrames = value; }
 
-  constructor(leaf: WorkspaceLeaf, plugin: InfiniteBoardPluginHost) {
-    super(leaf);
-    this.plugin = plugin;
+  constructor(
+    private readonly app: App,
+    private readonly contentEl: HTMLElement,
+    private readonly plugin: InfiniteBoardPluginHost,
+    private readonly host: BoardEditorHost
+  ) {
+    super();
     setHostLocaleReader(() => (obsidian as { getLanguage?: () => string }).getLanguage?.());
     this.tool = plugin.settings.activeTool;
 
@@ -618,8 +631,8 @@ export class InfiniteBoardView extends FileView {
       canTrustRecoveryReferences: () => this.plugin.recoveryCoordinator
         ? this.plugin.recoveryCoordinator.canVerifyPersistentReferences
         : { trusted: true },
-      viewType: this.getViewType(),
-      ownerView: this,
+      viewType: this.host.viewType,
+      ownerView: this.host.ownerView ?? this,
       getNotePreview: (path) => this.notePreviews.get(path),
       getFile: () => this.file,
       getData: () => this.data,
@@ -651,8 +664,7 @@ export class InfiniteBoardView extends FileView {
     });
   }
 
-  async onOpen(): Promise<void> {
-    await super.onOpen();
+  onload(): void {
     this.diagnostics.startHeartbeat((id) => this.registerInterval(id));
     this.registerDomEvent(document, "visibilitychange", () => {
       this.traceInput("visibility", document.visibilityState);
@@ -738,20 +750,16 @@ export class InfiniteBoardView extends FileView {
       }
     }));
     this.registerEvent(this.app.workspace.on("active-leaf-change", (leaf) => {
-      if (leaf !== this.leaf) this.cancelImageImports();
+      if (!this.host.isActiveLeaf(leaf)) this.cancelImageImports();
     }));
   }
 
-  getViewType(): string {
-    return VIEW_TYPE;
+  onunload(): void {
+    this.uiEvents.unload();
   }
 
-  getDisplayText(): string {
+  private getDisplayText(): string {
     return this.file?.basename ?? t("common.board");
-  }
-
-  getIcon(): string {
-    return "pen-tool";
   }
 
   getLiveAssetRefs(): readonly string[] {
@@ -775,16 +783,11 @@ export class InfiniteBoardView extends FileView {
     return this.imageImportTasks.size > 0 || this.imageRecoverySessions.size > 0 || Boolean(this.plugin.inFlightAssets?.hasActiveImports());
   }
 
-  private registerBoardTitleRename(): void {
-    this.syncController.registerBoardTitleRename(this.containerEl, this.uiEvents);
-  }
-
   async onLoadFile(file: TFile): Promise<void> {
     this.resetBoardSessionState();
+    this.file = file;
     const session = this.boardSession.begin(file);
     try {
-      await super.onLoadFile(file);
-      if (!this.boardSession.isCurrent(session)) return;
       this.conflictRecovery.clear();
       this.viewport.resizeCameraPersistenceReady = false;
       await this.syncController.loadDataFromFile(file, session);
@@ -794,36 +797,26 @@ export class InfiniteBoardView extends FileView {
         this.data.camera = welcomeCoverCamera(this.canvas.clientWidth);
         this.scheduleRender();
       }
-      this.registerBoardTitleRename();
-      if (this.attachCheckinBoard) {
-        const attach = this.attachCheckinBoard;
-        const attachButton = this.contentEl.createEl("button", { cls: "island-board-attach", text: this.attachCheckinLabel ?? "保存到记录" });
-        this.uiEvents.registerDomEvent(attachButton, "click", async () => {
-          if (!this.editingAllowed || this.file !== file || !this.attachCheckinBoard || attachButton.disabled) return;
-          this.settleInputForCommand();
-          if (!this.data.elements.length) { new Notice("请先在画板上添加内容。"); return; }
-          attachButton.disabled = true;
-          try {
-            const first = await this.saveNow();
-            const result = first === "deferred" ? await this.saveNow() : first;
-            if ((result !== "saved" && result !== "clean") || this.dirty || this.file !== file) {
-              new Notice("画板还有未保存的内容，请等保存完成后重试。");
-              return;
-            }
-            await attach(file);
-            this.attachCheckinBoard = undefined;
-            attachButton.remove();
-          } catch (error) {
-            new Notice(error instanceof Error ? error.message : String(error));
-          } finally {
-            attachButton.disabled = false;
-          }
-        });
-      }
+      if (this.host.titleContainer) this.syncController.registerBoardTitleRename(this.host.titleContainer, this.uiEvents);
+      if (this.host.startInAnnotateMode) this.setPhoneAnnotateMode(true);
     } catch (error) {
       this.boardSession.end(session);
       throw error;
     }
+  }
+
+  async saveForAttachment(): Promise<TFile> {
+    const file = this.file;
+    if (!file || !this.editingAllowed) throw new Error("当前画板无法保存。");
+    if (this.imageImportTasks.size || this.imageRecoverySessions.size) throw new Error("图片正在导入，请稍后保存。");
+    this.settleInputForCommand();
+    if (!this.data.elements.length) throw new Error("请先在画板上添加内容。");
+    const first = await this.saveNow();
+    const result = first === "deferred" ? await this.saveNow() : first;
+    if ((result !== "saved" && result !== "clean") || this.dirty || this.file !== file) {
+      throw new Error("画板还有未保存的内容，请重试。");
+    }
+    return file;
   }
 
   private resetBoardSessionState(): void {
@@ -1137,12 +1130,9 @@ export class InfiniteBoardView extends FileView {
     this.releaseCanvasPasteProxy();
     this.clearHeaderActions();
     this.toolControllers.reset();
-    try {
-      await super.onUnloadFile(file);
-    } finally {
-      this.boardSession.end(session);
-      if (this.unloadingSession === session) this.unloadingSession = null;
-    }
+    this.file = null;
+    this.boardSession.end(session);
+    if (this.unloadingSession === session) this.unloadingSession = null;
   }
 
   private buildUi(): void {
@@ -1566,7 +1556,7 @@ export class InfiniteBoardView extends FileView {
   }
 
   private addHeaderAction(icon: Parameters<FileView["addAction"]>[0], label: string, action: (event: MouseEvent) => void, actionKey?: string): void {
-    const button = this.addAction(icon, label, action);
+    const button = this.host.addHeaderAction(icon, label, action);
     button.addClass("infinite-board-header-action");
     if (actionKey) button.dataset.actionKey = actionKey;
     this.headerActionEls.push(button);

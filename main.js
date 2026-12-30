@@ -1266,7 +1266,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.12 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.13 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -23586,7 +23586,7 @@ function bootPrototypeRuntime() {
   }
   async function flushMediaBeforeClose() {
     mediaClosing = true;
-    await Promise.allSettled(Array.from(mediaPromises));
+    await Promise.allSettled([...mediaPromises, window2.__closeCheckinBoardEditor?.()]);
   }
   function mediaOwner(context) {
     if (context === "execution")
@@ -23620,7 +23620,7 @@ function bootPrototypeRuntime() {
     const android = window2.Capacitor?.getPlatform?.() === "android" || /\bAndroid\b/i.test(navigator.userAgent);
     const gallery = android ? input("gallery-photo", "\u{1F5BC} \u4ECE\u76F8\u518C\u9009\u7167\u7247", "image/*") + input("gallery-video", "\u{1F39E} \u4ECE\u76F8\u518C\u9009\u89C6\u9891", "video/*") : input("gallery", "\u{1F5BC} \u9009\u62E9\u7167\u7247/\u89C6\u9891", accept.replace(",audio/*", ""));
     const sources = audioOnly ? input("audio", "\u{1F3B5} \u9009\u62E9\u5F55\u97F3", "audio/*") + input("recording", "\u{1F399} \u5F55\u5236\u97F3\u9891", "audio/*", "user") : gallery + input("photo", "\u{1F4F7} \u62CD\u6444\u7167\u7247", "image/*", "environment") + input("video", "\u{1F3A5} \u62CD\u6444\u89C6\u9891", "video/*", "environment") + (withVoice ? input("audio", "\u{1F399} \u9009\u62E9\u5F55\u97F3", "audio/*") + (directRec ? input("recording", "\u{1F399} \u5F55\u5236\u97F3\u9891", "audio/*", "user") : "") : "");
-    const drawing = !disabled ? '<button type="button" class="island-media-source" data-checkin-drawing data-drawing-owner="' + escapeIslandText(owner) + '" onclick="' + escapeIslandText("openCheckinDrawing(" + JSON.stringify(context) + ")") + '"' + (off ? " disabled" : "") + ">\u270F\uFE0F \u753B\u56FE</button>" : "";
+    const drawing = !disabled ? '<button type="button" class="island-media-source" data-checkin-drawing data-drawing-owner="' + escapeIslandText(owner) + '" onclick="' + escapeIslandText("openCheckinDrawing(" + JSON.stringify(context) + ',"",this)') + '"' + (off ? " disabled" : "") + ">\u270F\uFE0F \u753B\u56FE</button>" : "";
     return '<div class="island-media-picker" data-picker-context="' + context + '" aria-busy="' + busy + '">' + (accept === "board" ? "" : sources) + drawing + '<span class="island-media-status" role="status">' + (busy ? "\u6B63\u5728\u4FDD\u5B58\u539F\u4EF6\u2026" : audioOnly ? "\u539F\u4EF6\u4FDD\u5B58\u5230\u5F53\u524D\u77E5\u8BC6\u5E93\uFF1B\u7CFB\u7EDF\u4E0D\u652F\u6301\u76F4\u63A5\u5F55\u5236\u65F6\uFF0C\u53EF\u5148\u5F55\u97F3\u518D\u9009\u62E9\u6587\u4EF6" : "\u539F\u4EF6\u4FDD\u5B58\u5230\u5F53\u524D\u77E5\u8BC6\u5E93") + "</span></div>";
   }
   function mediaFileWithType(file) {
@@ -32740,7 +32740,7 @@ function bootPrototypeRuntime() {
     growthDialog("early-evaluation-choice", "\u9009\u62E9\u8981\u63D0\u524D\u8BC4\u4F30\u7684\u76EE\u6807", options.map((task) => growthAction(task.title + " \xB7 \u539F\u8BA1\u5212 " + task.date, "openEarlyEvaluation(" + JSON.stringify(sourceId) + "," + JSON.stringify(task.id) + ")", true)).join(""));
     return true;
   }
-  function openCheckinDrawing(context = "execution", draftId = "") {
+  function openCheckinDrawing(context = "execution", draftId = "", trigger = document.activeElement) {
     const owner = mediaOwner(context), session = context === "execution" ? evidenceSession : null;
     const draft = draftId ? document.getElementById(draftId) : null;
     const key = context + ":" + owner;
@@ -32775,7 +32775,7 @@ function bootPrototypeRuntime() {
     if (typeof window2.__openCheckinBoardEditor === "function") {
       mediaJobs.add(key);
       refreshMediaBusy(context, owner);
-      return window2.__openCheckinBoardEditor(attach, context === "execution" ? "\u4FDD\u5B58\u5230\u6253\u5361" : "\u4FDD\u5B58\u5230\u8BB0\u5F55").then(() => true).catch((error) => {
+      return window2.__openCheckinBoardEditor(attach, context === "execution" ? "\u4FDD\u5B58\u5230\u6253\u5361" : "\u4FDD\u5B58\u5230\u8BB0\u5F55", trigger).then(() => true).catch((error) => {
         showIslandToast(error.message);
         return false;
       }).finally(() => {
@@ -33078,7 +33078,7 @@ function bootPrototypeRuntime() {
     return true;
   }
   function recordDrawingControls(id) {
-    return '<div class="record-drawing-draft" id="' + escapeIslandText(id) + '"></div>' + growthAction("\u270F\uFE0F \u753B\u56FE", 'openCheckinDrawing("record",' + JSON.stringify(id) + ")", true);
+    return '<div class="record-drawing-draft" id="' + escapeIslandText(id) + '"></div>' + growthAction("\u270F\uFE0F \u753B\u56FE", 'openCheckinDrawing("record",' + JSON.stringify(id) + ",this)", true);
   }
   function recordDraftBoards(id) {
     return document.getElementById(id)?.recordBoards || [];
@@ -56263,11 +56263,15 @@ var SelectionActionsController = class {
 };
 
 // src/vendor/infinite-whiteboard/view/infinite-board-view.ts
-var VIEW_TYPE = "infinite-board-view";
 var BOARD_EXTENSION2 = "board";
-var InfiniteBoardView = class extends import_obsidian26.FileView {
-  constructor(leaf, plugin) {
-    super(leaf);
+var InfiniteBoardEditor = class extends import_obsidian27.Component {
+  constructor(app, contentEl, plugin, host) {
+    super();
+    this.app = app;
+    this.contentEl = contentEl;
+    this.plugin = plugin;
+    this.host = host;
+    this.file = null;
     this.recoveryOwnerId = makeId("view");
     this.uiEvents = new import_obsidian27.Component();
     this.data = {
@@ -56346,7 +56350,6 @@ var InfiniteBoardView = class extends import_obsidian26.FileView {
     this.eraserPreview = null;
     this.selection = new SelectionController();
     this.spatialIndex = new ElementSpatialIndex();
-    this.plugin = plugin;
     setHostLocaleReader(() => obsidian.getLanguage?.());
     this.tool = plugin.settings.activeTool;
     this.boardAssets = new BoardAssetCoordinator({
@@ -56699,8 +56702,8 @@ var InfiniteBoardView = class extends import_obsidian26.FileView {
       getAdditionalProtectedRefsState: () => this.plugin.recoveryCoordinator ? this.plugin.recoveryCoordinator.listProtectedAssetState() : Promise.resolve({ refs: /* @__PURE__ */ new Set(), fingerprint: "no-coordinator" }),
       getAdditionalProtectedRefsVersion: () => this.plugin.recoveryCoordinator?.refMutationVersion ?? 0,
       canTrustRecoveryReferences: () => this.plugin.recoveryCoordinator ? this.plugin.recoveryCoordinator.canVerifyPersistentReferences : { trusted: true },
-      viewType: this.getViewType(),
-      ownerView: this,
+      viewType: this.host.viewType,
+      ownerView: this.host.ownerView ?? this,
       getNotePreview: (path) => this.notePreviews.get(path),
       getFile: () => this.file,
       getData: () => this.data,
@@ -56864,8 +56867,7 @@ var InfiniteBoardView = class extends import_obsidian26.FileView {
   set presentationRecoveryFrames(value) {
     this.diagnostics.presentationRecoveryFrames = value;
   }
-  async onOpen() {
-    await super.onOpen();
+  onload() {
     this.diagnostics.startHeartbeat((id) => this.registerInterval(id));
     this.registerDomEvent(document, "visibilitychange", () => {
       this.traceInput("visibility", document.visibilityState);
@@ -56952,18 +56954,15 @@ var InfiniteBoardView = class extends import_obsidian26.FileView {
       }
     }));
     this.registerEvent(this.app.workspace.on("active-leaf-change", (leaf) => {
-      if (leaf !== this.leaf)
+      if (!this.host.isActiveLeaf(leaf))
         this.cancelImageImports();
     }));
   }
-  getViewType() {
-    return VIEW_TYPE;
+  onunload() {
+    this.uiEvents.unload();
   }
   getDisplayText() {
     return this.file?.basename ?? t("common.board");
-  }
-  getIcon() {
-    return "pen-tool";
   }
   getLiveAssetRefs() {
     const refs = /* @__PURE__ */ new Set();
@@ -56987,16 +56986,11 @@ var InfiniteBoardView = class extends import_obsidian26.FileView {
   hasActiveAssetOperations() {
     return this.imageImportTasks.size > 0 || this.imageRecoverySessions.size > 0 || Boolean(this.plugin.inFlightAssets?.hasActiveImports());
   }
-  registerBoardTitleRename() {
-    this.syncController.registerBoardTitleRename(this.containerEl, this.uiEvents);
-  }
   async onLoadFile(file) {
     this.resetBoardSessionState();
+    this.file = file;
     const session = this.boardSession.begin(file);
     try {
-      await super.onLoadFile(file);
-      if (!this.boardSession.isCurrent(session))
-        return;
       this.conflictRecovery.clear();
       this.viewport.resizeCameraPersistenceReady = false;
       await this.syncController.loadDataFromFile(file, session);
@@ -57007,40 +57001,30 @@ var InfiniteBoardView = class extends import_obsidian26.FileView {
         this.data.camera = welcomeCoverCamera(this.canvas.clientWidth);
         this.scheduleRender();
       }
-      this.registerBoardTitleRename();
-      if (this.attachCheckinBoard) {
-        const attach = this.attachCheckinBoard;
-        const attachButton = this.contentEl.createEl("button", { cls: "island-board-attach", text: this.attachCheckinLabel ?? "\u4FDD\u5B58\u5230\u8BB0\u5F55" });
-        this.uiEvents.registerDomEvent(attachButton, "click", async () => {
-          if (!this.editingAllowed || this.file !== file || !this.attachCheckinBoard || attachButton.disabled)
-            return;
-          this.settleInputForCommand();
-          if (!this.data.elements.length) {
-            new import_obsidian26.Notice("\u8BF7\u5148\u5728\u753B\u677F\u4E0A\u6DFB\u52A0\u5185\u5BB9\u3002");
-            return;
-          }
-          attachButton.disabled = true;
-          try {
-            const first = await this.saveNow();
-            const result = first === "deferred" ? await this.saveNow() : first;
-            if (result !== "saved" && result !== "clean" || this.dirty || this.file !== file) {
-              new import_obsidian26.Notice("\u753B\u677F\u8FD8\u6709\u672A\u4FDD\u5B58\u7684\u5185\u5BB9\uFF0C\u8BF7\u7B49\u4FDD\u5B58\u5B8C\u6210\u540E\u91CD\u8BD5\u3002");
-              return;
-            }
-            await attach(file);
-            this.attachCheckinBoard = void 0;
-            attachButton.remove();
-          } catch (error) {
-            new import_obsidian26.Notice(error instanceof Error ? error.message : String(error));
-          } finally {
-            attachButton.disabled = false;
-          }
-        });
-      }
+      if (this.host.titleContainer)
+        this.syncController.registerBoardTitleRename(this.host.titleContainer, this.uiEvents);
+      if (this.host.startInAnnotateMode)
+        this.setPhoneAnnotateMode(true);
     } catch (error) {
       this.boardSession.end(session);
       throw error;
     }
+  }
+  async saveForAttachment() {
+    const file = this.file;
+    if (!file || !this.editingAllowed)
+      throw new Error("\u5F53\u524D\u753B\u677F\u65E0\u6CD5\u4FDD\u5B58\u3002");
+    if (this.imageImportTasks.size || this.imageRecoverySessions.size)
+      throw new Error("\u56FE\u7247\u6B63\u5728\u5BFC\u5165\uFF0C\u8BF7\u7A0D\u540E\u4FDD\u5B58\u3002");
+    this.settleInputForCommand();
+    if (!this.data.elements.length)
+      throw new Error("\u8BF7\u5148\u5728\u753B\u677F\u4E0A\u6DFB\u52A0\u5185\u5BB9\u3002");
+    const first = await this.saveNow();
+    const result = first === "deferred" ? await this.saveNow() : first;
+    if (result !== "saved" && result !== "clean" || this.dirty || this.file !== file) {
+      throw new Error("\u753B\u677F\u8FD8\u6709\u672A\u4FDD\u5B58\u7684\u5185\u5BB9\uFF0C\u8BF7\u91CD\u8BD5\u3002");
+    }
+    return file;
   }
   resetBoardSessionState() {
     this.uiEvents.unload();
@@ -57346,13 +57330,10 @@ var InfiniteBoardView = class extends import_obsidian26.FileView {
     this.releaseCanvasPasteProxy();
     this.clearHeaderActions();
     this.toolControllers.reset();
-    try {
-      await super.onUnloadFile(file);
-    } finally {
-      this.boardSession.end(session);
-      if (this.unloadingSession === session)
-        this.unloadingSession = null;
-    }
+    this.file = null;
+    this.boardSession.end(session);
+    if (this.unloadingSession === session)
+      this.unloadingSession = null;
   }
   buildUi() {
     const refs = buildBoardUi({
@@ -57830,7 +57811,7 @@ var InfiniteBoardView = class extends import_obsidian26.FileView {
     this.scheduleRender();
   }
   addHeaderAction(icon, label, action, actionKey) {
-    const button = this.addAction(icon, label, action);
+    const button = this.host.addHeaderAction(icon, label, action);
     button.addClass("infinite-board-header-action");
     if (actionKey)
       button.dataset.actionKey = actionKey;
@@ -60098,7 +60079,7 @@ var MIME = "application/vnd.infinite-whiteboard+json";
 function registerCheckinWhiteboard(plugin) {
   const { app, vaultStorage } = plugin;
   const win = window;
-  const pending = /* @__PURE__ */ new WeakMap();
+  let embedded;
   const boardHost = {
     manifest: plugin.manifest,
     settings: deepClone(plugin.settings.checkinWhiteboard || DEFAULT_SETTINGS),
@@ -60110,31 +60091,54 @@ function registerCheckinWhiteboard(plugin) {
     },
     refreshOpenViews() {
       for (const leaf of app.workspace.getLeavesOfType(EDITOR)) {
-        if (leaf.view instanceof InfiniteBoardView)
-          leaf.view.refreshPaperAppearance();
+        if (leaf.view instanceof CheckinBoardFileView)
+          leaf.view.editor.refreshPaperAppearance();
       }
+      embedded?.editor.refreshPaperAppearance();
     },
     openWelcomeGuide() {
     }
   };
-  class CheckinBoardEditor extends InfiniteBoardView {
+  class CheckinBoardFileView extends import_obsidian28.FileView {
+    constructor(leaf) {
+      super(leaf);
+      this.editor = this.addChild(new InfiniteBoardEditor(app, this.contentEl, boardHost, {
+        viewType: EDITOR,
+        ownerView: this,
+        addHeaderAction: (icon, label, action) => this.addAction(icon, label, action),
+        isActiveLeaf: (active) => active === leaf,
+        titleContainer: this.containerEl
+      }));
+    }
     getViewType() {
       return EDITOR;
     }
+    getIcon() {
+      return "pen-tool";
+    }
+    getDisplayText() {
+      return this.file?.basename ?? "\u753B\u677F";
+    }
+    getLiveAssetRefs() {
+      return this.editor.getLiveAssetRefs();
+    }
+    getInFlightAssetRefs() {
+      return this.editor.getInFlightAssetRefs();
+    }
+    hasActiveAssetOperations() {
+      return this.editor.hasActiveAssetOperations();
+    }
     async onLoadFile(file) {
-      const session = pending.get(this.leaf);
-      this.attachCheckinBoard = session?.file === file ? session.attach : void 0;
-      this.attachCheckinLabel = session?.label;
       await super.onLoadFile(file);
+      await this.editor.onLoadFile(file);
     }
     async onUnloadFile(file) {
-      if (pending.get(this.leaf)?.file === file)
-        pending.delete(this.leaf);
+      await this.editor.onUnloadFile(file);
       await super.onUnloadFile(file);
     }
   }
   setHostLocaleReader(() => (0, import_obsidian28.getLanguage)?.());
-  plugin.registerView(EDITOR, (leaf) => new CheckinBoardEditor(leaf, boardHost));
+  plugin.registerView(EDITOR, (leaf) => new CheckinBoardFileView(leaf));
   try {
     plugin.registerExtensions(["board"], EDITOR);
   } catch (error) {
@@ -60159,41 +60163,150 @@ function registerCheckinWhiteboard(plugin) {
     });
   };
   win.__previewCheckinBoard = preview;
-  win.__openCheckinBoardEditor = async (attach, label = "\u4FDD\u5B58\u5230\u6253\u5361") => {
-    const previous = app.workspace.activeLeaf;
-    const file = await vaultStorage.createCheckinBoard(serializeBoard(emptyBoard()));
-    const leaf = app.workspace.getLeaf("tab");
-    pending.set(leaf, { file, label, attach: async (saved) => {
-      if (saved !== file)
-        throw new Error("\u5F53\u524D\u753B\u677F\u5DF2\u5207\u6362\u3002");
-      const original = await vaultStorage.readAttachment(saved.path);
-      if (!attach({
-        id: saved.basename,
-        path: saved.path,
-        name: saved.name,
-        type: "board",
-        mime: MIME,
-        size: original.byteLength,
-        source: "drawing",
-        uploadedAt: (/* @__PURE__ */ new Date()).toISOString()
-      })) {
-        throw new Error("\u8BB0\u5F55\u5DF2\u5173\u95ED\u6216\u8FC7\u671F\u3002\u753B\u677F\u4ECD\u4FDD\u5B58\u5728\u77E5\u8BC6\u5E93\u4E2D\u3002");
+  win.__openCheckinBoardEditor = async (attach, label = "\u4FDD\u5B58\u5230\u6253\u5361", from = document.activeElement) => {
+    if (embedded)
+      return;
+    const root = from?.closest(".youth-island-plugin-root") ?? document.querySelector(".youth-island-plugin-root");
+    if (!(root instanceof HTMLElement))
+      throw new Error("\u8BF7\u5728\u6210\u957F\u5C9B\u5DE5\u4F5C\u53F0\u4E2D\u6253\u5F00\u753B\u677F\u3002");
+    const overlay = root.ownerDocument.createElement("div");
+    overlay.className = "growth-modal island-embedded-drawing";
+    overlay.id = "checkin-drawing-dialog";
+    overlay.setAttrs({ role: "dialog", "aria-modal": "true", "aria-labelledby": "island-drawing-title" });
+    const sheet = overlay.createDiv({ cls: "growth-sheet" });
+    const header = sheet.createEl("header", { cls: "island-drawing-header" });
+    const back = header.createEl("button", { cls: "growth-button growth-secondary island-drawing-back", attr: { type: "button" } });
+    (0, import_obsidian28.setIcon)(back.createSpan(), "arrow-left");
+    back.createSpan({ text: "\u8FD4\u56DE" });
+    header.createEl("h2", { text: label === "\u4FDD\u5B58\u5230\u6253\u5361" ? "\u6253\u5361\u753B\u677F" : "\u8BB0\u5F55\u753B\u677F", attr: { id: "island-drawing-title" } });
+    const actions = header.createDiv({ cls: "island-drawing-actions view-actions", attr: { role: "group", "aria-label": "\u753B\u677F\u5DE5\u5177" } });
+    const save = header.createEl("button", { cls: "growth-button island-board-attach", text: label, attr: { type: "button" } });
+    save.disabled = true;
+    const status = sheet.createDiv({ cls: "island-drawing-status", text: "\u6B63\u5728\u6253\u5F00\u753B\u677F\u2026", attr: { role: "status" } });
+    const surface = sheet.createDiv({ cls: "island-drawing-surface" });
+    const editor = new InfiniteBoardEditor(app, surface, boardHost, {
+      viewType: EDITOR,
+      addHeaderAction(icon, title, action) {
+        const button = actions.createEl("button", {
+          cls: "clickable-icon view-action",
+          attr: { type: "button", title, "aria-label": title }
+        });
+        (0, import_obsidian28.setIcon)(button, icon);
+        button.onclick = action;
+        actions.prepend(button);
+        return button;
+      },
+      isActiveLeaf: (leaf) => !!leaf?.view?.containerEl.contains(root),
+      startInAnnotateMode: true
+    });
+    const behind = Array.from(root.children).filter((el) => el instanceof HTMLElement && !el.inert);
+    for (const el of behind)
+      el.inert = true;
+    root.append(overlay);
+    back.focus({ preventScroll: true });
+    const report = (error) => {
+      status.textContent = error instanceof Error ? error.message : "\u753B\u677F\u4FDD\u5B58\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5\u3002";
+    };
+    let file;
+    let saving;
+    let closing;
+    const setBusy = (busy) => {
+      save.disabled = busy || !file;
+      back.disabled = busy;
+      actions.inert = surface.inert = busy;
+    };
+    const close = (force = false) => closing ?? (closing = (async () => {
+      setBusy(true);
+      await ready.catch(() => {
+      });
+      await saving;
+      try {
+        if (file)
+          await editor.onUnloadFile(file);
+      } catch (error) {
+        if (!force) {
+          report(error);
+          closing = void 0;
+          setBusy(false);
+          return;
+        }
+        new import_obsidian28.Notice("\u753B\u677F\u5173\u95ED\u524D\u4FDD\u5B58\u672A\u5B8C\u6210\u3002");
+        console.error(error);
       }
-      pending.delete(leaf);
-      window.setTimeout(() => {
-        leaf.detach();
-        if (previous)
-          void app.workspace.revealLeaf(previous).catch(console.error);
-      }, 0);
-    } });
+      editor.unload();
+      overlay.remove();
+      embedded = void 0;
+      for (const el of behind)
+        el.inert = false;
+      const focus = from instanceof HTMLElement && from.isConnected && !from.matches(":disabled") ? from : document.getElementById("island-real-submit");
+      focus?.focus({ preventScroll: true });
+    })());
+    Object.assign(overlay, { closeCheckinDrawing: () => close(true) });
+    embedded = { editor, close };
+    back.onclick = () => void close();
+    save.onclick = async () => {
+      if (saving || closing)
+        return;
+      setBusy(true);
+      status.textContent = "";
+      let attached = false;
+      saving = (async () => {
+        const saved = await editor.saveForAttachment();
+        const original = await vaultStorage.readAttachment(saved.path);
+        attached = attach({
+          id: saved.basename,
+          path: saved.path,
+          name: saved.name,
+          type: "board",
+          mime: MIME,
+          size: original.byteLength,
+          source: "drawing",
+          uploadedAt: (/* @__PURE__ */ new Date()).toISOString()
+        });
+        if (!attached)
+          throw new Error("\u539F\u8BB0\u5F55\u5DF2\u5173\u95ED\u6216\u8FC7\u671F\u3002\u753B\u677F\u5DF2\u4FDD\u5B58\u5728\u77E5\u8BC6\u5E93\u4E2D\u3002");
+      })().catch(report);
+      await saving;
+      saving = void 0;
+      if (attached)
+        await close(true);
+      else if (!closing)
+        setBusy(false);
+    };
+    overlay.onkeydown = (event) => {
+      if (event.key === "Escape" && (event.target === back || event.target === save)) {
+        event.preventDefault();
+        if (!saving)
+          void close();
+      }
+      if (event.key === "Tab") {
+        const keys2 = Array.from(overlay.querySelectorAll("button, input, textarea, select, [tabindex='0']")).filter((el) => el.tabIndex >= 0 && !el.matches(":disabled") && !el.closest("[inert]") && el.getClientRects().length);
+        const first = keys2[0], last = keys2.at(-1);
+        if (event.shiftKey ? document.activeElement === first : document.activeElement === last) {
+          event.preventDefault();
+          (event.shiftKey ? last : first)?.focus({ preventScroll: true });
+        }
+      }
+      if (event.key === "Escape" || event.defaultPrevented)
+        event.stopPropagation();
+    };
+    const ready = (async () => {
+      const created = await vaultStorage.createCheckinBoard(serializeBoard(emptyBoard()));
+      editor.load();
+      file = created;
+      await editor.onLoadFile(file);
+      status.textContent = "";
+      if (!closing)
+        save.disabled = false;
+    })();
     try {
-      await leaf.setViewState({ type: EDITOR, state: { file: file.path }, active: true });
+      await ready;
     } catch (error) {
-      pending.delete(leaf);
-      leaf.detach();
+      await close(true);
       throw error;
     }
   };
+  win.__closeCheckinBoardEditor = () => embedded?.close(true);
   plugin.registerMarkdownCodeBlockProcessor("island-board", (source, element, context) => {
     const child = new import_obsidian28.MarkdownRenderChild(element);
     let active = true;
@@ -60214,9 +60327,11 @@ function registerCheckinWhiteboard(plugin) {
     });
   });
   plugin.register(() => {
+    void embedded?.close(true);
     app.workspace.detachLeavesOfType(EDITOR);
     delete win.__previewCheckinBoard;
     delete win.__openCheckinBoardEditor;
+    delete win.__closeCheckinBoardEditor;
     setHostLocaleReader(null);
   });
 }

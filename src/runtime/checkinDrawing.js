@@ -1,4 +1,4 @@
-function openCheckinDrawing(context='execution',draftId=''){
+function openCheckinDrawing(context='execution',draftId='',trigger=document.activeElement){
   const owner=mediaOwner(context),session=context==='execution'?evidenceSession:null;
   const draft=draftId?document.getElementById(draftId):null;
   const key=context+':'+owner;
@@ -23,7 +23,7 @@ function openCheckinDrawing(context='execution',draftId=''){
   };
   if(typeof window.__openCheckinBoardEditor==='function'){
     mediaJobs.add(key);refreshMediaBusy(context,owner);
-    return window.__openCheckinBoardEditor(attach,context==='execution'?'保存到打卡':'保存到记录')
+    return window.__openCheckinBoardEditor(attach,context==='execution'?'保存到打卡':'保存到记录',trigger)
       .then(()=>true).catch(error=>{showIslandToast(error.message);return false;})
       .finally(()=>{mediaJobs.delete(key);refreshMediaBusy(context,owner);});
   }
@@ -257,7 +257,7 @@ function openCheckinDrawing(context='execution',draftId=''){
 
 function recordDrawingControls(id){
   return '<div class="record-drawing-draft" id="'+escapeIslandText(id)+'"></div>'+
-    growthAction('✏️ 画图','openCheckinDrawing("record",'+JSON.stringify(id)+')',true);
+    growthAction('✏️ 画图','openCheckinDrawing("record",'+JSON.stringify(id)+',this)',true);
 }
 function recordDraftBoards(id){return document.getElementById(id)?.recordBoards||[];}
 function renderDraftBoards(draft){

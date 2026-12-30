@@ -7,7 +7,10 @@ function handleNativeMediaFiles(input){
   const job=processNativeMediaFiles(input);mediaPromises.add(job);
   job.then(()=>mediaPromises.delete(job),()=>mediaPromises.delete(job));return job;
 }
-async function flushMediaBeforeClose(){mediaClosing=true;await Promise.allSettled(Array.from(mediaPromises));}
+async function flushMediaBeforeClose(){
+  mediaClosing=true;
+  await Promise.allSettled([...mediaPromises,window.__closeCheckinBoardEditor?.()]);
+}
 function mediaOwner(context){
   if(context==='execution')return evidenceSession?.taskId||'';
   if(context==='bounty')return window.BOUNTY_STATE?.id||'';
@@ -34,7 +37,7 @@ function mediaPickerControls(context,accept='image/*,video/*',disabled=false){
   const sources=audioOnly?input('audio','🎵 选择录音','audio/*')+input('recording','🎙 录制音频','audio/*','user'):
     gallery+input('photo','📷 拍摄照片','image/*','environment')+input('video','🎥 拍摄视频','video/*','environment')+
     (withVoice?input('audio','🎙 选择录音','audio/*')+(directRec?input('recording','🎙 录制音频','audio/*','user'):''):'');
-  const drawing=!disabled?'<button type="button" class="island-media-source" data-checkin-drawing data-drawing-owner="'+escapeIslandText(owner)+'" onclick="'+escapeIslandText('openCheckinDrawing('+JSON.stringify(context)+')')+'"'+(off?' disabled':'')+'>✏️ 画图</button>':'';
+  const drawing=!disabled?'<button type="button" class="island-media-source" data-checkin-drawing data-drawing-owner="'+escapeIslandText(owner)+'" onclick="'+escapeIslandText('openCheckinDrawing('+JSON.stringify(context)+',"",this)')+'"'+(off?' disabled':'')+'>✏️ 画图</button>':'';
   return '<div class="island-media-picker" data-picker-context="'+context+'" aria-busy="'+busy+'">'+(accept==='board'?'':sources)+drawing+'<span class="island-media-status" role="status">'+(busy?'正在保存原件…':audioOnly?'原件保存到当前知识库；系统不支持直接录制时，可先录音再选择文件':'原件保存到当前知识库')+'</span></div>';
 }
 function mediaFileWithType(file){

@@ -317,7 +317,11 @@ const businessCss = `
 .youth-island-plugin-root #island-execution-standard .tertiary-card { min-height: 0 !important; }
 @media (max-width: 720px) { .youth-island-plugin-root .island-real-execution-form { grid-template-columns: minmax(0, 1fr); gap: 12px; } }
 `;
-fs.writeFileSync(path.join(ROOT, "styles.css"), obsidianHostCss + businessCss + scopeCss(cssContent) + "\n", "utf8");
+// The upstream selectors target the board itself, including the standalone file
+// view and the isolated iPad canvas document outside the Island workbench.
+const boardCss = fs.readFileSync(path.join(ROOT, "src/vendor/infinite-whiteboard/whiteboard.css"), "utf8")
+  .replaceAll('data-type="infinite-board-view"', 'data-type="youth-island-infinite-board"');
+fs.writeFileSync(path.join(ROOT, "styles.css"), obsidianHostCss + businessCss + scopeCss(cssContent) + "\n" + boardCss, "utf8");
 
 // 2. Extract HTML Template -> src/ui/template.ts
 const htmlPart1 = lines.slice(bodyStart + 1, scriptStart).join("\n");
