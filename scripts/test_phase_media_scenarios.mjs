@@ -215,9 +215,16 @@ export default async function({evaluate,send,designMode}){
     await click(nativeButton);
     const nativeLayout=await evaluate(`(()=>{const root=document.querySelector('${nativeDialog}'),r=root.querySelector('canvas.infinite-board-canvas').getBoundingClientRect(),header=root.querySelector('header').getBoundingClientRect(),save=root.querySelector('.island-board-attach').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,width:r.width,height:r.height,clear:r.top>=header.bottom-1&&save.right<=768&&r.bottom<=1024&&!!root.querySelector('.infinite-board-view.is-tablet')};})()`);
     check(nativeLayout.width>700&&nativeLayout.height>750&&nativeLayout.clear,'the Android tablet layout has an unobstructed portrait drawing surface below the integrated header '+JSON.stringify(nativeLayout));
-    const nativeSurface=nativeDialog+' canvas.infinite-board-canvas';
+    const nativeSurface=nativeDialog+' canvas.infinite-board-canvas',fullButton=nativeDialog+' .island-drawing-fullscreen';
+    await evaluate(`window.__fullscreenCanvas=document.querySelector('${nativeSurface}')`);
+    await click(fullButton);
+    const fullLayout=await evaluate(`(()=>{const r=window.__fullscreenCanvas.getBoundingClientRect(),sheet=document.querySelector('${nativeDialog} .island-drawing-sheet'),bar=document.querySelector('${nativeDialog} header').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,width:r.width,height:r.height,shape:r.left<=1&&r.right>=innerWidth-1&&r.bottom>=innerHeight-1&&r.top>=bar.bottom-1&&getComputedStyle(sheet).borderRadius==='0px'};})()`);
+    check(fullLayout.shape&&fullLayout.width>nativeLayout.width&&fullLayout.height>nativeLayout.height,'fullscreen expands the same canvas to the viewport edges and leaves the header accessible '+JSON.stringify(fullLayout));
+    await click(fullButton);
+    check(await evaluate(`document.querySelector('${nativeSurface}')===window.__fullscreenCanvas&&document.querySelector('${fullButton}').getAttribute('aria-pressed')==='false'&&Math.abs(window.__fullscreenCanvas.clientWidth-${nativeLayout.width})<=2`),'exiting fullscreen restores the previous drawing layout without recreating the canvas');
+    await click(fullButton);
     const zoomText=()=>evaluate(`document.querySelector('${nativeDialog} .infinite-board-zoom-value').textContent`);
-    const nativeCanvas={x:nativeLayout.x,y:nativeLayout.y,radiusX:12,radiusY:9,force:0.5,id:1};
+    const nativeCanvas={x:fullLayout.x,y:fullLayout.y,radiusX:12,radiusY:9,force:0.5,id:1};
     check(await evaluate(`document.querySelector('${nativeSurface}').dataset.tool==='pen'`),'opening a drawing starts with a brush even when the previous session left the hand tool active');
     await click(nativeDialog+' .infinite-board-toolbar [data-tool="hand"]');
     await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[nativeCanvas]});
@@ -250,6 +257,7 @@ export default async function({evaluate,send,designMode}){
     for(let elapsed=0;elapsed<25&&await evaluate(`!!document.querySelector('${nativeDialog}')`);elapsed++)await pause();
     const attached=await evaluate(`(()=>{const media=window.getDomainState().drafts['phase-embedded-board@'+window.domainDate()]?.media[0];if(!media)return {status:document.querySelector('.island-drawing-status')?.textContent};const saved=JSON.parse(window.__phaseFiles.get(media.path));window.__attachedNativeBoard=media;return {board:media.type,version:saved.schemaVersion,elements:saved.elements.length,points:saved.elements[0]?.points.length,generation:saved.revision.generation,retained:document.querySelector('#island-real-reflection')===window.__originalCheckinForm&&window.__originalCheckinForm.value==='草稿和原表单应保留',closed:!document.querySelector('${nativeDialog}')};})()`);
     check(attached.board==='board'&&attached.version===6&&attached.elements===1&&attached.points>=2&&attached.generation>0&&attached.retained&&attached.closed,'the direct touch stroke is saved to the original check-in draft '+JSON.stringify(attached));
+    check(await evaluate(`!document.body.classList.contains('island-drawing-fullscreen-open')&&!document.querySelector('.island-drawing-fullscreen-host')`),'saving from fullscreen restores the workspace and its previous drawing layout');
     const reader='#checkin-board-reader', noteBack=reader+' .island-board-note-header button';
     await evaluate(`(async()=>{
       const {vault}=window.__phasePlugin.app;
@@ -275,9 +283,10 @@ export default async function({evaluate,send,designMode}){
     await evaluate(`Object.assign(Harness.Platform,{isDesktop:true,isMobile:false,isTablet:false,isAndroidApp:false});document.body.classList.remove('is-mobile','is-tablet');void 0`);
     check(await evaluate(`(async()=>{const source=await window.__openNativeFixture(window.__attachedNativeBoard.path);const hasTools=!!source.view.contentEl.querySelector('.infinite-board-toolbar');const hasAttach=!!source.view.contentEl.querySelector('.island-board-attach');await source.detach();return hasTools&&!hasAttach;})()`),'opening the source through the registered extension enables the upstream editor without the check-in attachment action');
     await click(nativeButton);
+    await click(fullButton);
     await evaluate(`window.closeExecCardPopupView()`);
     for(let elapsed=0;elapsed<25&&await evaluate(`!!document.querySelector('${nativeDialog}')`);elapsed++)await pause();
-    check(await evaluate(`!document.querySelector('${nativeDialog}')`),'closing the parent check-in releases the embedded editor');
+    check(await evaluate(`!document.querySelector('${nativeDialog}')&&!document.body.classList.contains('island-drawing-fullscreen-open')&&!document.querySelector('.island-drawing-fullscreen-host')`),'closing the parent check-in releases the editor and fullscreen state');
   }
   if(process.argv.includes('--execution-only'))return {suite:'phase-media',scope:'planning boundary and execution media only; excludes the legacy bounty publisher',checks,screenshot:true};
   await evaluate(`window.closeExecCardPopupView();window.openBountyModal()`);

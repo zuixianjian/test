@@ -1266,7 +1266,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.14 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.15 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -60422,14 +60422,21 @@ function registerCheckinWhiteboard(plugin) {
     overlay.className = "growth-modal island-embedded-drawing";
     overlay.id = "checkin-drawing-dialog";
     overlay.setAttrs({ role: "dialog", "aria-modal": "true", "aria-labelledby": "island-drawing-title" });
-    const sheet = overlay.createDiv({ cls: "growth-sheet" });
+    const sheet = overlay.createDiv({ cls: "growth-sheet island-drawing-sheet" });
     const header = sheet.createEl("header", { cls: "island-drawing-header" });
     const back = header.createEl("button", { cls: "growth-button growth-secondary island-drawing-back", attr: { type: "button" } });
     (0, import_obsidian28.setIcon)(back.createSpan(), "arrow-left");
     back.createSpan({ text: "\u8FD4\u56DE" });
     header.createEl("h2", { text: label === "\u4FDD\u5B58\u5230\u6253\u5361" ? "\u6253\u5361\u753B\u677F" : "\u8BB0\u5F55\u753B\u677F", attr: { id: "island-drawing-title" } });
     const actions = header.createDiv({ cls: "island-drawing-actions view-actions", attr: { role: "group", "aria-label": "\u753B\u677F\u5DE5\u5177" } });
-    const save = header.createEl("button", { cls: "growth-button island-board-attach", text: label, attr: { type: "button" } });
+    const commands = header.createDiv({ cls: "island-drawing-commands" });
+    const fullscreen = commands.createEl("button", {
+      cls: "growth-button growth-secondary island-drawing-fullscreen",
+      attr: { type: "button", "aria-pressed": "false" }
+    });
+    const fullscreenIcon = fullscreen.createSpan();
+    const fullscreenLabel = fullscreen.createSpan({ cls: "island-drawing-fullscreen-label" });
+    const save = commands.createEl("button", { cls: "growth-button island-board-attach", text: label, attr: { type: "button" } });
     save.disabled = true;
     const status = sheet.createDiv({ cls: "island-drawing-status", text: "\u6B63\u5728\u6253\u5F00\u753B\u677F\u2026", attr: { role: "status" } });
     const surface = sheet.createDiv({ cls: "island-drawing-surface" });
@@ -60453,6 +60460,20 @@ function registerCheckinWhiteboard(plugin) {
       el.inert = true;
     root.append(overlay);
     back.focus({ preventScroll: true });
+    const doc = overlay.ownerDocument;
+    const workbench = root.closest('.workspace-leaf-content[data-type="youth-holistic-growth-island-view"]');
+    const setFullscreen = (active) => {
+      overlay.classList.toggle("is-drawing-fullscreen", active);
+      sheet.classList.toggle("growth-sheet", !active);
+      workbench?.classList.toggle("island-drawing-fullscreen-host", active);
+      doc.body.classList.toggle("island-drawing-fullscreen-open", active);
+      const title = active ? "\u9000\u51FA\u5168\u5C4F" : "\u5168\u5C4F";
+      fullscreen.setAttrs({ "aria-pressed": String(active), "aria-label": title, title });
+      fullscreenLabel.textContent = title;
+      (0, import_obsidian28.setIcon)(fullscreenIcon, active ? "minimize" : "maximize");
+    };
+    fullscreen.onclick = () => setFullscreen(fullscreen.getAttribute("aria-pressed") !== "true");
+    setFullscreen(false);
     const report = (error) => {
       status.textContent = error instanceof Error ? error.message : "\u753B\u677F\u4FDD\u5B58\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5\u3002";
     };
@@ -60462,6 +60483,7 @@ function registerCheckinWhiteboard(plugin) {
     const setBusy = (busy) => {
       save.disabled = busy || !file;
       back.disabled = busy;
+      fullscreen.disabled = busy;
       actions.inert = surface.inert = busy;
     };
     const close = (force = false) => closing ?? (closing = (async () => {
@@ -60483,6 +60505,7 @@ function registerCheckinWhiteboard(plugin) {
         console.error(error);
       }
       editor.unload();
+      setFullscreen(false);
       overlay.remove();
       embedded = void 0;
       for (const el of behind)
@@ -60523,9 +60546,11 @@ function registerCheckinWhiteboard(plugin) {
         setBusy(false);
     };
     overlay.onkeydown = (event) => {
-      if (event.key === "Escape" && (event.target === back || event.target === save)) {
+      if (event.key === "Escape" && (event.target === back || event.target === save || event.target === fullscreen)) {
         event.preventDefault();
-        if (!saving)
+        if (fullscreen.getAttribute("aria-pressed") === "true")
+          setFullscreen(false);
+        else if (!saving && event.target !== fullscreen)
           void close();
       }
       if (event.key === "Tab") {

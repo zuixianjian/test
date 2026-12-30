@@ -13758,7 +13758,7 @@ select.island-select-native { display:none!important; }
   overscroll-behavior:contain;
   padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
 }
-.island-embedded-drawing .growth-sheet {
+.island-embedded-drawing>.island-drawing-sheet {
   container-type:inline-size;
   width:min(1400px,100%);
   height:100%;
@@ -13769,17 +13769,37 @@ select.island-select-native { display:none!important; }
   --text-normal:#294c3e;
   --text-muted:#586d60;
 }
-.island-embedded-drawing .growth-sheet>.island-drawing-header {
+.island-embedded-drawing.is-drawing-fullscreen {
+  padding:0;
+  background:#fffcf5!important;
+  backdrop-filter:none;
+}
+.island-embedded-drawing.is-drawing-fullscreen>.island-drawing-sheet {
+  width:100%;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  box-sizing:border-box;
+  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+}
+.island-embedded-drawing .island-drawing-header {
   display:grid;
   grid-template-columns:auto max-content minmax(0,1fr) auto;
   align-items:center;
   gap:10px;
   padding:8px 12px;
+  flex:none;
 }
-.island-drawing-header h2 { font-size:clamp(16px,2.5vw,20px); }
+.island-embedded-drawing.is-drawing-fullscreen .island-drawing-header {
+  background:var(--island-paper,#fffcf5);
+  border-bottom:1px solid #e2e5d7;
+}
+.island-drawing-header h2 { font-size:clamp(16px,2.5vw,20px); margin:0; line-height:1.4; }
 .island-drawing-header .growth-button { min-height:44px; margin:0; white-space:nowrap; }
-.island-drawing-back { display:inline-flex; align-items:center; gap:4px; }
-.island-drawing-back svg { display:block; width:16px; height:16px; }
+.island-drawing-commands { display:flex; align-items:center; gap:6px; }
+.island-drawing-back,.island-drawing-fullscreen { display:inline-flex; align-items:center; gap:4px; }
+.island-drawing-back svg,.island-drawing-fullscreen svg { display:block; width:16px; height:16px; }
+.island-drawing-header .island-drawing-fullscreen { min-width:44px; justify-content:center; }
 .island-drawing-actions {
   position:static;
   display:flex;
@@ -13816,9 +13836,10 @@ select.island-select-native { display:none!important; }
 .island-drawing-status { padding:5px 12px; flex:none; background:#fff5da; color:#664e24; font-size:13px; }
 .island-drawing-status:empty { display:none; }
 @container(max-width:600px) {
-  .island-embedded-drawing .growth-sheet>.island-drawing-header { grid-template-columns:auto minmax(0,1fr) auto; gap:4px 7px; padding:6px 8px; }
+  .island-embedded-drawing .island-drawing-header { grid-template-columns:auto minmax(0,1fr) auto; gap:4px 7px; padding:6px 8px; }
   .island-drawing-header h2 { text-align:center; }
   .island-drawing-header .growth-button { padding-inline:9px; font-size:13px; }
+  .island-drawing-fullscreen-label { display:none; }
   .island-drawing-actions { grid-column:1/-1; grid-row:2; }
   .island-drawing-actions:empty { display:none; }
 }
@@ -13851,7 +13872,7 @@ select.island-select-native { display:none!important; }
 </style>
 </head>
 <body>
-<div class="global-header product-contract-banner" data-product-contract="3">2.4.14 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
+<div class="global-header product-contract-banner" data-product-contract="3">2.4.15 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
   <!-- 顶部主控导航栏 (设备控制与主模态切换) -->
   <header class="global-header">
     <div class="system-title-group">

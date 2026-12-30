@@ -115,14 +115,21 @@ export function registerCheckinWhiteboard(plugin: Plugin & { vaultStorage: Vault
     overlay.className = "growth-modal island-embedded-drawing";
     overlay.id = "checkin-drawing-dialog";
     overlay.setAttrs({ role: "dialog", "aria-modal": "true", "aria-labelledby": "island-drawing-title" });
-    const sheet = overlay.createDiv({ cls: "growth-sheet" });
+    const sheet = overlay.createDiv({ cls: "growth-sheet island-drawing-sheet" });
     const header = sheet.createEl("header", { cls: "island-drawing-header" });
     const back = header.createEl("button", { cls: "growth-button growth-secondary island-drawing-back", attr: { type: "button" } });
     setIcon(back.createSpan(), "arrow-left");
     back.createSpan({ text: "返回" });
     header.createEl("h2", { text: label === "保存到打卡" ? "打卡画板" : "记录画板", attr: { id: "island-drawing-title" } });
     const actions = header.createDiv({ cls: "island-drawing-actions view-actions", attr: { role: "group", "aria-label": "画板工具" } });
-    const save = header.createEl("button", { cls: "growth-button island-board-attach", text: label, attr: { type: "button" } });
+    const commands = header.createDiv({ cls: "island-drawing-commands" });
+    const fullscreen = commands.createEl("button", {
+      cls: "growth-button growth-secondary island-drawing-fullscreen",
+      attr: { type: "button", "aria-pressed": "false" }
+    });
+    const fullscreenIcon = fullscreen.createSpan();
+    const fullscreenLabel = fullscreen.createSpan({ cls: "island-drawing-fullscreen-label" });
+    const save = commands.createEl("button", { cls: "growth-button island-board-attach", text: label, attr: { type: "button" } });
     save.disabled = true;
     const status = sheet.createDiv({ cls: "island-drawing-status", text: "正在打开画板…", attr: { role: "status" } });
     const surface = sheet.createDiv({ cls: "island-drawing-surface" });
@@ -144,6 +151,22 @@ export function registerCheckinWhiteboard(plugin: Plugin & { vaultStorage: Vault
     for (const el of behind) el.inert = true;
     root.append(overlay);
     back.focus({ preventScroll: true });
+
+    const doc = overlay.ownerDocument;
+    const workbench = root.closest<HTMLElement>('.workspace-leaf-content[data-type="youth-holistic-growth-island-view"]');
+    const setFullscreen = (active: boolean) => {
+      overlay.classList.toggle("is-drawing-fullscreen", active);
+      sheet.classList.toggle("growth-sheet", !active);
+      workbench?.classList.toggle("island-drawing-fullscreen-host", active);
+      doc.body.classList.toggle("island-drawing-fullscreen-open", active);
+      const title = active ? "退出全屏" : "全屏";
+      fullscreen.setAttrs({ "aria-pressed": String(active), "aria-label": title, title });
+      fullscreenLabel.textContent = title;
+      setIcon(fullscreenIcon, active ? "minimize" : "maximize");
+    };
+    fullscreen.onclick = () => setFullscreen(fullscreen.getAttribute("aria-pressed") !== "true");
+    setFullscreen(false);
+
     const report = (error: unknown) => {
       status.textContent = error instanceof Error ? error.message : "画板保存失败，请重试。";
     };
@@ -153,6 +176,7 @@ export function registerCheckinWhiteboard(plugin: Plugin & { vaultStorage: Vault
     const setBusy = (busy: boolean) => {
       save.disabled = busy || !file;
       back.disabled = busy;
+      fullscreen.disabled = busy;
       actions.inert = surface.inert = busy;
     };
     const close = (force = false) => closing ??= (async () => {
@@ -172,6 +196,7 @@ export function registerCheckinWhiteboard(plugin: Plugin & { vaultStorage: Vault
         console.error(error);
       }
       editor.unload();
+      setFullscreen(false);
       overlay.remove();
       embedded = undefined;
       for (const el of behind) el.inert = false;
@@ -200,9 +225,10 @@ export function registerCheckinWhiteboard(plugin: Plugin & { vaultStorage: Vault
       else if (!closing) setBusy(false);
     };
     overlay.onkeydown = event => {
-      if (event.key === "Escape" && (event.target === back || event.target === save)) {
+      if (event.key === "Escape" && (event.target === back || event.target === save || event.target === fullscreen)) {
         event.preventDefault();
-        if (!saving) void close();
+        if (fullscreen.getAttribute("aria-pressed") === "true") setFullscreen(false);
+        else if (!saving && event.target !== fullscreen) void close();
       }
       if (event.key === "Tab") {
         const keys = Array.from(overlay.querySelectorAll<HTMLElement>("button, input, textarea, select, [tabindex='0']"))

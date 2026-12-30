@@ -127,7 +127,7 @@ const obsidianHostCss = `/* ====================================================
 }
 
 /* True 100% Full-Screen Immersive Mode on Android Tablet / iPad in Obsidian */
-body.youth-island-tablet-fullscreen .workspace-leaf-content[data-type="youth-holistic-growth-island-view"] {
+:is(body.youth-island-tablet-fullscreen .workspace-leaf-content[data-type="youth-holistic-growth-island-view"], .workspace-leaf-content.island-drawing-fullscreen-host) {
   position: fixed !important;
   top: 0 !important;
   left: 0 !important;
@@ -145,11 +145,11 @@ body.youth-island-tablet-fullscreen .workspace-leaf-content[data-type="youth-hol
   overflow: hidden !important;
 }
 
-body.youth-island-tablet-fullscreen .workspace-leaf-content[data-type="youth-holistic-growth-island-view"] > .view-header {
+:is(body.youth-island-tablet-fullscreen .workspace-leaf-content[data-type="youth-holistic-growth-island-view"], .workspace-leaf-content.island-drawing-fullscreen-host) > .view-header {
   display: none !important;
 }
 
-body.youth-island-tablet-fullscreen .workspace-leaf-content[data-type="youth-holistic-growth-island-view"] > .view-content {
+:is(body.youth-island-tablet-fullscreen .workspace-leaf-content[data-type="youth-holistic-growth-island-view"], .workspace-leaf-content.island-drawing-fullscreen-host) > .view-content {
   padding: 0 !important;
   margin: 0 !important;
   width: 100% !important;
@@ -163,7 +163,8 @@ body.youth-island-tablet-fullscreen .workspace-ribbon,
 body.youth-island-tablet-fullscreen .mobile-navbar,
 body.youth-island-tablet-fullscreen .status-bar,
 body.youth-island-tablet-fullscreen .workspace-tab-header-container,
-body.youth-island-tablet-fullscreen .titlebar {
+body.youth-island-tablet-fullscreen .titlebar,
+body.island-drawing-fullscreen-open :is(.workspace-ribbon, .mobile-navbar, .status-bar, .workspace-tab-header-container, .titlebar) {
   display: none !important;
 }
 
