@@ -265,7 +265,7 @@ function syncLifecycleWizardType(){
   if(type==='custom'){
     host.innerHTML='<div class="growth-two-col">'+growthInput('lc-custom-field','每日记录的数据项（数字）','今日完成量','text')+growthInput('lc-custom-note','每日记录的文字项（选填）','今日收获或难点','text')+'</div>';
   }else if(type==='drill'){
-    host.innerHTML='<div class="growth-two-col">'+growthInput('lc-drill-minutes','每次专注时长（分钟）','15','number')+'<label class="growth-field">物证要求<select id="lc-drill-evidence"><option value="none">无需附件</option><option value="photo">照片原件</option><option value="text">文字说明（≥15字）</option><option value="audio">音频原件</option><option value="video">视频原件</option></select></label></div>';
+    host.innerHTML='<div class="growth-two-col">'+growthInput('lc-drill-minutes','每次专注时长（分钟）','15','number')+'<label class="growth-field">打卡方式<select id="lc-drill-evidence"><option value="none">无需附件</option><option value="photo">照片原件</option><option value="text">文字说明（≥15字）</option><option value="audio">音频原件</option><option value="video">视频原件</option><option value="drawing">画图</option></select></label></div>';
   }else{
     host.innerHTML=growthInput('lc-habit-items','每日要落实的行动清单（每行一项）','按时开始并专注完成\n整理用具并记录今天的小收获');
   }

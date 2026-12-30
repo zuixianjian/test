@@ -1,5 +1,9 @@
 /** Shared by the standalone design and the Obsidian runtime. No DOM dependencies. */
 export function domainId(prefix='id') { return prefix+'-'+(globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)); }
+export function attachmentMarkdown(media){
+  if(!media?.path)return '';
+  return media.type==='board'?'\n```island-board\n'+media.path+'\n```\n':'![['+media.path+']]';
+}
 export function domainDate(date=new Date()) { return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0'); }
 export function domainShift(key,days) { const [y,m,d]=key.split('-').map(Number);return domainDate(new Date(y,m-1,d+days,12)); }
 export function domainValidDate(key) { return /^\d{4}-\d{2}-\d{2}$/.test(key||'') && domainDate(new Date(key+'T12:00:00'))===key; }
@@ -317,9 +321,10 @@ export function validateDomainExecution(node,input) {
   const errors=[];const p=node.cardPayload;const text=String(input.reflection||'').trim();const media=(input.media||[]).filter(m=>m.path);
   if(!Number.isFinite(Number(input.focusSeconds||0))||Number(input.focusSeconds||0)<0)errors.push('专注时长必须为有效的非负秒数');
   const type=p.evidenceType;
-  if(!['none','text','photo','video','audio'].includes(type))errors.push('规划物证类型无效，请先返回规划修正');
+  if(!['none','text','photo','video','audio','drawing'].includes(type))errors.push('规划打卡方式无效，请先返回规划修正');
   if(node.nodeType==='drill'&&(!Number.isFinite(Number(p.plannedMinutes))||Number(p.plannedMinutes)<0||Number(p.plannedMinutes)>120))errors.push('规划专注时长须为0～120分钟，请先返回规划修正');
   if(['photo','video','audio'].includes(type)&&!media.some(m=>m.source!=='drawing'&&m.type===(type==='photo'?'image':type)))errors.push('请提交规划要求的'+({photo:'照片',video:'视频',audio:'音频'}[type])+'物证');
+  if(type==='drawing'&&!media.some(m=>m.type==='board'&&m.source==='drawing'&&m.path.endsWith('.board')))errors.push('请使用「画图」保存一份画板后再提交打卡');
   if(type==='text'&&text.length<15)errors.push('文字交付至少15字');
   if(node.nodeType==='drill'&&(input.focusSeconds||0)<p.plannedMinutes*60)errors.push('实际专注时长尚未达到规划的'+p.plannedMinutes+'分钟');
   if(node.nodeType==='review'&&text.length<15)errors.push('复盘说明至少15字');

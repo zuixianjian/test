@@ -46,7 +46,7 @@ function openIndependentFocusTimer(){
   growthDialog('quick-focus-dialog','专注秒表',
     '<p class="growth-muted">点一下标签就能开始，不写名字也能直接计时。</p><div class="independent-focus-presets" role="group" aria-label="快捷选择事项">'+independentFocusPresets.map(p=>'<button type="button" class="growth-button is-secondary independent-focus-chip" onclick="pickIndependentFocusPreset('+escapeIslandText(JSON.stringify(p))+')">'+escapeIslandText(p)+'</button>').join('')+'</div><label class="growth-field" for="independent-focus-label">这次想做什么（选填）<input id="independent-focus-label" maxlength="60" value="'+escapeIslandText(timer.label)+'" placeholder="点上面按钮，或者写几个字" oninput="renameIndependentFocus(this.value)"></label>'+
     '<div class="independent-focus-clock" id="independent-focus-clock" role="timer" aria-label="已专注时间">00:00:00</div><p class="independent-focus-status" id="independent-focus-status" role="status"></p>'+
-    '<div class="independent-focus-actions"><button type="button" class="growth-button" id="independent-focus-toggle" onclick="toggleIndependentFocus()">开始</button>'+growthAction('结束并记录','finishIndependentFocus()',true)+growthAction('重新计时','requestIndependentFocusReset()',true)+'</div>'+
+    recordDrawingControls('independent-focus-boards')+'<div class="independent-focus-actions"><button type="button" class="growth-button" id="independent-focus-toggle" onclick="toggleIndependentFocus()">开始</button>'+growthAction('结束并记录','finishIndependentFocus()',true)+growthAction('重新计时','requestIndependentFocusReset()',true)+'</div>'+
     '<div id="independent-focus-reset" class="independent-focus-reset" hidden><p>重新计时会放弃这次还没保存的时间。</p>'+growthAction('确认重新计时','resetIndependentFocus()',false,true)+growthAction('继续刚才的计时','cancelIndependentFocusReset()',true)+'</div>'+
     '<p class="growth-muted">关掉窗口也会继续计时，底栏会显示时间；做好后点“结束并记录”。</p><details><summary>保存和找回记录</summary><p>约每15秒保存一次；退出插件后恢复至最近保存点并暂停。记录在成就馆的“专注记录”里。</p></details>');
   paintIndependentFocus();scheduleIndependentFocusTick();
@@ -81,6 +81,7 @@ function cancelIndependentFocusReset(){const el=document.getElementById('indepen
 function clearIndependentFocusDraft(){
   growthData().focusTimer=null;independentFocusHydratedTimer=null;
   const timer=independentFocusDraft(),input=document.getElementById('independent-focus-label');if(input)input.value=timer.label;
+  const boards=document.getElementById('independent-focus-boards');if(boards){boards.recordBoards=[];renderDraftBoards(boards);}
   cancelIndependentFocusReset();notifyIslandStateChanged();paintIndependentFocus();
 }
 function resetIndependentFocus(){clearIndependentFocusDraft();showIslandToast('已经清零啦，准备好就点“开始”。');}
@@ -89,7 +90,7 @@ function finishIndependentFocus(){
   if(seconds<1){showIslandToast('先点“开始”，至少计时 1 秒后再保存哦。');return false;}
   ensureBusinessDate();const data=growthData(),endedAt=new Date().toISOString();
   if(!data.focusSessions.some(record=>record.id===timer.id)){
-    const record={id:timer.id,date:domainDate(),title:timer.label.trim()||'一次专注',focusSeconds:seconds,startedAt:timer.startedAt,endedAt,createdAt:endedAt};
+    const record={id:timer.id,date:domainDate(),title:timer.label.trim()||'一次专注',focusSeconds:seconds,startedAt:timer.startedAt,endedAt,createdAt:endedAt,media:recordDraftBoards('independent-focus-boards')};
     data.focusSessions.unshift(record);
     data.focusTimer=null;
     domainEvent('focus.recorded',record.id,'记录了一次独立专注：'+record.title+' · '+independentFocusClock(seconds*1000),{focusId:record.id});
@@ -101,7 +102,7 @@ function standaloneFocusSeconds(state,date=null){
 }
 function openIndependentFocusRecord(id){
   const record=growthData().focusSessions.find(item=>item.id===id);if(!record)return false;
-  growthDialog('independent-focus-record','专注记录','<h3>'+escapeIslandText(record.title)+'</h3><p>'+escapeIslandText(record.date)+'</p><p class="independent-focus-clock">'+independentFocusClock(record.focusSeconds*1000)+'</p><p class="growth-muted">这是一次独立专注记录。</p>');return true;
+  growthDialog('independent-focus-record','专注记录','<h3>'+escapeIslandText(record.title)+'</h3><p>'+escapeIslandText(record.date)+'</p><p class="independent-focus-clock">'+independentFocusClock(record.focusSeconds*1000)+'</p><p class="growth-muted">这是一次独立专注记录。</p>'+growthReadOnlyMedia(record.media));return true;
 }
 const quickFocusRestore=restoreBusinessViews;
 restoreBusinessViews=function(...args){

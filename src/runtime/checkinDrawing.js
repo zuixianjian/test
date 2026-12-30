@@ -1,18 +1,36 @@
-function openCheckinDrawing(){
-  const session=evidenceSession;
-  if(!session||session.saved||mediaClosing||mediaJobs.has('execution:'+session.taskId))return false;
-  if(!requireExecutionDate({...session.task,date:session.date}))return false;
+function openCheckinDrawing(context='execution',draftId=''){
+  const owner=mediaOwner(context),session=context==='execution'?evidenceSession:null;
+  const draft=draftId?document.getElementById(draftId):null;
+  const key=context+':'+owner;
+  if(mediaClosing||mediaJobs.has(key)||draftId&&!draft||!draft&&!owner)return false;
+  if(context==='execution'&&(!session||session.saved||!requireExecutionDate({...session.task,date:session.date})))return false;
+  if(context==='bounty'&&window.BOUNTY_STATE?.status!=='accepted')return false;
+  const attach=media=>{
+    if(mediaClosing)return false;
+    if(draft){
+      if(!draft.isConnected||draft.closest('[style*="display: none"]'))return false;
+      (draft.recordBoards??=[]).push(media);
+      renderDraftBoards(draft);
+      return true;
+    }
+    if(mediaOwner(context)!==owner)return false;
+    if(session&&(session!==evidenceSession||session.saved||!requireExecutionDate({...session.task,date:session.date})))return false;
+    const bounty=context==='bounty'?window.BOUNTY_STATE:null;
+    if(bounty&&bounty.status!=='accepted')return false;
+    if(context==='journal')saveGrowthJournalDraft();
+    storeRecordMedia(context,owner,media,session,bounty);
+    return true;
+  };
   if(typeof window.__openCheckinBoardEditor==='function'){
-    const key='execution:'+session.taskId;
-    mediaJobs.add(key);refreshMediaBusy('execution',session.taskId);
-    return window.__openCheckinBoardEditor(media=>attachCheckinDrawing(session,media))
+    mediaJobs.add(key);refreshMediaBusy(context,owner);
+    return window.__openCheckinBoardEditor(attach,context==='execution'?'保存到打卡':'保存到记录')
       .then(()=>true).catch(error=>{showIslandToast(error.message);return false;})
-      .finally(()=>{mediaJobs.delete(key);refreshMediaBusy('execution',session.taskId);});
+      .finally(()=>{mediaJobs.delete(key);refreshMediaBusy(context,owner);});
   }
   // The browser design preview has no Obsidian workspace or FileView.
   const id='checkin-drawing-dialog';
   if(document.getElementById(id))return false;
-  const modal=growthDialog(id,'打卡画板',
+  const modal=growthDialog(id,context==='execution'?'打卡画板':'记录画板',
     '<div class="checkin-drawing-tools" role="group" aria-label="画板工具">'+
     '<button type="button" data-tool="ballpoint" aria-pressed="true">圆珠笔</button><button type="button" data-tool="pen" aria-pressed="false">压感笔</button>'+
     '<button type="button" data-tool="highlighter" aria-pressed="false">荧光笔</button><button type="button" data-tool="eraser" aria-pressed="false">整笔橡皮</button>'+
@@ -24,7 +42,7 @@ function openCheckinDrawing(){
     '<button type="button" data-action="undo">撤销</button><button type="button" data-action="redo">重做</button>'+
     '<button type="button" data-action="out" aria-label="缩小">−</button><output aria-label="缩放比例"></output>'+
     '<button type="button" data-action="in" aria-label="放大">＋</button><button type="button" data-action="fit">适合内容</button></div>'+
-    '<button type="button" class="growth-button" data-action="save">保存到打卡</button>'+
+    '<button type="button" class="growth-button" data-action="save">'+(context==='execution'?'保存到打卡':'保存到记录')+'</button>'+
     '<p data-drawing-status role="status"></p></div>');
   const board=modal.querySelector('canvas'),brushColor=modal.querySelector('input[type=color]'),brushSize=modal.querySelector('input[type=range]');
   const action=name=>modal.querySelector('[data-action="'+name+'"]');
@@ -32,8 +50,8 @@ function openCheckinDrawing(){
   modal.classList.add('checkin-drawing-modal');
   close.textContent='放弃绘图';
   close.removeAttribute('onclick');
-  const context=board.getContext('2d'),paths=new WeakMap(),contacts=new Map();
-  if(!context){closeGrowthDialog(id);showIslandToast('当前设备无法打开画板。');return false;}
+  const painter=board.getContext('2d'),paths=new WeakMap(),contacts=new Map();
+  if(!painter){closeGrowthDialog(id);showIslandToast('当前设备无法打开画板。');return false;}
   const undo=[],redo=[];
   let strokes=[],remaining=null,active=null,tool='ballpoint',camera={x:0,y:0,zoom:1};
   let frame=0,saving=false,disposed=false,discardPrompt=false;
@@ -68,11 +86,11 @@ function openCheckinDrawing(){
       if(!board.isConnected)return;
       const dpr=Math.min(2,window.devicePixelRatio||1),width=Math.round(board.clientWidth*dpr),height=Math.round(board.clientHeight*dpr);
       if(board.width!==width||board.height!==height){board.width=width;board.height=height;}
-      context.setTransform(1,0,0,1,0,0);
-      context.clearRect(0,0,width,height);
-      context.setTransform(camera.zoom*dpr,0,0,camera.zoom*dpr,camera.x*dpr,camera.y*dpr);
-      for(const stroke of remaining||strokes)paintStroke(context,stroke);
-      if(active)paintStroke(context,active);
+      painter.setTransform(1,0,0,1,0,0);
+      painter.clearRect(0,0,width,height);
+      painter.setTransform(camera.zoom*dpr,0,0,camera.zoom*dpr,camera.x*dpr,camera.y*dpr);
+      for(const stroke of remaining||strokes)paintStroke(painter,stroke);
+      if(active)paintStroke(painter,active);
       board.style.backgroundSize=24*camera.zoom+'px '+24*camera.zoom+'px';
       board.style.backgroundPosition=camera.x+'px '+camera.y+'px';
       modal.querySelector('output').textContent=Math.round(camera.zoom*100)+'%';
@@ -98,13 +116,13 @@ function openCheckinDrawing(){
   function eraseBetween(from,to){
     const distance=Math.hypot(to.x-from.x,to.y-from.y);
     const steps=Math.min(128,Math.max(1,Math.ceil(distance/6)));
-    context.save();
-    context.setTransform(1,0,0,1,0,0);
+    painter.save();
+    painter.setTransform(1,0,0,1,0,0);
     for(let i=0;i<=steps;i++){
       const p=toWorld({x:from.x+(to.x-from.x)*i/steps,y:from.y+(to.y-from.y)*i/steps});
-      remaining=remaining.filter(stroke=>!context.isPointInPath(brushPath(stroke),p.x,p.y));
+      remaining=remaining.filter(stroke=>!painter.isPointInPath(brushPath(stroke),p.x,p.y));
     }
-    context.restore();
+    painter.restore();
   }
   function addSample(event){
     const p=toWorld(screenPoint(event)),last=active.points.at(-1);
@@ -214,7 +232,7 @@ function openCheckinDrawing(){
     if(saving||contacts.size||!strokes.length)return;
     saving=true;close.disabled=true;status.textContent='正在保存绘图…';queuePaint();
     try{
-      if(evidenceSession!==session||session.saved||mediaClosing)throw Error('打卡已切换，请返回原打卡项。');
+      if(mediaClosing)throw Error('记录已关闭。');
       const boardData=checkinInk.emptyBoard();
       boardData.camera={...camera};
       boardData.elements=strokes.map(stroke=>{
@@ -227,8 +245,8 @@ function openCheckinDrawing(){
       const mime='application/vnd.infinite-whiteboard+json',name='打卡绘图-'+domainDate()+'-'+Date.now()+'.board';
       const file=new File([checkinInk.serializeBoard(boardData)],name,{type:mime});
       const saved=await window.__saveIslandAttachment(file);
-      if(!attachCheckinDrawing(session,{id:domainId('board'),path:saved.path,name,type:'board',mime,source:'drawing',size:file.size,uploadedAt:new Date().toISOString()}))
-        throw Error('打卡已切换或过期，画板未关联。');
+      if(!attach({id:domainId('board'),path:saved.path,name,type:'board',mime,source:'drawing',size:file.size,uploadedAt:new Date().toISOString()}))
+        throw Error('记录已关闭或过期，画板仍保存在知识库中。');
       dismiss(true);
     }catch(error){status.textContent=error.message;}
     finally{saving=false;close.disabled=false;queuePaint();}
@@ -237,11 +255,23 @@ function openCheckinDrawing(){
   return true;
 }
 
-function attachCheckinDrawing(session,media){
-  if(mediaClosing||evidenceSession!==session||session.saved||!requireExecutionDate({...session.task,date:session.date}))return false;
-  if(!session.media.some(item=>item.path===media.path))session.media.push(media);
-  renderDomainEvidence();saveExecutionDraft();
-  return true;
+function recordDrawingControls(id){
+  return '<div class="record-drawing-draft" id="'+escapeIslandText(id)+'"></div>'+
+    growthAction('✏️ 画图','openCheckinDrawing("record",'+JSON.stringify(id)+')',true);
+}
+function recordDraftBoards(id){return document.getElementById(id)?.recordBoards||[];}
+function renderDraftBoards(draft){
+  draft.innerHTML=(draft.recordBoards||[]).map((media,index)=>
+    growthAction(media.name,'previewDraftBoard('+JSON.stringify(draft.id)+','+index+')',true)+
+    growthAction('移除绘图','removeDraftBoard('+JSON.stringify(draft.id)+','+index+')',true)).join('');
+}
+function previewDraftBoard(id,index){
+  const board=recordDraftBoards(id)[index];
+  if(board)return openCheckinBoardPreview(board);
+}
+function removeDraftBoard(id,index){
+  const draft=document.getElementById(id);
+  if(draft?.recordBoards?.[index]){draft.recordBoards.splice(index,1);renderDraftBoards(draft);}
 }
 
 async function openCheckinBoardPreview(media){

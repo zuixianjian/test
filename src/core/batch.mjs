@@ -110,6 +110,6 @@ export function filterHistoryEntries(entries,filter={}){
 }
 export function collectionMedia(entries){
   const result=new Map();
-  for(const entry of entries){const data=entry.data;for(const media of [...(data.media||[]),...(data.versions||[]).flatMap(v=>v.media||[])])if(media?.path&&!result.has(media.path))result.set(media.path,media);}
+  for(const entry of entries){const data=entry.data;for(const media of [...(data.media||[]),...(data.versions||[]).flatMap(v=>v.media||[]),...(data.followups||[]).flatMap(f=>f.media||[]),...(data.reflections||[]).flatMap(r=>r.media||[])])if(media?.path&&!result.has(media.path))result.set(media.path,media);}
   return [...result.values()];
 }

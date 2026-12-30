@@ -1,4 +1,5 @@
 import { safeFileStem } from "../core/GrowthMetrics";
+import { attachmentMarkdown } from "../core/domain.mjs";
 
 const names: Record<string, string> = { goal: "目标", drill: "实训", habit: "习惯", evaluate: "目标评估", review: "复盘", custom: "自定义", text: "文本" };
 const frequencies: Record<string, string> = { once: "一次", daily: "每日", weekdays: "工作日", weekly: "每周" };
@@ -18,12 +19,12 @@ export function familyMailThreadMarkdown(thread: any, messages: any[] = []): str
   const ordered = [...messages].sort((a, b) => String(a.createdAt || "").localeCompare(String(b.createdAt || "")));
   return `---\ntype: family-mail-thread\ngenerated_by: youth-holistic-growth-island\nthread_id: ${JSON.stringify(thread.id)}\ncategory: ${JSON.stringify(thread.category || "share")}\nbounty_id: ${JSON.stringify(thread.bountyId || "")}\n---\n\n# 📮 ${thread.subject || "亲子书信"}\n\n分类：${cats[thread.category] || thread.category || "成长家书"}${thread.bountyId ? ` · 关联悬赏契约：${thread.bountyId}` : ""}\n\n${ordered.map(m => `## ${m.date || ""} · ${m.direction === "inbound" ? `📩 ${m.senderName || "家长"}来信` : `📤 寄给 ${m.recipientName || "家长"}`}（${statuses[m.status] || m.status}）\n- 发件人：${m.from || m.senderName || "未记录"}\n- 收件人：${m.to || m.recipientName || "未记录"}\n- 远程邮件ID：${m.remoteMessageId || "尚未发出"}\n${m.errorMessage ? `- 发送说明：${m.errorMessage}\n` : ""}\n${m.body || ""}\n\n${m.media?.length ? mediaMarkdown(m.media) + "\n\n" : ""}`).join("\n---\n\n")}\n本文件由亲子邮箱真实往来邮件投影生成，供长期翻阅珍藏。\n`;
 }
-const evidence: Record<string, string> = { none: "无需附件", text: "文字说明", photo: "照片原件", video: "视频原件", audio: "音频原件" };
+const evidence: Record<string, string> = { none: "无需附件", text: "文字说明", photo: "照片原件", video: "视频原件", audio: "音频原件", drawing: "画图（原生画板）" };
 export const isNoteDate = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
 export const projectNoteRelativePath = (project: any, dir: string) => `${dir}/02_Projects/${safeFileStem(project.title)}--${safeFileStem(project.id)}.md`;
 const lines = (values: any[], render: (value: any) => string) => (values || []).map(render).join("\n") || "未设置";
 export function mediaMarkdown(media: any[] = []): string {
-  return media.filter(m => m.path).map(m => `- 原件ID: ${m.id || "历史缺失"}；文件: ${m.name || "未命名"}；类型: ${m.mime || m.type || "未知"}；大小: ${m.size ?? "未记录"}字节${m.duration == null ? "" : `；时长: ${m.duration}秒`}\n${m.type === "board" ? '\n```island-board\n' + m.path + '\n```\n' : '![[' + m.path + ']]'}`).join("\n");
+  return media.filter(m => m.path).map(m => `- 原件ID: ${m.id || "历史缺失"}；文件: ${m.name || "未命名"}；类型: ${m.mime || m.type || "未知"}；大小: ${m.size ?? "未记录"}字节${m.duration == null ? "" : `；时长: ${m.duration}秒`}\n${attachmentMarkdown(m)}`).join("\n");
 }
 export function planningMarkdown(data: any): string {
   return (data?.nodes || []).map((node: any) => {
@@ -47,16 +48,16 @@ export function executionMarkdown(record: any): string {
 }
 export function familyMarkdown(family: any, repairs: any[] = []): string {
   const f = family || {};
-  return `---\ntype: family-pact\ngenerated_by: youth-holistic-growth-island\nversion: ${f.version || 0}\nsigned_at: ${JSON.stringify(f.signedAt || null)}\n---\n\n# 家庭共同约定\n\n${f.signedAt ? `孩子：${f.childName}\n监护人：${f.guardianNames}\n签署时间：${f.signedAt}\n版本：${f.version}\n\n${lines(f.clauses, c => `- ${{child:"孩子",guardian:"家长",together:"一起"}[c.actor as string] || "孩子"}：${c.text}（条款ID: ${c.id}）`)}` : "尚未共同签署。经典参考和个人手写笔记不代表家庭已同意的条款。"}\n\n## 沟通与修复\n${lines(repairs, r => `- ${r.date}：${r.reason}；约定版本 ${r.familyVersion}；改善项目ID ${r.remedyProjectId}；${r.repairStatus === "confirmed" ? "双方确认修复" : "尚待共同回看"}；${r.repairNote || ""}`)}\n\n本文件由家庭档案导出；修改条款请回插件共同确认并签署新版本。\n`;
+  return `---\ntype: family-pact\ngenerated_by: youth-holistic-growth-island\nversion: ${f.version || 0}\nsigned_at: ${JSON.stringify(f.signedAt || null)}\n---\n\n# 家庭共同约定\n\n${f.signedAt ? `孩子：${f.childName}\n监护人：${f.guardianNames}\n签署时间：${f.signedAt}\n版本：${f.version}\n\n${lines(f.clauses, c => `- ${{child:"孩子",guardian:"家长",together:"一起"}[c.actor as string] || "孩子"}：${c.text}（条款ID: ${c.id}）`)}` : "尚未共同签署。经典参考和个人手写笔记不代表家庭已同意的条款。"}\n\n## 沟通与修复\n${lines(repairs, r => `- ${r.date}：${r.reason}；约定版本 ${r.familyVersion}；改善项目ID ${r.remedyProjectId}；${r.repairStatus === "confirmed" ? "双方确认修复" : "尚待共同回看"}；${r.repairNote || ""}\n${mediaMarkdown([...(r.media || []), ...(r.repairMedia || [])])}`)}\n\n本文件由家庭档案导出；修改条款请回插件共同确认并签署新版本。\n`;
 }
 export function observationMarkdown(item: any): string {
   const fields: Record<string,string> = {feeling:"当时的感受",interpretation:"当时的理解",sourceKind:"信息来源",evidence:"依据",alternative:"其他解释",choice:"选择与影响",action:"想尝试的行动"};
-  return `---\ntype: growth-observation\nobservation_id: ${JSON.stringify(item.id)}\ndate: ${item.date}\ntopic: ${JSON.stringify(item.kind)}\n---\n\n# ${item.event || "影像或录音记录"}\n\n${Object.entries(fields).filter(([key])=>item[key]).map(([key,label])=>`## ${label}\n${item[key]}`).join("\n\n")}\n\n## 后来的发现\n${(item.followups || []).map((f:any)=>`### ${f.date}（${f.id}）\n${f.result || ""}\n\n现在的理解：${f.understanding || "未填写"}\n下一步：${f.nextAction || "未填写"}`).join("\n\n") || "还没有回看，不预设已有结论。"}\n\n${mediaMarkdown(item.media)}\n`;
+  return `---\ntype: growth-observation\nobservation_id: ${JSON.stringify(item.id)}\ndate: ${item.date}\ntopic: ${JSON.stringify(item.kind)}\n---\n\n# ${item.event || "影像或录音记录"}\n\n${Object.entries(fields).filter(([key])=>item[key]).map(([key,label])=>`## ${label}\n${item[key]}`).join("\n\n")}\n\n## 后来的发现\n${(item.followups || []).map((f:any)=>`### ${f.date}（${f.id}）\n${f.result || ""}\n\n现在的理解：${f.understanding || "未填写"}\n下一步：${f.nextAction || "未填写"}\n\n${mediaMarkdown(f.media)}`).join("\n\n") || "还没有回看，不预设已有结论。"}\n\n${mediaMarkdown(item.media)}\n`;
 }
 export function weekReviewMarkdown(item: any): string {
-  return `---\ntype: growth-week-review\nreview_id: ${JSON.stringify(item.id)}\nweek_start: ${item.weekStart}\n---\n\n# 这一周自己的发现\n\n${item.noticed || ""}\n\n## 想法的变化\n${item.changed || "未填写"}\n\n## 接下来\n${item.next || "未填写"}\n\n## 保存时的本周记录索引（不代表逐条查看或评价）\n${lines(item.sourceRefs, r=>`- ${r.kind}：${r.id}；${r.date}`)}\n`;
+  return `---\ntype: growth-week-review\nreview_id: ${JSON.stringify(item.id)}\nweek_start: ${item.weekStart}\n---\n\n# 这一周自己的发现\n\n${item.noticed || ""}\n\n## 想法的变化\n${item.changed || "未填写"}\n\n## 接下来\n${item.next || "未填写"}\n\n${mediaMarkdown(item.media)}\n\n## 保存时的本周记录索引（不代表逐条查看或评价）\n${lines(item.sourceRefs, r=>`- ${r.kind}：${r.id}；${r.date}`)}\n`;
 }
 export function focusSessionMarkdown(item: any): string {
   const seconds = Number.isFinite(item.focusSeconds) && item.focusSeconds > 0 ? item.focusSeconds : 0;
-  return `---\ntype: independent-focus\nfocus_id: ${JSON.stringify(item.id)}\ndate: ${item.date}\nfocus_seconds: ${seconds}\nstarted_at: ${JSON.stringify(item.startedAt || null)}\nended_at: ${JSON.stringify(item.endedAt || null)}\n---\n\n# ${item.title || "一次专注"}\n\n专注时长：${seconds}秒\n\n这是独立专注记录，不代表任何待办已完成。\n`;
+  return `---\ntype: independent-focus\nfocus_id: ${JSON.stringify(item.id)}\ndate: ${item.date}\nfocus_seconds: ${seconds}\nstarted_at: ${JSON.stringify(item.startedAt || null)}\nended_at: ${JSON.stringify(item.endedAt || null)}\n---\n\n# ${item.title || "一次专注"}\n\n专注时长：${seconds}秒\n\n这是独立专注记录，不代表任何待办已完成。\n\n${mediaMarkdown(item.media)}\n`;
 }

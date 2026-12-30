@@ -313,7 +313,7 @@ function renderIndicatorReviewHistory(indicatorId) {
   const reviews = growthData().indicatorReviews.filter(review => review.indicatorId === indicatorId).slice().reverse();
   if (!reviews.length) { element.replaceChildren(); return; }
   element.innerHTML = '<h3>以前的复盘与行动</h3>' + reviews.map(review => {
-    const links = review.points.map(point => growthAction(point.date + ' · 查看评估', 'openDomainRecord(' + JSON.stringify(point.recordId) + ')', true)).join('');
+    const links = growthReadOnlyMedia(review.media) + review.points.map(point => growthAction(point.date + ' · 查看评估', 'openDomainRecord(' + JSON.stringify(point.recordId) + ')', true)).join('');
     const node = getDomainNode(review.actionNodeId);
     const count = getDomainState().records.filter(record => record.nodeId === review.actionNodeId && record.validated).length;
     const actionLabel = '行动 · ' + review.action + ' · ' + (count ? '已打卡 ' + count + ' 次' : node ? '尚未打卡' : '规划已移除');
@@ -339,7 +339,7 @@ function openIndicatorReview(indicatorId, recordId = '') {
   const modal = growthDialog('indicator-review', '用评估结果发起复盘',
     '<ul>' + points.map(point => '<li>' + escapeIslandText(point.date + ' · ' + point.title + ' · 实测 ' + indicatorNumber(point.value) + ' · 目标 ' + point.targetText) + '</li>').join('') + '</ul>' +
     growthInput('indicator-review-noticed', '我看到了什么变化？', '') + growthInput('indicator-review-reason', '我觉得可能是什么原因？', '') +
-    growthInput('indicator-review-action', '下一次想试什么具体办法？', '') +
+    growthInput('indicator-review-action', '下一次想试什么具体办法？', '') + recordDrawingControls('indicator-review-boards') +
     '<label class="growth-field">把行动加入<select id="indicator-review-project" onchange="document.getElementById(\'indicator-review-new-project\').hidden=this.value!==\'new\'"><option value="">请选择项目</option>' + projects.map(p =>
       `<option value="${escapeIslandText(p.id)}"${p.id === preferred ? ' selected' : ''}>${escapeIslandText(p.title)}</option>`).join('') + '<option value="new">新建学习项目</option></select></label>' +
     '<div id="indicator-review-new-project" hidden>'+growthInput('indicator-review-project-title', '新项目名称', '', 'text')+'</div>' +
@@ -389,7 +389,7 @@ function saveIndicatorReview() {
     return false;
   }
   growthData().indicatorReviews.push({id, indicatorId: draft.indicatorId, points: draft.points,
-    noticed, reason, action, actionNodeId, projectId: project.id, date: domainDate()});
+    noticed, reason, action, actionNodeId, projectId: project.id, date: domainDate(), media: recordDraftBoards('indicator-review-boards')});
   domainEvent('indicator.review', id, '保存指标复盘并安排《' + action.slice(0, 30) + '》', {projectId: project.id, nodeId: actionNodeId});
   closeGrowthDialog('indicator-review');
   closeGrowthDialog('indicator-trends');

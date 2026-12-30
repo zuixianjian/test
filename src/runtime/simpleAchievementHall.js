@@ -139,7 +139,7 @@ function openManualAchievementModal(presetCategory=''){
     +'</div>'
     +growthInput('manual-ach-issuer','来源 / 颁发方 / 见证人（选填，如：学校竞赛、爸爸妈妈见证）','','text')
     +growthInput('manual-ach-desc','成就描述与收获（选填）','','textarea')
-    +'<div class="manual-ach-media-box"><label class="growth-field">照片、视频或录音物证（选填）</label>'
+    +'<div class="manual-ach-media-box"><label class="growth-field">照片、视频、录音或画板（选填）</label>'
     +'<div id="manual-ach-media-controls"></div><div id="manual-ach-media-list" class="manual-ach-media-list"></div></div>'
     +'<p id="manual-ach-error" class="batch-error" role="alert"></p>'
     +growthAction('🏆 保存到成就馆','submitManualAchievement()'));

@@ -18,7 +18,7 @@ const MIME = "application/vnd.infinite-whiteboard+json";
 export function registerCheckinWhiteboard(plugin: Plugin & { vaultStorage: VaultStorageAdapter; settings: YouthIslandPluginSettings; saveSettings(): Promise<void> }): void {
   const { app, vaultStorage } = plugin;
   const win = window as any;
-  const pending = new WeakMap<WorkspaceLeaf, { file: TFile; attach: (file: TFile) => Promise<void> }>();
+  const pending = new WeakMap<WorkspaceLeaf, { file: TFile; label: string; attach: (file: TFile) => Promise<void> }>();
   const boardHost = {
     manifest: plugin.manifest,
     settings: deepClone(plugin.settings.checkinWhiteboard || DEFAULT_SETTINGS),
@@ -42,6 +42,7 @@ export function registerCheckinWhiteboard(plugin: Plugin & { vaultStorage: Vault
     async onLoadFile(file: TFile): Promise<void> {
       const session = pending.get(this.leaf);
       this.attachCheckinBoard = session?.file === file ? session.attach : undefined;
+      this.attachCheckinLabel = session?.label;
       await super.onLoadFile(file);
     }
 
@@ -76,16 +77,16 @@ export function registerCheckinWhiteboard(plugin: Plugin & { vaultStorage: Vault
     });
   };
   win.__previewCheckinBoard = preview;
-  win.__openCheckinBoardEditor = async (attach: (media: object) => boolean) => {
+  win.__openCheckinBoardEditor = async (attach: (media: object) => boolean, label = "保存到打卡") => {
     const previous = app.workspace.activeLeaf;
     const file = await vaultStorage.createCheckinBoard(serializeBoard(emptyBoard()));
     const leaf = app.workspace.getLeaf("tab");
-    pending.set(leaf, { file, attach: async saved => {
+    pending.set(leaf, { file, label, attach: async saved => {
       if (saved !== file) throw new Error("当前画板已切换。");
       const original = await vaultStorage.readAttachment(saved.path);
       if (!attach({ id: saved.basename, path: saved.path, name: saved.name, type: "board", mime: MIME,
         size: original.byteLength, source: "drawing", uploadedAt: new Date().toISOString() })) {
-        throw new Error("打卡已关闭或过期。画板仍保存在知识库中。");
+        throw new Error("记录已关闭或过期。画板仍保存在知识库中。");
       }
       pending.delete(leaf);
       // Finish the upstream button handler before detaching its content.

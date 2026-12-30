@@ -116,6 +116,49 @@ export default async function({evaluate,send,designMode}){
   await choose(androidMedia+' [data-media-source="gallery-photo"]',[video]);await settled();
   check(await evaluate(`document.querySelectorAll('#manual-ach-media-list .manual-ach-media-chip').length===2`),'a photo-only Android input rejects a video without adding it to the draft');
   await evaluate(`window.closeGrowthDialog('manual-achievement-dialog');delete navigator.userAgent`);
+  const scopedDrawings=await evaluate(`(async()=>{
+    let index=0;
+    window.__openCheckinBoardEditor=async attach=>{
+      const id='scope-board-'+(++index);
+      return attach({id,path:'attachments/'+id+'.board',name:id+'.board',type:'board',source:'drawing'});
+    };
+    window.openGrowthObservation('world');
+    const observationPicker=document.querySelector('#growth-observation-dialog [data-checkin-drawing]');
+    await window.openCheckinDrawing('observation');
+    const observation=window.saveGrowthObservation();
+    window.closeGrowthDialog('growth-observation-detail');
+    window.openGrowthFollowup(observation.id);
+    await window.openCheckinDrawing('record','growth-followup-boards');
+    const followup=window.saveGrowthFollowup(observation.id);
+    window.closeGrowthDialog('growth-observation-detail');
+    window.openGrowthReview();
+    await window.openCheckinDrawing('record','growth-week-boards');
+    const week=window.saveGrowthWeekReview();
+    window.closeGrowthDialog('growth-week-bridge');
+    window.enterSecondaryWorkspace('note','specialized');
+    const journalPicker=!!document.querySelector('[data-picker-context="journal"] [data-checkin-drawing]');
+    const journalInput=document.getElementById('note-journal-textarea');
+    journalInput.value='画下今天的观察';
+    await window.openCheckinDrawing('journal');
+    window.saveNoteDailyEntry();
+    const journal=window.NOTE_STATE.historyEntries.find(entry=>entry.date===window.domainDate());
+    const s=window.getDomainState(),p=s.projects.find(item=>item.id==='phase-project'),today=window.domainDate();
+    const node=window.domainNode({id:'phase-drawing-mode',nodeType:'custom',title:'画图打卡',isCheckinNode:true,plannedDate:today,evidenceType:'drawing'},p);
+    s.nodesByProject[p.id].push(node);window.refreshDomainProjections();window.openDomainTask(node.id+'@'+today);
+    const picker=document.querySelector('#exec-popup-task-view [data-picker-context="execution"]');
+    const drawingOnly=!!picker.querySelector('[data-checkin-drawing]')&&!picker.querySelector('input[type=file]')&&!window.submitRealExecution();
+    await window.openCheckinDrawing('execution');
+    const submitted=window.submitRealExecution();
+    const record=s.records.find(item=>item.nodeId===node.id);
+    window.closeExecCardPopupView();
+    const history=window.currentHistoryEntries();
+    const archived=window.collectionMedia(history.filter(e=>e.id===week.id||e.id===observation.id));
+    delete window.__openCheckinBoardEditor;
+    return {observation:!!observationPicker&&observation.media[0].id,followup:followup.media[0].id,week:week.media[0].id,journal:journalPicker&&journal.media[0].id,journalText:journal.text,drawingOnly,submitted,record:record.media[0].id,archived:archived.length};
+  })()`);
+  check(scopedDrawings.observation==='scope-board-1'&&scopedDrawings.followup==='scope-board-2'&&scopedDrawings.week==='scope-board-3'&&scopedDrawings.archived===3,'observation, follow-up and weekly review retain their own drawings and share the original files');
+  check(scopedDrawings.journal==='scope-board-4'&&scopedDrawings.journalText==='画下今天的观察','a dated journal saves the drawing together with unsaved prose');
+  check(scopedDrawings.drawingOnly&&scopedDrawings.submitted&&scopedDrawings.record==='scope-board-5','drawing check-in mode requires a native board and submits through the ordinary validation flow');
   if(!designMode) {
     const actualEditor=await evaluate(`(async()=>{
       const proto=HTMLElement.prototype;

@@ -27,7 +27,7 @@ function projectWorkspaceActions(p,s){
 function openChildProjectActions(id){
   const p=scopedWorkspaceProjects().find(item=>item.id===id);if(!p)return false;
   growthDialog('child-project-actions','计划的其他操作','<h3>'+escapeIslandText(p.title)+'</h3><p>继续安排、暂停或收起来，都不会删除以前的记录。</p><div class="child-project-actions">'+projectWorkspaceActions(p,computeProjectProgressAndStatus(p))+
-    projectRowAction('寄信分享项目汇总','openProjectCompletionMail('+JSON.stringify(p.id)+')','',false,'mail')+'</div>');
+    projectRowAction('寄信分享项目汇总','openProjectCompletionMail('+JSON.stringify(p.id)+')','',false,'mail')+'</div>'+growthReadOnlyMedia((p.lifecycleHistory||[]).flatMap(event=>event.media||[])));
   document.querySelectorAll('#child-project-actions .project-row-action').forEach(button=>button.addEventListener('click',()=>closeGrowthDialog('child-project-actions')));return true;
 }
 function renderProjectWorkspace(){

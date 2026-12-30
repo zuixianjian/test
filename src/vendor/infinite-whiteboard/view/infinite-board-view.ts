@@ -116,6 +116,7 @@ export interface InfiniteBoardPluginHost {
 export class InfiniteBoardView extends FileView {
   private plugin: InfiniteBoardPluginHost;
   public attachCheckinBoard?: (file: TFile) => Promise<void>;
+  public attachCheckinLabel?: string;
   private readonly recoveryOwnerId = makeId("view");
   private readonly uiEvents = new Component();
   private data: BoardData = {
@@ -796,7 +797,7 @@ export class InfiniteBoardView extends FileView {
       this.registerBoardTitleRename();
       if (this.attachCheckinBoard) {
         const attach = this.attachCheckinBoard;
-        const attachButton = this.contentEl.createEl("button", { cls: "island-board-attach", text: "保存到打卡" });
+        const attachButton = this.contentEl.createEl("button", { cls: "island-board-attach", text: this.attachCheckinLabel ?? "保存到记录" });
         this.uiEvents.registerDomEvent(attachButton, "click", async () => {
           if (!this.editingAllowed || this.file !== file || !this.attachCheckinBoard || attachButton.disabled) return;
           this.settleInputForCommand();

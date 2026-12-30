@@ -13,6 +13,7 @@ export interface IndicatorReview {
   id: string; indicatorId: string; date: string; noticed: string; reason: string; action: string;
   projectId: string; actionNodeId: string;
   points: Array<{recordId: string; date: string; value: number; targetText: string; passed: boolean}>;
+  media?: Attachment[];
 }
 /** Presentation state stored with the aggregate, independent of execution facts and undo history. */
 export interface CanvasViewport { x: number; y: number; zoom: number; }
@@ -32,7 +33,7 @@ export interface DomainWorkNode {
   executionRecords: string[]; readCount: number; lastReadTime: string | null; achievementId: string | null;
   scheduleVersions?: Array<{effectiveFrom: string; plannedDate: string; frequency: "once" | "daily" | "weekdays" | "weekly"}>;
   cardPayload: {
-    description: string; plannedMinutes: number; evidenceType: "none" | "text" | "photo" | "video" | "audio";
+    description: string; plannedMinutes: number; evidenceType: "none" | "text" | "photo" | "video" | "audio" | "drawing";
     metrics: GoalMetric[];
     checklist: Array<{ id: string; title: string; required: boolean }>;
     improvementList: Array<{ id: string; actionItem: string; isChecked: boolean; derivedNodeId?: string }>;
@@ -41,6 +42,7 @@ export interface DomainWorkNode {
     inheritGoalMetrics?: boolean; indicatorReviewId?: string;
     derivedFrom?: { nodeId: string; recordId: string | null; actionId?: string; actionIds?: string[] };
     principleOrigin?: {id: string; revisionId: string};
+    resourceMedia?: Attachment[];
   };
 }
 export interface TaskInstance {
@@ -75,7 +77,7 @@ export interface GrowthObservation {
   event: string; sourceKind?: "observed" | "reported" | "guess" | "unsure" | "";
   feeling?: string; interpretation?: string; evidence?: string; alternative?: string;
   choice?: string; action?: string; media: Attachment[]; createdAt: string;
-  followups: Array<{id: string; date: string; createdAt: string; result: string; understanding: string; nextAction: string}>;
+  followups: Array<{id: string; date: string; createdAt: string; result: string; understanding: string; nextAction: string; media?: Attachment[]}>;
 }
 export interface ChildGrowthState {
   schemaVersion: 1; mode: "simple" | "guided" | "reflective";
@@ -85,7 +87,7 @@ export interface ChildGrowthState {
   weeklyReviews: Array<{id: string; weekStart: string; date: string; updatedAt: string;
     noticed: string; changed: string; next: string;
     sourceRefs: Array<{kind: "observation" | "record" | "journal" | "principle"; id: string; date: string}>;
-    versions: unknown[]}>;
+    versions: unknown[]; media?: Attachment[]}>;
 }
 export interface PersonalPrinciple {
   id: string; revisionId: string; date: string; createdAt: string; updatedAt: string;
@@ -96,12 +98,13 @@ export interface PersonalPrinciple {
   actionRefs: Array<{requestId: string; projectId: string; nodeId: string; principleRevisionId: string; createdAt: string}>;
   versions: Array<Record<string,unknown>>;
 }
-export interface InquiryFeedback {id: string; date: string; createdAt: string; status: "unresolved" | "improved" | "resolved" | "new_question" | "resting"; text: string;}
+export interface InquiryFeedback {id: string; date: string; createdAt: string; status: "unresolved" | "improved" | "resolved" | "new_question" | "resting"; text: string; media?: Attachment[];}
 export interface FamilyRepair {
   id: string; clauseId: string; familyVersion: number; actor?: "child" | "guardian" | "together";
   reason: string; date: string; remedyProjectId: string;
   repairStatus?: "planned" | "confirmed"; repairNote?: string; repairConfirmedAt?: string;
   repairConfirmedBy?: {child: boolean; guardian: boolean};
+  media?: Attachment[]; repairMedia?: Attachment[];
 }
 export interface DomainEvent {
   id: string; kind: string; sourceId: string | null; date: string; timestamp: string; text: string;
@@ -114,7 +117,7 @@ export type PortfolioMoment = "achieved" | "progress" | "trying" | "discovered" 
 export interface PortfolioNote {
   theme?: PortfolioTheme; moment?: PortfolioMoment; interest?: string; meaning?: string; favorite?: boolean; updatedAt?: string;
   versions?: Array<{theme?: PortfolioTheme; moment?: PortfolioMoment; interest?: string; meaning?: string; savedAt?: string}>;
-  reflections?: Array<{id: string; date: string; createdAt: string; noticed: string; next: string}>;
+  reflections?: Array<{id: string; date: string; createdAt: string; noticed: string; next: string; media?: Attachment[]}>;
 }
 export interface PortfolioCollection {
   id: string; date: string; title: string; desc: string; theme: PortfolioTheme; media: Attachment[]; createdAt: string;

@@ -265,7 +265,7 @@ function renderFamilyMailDraftMedia() {
   const box = document.getElementById('family-mail-draft-media');
   if (!box) return;
   const list = familyMailDraft?.media || [];
-  box.innerHTML = list.length ? list.map(m => '<span class="mail-attachment-pill"><button type="button" class="growth-button is-secondary" onclick="openDomainMedia(' + escapeIslandText(JSON.stringify(m.id)) + ')">📎 ' + escapeIslandText(m.name) + '</button><button type="button" class="mail-attachment-remove" onclick="removeFamilyMailDraftMedia(' + escapeIslandText(JSON.stringify(m.id)) + ')" aria-label="移除附件">✕</button></span>').join('') : '<p class="growth-muted">可以直接拍照、选图或录一段语音随邮件发给家长。</p>';
+  box.innerHTML = list.length ? list.map(m => '<span class="mail-attachment-pill"><button type="button" class="growth-button is-secondary" onclick="openDomainMedia(' + escapeIslandText(JSON.stringify(m.id)) + ')">📎 ' + escapeIslandText(m.name) + '</button><button type="button" class="mail-attachment-remove" onclick="removeFamilyMailDraftMedia(' + escapeIslandText(JSON.stringify(m.id)) + ')" aria-label="移除附件">✕</button></span>').join('') : '<p class="growth-muted">可以把照片、视频、录音或画板随邮件发给家长。</p>';
 }
 function removeFamilyMailDraftMedia(id) {
   if (!familyMailDraft) return;

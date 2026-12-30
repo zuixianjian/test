@@ -1,4 +1,4 @@
-import {domainId,domainDate,domainValidDate} from './domain.mjs';
+import { attachmentMarkdown,domainId,domainDate,domainValidDate} from './domain.mjs';
 
 export const portfolioThemes={learning:{label:'学习与方法',icon:'📚'},life:{label:'生活与自立',icon:'🌿'},interest:{label:'兴趣与创造',icon:'🎨'},health:{label:'运动与健康',icon:'🚲'},relationships:{label:'相处与责任',icon:'🤝'},discovery:{label:'探索与发现',icon:'🔎'},other:{label:'暂未分类',icon:'📌'}};
 export const portfolioMoments={achieved:'我做到了',progress:'我有进步',trying:'我愿意尝试',discovered:'我有新发现',remember:'值得记住'};
@@ -45,13 +45,13 @@ export function annotatePortfolio(achievements,state,keys,patch,at=new Date().to
   for(const key of unique){const old=p.notes[key]||{},versions=[...(old.versions||[])];if(['theme','moment','interest','meaning'].some(f=>changes[f]!==undefined&&changes[f]!==old[f])&&Object.keys(old).length)versions.push({theme:old.theme,moment:old.moment,interest:old.interest,meaning:old.meaning,savedAt:old.updatedAt});p.notes[key]={...old,...changes,versions,updatedAt:at};}
   return unique.length;
 }
-export function appendPortfolioReflection(achievements,state,key,noticed,next,at=new Date().toISOString()){
+export function appendPortfolioReflection(achievements,state,key,noticed,next,at=new Date().toISOString(),media=[]){
   noticed=String(noticed||'').trim();next=String(next||'').trim();
-  if(!noticed&&!next)throw Error('留下一个后来发现，或想继续尝试的事');
+  if(!noticed&&!next&&!media.length)throw Error('留下一个后来发现，或想继续尝试的事');
   if(noticed.length>1000||next.length>500)throw Error('后来发现最多1000字，下一步最多500字');
   const entry=portfolioEntries(achievements,state).find(e=>e.key===key);if(!entry)throw Error('这条收藏已不存在');
   const p=achievements.portfolio=normalizePortfolio(achievements.portfolio),note=p.notes[key]||{};
-  const reflection={id:domainId('reflection'),date:domainDate(),createdAt:at,noticed,next};p.notes[key]={...note,updatedAt:at,reflections:[...(note.reflections||[]),reflection]};return reflection;
+  const reflection={id:domainId('reflection'),date:domainDate(),createdAt:at,noticed,next,media};p.notes[key]={...note,updatedAt:at,reflections:[...(note.reflections||[]),reflection]};return reflection;
 }
 export function revisePortfolioMemory(achievements,id,patch,at=new Date().toISOString()){
   const item=(achievements.accidentalItems||[]).find(i=>i.id===id);if(!item)throw Error('只能修改自己录入的生活收藏');
@@ -71,5 +71,5 @@ export function portfolioExportEntry(entry){
   return {key:entry.key,kind:entry.kind==='collection'?'collection':entry.kind,id:entry.id,date:entry.date,title:entry.title,topic:entry.theme,body:[entry.description,entry.meaning,...entry.reflections.flatMap(r=>[r.noticed,r.next])].filter(Boolean).join('\n'),status:entry.status,data};
 }
 export function portfolioMarkdown(achievements,state={}){
-  return '# 我的成长收藏\n\n这里保存已发生的经历和本人写下的理解，不作排名或能力评分。\n\n'+portfolioEntries(achievements,state).map(e=>'## '+e.date+' · '+e.title+'\n\n'+portfolioThemes[e.theme].label+' · '+portfolioMoments[e.moment]+' · '+(e.status==='passed'?'有已验收来源':e.status==='attempted'?'一次真实尝试，未达标':e.status==='manual'?'手动录入荣誉档案':e.kind==='achievement'?'历史成果档案':'本人收藏的经历')+'\n\n'+e.description+'\n\n我想记住：'+(e.meaning||'未填写')+'\n\n兴趣：'+(e.interest||'未标记')+'\n\n来源：'+JSON.stringify(e.sourceRef||{sourceRecordId:e.sourceRecordId,sourceProjectId:e.sourceProjectId,sourceNodeId:e.sourceNodeId})+'\n\n'+e.reflections.map(r=>'### '+r.date+' 后来的发现\n\n'+r.noticed+'\n\n接下来：'+r.next).join('\n\n')+'\n\n'+e.media.map(m=>m.path?'![['+m.path+']]':'').join('\n')+'\n\n<!-- portfolio-key: '+e.key+' -->').join('\n\n---\n\n');
+  return '# 我的成长收藏\n\n这里保存已发生的经历和本人写下的理解，不作排名或能力评分。\n\n'+portfolioEntries(achievements,state).map(e=>'## '+e.date+' · '+e.title+'\n\n'+portfolioThemes[e.theme].label+' · '+portfolioMoments[e.moment]+' · '+(e.status==='passed'?'有已验收来源':e.status==='attempted'?'一次真实尝试，未达标':e.status==='manual'?'手动录入荣誉档案':e.kind==='achievement'?'历史成果档案':'本人收藏的经历')+'\n\n'+e.description+'\n\n我想记住：'+(e.meaning||'未填写')+'\n\n兴趣：'+(e.interest||'未标记')+'\n\n来源：'+JSON.stringify(e.sourceRef||{sourceRecordId:e.sourceRecordId,sourceProjectId:e.sourceProjectId,sourceNodeId:e.sourceNodeId})+'\n\n'+e.reflections.map(r=>'### '+r.date+' 后来的发现\n\n'+r.noticed+'\n\n接下来：'+r.next+'\n\n'+(r.media||[]).map(attachmentMarkdown).join('\n')).join('\n\n')+'\n\n'+e.media.map(attachmentMarkdown).join('\n')+'\n\n<!-- portfolio-key: '+e.key+' -->').join('\n\n---\n\n');
 }
