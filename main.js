@@ -1266,7 +1266,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.13 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.14 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -15445,6 +15445,17 @@ function bootPrototypeRuntime() {
     function isBoxElement2(element) {
       return element.type !== "stroke";
     }
+    function isLineLikeShape2(element) {
+      return element.type === "shape" && (element.kind === "line" || element.kind === "arrow");
+    }
+    function boxLocalToWorld2(box, point) {
+      const centerX = box.x + box.width / 2;
+      const centerY = box.y + box.height / 2;
+      const radians = box.rotation * Math.PI / 180;
+      const dx = point.x - centerX;
+      const dy = point.y - centerY;
+      return { x: centerX + dx * Math.cos(radians) - dy * Math.sin(radians), y: centerY + dx * Math.sin(radians) + dy * Math.cos(radians) };
+    }
     function boxCorners2(box) {
       const centerX = box.x + box.width / 2;
       const centerY = box.y + box.height / 2;
@@ -15499,6 +15510,59 @@ function bootPrototypeRuntime() {
         }
       }
       return result;
+    }
+    function pointInBounds2(point, bounds, tolerance = 0) {
+      return point.x >= bounds.minX - tolerance && point.x <= bounds.maxX + tolerance && point.y >= bounds.minY - tolerance && point.y <= bounds.maxY + tolerance;
+    }
+    function distanceToSegment2(point, start, end) {
+      const dx = end.x - start.x;
+      const dy = end.y - start.y;
+      if (dx === 0 && dy === 0)
+        return Math.hypot(point.x - start.x, point.y - start.y);
+      const t22 = Math.max(0, Math.min(1, ((point.x - start.x) * dx + (point.y - start.y) * dy) / (dx * dx + dy * dy)));
+      return Math.hypot(point.x - (start.x + t22 * dx), point.y - (start.y + t22 * dy));
+    }
+    function hitTestElement2(element, point, tolerance, polyline) {
+      if (polyline && polyline.length >= 2) {
+        const polylineBounds = pointBounds2(polyline);
+        if (!polylineBounds)
+          return false;
+        const strokeHalf = element.type === "shape" ? element.strokeWidth / 2 : 0;
+        const hitTol = Math.max(10, strokeHalf + tolerance);
+        return pointInBounds2(point, polylineBounds, hitTol) && distanceToPolyline2(point, polyline) <= hitTol;
+      }
+      if (!pointInBounds2(point, elementBounds2(element), Math.max(tolerance, isLineLikeShape2(element) ? 10 : 0)))
+        return false;
+      if (isLineLikeShape2(element)) {
+        const start = boxLocalToWorld2(element, { x: element.x, y: element.y + element.height / 2 });
+        const end = boxLocalToWorld2(element, { x: element.x + element.width, y: element.y + element.height / 2 });
+        const hitTol = Math.max(10, element.strokeWidth / 2 + tolerance);
+        return distanceToSegment2(point, start, end) <= hitTol;
+      }
+      if (isBoxElement2(element)) {
+        const centerX = element.x + element.width / 2;
+        const centerY = element.y + element.height / 2;
+        const radians = -element.rotation * Math.PI / 180;
+        const dx = point.x - centerX;
+        const dy = point.y - centerY;
+        const local = { x: centerX + dx * Math.cos(radians) - dy * Math.sin(radians), y: centerY + dx * Math.sin(radians) + dy * Math.cos(radians) };
+        return pointInBounds2(local, { minX: element.x, minY: element.y, maxX: element.x + element.width, maxY: element.y + element.height }, tolerance);
+      }
+      const radius = (element.brush?.size ?? element.size) / 2 + tolerance;
+      if (element.points.length === 1)
+        return Math.hypot(point.x - element.points[0].x, point.y - element.points[0].y) <= radius;
+      for (let index = 0; index < element.points.length - 1; index++) {
+        if (distanceToSegment2(point, element.points[index], element.points[index + 1]) <= radius)
+          return true;
+      }
+      return false;
+    }
+    function distanceToPolyline2(point, points) {
+      let best = Infinity;
+      for (let index = 0; index < points.length - 1; index++) {
+        best = Math.min(best, distanceToSegment2(point, points[index], points[index + 1]));
+      }
+      return best;
     }
     function polylineMidpoint2(points) {
       if (points.length === 0)
@@ -17407,6 +17471,7 @@ function bootPrototypeRuntime() {
       const paths = /* @__PURE__ */ new Map();
       const images = /* @__PURE__ */ new Map();
       const notes = /* @__PURE__ */ new Map();
+      const noteCards = board.elements.filter((item) => item.type === "note").reverse();
       const pointers = /* @__PURE__ */ new Map();
       let camera = { ...board.camera }, frame = 0, disposed = false;
       const canvas = document.createElement("canvas");
@@ -17415,6 +17480,7 @@ function bootPrototypeRuntime() {
       if (!ctx)
         throw new Error("\u5F53\u524D\u8BBE\u5907\u65E0\u6CD5\u663E\u793A\u753B\u5E03\u3002");
       const controls = document.createElement("div");
+      const surface = document.createElement("div");
       controls.className = "island-board-reader-controls";
       const output = document.createElement("output");
       output.setAttribute("aria-label", "\u7F29\u653E\u6BD4\u4F8B");
@@ -17428,7 +17494,55 @@ function bootPrototypeRuntime() {
       const zoomCenter = (factor) => zoom({ x: canvas.clientWidth / 2, y: canvas.clientHeight / 2 }, factor);
       controls.append(button("\u7F29\u5C0F", () => zoomCenter(0.8)), output, button("\u653E\u5927", () => zoomCenter(1.25)), button("\u9002\u5408\u5185\u5BB9", fit));
       host.classList.add("island-board-reader");
-      host.replaceChildren(canvas, controls);
+      surface.append(canvas, controls);
+      host.replaceChildren(surface);
+      let noteRead;
+      const noteAt = ({ x, y }) => {
+        const world = { x: (x - camera.x) / camera.zoom, y: (y - camera.y) / camera.zoom };
+        return noteCards.find((card) => hitTestElement2(card, world, 4 / camera.zoom));
+      };
+      const openNote = (path, title = path.split("/").at(-1)?.replace(/\.md$/i, "") || path) => {
+        if (!resources.renderNote || noteRead)
+          return;
+        const controller = new AbortController();
+        noteRead = controller;
+        const panel = document.createElement("section");
+        panel.className = "island-board-note";
+        const header = document.createElement("div");
+        header.className = "island-board-note-header";
+        const heading = document.createElement("h3");
+        heading.textContent = notes.get(path)?.title || title;
+        const close = () => {
+          controller.abort();
+          noteRead = void 0;
+          panel.remove();
+          surface.hidden = false;
+          canvas.focus({ preventScroll: true });
+          repaint();
+        };
+        const back = button("\u8FD4\u56DE\u753B\u677F", close);
+        back.className = "growth-button growth-secondary";
+        header.append(back, heading);
+        const body = document.createElement("div");
+        body.className = "island-board-note-body markdown-rendered";
+        body.textContent = "\u6B63\u5728\u8BFB\u53D6\u7B14\u8BB0\u2026";
+        panel.append(header, body);
+        panel.addEventListener("keydown", (event) => {
+          if (event.key === "Escape") {
+            event.stopPropagation();
+            event.preventDefault();
+            close();
+          }
+        });
+        surface.hidden = true;
+        host.append(panel);
+        back.focus({ preventScroll: true });
+        void resources.renderNote(path, body, controller.signal).catch(() => {
+          if (!controller.signal.aborted)
+            body.textContent = "\u7B14\u8BB0\u65E0\u6CD5\u8BFB\u53D6\uFF0C\u8BF7\u786E\u8BA4\u539F\u7B14\u8BB0\u4ECD\u5728\u77E5\u8BC6\u5E93\u4E2D\u3002";
+        });
+      };
+      canvas.tabIndex = -1;
       const draw2 = () => {
         frame = 0;
         const width = canvas.clientWidth, height = canvas.clientHeight;
@@ -17482,17 +17596,28 @@ function bootPrototypeRuntime() {
         const rect = canvas.getBoundingClientRect();
         return { x: event.clientX - rect.left, y: event.clientY - rect.top };
       };
+      const tapDistance = 8;
+      let tap;
       canvas.onpointerdown = (event) => {
         if (event.button !== 0 || pointers.size >= 2)
           return;
         canvas.setPointerCapture(event.pointerId);
-        pointers.set(event.pointerId, point(event));
+        const origin = point(event);
+        tap = pointers.size === 0 ? { pointerId: event.pointerId, origin } : void 0;
+        pointers.set(event.pointerId, origin);
       };
       canvas.onpointermove = (event) => {
         const previous = pointers.get(event.pointerId);
-        if (!previous)
-          return;
         const next = point(event);
+        if (!previous) {
+          canvas.style.cursor = resources.renderNote && noteAt(next) ? "pointer" : "";
+          return;
+        }
+        if (tap?.pointerId === event.pointerId) {
+          if (Math.hypot(next.x - tap.origin.x, next.y - tap.origin.y) <= tapDistance)
+            return;
+          tap = void 0;
+        }
         const other = [...pointers.entries()].find(([id]) => id !== event.pointerId)?.[1];
         if (other) {
           const factor = Math.hypot(next.x - other.x, next.y - other.y) / Math.max(1, Math.hypot(previous.x - other.x, previous.y - other.y));
@@ -17503,8 +17628,23 @@ function bootPrototypeRuntime() {
         pointers.set(event.pointerId, next);
         repaint();
       };
-      canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = (event) => {
+      const end = (event) => {
         pointers.delete(event.pointerId);
+        const start = tap?.pointerId === event.pointerId ? tap.origin : void 0;
+        if (start)
+          tap = void 0;
+        if (!start || event.type !== "pointerup")
+          return;
+        const end2 = point(event);
+        if (Math.hypot(end2.x - start.x, end2.y - start.y) > tapDistance)
+          return;
+        const card = noteAt(start);
+        if (card && noteAt(end2)?.id === card.id)
+          openNote(card.path, card.title);
+      };
+      canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = end;
+      canvas.onpointerleave = () => {
+        canvas.style.cursor = "";
       };
       canvas.addEventListener("wheel", (event) => {
         event.preventDefault();
@@ -17532,6 +17672,7 @@ function bootPrototypeRuntime() {
       }
       return () => {
         disposed = true;
+        noteRead?.abort();
         observer.disconnect();
         cancelAnimationFrame2(frame);
         for (const image of images.values()) {
@@ -44324,8 +44465,10 @@ function bindRangeDrag(input) {
     input.removeEventListener("lostpointercapture", end);
   };
 }
-function bindPhoneGestures(canvas, update, onPointer) {
+function bindDirectTouchGestures(canvas, update, onPointer, enabled) {
   const touch = (event) => {
+    if (!enabled())
+      return;
     const rect = canvas.getBoundingClientRect();
     const points = Array.from(event.touches).filter((t2) => t2.target === canvas && t2.touchType !== "stylus").map((t2) => ({ id: t2.identifier, x: t2.clientX - rect.left, y: t2.clientY - rect.top }));
     if (event.cancelable && Array.from(event.changedTouches).some((t2) => t2.target === canvas && t2.touchType !== "stylus"))
@@ -44333,7 +44476,7 @@ function bindPhoneGestures(canvas, update, onPointer) {
     update(points, event.type === "touchmove");
   };
   const pointer = (event) => {
-    if (event.pointerType === "touch") {
+    if (event.pointerType === "touch" && enabled()) {
       onPointer(event);
       event.stopImmediatePropagation();
     }
@@ -53781,19 +53924,18 @@ function buildBoardUi(host) {
   };
   host.uiEvents.registerDomEvent(canvas, "pointerdown", dismissSettings, { capture: true, passive: true });
   host.uiEvents.registerDomEvent(canvas, "touchstart", dismissSettings, { passive: true });
-  if (import_obsidian24.Platform.isPhone) {
-    let readerTap = null;
-    let lastReaderTap = null;
-    host.uiEvents.register(bindPhoneGestures(canvas, (points, moving) => {
+  if (import_obsidian24.Platform.isPhone || import_obsidian24.Platform.isMobile && !import_obsidian24.Platform.isIosApp) {
+    const fingerDraws = () => import_obsidian24.Platform.isPhone ? host.isPhoneAnnotateMode() && supportsPhoneFingerDrawing(host.getTool()) : host.getTool() !== "select" && supportsPhoneFingerDrawing(host.getTool());
+    let pinching = false;
+    let activeFingerGesture = false;
+    host.uiEvents.register(bindDirectTouchGestures(canvas, (points, moving) => {
       if (!host.isEditingAllowed())
         return;
-      if (points.length >= 2)
-        host.cancelCanvasLongPress();
+      activeFingerGesture = points.length > 0;
       if (host.isPenActive())
         return;
-      if (host.isPhoneFingerActive()) {
-        if (points.length < 2)
-          return;
+      if (points.length >= 2) {
+        pinching = true;
         host.cancelPhoneFingerInput();
       }
       const touchPointers = host.getTouchPointers();
@@ -53801,15 +53943,24 @@ function buildBoardUi(host) {
       touchPointers.clear();
       for (const point of points)
         touchPointers.set(point.id, { x: point.x, y: point.y });
-      if (moving && sameContacts)
+      const moveCamera = fingerDraws() ? points.length >= 2 : !host.isPhoneFingerActive();
+      if (moving && sameContacts && moveCamera)
         host.updateTouchGesture();
       else
         host.resetTouchGesture();
+      if (points.length === 0) {
+        pinching = false;
+        host.onInputSettled?.();
+      }
     }, (event) => {
-      if (!host.isPhoneAnnotateMode())
+      if (pinching || host.isPenActive() || import_obsidian24.Platform.isPhone && !host.isPhoneAnnotateMode())
         return;
       host.onPhoneFingerPointer(event);
-    }));
+    }, () => import_obsidian24.Platform.isPhone || fingerDraws() || activeFingerGesture));
+  }
+  if (import_obsidian24.Platform.isPhone) {
+    let readerTap = null;
+    let lastReaderTap = null;
     host.uiEvents.registerDomEvent(canvas, "touchstart", (event) => {
       if (host.isPhoneAnnotateMode()) {
         readerTap = null;
@@ -53872,6 +54023,8 @@ function buildBoardUi(host) {
   host.uiEvents.registerDomEvent(canvas, "pointerdown", (event) => {
     if (!host.isEditingAllowed())
       return;
+    if (import_obsidian24.Platform.isMobile && !import_obsidian24.Platform.isIosApp && event.pointerType === "pen")
+      host.cancelPhoneFingerInput();
     if (import_obsidian24.Platform.isTablet && !import_obsidian24.Platform.isPhone && event.pointerType === "touch" && !host.isPenActive() && host.getTool() === "select") {
       if (host.getTouchPointers().size > 0 || tabletFingerTap) {
         tabletFingerTap = null;
@@ -56351,7 +56504,9 @@ var InfiniteBoardEditor = class extends import_obsidian27.Component {
     this.selection = new SelectionController();
     this.spatialIndex = new ElementSpatialIndex();
     setHostLocaleReader(() => obsidian.getLanguage?.());
-    this.tool = plugin.settings.activeTool;
+    const tool = plugin.settings.activeTool;
+    const isBrush = tool === "ballpoint" || tool === "pen" || tool === "highlighter";
+    this.tool = host.startInAnnotateMode && !isBrush ? "pen" : tool;
     this.boardAssets = new BoardAssetCoordinator({
       resourceUrl: (path) => {
         const file = this.app.vault.getAbstractFileByPath(path);
@@ -57980,6 +58135,8 @@ var InfiniteBoardEditor = class extends import_obsidian27.Component {
         this.cancelSelection();
       this.finishActiveInput(transition.persistFinishedInput);
     }
+    if (previousTool !== tool)
+      this.phoneFingerController.reset();
     if (transition.clearSelection) {
       this.textEditorOverlay?.commitAndClose();
       if (this.selection.selectedIds.size > 0 || this.selection.activePointerId !== null) {
@@ -59932,6 +60089,7 @@ function mountBoardReader(host, raw, resources = {}) {
   const paths = /* @__PURE__ */ new Map();
   const images = /* @__PURE__ */ new Map();
   const notes = /* @__PURE__ */ new Map();
+  const noteCards = board.elements.filter((item) => item.type === "note").reverse();
   const pointers = /* @__PURE__ */ new Map();
   let camera = { ...board.camera }, frame = 0, disposed = false;
   const canvas = document.createElement("canvas");
@@ -59940,6 +60098,7 @@ function mountBoardReader(host, raw, resources = {}) {
   if (!ctx)
     throw new Error("\u5F53\u524D\u8BBE\u5907\u65E0\u6CD5\u663E\u793A\u753B\u5E03\u3002");
   const controls = document.createElement("div");
+  const surface = document.createElement("div");
   controls.className = "island-board-reader-controls";
   const output = document.createElement("output");
   output.setAttribute("aria-label", "\u7F29\u653E\u6BD4\u4F8B");
@@ -59953,7 +60112,55 @@ function mountBoardReader(host, raw, resources = {}) {
   const zoomCenter = (factor) => zoom({ x: canvas.clientWidth / 2, y: canvas.clientHeight / 2 }, factor);
   controls.append(button("\u7F29\u5C0F", () => zoomCenter(0.8)), output, button("\u653E\u5927", () => zoomCenter(1.25)), button("\u9002\u5408\u5185\u5BB9", fit));
   host.classList.add("island-board-reader");
-  host.replaceChildren(canvas, controls);
+  surface.append(canvas, controls);
+  host.replaceChildren(surface);
+  let noteRead;
+  const noteAt = ({ x, y }) => {
+    const world = { x: (x - camera.x) / camera.zoom, y: (y - camera.y) / camera.zoom };
+    return noteCards.find((card) => hitTestElement(card, world, 4 / camera.zoom));
+  };
+  const openNote = (path, title = path.split("/").at(-1)?.replace(/\.md$/i, "") || path) => {
+    if (!resources.renderNote || noteRead)
+      return;
+    const controller = new AbortController();
+    noteRead = controller;
+    const panel = document.createElement("section");
+    panel.className = "island-board-note";
+    const header = document.createElement("div");
+    header.className = "island-board-note-header";
+    const heading = document.createElement("h3");
+    heading.textContent = notes.get(path)?.title || title;
+    const close = () => {
+      controller.abort();
+      noteRead = void 0;
+      panel.remove();
+      surface.hidden = false;
+      canvas.focus({ preventScroll: true });
+      repaint();
+    };
+    const back = button("\u8FD4\u56DE\u753B\u677F", close);
+    back.className = "growth-button growth-secondary";
+    header.append(back, heading);
+    const body = document.createElement("div");
+    body.className = "island-board-note-body markdown-rendered";
+    body.textContent = "\u6B63\u5728\u8BFB\u53D6\u7B14\u8BB0\u2026";
+    panel.append(header, body);
+    panel.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        event.preventDefault();
+        close();
+      }
+    });
+    surface.hidden = true;
+    host.append(panel);
+    back.focus({ preventScroll: true });
+    void resources.renderNote(path, body, controller.signal).catch(() => {
+      if (!controller.signal.aborted)
+        body.textContent = "\u7B14\u8BB0\u65E0\u6CD5\u8BFB\u53D6\uFF0C\u8BF7\u786E\u8BA4\u539F\u7B14\u8BB0\u4ECD\u5728\u77E5\u8BC6\u5E93\u4E2D\u3002";
+    });
+  };
+  canvas.tabIndex = -1;
   const draw2 = () => {
     frame = 0;
     const width = canvas.clientWidth, height = canvas.clientHeight;
@@ -60013,17 +60220,28 @@ function mountBoardReader(host, raw, resources = {}) {
     const rect = canvas.getBoundingClientRect();
     return { x: event.clientX - rect.left, y: event.clientY - rect.top };
   };
+  const tapDistance = 8;
+  let tap;
   canvas.onpointerdown = (event) => {
     if (event.button !== 0 || pointers.size >= 2)
       return;
     canvas.setPointerCapture(event.pointerId);
-    pointers.set(event.pointerId, point(event));
+    const origin = point(event);
+    tap = pointers.size === 0 ? { pointerId: event.pointerId, origin } : void 0;
+    pointers.set(event.pointerId, origin);
   };
   canvas.onpointermove = (event) => {
     const previous = pointers.get(event.pointerId);
-    if (!previous)
-      return;
     const next = point(event);
+    if (!previous) {
+      canvas.style.cursor = resources.renderNote && noteAt(next) ? "pointer" : "";
+      return;
+    }
+    if (tap?.pointerId === event.pointerId) {
+      if (Math.hypot(next.x - tap.origin.x, next.y - tap.origin.y) <= tapDistance)
+        return;
+      tap = void 0;
+    }
     const other = [...pointers.entries()].find(([id]) => id !== event.pointerId)?.[1];
     if (other) {
       const factor = Math.hypot(next.x - other.x, next.y - other.y) / Math.max(1, Math.hypot(previous.x - other.x, previous.y - other.y));
@@ -60034,8 +60252,23 @@ function mountBoardReader(host, raw, resources = {}) {
     pointers.set(event.pointerId, next);
     repaint();
   };
-  canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = (event) => {
+  const end = (event) => {
     pointers.delete(event.pointerId);
+    const start = tap?.pointerId === event.pointerId ? tap.origin : void 0;
+    if (start)
+      tap = void 0;
+    if (!start || event.type !== "pointerup")
+      return;
+    const end2 = point(event);
+    if (Math.hypot(end2.x - start.x, end2.y - start.y) > tapDistance)
+      return;
+    const card = noteAt(start);
+    if (card && noteAt(end2)?.id === card.id)
+      openNote(card.path, card.title);
+  };
+  canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = end;
+  canvas.onpointerleave = () => {
+    canvas.style.cursor = "";
   };
   canvas.addEventListener("wheel", (event) => {
     event.preventDefault();
@@ -60063,6 +60296,7 @@ function mountBoardReader(host, raw, resources = {}) {
   }
   return () => {
     disposed = true;
+    noteRead?.abort();
     observer.disconnect();
     cancelAnimationFrame(frame);
     for (const image of images.values()) {
@@ -60159,6 +60393,21 @@ function registerCheckinWhiteboard(plugin) {
         if (!(file instanceof import_obsidian28.TFile) || file.extension !== "md")
           return void 0;
         return { title: file.basename, excerpt: buildNoteExcerpt(await app.vault.cachedRead(file)), missing: false };
+      },
+      renderNote: async (source, content, signal) => {
+        const file = app.vault.getAbstractFileByPath(source);
+        if (!(file instanceof import_obsidian28.TFile) || file.extension !== "md")
+          throw new Error("\u7B14\u8BB0\u5DF2\u79FB\u52A8\u6216\u5220\u9664\u3002");
+        const markdown = await app.vault.cachedRead(file);
+        if (signal.aborted)
+          return;
+        const child = new import_obsidian28.MarkdownRenderChild(content);
+        child.load();
+        signal.addEventListener("abort", () => child.unload(), { once: true });
+        content.replaceChildren();
+        await import_obsidian28.MarkdownRenderer.render(app, markdown, content, file.path, child);
+        for (const input of content.querySelectorAll("input"))
+          input.disabled = true;
       }
     });
   };

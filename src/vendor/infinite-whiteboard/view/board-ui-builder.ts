@@ -11,7 +11,7 @@ import { PaperMenuPanel } from "../ui/paper-menu-panel";
 import { InsertMenuPanel } from "../ui/insert-menu-panel";
 import { PhoneAnnotateBar } from "../ui/phone-annotate-bar";
 import { ShapePaletteBar } from "../ui/shape-palette-bar";
-import { bindPhoneGestures } from "../ui/touch-controls";
+import { bindDirectTouchGestures, supportsPhoneFingerDrawing } from "../ui/touch-controls";
 
 export interface BoardUiRefs {
   toolbarUi: CreativeToolbarView;
@@ -506,27 +506,39 @@ export function buildBoardUi(host: BoardUiHost): BoardUiRefs {
   };
   host.uiEvents.registerDomEvent(canvas, "pointerdown", dismissSettings, { capture: true, passive: true });
   host.uiEvents.registerDomEvent(canvas, "touchstart", dismissSettings, { passive: true });
-  if (Platform.isPhone) {
-    let readerTap: { id: number; x: number; y: number; time: number; moved: boolean } | null = null;
-    let lastReaderTap: { x: number; y: number; time: number } | null = null;
-    host.uiEvents.register(bindPhoneGestures(canvas, (points, moving) => {
+  if (Platform.isPhone || (Platform.isMobile && !Platform.isIosApp)) {
+    const fingerDraws = () => Platform.isPhone
+      ? host.isPhoneAnnotateMode() && supportsPhoneFingerDrawing(host.getTool())
+      : host.getTool() !== "select" && supportsPhoneFingerDrawing(host.getTool());
+    let pinching = false;
+    let activeFingerGesture = false;
+    host.uiEvents.register(bindDirectTouchGestures(canvas, (points, moving) => {
       if (!host.isEditingAllowed()) return;
-      if (points.length >= 2) host.cancelCanvasLongPress();
+      activeFingerGesture = points.length > 0;
       if (host.isPenActive()) return;
-      if (host.isPhoneFingerActive()) {
-        if (points.length < 2) return;
+      if (points.length >= 2) {
+        pinching = true;
         host.cancelPhoneFingerInput();
       }
       const touchPointers = host.getTouchPointers();
       const sameContacts = points.length === touchPointers.size && points.every((point) => touchPointers.has(point.id));
       touchPointers.clear();
       for (const point of points) touchPointers.set(point.id, { x: point.x, y: point.y });
-      if (moving && sameContacts) host.updateTouchGesture();
+      const moveCamera = fingerDraws() ? points.length >= 2 : !host.isPhoneFingerActive();
+      if (moving && sameContacts && moveCamera) host.updateTouchGesture();
       else host.resetTouchGesture();
+      if (points.length === 0) {
+        pinching = false;
+        host.onInputSettled?.();
+      }
     }, (event) => {
-      if (!host.isPhoneAnnotateMode()) return;
+      if (pinching || host.isPenActive() || (Platform.isPhone && !host.isPhoneAnnotateMode())) return;
       host.onPhoneFingerPointer(event);
-    }));
+    }, () => Platform.isPhone || fingerDraws() || activeFingerGesture));
+  }
+  if (Platform.isPhone) {
+    let readerTap: { id: number; x: number; y: number; time: number; moved: boolean } | null = null;
+    let lastReaderTap: { x: number; y: number; time: number } | null = null;
     host.uiEvents.registerDomEvent(canvas, "touchstart", (event) => {
       if (host.isPhoneAnnotateMode()) { readerTap = null; return; }
       if (event.touches.length !== 1) { readerTap = null; return; }
@@ -578,6 +590,7 @@ export function buildBoardUi(host: BoardUiHost): BoardUiRefs {
 
   host.uiEvents.registerDomEvent(canvas, "pointerdown", (event) => {
     if (!host.isEditingAllowed()) return;
+    if (Platform.isMobile && !Platform.isIosApp && event.pointerType === "pen") host.cancelPhoneFingerInput();
     if (Platform.isTablet && !Platform.isPhone && event.pointerType === "touch" && !host.isPenActive() && host.getTool() === "select") {
       if (host.getTouchPointers().size > 0 || tabletFingerTap) {
         tabletFingerTap = null;

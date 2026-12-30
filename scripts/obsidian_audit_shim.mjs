@@ -17,6 +17,9 @@ export class Component {
 export class Modal {constructor(app){this.app=app;}}
 export class FuzzySuggestModal extends Modal {}
 export class MarkdownRenderChild extends Component {}
+export class MarkdownRenderer {
+ static async render(_app,text,target,path){target.textContent=text;target.dataset.renderedSource=path;}
+}
 export class TFolder {}
 export class PluginSettingTab {constructor(app,plugin){this.app=app;this.plugin=plugin;this.containerEl=document.createElement('section');document.body.append(this.containerEl);}}
 export class Setting {

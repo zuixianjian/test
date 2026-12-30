@@ -97,10 +97,17 @@
 }
 .checkin-board-reader-modal { z-index:30500!important; }
 .checkin-board-reader-modal .growth-sheet { width:min(1050px,100%); }
+.checkin-board-reader-modal .growth-sheet>header h2 { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+.checkin-board-reader-modal .growth-sheet>header button { flex:none; white-space:nowrap; }
 .checkin-board-reader-modal .growth-sheet-body { padding:0; }
 .island-board-reader { position:relative; min-height:0; }
 .island-board-reader canvas { display:block; width:100%; height:clamp(150px,58dvh,620px); touch-action:none; cursor:grab; }
 .island-board-reader canvas:active { cursor:grabbing; }
 .island-board-reader-controls { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:8px; padding:8px; }
 .island-board-reader-controls button { min-height:40px; }
+.island-board-note { min-width:0; }
+.island-board-note-header { display:flex; align-items:center; gap:12px; padding:10px 14px; border-bottom:1px solid #e2e5d7; }
+.island-board-note-header button { min-height:44px; flex:none; margin:0; white-space:nowrap; }
+.island-board-note-header h3 { margin:0; min-width:0; overflow-wrap:anywhere; }
+.island-board-note-body { max-height:min(58dvh,620px); overflow:auto; padding:12px 16px; touch-action:pan-y; overscroll-behavior:contain; overflow-wrap:anywhere; }
 @media(max-height:480px) { .checkin-drawing-modal .growth-sheet { height:calc(100dvh - 12px); } }

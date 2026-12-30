@@ -52,10 +52,16 @@ export function bindRangeDrag(input: HTMLInputElement): () => void {
 
 export interface FingerPoint { id: number; x: number; y: number }
 
-/** Phone-only direct-touch camera input. It does not classify fingers by
+/** Direct-touch camera input. It does not classify fingers by
  * pressure/contact size, nor run alongside the touch-pointer camera path. */
-export function bindPhoneGestures(canvas: HTMLCanvasElement, update: (points: FingerPoint[], moving: boolean) => void, onPointer: (event: PointerEvent) => void): () => void {
+export function bindDirectTouchGestures(
+  canvas: HTMLCanvasElement,
+  update: (points: FingerPoint[], moving: boolean) => void,
+  onPointer: (event: PointerEvent) => void,
+  enabled: () => boolean
+): () => void {
   const touch = (event: TouchEvent): void => {
+    if (!enabled()) return;
     const rect = canvas.getBoundingClientRect();
     const points = Array.from(event.touches)
       .filter(t => t.target === canvas && (t as Touch & { touchType?: string }).touchType !== "stylus")
@@ -64,7 +70,7 @@ export function bindPhoneGestures(canvas: HTMLCanvasElement, update: (points: Fi
     update(points, event.type === "touchmove");
   };
   const pointer = (event: PointerEvent): void => {
-    if (event.pointerType === "touch") {
+    if (event.pointerType === "touch" && enabled()) {
       onPointer(event);
       event.stopImmediatePropagation();
     }

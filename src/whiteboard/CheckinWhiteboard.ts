@@ -1,4 +1,4 @@
-import { FileView, Notice, Plugin, TFile, WorkspaceLeaf, getLanguage, MarkdownRenderChild, setIcon } from "obsidian";
+import { FileView, Notice, Plugin, TFile, WorkspaceLeaf, getLanguage, MarkdownRenderChild, MarkdownRenderer, setIcon } from "obsidian";
 import { InFlightAssetRegistry } from "../vendor/infinite-whiteboard/assets/in-flight-asset-registry";
 import { buildNoteExcerpt } from "../vendor/infinite-whiteboard/assets/note-excerpt";
 import { setHostLocaleReader } from "../vendor/infinite-whiteboard/i18n";
@@ -90,6 +90,18 @@ export function registerCheckinWhiteboard(plugin: Plugin & { vaultStorage: Vault
         const file = app.vault.getAbstractFileByPath(source);
         if (!(file instanceof TFile) || file.extension !== "md") return undefined;
         return { title: file.basename, excerpt: buildNoteExcerpt(await app.vault.cachedRead(file)), missing: false };
+      },
+      renderNote: async (source, content, signal) => {
+        const file = app.vault.getAbstractFileByPath(source);
+        if (!(file instanceof TFile) || file.extension !== "md") throw new Error("笔记已移动或删除。");
+        const markdown = await app.vault.cachedRead(file);
+        if (signal.aborted) return;
+        const child = new MarkdownRenderChild(content);
+        child.load();
+        signal.addEventListener("abort", () => child.unload(), { once: true });
+        content.replaceChildren();
+        await MarkdownRenderer.render(app, markdown, content, file.path, child);
+        for (const input of content.querySelectorAll("input")) input.disabled = true;
       }
     });
   };

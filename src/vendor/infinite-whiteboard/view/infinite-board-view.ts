@@ -284,7 +284,9 @@ export class InfiniteBoardEditor extends Component {
   ) {
     super();
     setHostLocaleReader(() => (obsidian as { getLanguage?: () => string }).getLanguage?.());
-    this.tool = plugin.settings.activeTool;
+    const tool = plugin.settings.activeTool;
+    const isBrush = tool === "ballpoint" || tool === "pen" || tool === "highlighter";
+    this.tool = host.startInAnnotateMode && !isBrush ? "pen" : tool;
 
     this.boardAssets = new BoardAssetCoordinator({
       resourceUrl: (path) => {
@@ -1687,6 +1689,7 @@ export class InfiniteBoardEditor extends Component {
       if (transition.cancelActiveSelection) this.cancelSelection();
       this.finishActiveInput(transition.persistFinishedInput);
     }
+    if (previousTool !== tool) this.phoneFingerController.reset();
     if (transition.clearSelection) {
       this.textEditorOverlay?.commitAndClose();
       if (this.selection.selectedIds.size > 0 || this.selection.activePointerId !== null) {
