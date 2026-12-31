@@ -1266,7 +1266,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.20 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.21 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -2025,7 +2025,7 @@ var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-pr
         <button type="button" id="bg-default-set" aria-pressed="false" onclick="toggleDefaultWallpaperSet()">\u4F7F\u7528\u6574\u5957\u9ED8\u8BA4\u80CC\u666F</button>
         <label class="a-my-island-background-settings-toggle">
           <input type="checkbox" id="chk-global-bg" checked onchange="toggleGlobalBg(this.checked)" />
-          <span>\u5168\u5C40\u80CC\u666F\u8986\u76D6\u6240\u6709\u9875\u9762</span>
+          <span>\u7EDF\u4E00\u4F7F\u7528\u5168\u5C40\u80CC\u666F</span>
         </label>
         <label class="a-my-island-background-settings-toggle">
           <input type="checkbox" id="chk-illustrated-wallpapers" onchange="toggleIllustratedWallpapers(this.checked)" />
@@ -25711,98 +25711,48 @@ function bootPrototypeRuntime() {
       timeline: "\u7518\u7279\u56FE",
       gallery: "\u6253\u5361\u9875\u9762\u5168\u89C8",
       modules: "\u6A21\u5757\u7BA1\u7406",
-      tools: "\u66F4\u591A\u5DE5\u5177",
-      "project-editor": "\u9879\u76EE\u7F16\u8F91",
-      "node-editor": "\u8282\u70B9\u7F16\u8F91",
-      "node-templates": "\u8282\u70B9\u6A21\u677F",
       "batch-planning": "\u6279\u91CF\u6392\u671F\u4E0E\u9879\u76EE\u7BA1\u7406"
     } },
     growth: { title: "\u6210\u957F\u4E0E\u8BB0\u5F55", pages: {
-      observation: "\u8BB0\u4E00\u4EF6\u4E8B",
-      followup: "\u89C2\u5BDF\u56DE\u8BBF",
       review: "\u6BCF\u5468\u56DE\u770B",
       history: "\u6210\u957F\u8BB0\u5F55",
-      record: "\u539F\u59CB\u8BB0\u5F55",
-      yearbook: "\u6210\u957F\u8BB0\u5F55\u5BFC\u51FA",
-      focus: "\u4E13\u6CE8\u79D2\u8868",
+      record: "\u9879\u76EE\u6253\u5361\u8BB0\u5F55",
       whiteboard: "\u753B\u56FE",
       reader: "\u67E5\u770B\u753B\u56FE",
       indicators: "\u6307\u6807\u8D8B\u52BF",
-      "indicator-library": "\u6307\u6807\u5E93",
-      "indicator-review": "\u6307\u6807\u590D\u76D8",
-      inquiry: "\u53E4\u7C4D\u5BFB\u7B54",
-      "calendar-detail": "\u65E5\u5386\u8BE6\u60C5",
-      "task-detail": "\u4EFB\u52A1\u8BE6\u60C5",
-      "media-preview": "\u5A92\u4F53\u67E5\u770B",
-      "principle-detail": "\u884C\u4E3A\u89C4\u8303\u8BE6\u60C5"
+      "indicator-library": "\u6307\u6807\u5E93"
     } },
     family: { title: "\u4EB2\u5B50\u4E0E\u6210\u679C", pages: {
       mail: "\u4EB2\u5B50\u4FE1\u7BB1",
-      compose: "\u5199\u90AE\u4EF6",
       family: "\u5BB6\u5EAD\u516C\u7EA6",
       weekend: "\u5468\u672B\u5171\u89C4\u5212",
-      bounty: "\u60AC\u8D4F\u5951\u7EA6",
-      challenges: "\u4EB2\u5B50\u6311\u6218",
-      "achievement-detail": "\u6210\u5C31\u8BE6\u60C5",
-      "achievement-editor": "\u8BB0\u5F55\u6210\u5C31"
+      bounty: "\u60AC\u8D4F\u5951\u7EA6"
     } }
   };
   const wallpaperPages = new Map(Object.values(wallpaperGroups).flatMap((group) => Object.entries(group.pages)));
   const wallpaperScenes = {
     "execution-project": "mindmap",
     timeline: "projects",
-    observation: "review",
-    followup: "review",
+    "batch-planning": "projects",
     history: "gallery",
     record: "gallery",
     reader: "whiteboard",
-    "indicator-library": "indicators",
-    "indicator-review": "indicators",
-    compose: "mail",
-    challenges: "bounty",
-    "achievement-detail": "achieve",
-    "achievement-editor": "achieve",
-    "project-editor": "projects",
-    "batch-planning": "projects",
-    "node-editor": "mindmap",
-    "node-templates": "mindmap",
-    "calendar-detail": "month",
-    "task-detail": "execution",
-    "media-preview": "gallery",
-    "principle-detail": "tree"
+    "indicator-library": "indicators"
   };
-  const wallpaperDialogs = {
-    tools: "#child-more-tools .growth-sheet",
-    modules: ":is(.module-management-dialog .growth-sheet,#add-module-modal .workbench-window,#modal-tertiary-create-module .workbench-window)",
-    "project-editor": ":is(#add-project-modal .workbench-window,#project-lifecycle-wizard .growth-sheet,#growth-project-end .growth-sheet)",
-    "node-editor": "#modal-tertiary-add-node .node-creator-window",
-    "node-templates": ":is(#node-template-library,#node-template-save-dialog,#node-template-delete) .growth-sheet",
+  const wallpaperWorkspaces = {
+    modules: "#module-manager-dialog .growth-sheet",
     "batch-planning": ":is(#batch-project-dialog,#batch-schedule-dialog) .growth-sheet",
-    observation: ":is(#growth-observation-dialog,#growth-observation-detail) .growth-sheet",
-    followup: "#growth-followup-dialog .growth-sheet",
-    review: ":is(#growth-week-dialog,#history-week-detail,#growth-week-bridge) .growth-sheet",
+    review: "#growth-week-dialog .growth-sheet",
     history: "#growth-history-dialog .growth-sheet",
-    record: ":is(#growth-record-dialog,#project-checkin-records-dialog,#domain-day-records) .growth-sheet",
-    yearbook: "#history-export-dialog .growth-sheet",
-    focus: ":is(#quick-focus-dialog,#independent-focus-record) .growth-sheet",
+    record: "#project-checkin-records-dialog .growth-sheet",
     whiteboard: ":is(.island-embedded-drawing .island-drawing-header,.checkin-drawing-modal .growth-sheet>header)",
     reader: ".checkin-board-reader-modal .growth-sheet>header",
     indicators: "#indicator-trends .growth-sheet",
-    "indicator-library": ":is(#indicator-library,#indicator-definition) .growth-sheet",
-    "indicator-review": "#indicator-review .growth-sheet",
-    inquiry: "#inquiry-pool-modal>div",
-    "calendar-detail": "#day-inspector-modal>div",
-    "task-detail": "#task-detail-inspector-modal>div",
-    "media-preview": "#note-media-preview-modal>div",
-    "principle-detail": ":is(#principle-detail,#principle-editor,#principle-action-history) .growth-sheet",
+    "indicator-library": "#indicator-library .growth-sheet",
     mail: "#family-mailbox-dialog .growth-sheet",
-    compose: "#family-mail-compose .growth-sheet",
-    family: ":is(#family-pact-modal>:is(.growth-sheet,.domain-pact-sheet),#domain-family-editor .growth-sheet)",
+    family: "#family-pact-modal > :is(.growth-sheet,.domain-pact-sheet)",
     weekend: "#weekend-planning-wizard .growth-sheet",
-    bounty: "#bounty-modal-backdrop .bounty-dialog-body",
-    challenges: "#growth-challenges-dialog .growth-sheet",
-    "achievement-detail": "#achievement-detail-modal .portfolio-modal-sheet",
-    "achievement-editor": ":is(#register-accidental-achievement-modal .portfolio-modal-sheet,#manual-achievement-dialog .growth-sheet)"
+    bounty: "#bounty-modal-backdrop .bounty-dialog-body"
   };
   const wallpaperPavilions = { study: "\u6821\u53F2\u9986", dojo: "\u6B66\u9053\u9986 / \u5174\u8DA3\u5C4B", cognition: "\u601D\u8FA8\u9986", cultivation: "\u4FEE\u8EAB\u9601", treasury: "\u85CF\u91D1\u5C4B", tree: "\u884C\u4E3A\u89C4\u8303", note: "\u6BCF\u65E5\u968F\u8BB0", achieve: "\u6210\u5C31\u9986" };
   const pageBackgroundSettings = getIslandSettings;
@@ -25944,7 +25894,7 @@ function bootPrototypeRuntime() {
   applyIslandWallpaper = function() {
     const style = document.getElementById("island-dialog-wallpapers");
     if (style) {
-      style.textContent = Object.entries(wallpaperDialogs).flatMap(([page, selector]) => {
+      style.textContent = Object.entries(wallpaperWorkspaces).flatMap(([page, selector]) => {
         const wallpaper = resolvePageWallpaper(page);
         if (wallpaper.key === "default-grid")
           return [];
@@ -26152,9 +26102,9 @@ function bootPrototypeRuntime() {
     if (hint) {
       const fallback = s.illustratedWallpapers === true ? "\u672A\u8BBE\u7F6E\u58C1\u7EB8\u65F6\uFF0C\u663E\u793A\u573A\u666F\u63D2\u753B\u3002" : "\u672A\u8BBE\u7F6E\u58C1\u7EB8\u65F6\uFF0C\u4E3B\u9875\u9762\u663E\u793A\u7F51\u683C\u7EBF\u3002";
       if (setActive)
-        hint.textContent = pageTarget ? "\u5F53\u524D\u4F7F\u7528\u5BF9\u5E94\u7684\u9ED8\u8BA4\u63D2\u753B\u3002\u53E6\u9009\u80CC\u666F\u4F1A\u9000\u51FA\u6574\u5957\u6A21\u5F0F\uFF0C\u6062\u590D\u9ED8\u8BA4\u4F1A\u6E05\u9664\u8FD9\u4E2A\u9875\u9762\u4E4B\u524D\u7684\u8BBE\u7F6E\u3002" : "\u5F53\u524D\u4F7F\u7528\u6574\u5957\u9ED8\u8BA4\u80CC\u666F\u3002\u5F00\u542F\u5168\u5C40\u8986\u76D6\u53EF\u91CD\u65B0\u7EDF\u4E00\u4F7F\u7528\u5168\u5C40\u80CC\u666F\u3002";
+        hint.textContent = pageTarget ? "\u5F53\u524D\u4F7F\u7528\u5BF9\u5E94\u7684\u9ED8\u8BA4\u63D2\u753B\u3002\u53E6\u9009\u80CC\u666F\u4F1A\u9000\u51FA\u6574\u5957\u6A21\u5F0F\uFF0C\u6062\u590D\u9ED8\u8BA4\u4F1A\u6E05\u9664\u8FD9\u4E2A\u9875\u9762\u4E4B\u524D\u7684\u8BBE\u7F6E\u3002" : "\u5F53\u524D\u4F7F\u7528\u6574\u5957\u9ED8\u8BA4\u80CC\u666F\u3002\u5C0F\u578B\u5F39\u7A97\u4F7F\u7528\u7EAF\u8272\u5E95\u3002";
       else if (selectedBgTarget === "all")
-        hint.textContent = s.bgGlobal ? "\u8BBE\u7F6E\u5168\u5C40\u80CC\u666F\u540E\uFF0C\u4F1A\u8986\u76D6\u5355\u72EC\u8BBE\u7F6E\u3002" + fallback : "\u9875\u9762\u548C\u573A\u9986\u53EF\u5206\u522B\u8BBE\u7F6E\u80CC\u666F\uFF0C\u5176\u4F59\u9875\u9762\u6CBF\u7528\u5168\u5C40\u80CC\u666F\u3002" + fallback;
+        hint.textContent = s.bgGlobal ? "\u5168\u5C40\u80CC\u666F\u8986\u76D6\u5DE5\u4F5C\u533A\u7684\u5355\u72EC\u8BBE\u7F6E\uFF0C\u5C0F\u578B\u5F39\u7A97\u4F7F\u7528\u7EAF\u8272\u5E95\u3002" + fallback : "\u672A\u5355\u72EC\u914D\u7F6E\u7684\u5DE5\u4F5C\u533A\u6CBF\u7528\u5168\u5C40\u80CC\u666F\u3002\u5C0F\u578B\u5F39\u7A97\u4F7F\u7528\u7EAF\u8272\u5E95\u3002" + fallback;
       else if (s.bgGlobal)
         hint.textContent = (hasGlobalOverride ? "\u5F53\u524D\u4F7F\u7528\u5168\u5C40\u80CC\u666F\u3002" : "\u5168\u5C40\u8986\u76D6\u5DF2\u5F00\u542F\u3002") + "\u9009\u62E9\u80CC\u666F\u4F1A\u5173\u95ED\u5168\u5C40\u8986\u76D6\uFF0C\u4E4B\u524D\u7684\u8BBE\u7F6E\u4ECD\u7136\u4FDD\u7559\u3002";
       else

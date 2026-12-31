@@ -11,61 +11,36 @@ const wallpaperGroups={
   navigation:{title:'首页与工作台',pages:{
     today:'今日待办',week:'周看板',month:'月日历',planning:'规划沙盘',mindmap:'项目脑图',
     'execution-project':'执行关联项目',execution:'执行工位',projects:'项目列表',timeline:'甘特图',
-    gallery:'打卡页面全览',modules:'模块管理',tools:'更多工具','project-editor':'项目编辑',
-    'node-editor':'节点编辑','node-templates':'节点模板','batch-planning':'批量排期与项目管理'
+    gallery:'打卡页面全览',modules:'模块管理','batch-planning':'批量排期与项目管理'
   }},
   growth:{title:'成长与记录',pages:{
-    observation:'记一件事',followup:'观察回访',review:'每周回看',history:'成长记录',record:'原始记录',
-    yearbook:'成长记录导出',focus:'专注秒表',whiteboard:'画图',reader:'查看画图',indicators:'指标趋势',
-    'indicator-library':'指标库','indicator-review':'指标复盘',inquiry:'古籍寻答',
-    'calendar-detail':'日历详情','task-detail':'任务详情','media-preview':'媒体查看','principle-detail':'行为规范详情'
+    review:'每周回看',history:'成长记录',record:'项目打卡记录',
+    whiteboard:'画图',reader:'查看画图',indicators:'指标趋势','indicator-library':'指标库'
   }},
   family:{title:'亲子与成果',pages:{
-    mail:'亲子信箱',compose:'写邮件',family:'家庭公约',weekend:'周末共规划',
-    bounty:'悬赏契约',challenges:'亲子挑战','achievement-detail':'成就详情','achievement-editor':'记录成就'
+    mail:'亲子信箱',family:'家庭公约',weekend:'周末共规划',bounty:'悬赏契约'
   }}
 };
 const wallpaperPages=new Map(Object.values(wallpaperGroups).flatMap(group=>Object.entries(group.pages)));
 const wallpaperScenes={
-  'execution-project':'mindmap',timeline:'projects',observation:'review',followup:'review',
-  history:'gallery',record:'gallery',reader:'whiteboard','indicator-library':'indicators',
-  'indicator-review':'indicators',compose:'mail',challenges:'bounty','achievement-detail':'achieve',
-  'achievement-editor':'achieve','project-editor':'projects','batch-planning':'projects',
-  'node-editor':'mindmap','node-templates':'mindmap','calendar-detail':'month','task-detail':'execution',
-  'media-preview':'gallery','principle-detail':'tree'
+  'execution-project':'mindmap',timeline:'projects','batch-planning':'projects',
+  history:'gallery',record:'gallery',reader:'whiteboard','indicator-library':'indicators'
 };
-const wallpaperDialogs={
-  tools:'#child-more-tools .growth-sheet',
-  modules:':is(.module-management-dialog .growth-sheet,#add-module-modal .workbench-window,#modal-tertiary-create-module .workbench-window)',
-  'project-editor':':is(#add-project-modal .workbench-window,#project-lifecycle-wizard .growth-sheet,#growth-project-end .growth-sheet)',
-  'node-editor':'#modal-tertiary-add-node .node-creator-window',
-  'node-templates':':is(#node-template-library,#node-template-save-dialog,#node-template-delete) .growth-sheet',
+// Compact dialogs use their own paper styles, including during global or default-set coverage.
+const wallpaperWorkspaces={
+  modules:'#module-manager-dialog .growth-sheet',
   'batch-planning':':is(#batch-project-dialog,#batch-schedule-dialog) .growth-sheet',
-  observation:':is(#growth-observation-dialog,#growth-observation-detail) .growth-sheet',
-  followup:'#growth-followup-dialog .growth-sheet',
-  review:':is(#growth-week-dialog,#history-week-detail,#growth-week-bridge) .growth-sheet',
+  review:'#growth-week-dialog .growth-sheet',
   history:'#growth-history-dialog .growth-sheet',
-  record:':is(#growth-record-dialog,#project-checkin-records-dialog,#domain-day-records) .growth-sheet',
-  yearbook:'#history-export-dialog .growth-sheet',
-  focus:':is(#quick-focus-dialog,#independent-focus-record) .growth-sheet',
+  record:'#project-checkin-records-dialog .growth-sheet',
   whiteboard:':is(.island-embedded-drawing .island-drawing-header,.checkin-drawing-modal .growth-sheet>header)',
   reader:'.checkin-board-reader-modal .growth-sheet>header',
   indicators:'#indicator-trends .growth-sheet',
-  'indicator-library':':is(#indicator-library,#indicator-definition) .growth-sheet',
-  'indicator-review':'#indicator-review .growth-sheet',
-  inquiry:'#inquiry-pool-modal>div',
-  'calendar-detail':'#day-inspector-modal>div',
-  'task-detail':'#task-detail-inspector-modal>div',
-  'media-preview':'#note-media-preview-modal>div',
-  'principle-detail':':is(#principle-detail,#principle-editor,#principle-action-history) .growth-sheet',
+  'indicator-library':'#indicator-library .growth-sheet',
   mail:'#family-mailbox-dialog .growth-sheet',
-  compose:'#family-mail-compose .growth-sheet',
-  family:':is(#family-pact-modal>:is(.growth-sheet,.domain-pact-sheet),#domain-family-editor .growth-sheet)',
+  family:'#family-pact-modal > :is(.growth-sheet,.domain-pact-sheet)',
   weekend:'#weekend-planning-wizard .growth-sheet',
-  bounty:'#bounty-modal-backdrop .bounty-dialog-body',
-  challenges:'#growth-challenges-dialog .growth-sheet',
-  'achievement-detail':'#achievement-detail-modal .portfolio-modal-sheet',
-  'achievement-editor':':is(#register-accidental-achievement-modal .portfolio-modal-sheet,#manual-achievement-dialog .growth-sheet)'
+  bounty:'#bounty-modal-backdrop .bounty-dialog-body'
 };
 const wallpaperPavilions={study:'校史馆',dojo:'武道馆 / 兴趣屋',cognition:'思辨馆',cultivation:'修身阁',treasury:'藏金屋',tree:'行为规范',note:'每日随记',achieve:'成就馆'};
 const pageBackgroundSettings=getIslandSettings;
@@ -191,7 +166,7 @@ function applyHomeWallpaper(){
 applyIslandWallpaper=function(){
   const style=document.getElementById('island-dialog-wallpapers');
   if(style){
-    style.textContent=Object.entries(wallpaperDialogs).flatMap(([page,selector])=>{
+    style.textContent=Object.entries(wallpaperWorkspaces).flatMap(([page,selector])=>{
       const wallpaper=resolvePageWallpaper(page);
       if(wallpaper.key==='default-grid')return [];
       const sheet='.youth-island-plugin-root :is('+selector+')';
@@ -342,8 +317,8 @@ syncBgEditor=function(){
   const hint=document.getElementById('bg-editor-hint');
   if(hint){
     const fallback=s.illustratedWallpapers===true?'未设置壁纸时，显示场景插画。':'未设置壁纸时，主页面显示网格线。';
-    if(setActive)hint.textContent=pageTarget?'当前使用对应的默认插画。另选背景会退出整套模式，恢复默认会清除这个页面之前的设置。':'当前使用整套默认背景。开启全局覆盖可重新统一使用全局背景。';
-    else if(selectedBgTarget==='all')hint.textContent=s.bgGlobal?'设置全局背景后，会覆盖单独设置。'+fallback:'页面和场馆可分别设置背景，其余页面沿用全局背景。'+fallback;
+    if(setActive)hint.textContent=pageTarget?'当前使用对应的默认插画。另选背景会退出整套模式，恢复默认会清除这个页面之前的设置。':'当前使用整套默认背景。小型弹窗使用纯色底。';
+    else if(selectedBgTarget==='all')hint.textContent=s.bgGlobal?'全局背景覆盖工作区的单独设置，小型弹窗使用纯色底。'+fallback:'未单独配置的工作区沿用全局背景。小型弹窗使用纯色底。'+fallback;
     else if(s.bgGlobal)hint.textContent=(hasGlobalOverride?'当前使用全局背景。':'全局覆盖已开启。')+'选择背景会关闭全局覆盖，之前的设置仍然保留。';
     else hint.textContent='恢复默认后，依次沿用所属场馆背景、全局背景和默认主题。';
   }

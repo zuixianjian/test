@@ -84,10 +84,14 @@ export default async function({evaluate,send,designMode}){
   await evaluate(`window.closeExecCardPopupView();window.openFamilyMailbox();`);
   const themedDialog=async (selector,key)=>evaluate(`(()=>{const r=document.querySelector('.youth-island-plugin-root'),sheet=document.querySelector(${JSON.stringify(selector)});if(!sheet)return false;const image=getComputedStyle(r).getPropertyValue('--island-wallpaper-${key}').trim().match(/url\\("(.*)"\\)/)?.[1];return !!image&&getComputedStyle(sheet).backgroundImage.includes(image);})()`);
   check(await themedDialog('#family-mailbox-dialog .growth-sheet','mail'),'the family mailbox uses its own post station image');
+  const paperDialog=selector=>evaluate(`(()=>{
+    const sheet=document.querySelector(${JSON.stringify(selector)});
+    return !!sheet?.getClientRects().length&&getComputedStyle(sheet).backgroundImage==='none'&&getComputedStyle(sheet).backgroundColor==='rgb(255, 253, 242)';
+  })()`);
   await evaluate(`window.closeGrowthDialog('family-mailbox-dialog');window.openIndependentFocusTimer();`);
-  check(await themedDialog('#quick-focus-dialog .growth-sheet','focus'),'the focus timer uses the quiet island gazebo');
+  check(await paperDialog('#quick-focus-dialog .growth-sheet'),'the focus timer keeps its paper surface with automatic illustrations on');
   await evaluate(`window.closeGrowthDialog('quick-focus-dialog');window.openGrowthObservation('self');`);
-  check(await themedDialog('#growth-observation-dialog .growth-sheet','review'),'observation displays the greenhouse scene');
+  check(await paperDialog('#growth-observation-dialog .growth-sheet'),'the quick observation form keeps its paper surface with automatic illustrations on');
   await evaluate(`window.closeGrowthDialog('growth-observation-dialog');window.openFamilyPactModal();`);
   check(await themedDialog('#family-pact-modal .growth-sheet','family'),'the family agreements use the living room artwork');
   await evaluate(`window.closeFamilyPactModal();window.openWeekendPlanningWizard();`);
@@ -112,8 +116,9 @@ export default async function({evaluate,send,designMode}){
     const select=document.getElementById('bg-page-target');
     const values=new Set([...select.options].map(option=>option.value));
     return select.querySelectorAll('optgroup').length===4&&
-      ['all','study','page:today','page:week','page:planning','page:execution','page:mindmap','page:execution-project','page:timeline','page:mail','page:focus','page:whiteboard','page:reader','page:inquiry'].every(key=>values.has(key));
-  })()`),'the grouped picker exposes individual workspaces, records, and tools');
+      ['all','study','page:today','page:week','page:planning','page:execution','page:mindmap','page:execution-project','page:timeline','page:mail','page:whiteboard','page:reader','page:indicators','page:record'].every(key=>values.has(key))&&
+      ['page:tools','page:focus','page:observation','page:node-editor','page:compose','page:project-editor','page:task-detail','page:media-preview'].every(key=>!values.has(key));
+  })()`),'the grouped picker offers workspaces and omits compact dialogs');
   await evaluate(`document.querySelector('[data-select-id="bg-page-target"] .island-select-trigger').click();[...document.querySelectorAll('#island-select-popup [role=option]')].find(button=>button.textContent.trim()==='今日待办').click();`);
   check(await evaluate(`document.getElementById('bg-editor-title').textContent==='今日待办'`),'the page picker updates the editor from its actual menu');
   const chooseArt=key=>evaluate(`document.querySelector('#island-wallpaper-gallery [data-preset="illustrated-${key}"]').click()`);
@@ -145,7 +150,9 @@ export default async function({evaluate,send,designMode}){
   check(await themedDialog('#family-mailbox-dialog .growth-sheet','tree'),'turning global override off restores the saved page preference');
   await evaluate(`window.closeGrowthDialog('family-mailbox-dialog');window.selectBgTarget('page:mail');document.getElementById('bg-wallpaper-reset').click();window.openFamilyMailbox();`);
   check(await themedDialog('#family-mailbox-dialog .growth-sheet','cognition')&&await evaluate(`!Object.hasOwn(window.getIslandSettings().wallpapers,'page:mail')`),'restore default deletes only the page override and inherits global');
-  await evaluate(`window.closeGrowthDialog('family-mailbox-dialog');window.selectBgTarget('page:week');`);
+  await evaluate(`window.closeGrowthDialog('family-mailbox-dialog');window.getIslandSettings().wallpapers['page:focus']='illustrated-week';window.openIndependentFocusTimer();`);
+  check(await paperDialog('#quick-focus-dialog .growth-sheet'),'a previously saved compact-dialog image and the global image cannot replace its paper surface');
+  await evaluate(`window.closeGrowthDialog('quick-focus-dialog');window.selectBgTarget('page:week');`);
   const invalid=await evaluate(`(async()=>{const input={files:[new File(['bad file'],'bad.png',{type:'image/png'})],value:'bad.png'};return await window.uploadCustomWallpaper(input);})()`);
   check(invalid===false&&await evaluate(`window.getIslandSettings().wallpapers['page:week'].name==='week-bg.png'`),'an invalid image leaves the old wallpaper intact');
   await reopen();
@@ -180,10 +187,19 @@ export default async function({evaluate,send,designMode}){
     const sheet=document.querySelector('#family-mailbox-dialog .growth-sheet'),content=sheet.querySelector('.growth-sheet-body');
     return !getComputedStyle(sheet).backgroundImage.includes('linear-gradient(')&&getComputedStyle(content).backgroundColor.startsWith('rgba(255, 253, 243,');
   })()`),'record dialogs keep readable content panels over an unfiltered illustration');
-  await evaluate(`window.closeGrowthDialog('family-mailbox-dialog');window.notifyIslandStateChanged()`);
+  await evaluate(`window.closeGrowthDialog('family-mailbox-dialog');window.openIndependentFocusTimer()`);
+  check(await paperDialog('#quick-focus-dialog .growth-sheet'),'the complete default set leaves the small timer dialog on paper');
+  await evaluate(`window.closeGrowthDialog('quick-focus-dialog');window.openChildMoreTools()`);
+  check(await paperDialog('#child-more-tools .growth-sheet'),'the complete default set leaves the compact tools menu on paper');
+  await evaluate(`window.closeGrowthDialog('child-more-tools');window.openGrowthObservation('self')`);
+  check(await paperDialog('#growth-observation-dialog .growth-sheet'),'the complete default set leaves quick entry forms on paper');
+  await evaluate(`window.closeGrowthDialog('growth-observation-dialog');window.notifyIslandStateChanged()`);
   await reopen();
   await evaluate(`window.switchHomeGlobalView('exec');window.switchExecSubView('week');window.openOriginalSettingsPanel('bg')`);
   check(await illustration('#island-canvas-stage','week')&&await evaluate(`window.getIslandSettings().defaultWallpaperSet&&document.getElementById('bg-default-set').getAttribute('aria-pressed')==='true'`),'the whole set stays active after reloading saved data');
+  await evaluate(`window.openIndependentFocusTimer()`);
+  check(await paperDialog('#quick-focus-dialog .growth-sheet'),'compact dialogs stay on paper after reopening saved settings');
+  await evaluate(`window.closeGrowthDialog('quick-focus-dialog')`);
   await evaluate(`document.getElementById('bg-default-set').click()`);
   check(await wallpaperKey('#island-canvas-stage')==='white'&&await evaluate(`window.getIslandSettings().wallpapers.study==='black'&&window.getIslandSettings().wallpapers['page:week']==='illustrated-focus'`),'exiting the set restores the old global mode and preserves the pavilion and page preferences');
   await evaluate(`(()=>{document.getElementById('bg-default-set').click();const global=document.getElementById('chk-global-bg');global.checked=true;global.dispatchEvent(new Event('change',{bubbles:true}));})()`);
@@ -216,6 +232,7 @@ export default async function({evaluate,send,designMode}){
     {name:'illustrated-mindmap-'+host,code:`window.enterTertiaryWorkspace('background-project');window.fitCanvasView()`},
     {name:'illustrated-projects-'+host,code:`window.enterSecondaryWorkspace('study','gantt')`},
     {name:'illustrated-mail-'+host,code:`window.switchMainSection('island');window.openFamilyMailbox()`},
-    {name:'illustrated-settings-'+host,code:`window.closeGrowthDialog('family-mailbox-dialog');window.switchMainSection('island');window.openOriginalSettingsPanel('bg')`}
+    {name:'paper-focus-'+host,code:`window.closeGrowthDialog('family-mailbox-dialog');window.openIndependentFocusTimer()`},
+    {name:'illustrated-settings-'+host,code:`window.closeGrowthDialog('quick-focus-dialog');window.switchMainSection('island');window.openOriginalSettingsPanel('bg')`}
   ]};
 }
