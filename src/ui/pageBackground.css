@@ -1,22 +1,84 @@
 /* Keep opaque content panels above the wallpaper. */
-#island-canvas-stage,
+:is(#island-canvas-stage,
 #secondary-workspace-view,
 #ws-specialized-container,
 #ws-gantt-main-container,
 #tertiary-workspace-view,
 #tertiary-canvas-stage,
-#exec-task-workspace,
-#exec-popup-task-view,
-#exec-popup-project-view,
-#gallery-stage-view {
-  background:linear-gradient(#e7decb 1px,transparent 1px) 0 0 / 20px 20px,linear-gradient(90deg,#e7decb 1px,transparent 1px) 0 0 / 20px 20px,#fcf8ee!important;
+#gallery-stage-view)[data-island-wallpaper] {
+  background:var(--island-active-wallpaper,#f7f3e8)!important;
+}
+.youth-island-plugin-root:is(body.youth-island-tablet-fullscreen *) [data-island-wallpaper],
+.youth-island-plugin-root:is(body) :is(#ipad-wrapper:not(.in-frame-mode) [data-island-wallpaper],#gallery-stage-view[data-island-wallpaper]) {
+  --island-active-wallpaper:var(--island-selected-wallpaper);
 }
 [data-island-wallpaper="default-grid"], [data-island-wallpaper="grid"] { box-shadow:none!important; }
-.youth-island-plugin-root { --island-wallpaper-content-paper:#fffdf3f5; }
-#island-canvas-stage[data-wallpaper-picture] :is(#exec-subview-week,#exec-subview-month) { background:transparent!important; backdrop-filter:none!important; }
-#island-canvas-stage[data-wallpaper-picture] #island-execution-center:has(:is(#exec-subview-week,#exec-subview-month).active) #growth-home-actions { visibility:hidden; }
-#island-canvas-stage[data-wallpaper-picture] #month-calendar-grid { background:transparent; }
-#island-canvas-stage[data-wallpaper-picture] .cal-weekday-header { background:var(--island-wallpaper-content-paper); border-radius:8px; }
+.youth-island-plugin-root {
+  --island-wallpaper-content-paper:#fffdf4;
+  --island-wallpaper-ink:#45311f;
+  --island-wallpaper-muted:#63513c;
+}
+.island-embedded-drawing.is-drawing-fullscreen .island-drawing-header {
+  background:var(--island-fullscreen-board-wallpaper,var(--island-wallpaper-content-paper))!important;
+}
+.island-embedded-drawing.is-drawing-fullscreen .island-drawing-header h2,
+.island-embedded-drawing.is-drawing-fullscreen .island-drawing-actions {
+  background:var(--island-wallpaper-content-paper);
+  color:var(--island-wallpaper-ink);
+  border-radius:9px;
+  padding:4px 8px;
+}
+
+/* Keep text panels legible independently of the selected image or solid color. */
+#island-canvas-stage :is(#exec-subview-week,#exec-subview-month) { background:transparent!important; backdrop-filter:none!important; }
+#island-canvas-stage #island-execution-center:has(:is(#exec-subview-week,#exec-subview-month).active) #growth-home-actions { visibility:hidden; }
+#island-canvas-stage #month-calendar-grid { background:transparent; }
+#island-canvas-stage :is(.week-board-header,.month-board-header,.cal-weekday-header,.week-board-col:not(.today):not(.is-today),.week-col-header:not(.today-header)) {
+  background:var(--island-wallpaper-content-paper);
+  color:var(--island-wallpaper-ink);
+}
+#island-canvas-stage .cal-weekday-header { border-radius:8px; }
+#island-canvas-stage .cal-weekday-header.weekend { color:#943c0e; }
+#island-canvas-stage :is(.week-col-meta,.week-col-empty,.month-date-lunar,.week-task-meta) { color:var(--island-wallpaper-muted); }
+#island-canvas-stage .week-col-meta { font-size:10px; font-weight:650; }
+#island-canvas-stage .week-col-empty { padding:24px 6px; font-size:12px; text-align:center; }
+#island-canvas-stage .month-day-cell.other-month { background:#eee7d8; opacity:1; }
+#island-canvas-stage .month-day-cell.other-month .month-date-num { color:var(--island-wallpaper-muted); }
+#island-canvas-stage :is(.child-home-hint,.custom-module-description) {
+  width:fit-content;
+  max-width:100%;
+  margin-inline:auto;
+  padding:4px 9px;
+  border-radius:8px;
+  background:var(--island-wallpaper-content-paper);
+  color:var(--island-wallpaper-ink)!important;
+}
+#island-canvas-stage #exec-carousel-dots .pagination-dot-pill .dot-text { color:var(--island-wallpaper-ink)!important; }
+#island-canvas-stage .home-execution-card :is(.home-task-origin,.home-execution-columns,.home-execution-muted,.home-execution-footer,.home-execution-checklist small) { color:var(--island-wallpaper-muted); }
+#island-canvas-stage .home-execution-card:is([data-node-type="goal"],[data-node-type="drill"],[data-node-type="bounty"]) button.home-execution-primary {
+  background:linear-gradient(135deg,#a85311,#8c400c)!important;
+  color:#fffdf4!important;
+}
+#island-canvas-stage .home-execution-card[data-node-type="evaluate"] button.home-execution-primary {
+  background:#0e6677!important;
+  color:#fffdf4!important;
+}
+#ws-gantt-main-container :is(.ws-gantt-toolbar,.ws-gantt-footer,.gantt-table-header,.gantt-project-row,.gantt-timeline-header-sticky,.project-list-empty) { background:var(--island-wallpaper-content-paper); color:var(--island-wallpaper-ink); }
+#ws-gantt-main-container :is(.project-row-title p,.project-row-dates,.project-row-status small,.gantt-footer-tips,.sq-no-plan) { color:var(--island-wallpaper-muted); }
+#ws-specialized-container :is(.growth-page-header,.simple-hall-summary,.simple-hall-optional) {
+  padding:10px 14px;
+  border-radius:12px;
+  background:var(--island-wallpaper-content-paper);
+  color:var(--island-wallpaper-ink);
+}
+#ws-specialized-container :is(.growth-page-header p,.simple-hall-search label,.simple-hall-optional summary,.achievement-date,.achievement-origin-line,.simple-hall-media,.principle-chapter-empty) { color:var(--island-wallpaper-muted); }
+#ws-specialized-container .simple-hall-search label {
+  padding:8px 10px;
+  border-radius:10px;
+  background:var(--island-wallpaper-content-paper);
+}
+#tertiary-workspace-view .domain-node-card :is(.node-card-status,.node-card-subtitle,.node-card-empty,li>small:not(.is-derived)) { color:var(--island-wallpaper-muted); }
+#tertiary-workspace-view .domain-node-card :is(input,textarea)::placeholder { opacity:1; color:var(--island-wallpaper-muted); }
 
 #modal-bg-settings { position:fixed; left:0; right:0; bottom:max(12px,env(safe-area-inset-bottom,0px)); margin-inline:auto; z-index:30520; width:min(940px,calc(100% - 36px)); max-height:calc(100dvh - 24px); overflow:auto; }
 #modal-bg-settings .a-my-island-background-settings-body { grid-template-columns:minmax(192px,248px) minmax(0,1fr); min-height:0; max-height:min(60dvh,550px); }

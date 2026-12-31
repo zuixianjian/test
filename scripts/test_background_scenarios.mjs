@@ -10,28 +10,41 @@ export default async function({evaluate,send,designMode}){
     const leaf={app};window.__backgroundPlugin=plugin;window.__backgroundLeaf=leaf;leaf.view=new Harness.YouthIslandView(leaf,plugin);app.workspace.activeLeaf=leaf;await leaf.view.onOpen();
     window.__reopenBackground=async()=>{await leaf.view.onClose();leaf.view.releaseTestComponent();leaf.view=new Harness.YouthIslandView(leaf,plugin);await leaf.view.onOpen();};
   })()`);
-  await evaluate(`(()=>{const s=window.getIslandSettings();s.wallpapers={};s.bgGlobal=true;const state=window.getDomainState(),today=window.domainDate(),p={id:'background-project',pavilion:'study',title:'网格背景验证',category:'学业攻坚',startDate:today,endDate:today,completedDays:[]},node=window.domainNode({id:'background-node',nodeType:'drill',title:'执行背景验证',plannedMinutes:0,evidenceType:'none'},p);state.projects.push(p);state.nodesByProject[p.id]=[node];window.PROJECT_CANVAS_STORE[p.id]={nodes:[node],edges:[]};PAVILION_META['custom-background']={name:'自定义背景验证',cat:'custom-background',hasGantt:true,hasTertiary:true};window.restoreBusinessViews();})()`);
+  const setFullscreen=async full=>evaluate(designMode
+    ? `(()=>{if(document.getElementById('ipad-wrapper').classList.contains('in-frame-mode')===${full})window.toggleTabletFrameMode()})()`
+    : `document.body.classList.toggle('youth-island-tablet-fullscreen',${full})`);
+  await setFullscreen(true);
+  await evaluate(`(()=>{const s=window.getIslandSettings();s.wallpapers={};s.bgGlobal=true;const state=window.getDomainState(),today=window.domainDate(),p={id:'background-project',pavilion:'study',title:'网格背景验证',category:'学业攻坚',startDate:today,endDate:today,completedDays:[]},node=window.domainNode({id:'background-node',nodeType:'drill',title:'执行背景验证',plannedMinutes:0,evidenceType:'none',description:'尺寸和对比度验证'},p);state.projects.push(p);state.nodesByProject[p.id]=[node];window.PROJECT_CANVAS_STORE[p.id]={nodes:[node],edges:[]};PAVILION_META['custom-background']={name:'自定义背景验证',cat:'custom-background',hasGantt:true,hasTertiary:true};window.restoreBusinessViews();})()`);
   const grid=selector=>evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(selector)}),s=getComputedStyle(e);return s.backgroundImage.includes('linear-gradient')&&s.backgroundImage.includes('90deg')&&!s.backgroundImage.includes('url(')&&s.backgroundSize.startsWith('16px 16px')&&s.backgroundColor==='rgb(247, 243, 232)';})()`);
+  const solid=selector=>evaluate(`getComputedStyle(document.querySelector(${JSON.stringify(selector)})).backgroundImage==='none'`);
   for(const mode of ['day','week','month']){await evaluate(`window.switchMainSection('island');window.switchHomeGlobalView('exec');window.switchExecSubView('${mode}')`);check(await grid('#island-canvas-stage'),'unset '+mode+' execution page uses the default line grid');}
   await evaluate(`window.switchHomeGlobalView('plan')`);check(await grid('#island-canvas-stage'),'unset planning page uses the default line grid');
   for(const key of ['study','dojo','cognition','cultivation','treasury','tree','note','achieve','custom-background']){await evaluate(`window.enterSecondaryWorkspace('${key}','gantt')`);await pause();check(await grid('#secondary-workspace-view')&&await grid('#ws-specialized-container'),'unset '+key+' workspace falls back to the same grid');}
   await evaluate(`window.enterTertiaryWorkspace('background-project')`);check(await grid('#tertiary-workspace-view')&&await grid('#tertiary-canvas-stage'),'mindmap background is a line grid instead of the old dotted scene');
-  await evaluate(`window.openDomainTask('background-node@'+window.domainDate())`);check(await grid('#exec-task-workspace')&&await grid('#exec-popup-task-view')&&await grid('#exec-popup-project-view'),'task execution and associated project views use the same default grid');
+  await evaluate(`window.openDomainTask('background-node@'+window.domainDate())`);check(await solid('#exec-task-workspace')&&await solid('#exec-popup-task-view')&&await solid('#exec-popup-project-view'),'the inset task workspace and associated project use their original paper surfaces');
   check(await grid('#gallery-stage-view'),'component reference page also has a default grid');
   if(!designMode)check(await evaluate(`getComputedStyle(window.__backgroundLeaf.view.contentEl).getPropertyValue('--island-scene-plaza').includes('scene-plaza.png')`),'installed scene assets do not override an unset wallpaper');
   await evaluate(`window.selectBgTarget('all');window.applyWallpaper('white')`);
-  check(await evaluate(`getComputedStyle(document.getElementById('island-canvas-stage')).backgroundColor==='rgb(255, 255, 255)'&&getComputedStyle(document.getElementById('tertiary-canvas-stage')).backgroundImage==='none'`),'explicit global wallpaper replaces the fallback on all page types');
+  check(await evaluate(`getComputedStyle(document.getElementById('island-canvas-stage')).backgroundColor==='rgb(255, 255, 255)'&&getComputedStyle(document.getElementById('tertiary-canvas-stage')).backgroundImage==='none'`),'explicit global wallpaper replaces the fallback on fullscreen pages');
   await evaluate(`window.toggleGlobalBg(false);window.selectBgTarget('study');window.applyWallpaper('black');window.enterTertiaryWorkspace('background-project')`);
   check(await evaluate(`getComputedStyle(document.getElementById('tertiary-canvas-stage')).backgroundColor==='rgb(18, 18, 18)'`),'mindmap uses the actual project pavilion wallpaper');
   await evaluate(`window.openDomainTask('background-node@'+window.domainDate())`);
-  check(await evaluate(`getComputedStyle(document.getElementById('exec-popup-task-view')).backgroundColor==='rgb(18, 18, 18)'`),'execution uses the actual source pavilion wallpaper');
+  check(await solid('#exec-popup-task-view'),'the inset execution form ignores the pavilion wallpaper');
   await evaluate(`window.closeExecCardPopupView();window.enterSecondaryWorkspace('dojo','gantt')`);await pause();
   check(await evaluate(`getComputedStyle(document.getElementById('secondary-workspace-view')).backgroundColor==='rgb(255, 255, 255)'`),'unconfigured pavilion retains an explicitly configured global fallback');
   await evaluate(`window.selectBgTarget('study');window.applyWallpaper('reset');window.enterSecondaryWorkspace('study','gantt')`);await pause();
   check(await evaluate(`getComputedStyle(document.getElementById('secondary-workspace-view')).backgroundColor==='rgb(255, 255, 255)'`),'resetting an independent wallpaper retains the configured global setting');
   await evaluate(`window.selectBgTarget('all');window.applyWallpaper('reset')`);check(await grid('#secondary-workspace-view'),'resetting the last configured wallpaper restores the default grid');
   await evaluate(`window.selectBgTarget('all');window.applyWallpaper('white');window.toggleGlobalBg(true);window.notifyIslandStateChanged()`);
-  const reopen=async()=>{if(!designMode)await evaluate(`window.__reopenBackground()`);else{await new Promise(r=>setTimeout(r,500));await send('Page.reload');await pause();for(let i=0;i<60;i++){if(await evaluate(`window.__YOUTH_ISLAND_DESIGN_READY__===true`))return;await pause();}throw Error('Design reload timed out');}};
+  const reopen=async()=>{
+    if(!designMode){await evaluate(`window.__reopenBackground()`);return;}
+    await new Promise(r=>setTimeout(r,500));await send('Page.reload');await pause();
+    for(let i=0;i<60;i++){
+      if(await evaluate(`window.__YOUTH_ISLAND_DESIGN_READY__===true`)){await setFullscreen(true);return;}
+      await pause();
+    }
+    throw Error('Design reload timed out');
+  };
   await reopen();check(await evaluate(`window.getIslandSettings().wallpapers.all==='white'&&getComputedStyle(document.getElementById('island-canvas-stage')).backgroundColor==='rgb(255, 255, 255)'`),'saved wallpaper is applied after actual Vault or IndexedDB hydration');
   await evaluate(`window.selectBgTarget('all');window.applyWallpaper('reset');window.notifyIslandStateChanged()`);await reopen();check(await grid('#island-canvas-stage'),'saved reset still restores a grid after reopening');
   await evaluate(`window.getIslandSettings().wallpapers.all='unknown-old-preset';window.applyIslandWallpaper()`);check(await grid('#island-canvas-stage'),'unrecognized legacy wallpaper cannot reveal an implicit scene image');
@@ -59,6 +72,15 @@ export default async function({evaluate,send,designMode}){
   await evaluate(`window.selectBgTarget('study');window.clearCustomWallpaper();window.closeOriginalSettingsPanel();window.switchMainSection('island');window.switchHomeGlobalView('plan');window.fitHomeCanvasView()`);
   await evaluate(`window.selectBgTarget('all');window.applyWallpaper('reset');window.openOriginalSettingsPanel('bg');const toggle=document.getElementById('chk-illustrated-wallpapers');toggle.checked=true;toggle.dispatchEvent(new Event('change',{bubbles:true}));`);
   const illustration=async (selector,key)=>evaluate(`(()=>{const element=document.querySelector(${JSON.stringify(selector)}),style=getComputedStyle(element);return element.dataset.islandWallpaper==='illustrated-${key}'&&style.backgroundImage.includes(${JSON.stringify(designMode?'assets/wallpapers/'+key+'.webp':'data:image/webp;base64,')});})()`);
+  const readable=async(selector,backing=selector)=>evaluate(`(()=>{
+    const element=document.querySelector(${JSON.stringify(selector)}),panel=document.querySelector(${JSON.stringify(backing)});
+    if(!element||!panel)return false;
+    const ink=getComputedStyle(element).color,paper=getComputedStyle(panel).backgroundColor;
+    const light=color=>color.match(/[0-9.]+/g).slice(0,3).map(Number).map(c=>c/255).map(c=>c<0.04045?c/12.92:((c+0.055)/1.055)**2.4)
+      .reduce((sum,value,i)=>sum+value*[0.2126,0.7152,0.0722][i],0);
+    const pair=[light(ink),light(paper)].sort((a,b)=>b-a);
+    return paper.startsWith('rgb(')&&(pair[0]+0.05)/(pair[1]+0.05)>=4.5;
+  })()`);
   check(await illustration('#island-canvas-stage','planning'),'the scene selector enables the matching island map illustration using the packaged image');
   check(await evaluate(`(async()=>{
     const items=[...document.querySelectorAll('#island-wallpaper-gallery .island-wallpaper-gallery-item')];
@@ -71,31 +93,34 @@ export default async function({evaluate,send,designMode}){
     await evaluate(`window.switchExecSubView('${mode}')`);
     check(await illustration('#island-canvas-stage',key),'the '+mode+' home view has its own image');
   }
+  check(await readable('.child-home-hint')&&await readable('#exec-carousel-dots .pagination-dot-pill.active .dot-text','#exec-carousel-dots .pagination-dot-pill.active'),'home hint and active pagination label have solid backing and at least 4.5:1 contrast');
+  check(await readable('.week-col-empty','.week-board-col:not(.today)')&&await readable('.month-day-cell.other-month .month-date-num','.month-day-cell.other-month'),'week empty labels and out-of-month dates clear 4.5:1 contrast');
   for(const key of ['study','dojo','cognition','cultivation','treasury','tree','note','achieve']){
     await evaluate(`window.enterSecondaryWorkspace('${key}','gantt')`);
     check(await illustration('#secondary-workspace-view',key),'the '+key+' workspace has its own scene');
   }
   await evaluate(`window.enterSecondaryWorkspace('study','gantt')`);
   check(await illustration('#ws-gantt-main-container','projects'),'project lists and schedules use the cartography workshop');
+  check(await readable('.project-row-title p','.gantt-project-row')&&await readable('.project-row-status small','.gantt-project-row'),'project descriptions and status detail have solid backing and at least 4.5:1 contrast');
   await evaluate(`window.enterTertiaryWorkspace('background-project')`);
   check(await illustration('#tertiary-canvas-stage','mindmap'),'the mindmap uses a quieter illustrated backdrop');
+  check(await readable('#background-node .node-card-status','#background-node')&&await readable('#background-node .node-card-subtitle','#background-node'),'mindmap card metadata remains readable over the wallpaper');
   await evaluate(`window.openDomainTask('background-node@'+window.domainDate())`);
-  check(await illustration('#exec-popup-task-view','execution')&&await evaluate(`document.getElementById('exec-popup-project-view').dataset.islandWallpaper==='illustrated-mindmap'`),'check-in and project navigation use separate illustrated scenes');
+  check(await solid('#exec-popup-task-view')&&await solid('#exec-popup-project-view'),'check-in and its associated project stay image-free with the illustration theme on');
   await evaluate(`window.closeExecCardPopupView();window.openFamilyMailbox();`);
-  const themedDialog=async (selector,key)=>evaluate(`(()=>{const r=document.querySelector('.youth-island-plugin-root'),sheet=document.querySelector(${JSON.stringify(selector)});if(!sheet)return false;const image=getComputedStyle(r).getPropertyValue('--island-wallpaper-${key}').trim().match(/url\\("(.*)"\\)/)?.[1];return !!image&&getComputedStyle(sheet).backgroundImage.includes(image);})()`);
-  check(await themedDialog('#family-mailbox-dialog .growth-sheet','mail'),'the family mailbox uses its own post station image');
   const paperDialog=selector=>evaluate(`(()=>{
     const sheet=document.querySelector(${JSON.stringify(selector)});
     return !!sheet?.getClientRects().length&&getComputedStyle(sheet).backgroundImage==='none'&&getComputedStyle(sheet).backgroundColor==='rgb(255, 253, 242)';
   })()`);
+  check(await paperDialog('#family-mailbox-dialog .growth-sheet'),'the family mailbox stays on paper with automatic illustrations on');
   await evaluate(`window.closeGrowthDialog('family-mailbox-dialog');window.openIndependentFocusTimer();`);
   check(await paperDialog('#quick-focus-dialog .growth-sheet'),'the focus timer keeps its paper surface with automatic illustrations on');
   await evaluate(`window.closeGrowthDialog('quick-focus-dialog');window.openGrowthObservation('self');`);
   check(await paperDialog('#growth-observation-dialog .growth-sheet'),'the quick observation form keeps its paper surface with automatic illustrations on');
   await evaluate(`window.closeGrowthDialog('growth-observation-dialog');window.openFamilyPactModal();`);
-  check(await themedDialog('#family-pact-modal .growth-sheet','family'),'the family agreements use the living room artwork');
+  check(await paperDialog('#family-pact-modal .growth-sheet'),'family agreements stay on paper with automatic illustrations on');
   await evaluate(`window.closeFamilyPactModal();window.openWeekendPlanningWizard();`);
-  check(await themedDialog('#weekend-planning-wizard .growth-sheet','weekend'),'weekend planning uses its orchard artwork');
+  check(await paperDialog('#weekend-planning-wizard .growth-sheet'),'the weekend planner stays on paper with automatic illustrations on');
   await evaluate(`window.closeGrowthDialog('weekend-planning-wizard');window.selectBgTarget('all');window.applyWallpaper('grid');`);
   check(await grid('#island-canvas-stage'),'an explicit grid overrides the illustrated theme');
   await evaluate(`window.applyWallpaper('reset');window.notifyIslandStateChanged();`);
@@ -115,10 +140,11 @@ export default async function({evaluate,send,designMode}){
   check(await evaluate(`(()=>{
     const select=document.getElementById('bg-page-target');
     const values=new Set([...select.options].map(option=>option.value));
-    return select.querySelectorAll('optgroup').length===4&&
-      ['all','study','page:today','page:week','page:planning','page:execution','page:mindmap','page:execution-project','page:timeline','page:mail','page:whiteboard','page:reader','page:indicators','page:record'].every(key=>values.has(key))&&
-      ['page:tools','page:focus','page:observation','page:node-editor','page:compose','page:project-editor','page:task-detail','page:media-preview'].every(key=>!values.has(key));
-  })()`),'the grouped picker offers workspaces and omits compact dialogs');
+    return select.querySelectorAll('optgroup').length===2&&
+      ['all','study','page:today','page:week','page:planning','page:mindmap','page:projects','page:timeline','page:gallery'].every(key=>values.has(key))&&
+      values.has('page:whiteboard')===${!designMode}&&
+      ['page:execution','page:execution-project','page:mail','page:reader','page:indicators','page:record','page:bounty','page:tools','page:focus','page:node-editor'].every(key=>!values.has(key));
+  })()`),'the settings picker lists only fullscreen pages and pavilions');
   await evaluate(`document.querySelector('[data-select-id="bg-page-target"] .island-select-trigger').click();[...document.querySelectorAll('#island-select-popup [role=option]')].find(button=>button.textContent.trim()==='今日待办').click();`);
   check(await evaluate(`document.getElementById('bg-editor-title').textContent==='今日待办'`),'the page picker updates the editor from its actual menu');
   const chooseArt=key=>evaluate(`document.querySelector('#island-wallpaper-gallery [data-preset="illustrated-${key}"]').click()`);
@@ -132,24 +158,30 @@ export default async function({evaluate,send,designMode}){
   check(await wallpaperKey('#island-canvas-stage')==='illustrated-dojo','today uses the explicitly selected art with automatic illustrations disabled');
   await evaluate(`window.switchExecSubView('week');`);
   check(await wallpaperKey('#island-canvas-stage')==='custom-image','week uses its own uploaded artwork on the shared homepage surface');
+  await setFullscreen(false);
+  check(await solid('#island-canvas-stage')&&await evaluate(`window.getIslandSettings().wallpapers['page:week'].name==='week-bg.png'`),'leaving fullscreen hides the uploaded image and keeps its setting');
+  await setFullscreen(true);
+  check(!await solid('#island-canvas-stage'),'returning to fullscreen makes the selected background visible again');
   await evaluate(`window.switchExecSubView('month');`);
   check(await grid('#island-canvas-stage'),'month stays on its own default');
-  await evaluate(`window.selectBgTarget('page:mindmap');window.applyWallpaper('illustrated-planning');window.selectBgTarget('page:execution-project');window.applyWallpaper('illustrated-month');window.openDomainTask('background-node@'+window.domainDate());`);
-  check(await wallpaperKey('#exec-popup-project-view')==='illustrated-month','the project panel inside execution has an independent background');
+  await evaluate(`window.selectBgTarget('page:mindmap');window.applyWallpaper('illustrated-planning');window.getIslandSettings().wallpapers['page:execution-project']='illustrated-month';window.openDomainTask('background-node@'+window.domainDate());`);
+  check(await solid('#exec-popup-project-view'),'previously saved inset project wallpapers are ignored');
   await evaluate(`window.closeExecCardPopupView();window.enterTertiaryWorkspace('background-project');`);
   check(await wallpaperKey('#tertiary-canvas-stage')==='illustrated-planning','the project mindmap has its own background');
   await evaluate(`window.selectBgTarget('page:projects');window.applyWallpaper('illustrated-study');window.selectBgTarget('page:timeline');window.applyWallpaper('illustrated-focus');window.enterSecondaryWorkspace('study','gantt');window.setProjectWorkspaceView('list');`);
   check(await wallpaperKey('#ws-gantt-main-container')==='illustrated-study','the project list uses its saved background');
   await evaluate(`window.setProjectWorkspaceView('timeline');`);
   check(await wallpaperKey('#ws-gantt-main-container')==='illustrated-focus','switching to the timeline applies its separate background');
-  await evaluate(`window.selectBgTarget('page:mail');window.applyWallpaper('illustrated-tree');window.openFamilyMailbox();`);
-  check(await themedDialog('#family-mailbox-dialog .growth-sheet','tree'),'a lazily opened dialog uses its explicit choice with automatic illustrations off');
+  await evaluate(`window.getIslandSettings().wallpapers['page:mail']='illustrated-tree';window.selectBgTarget('page:today');window.openFamilyMailbox();`);
+  check(await paperDialog('#family-mailbox-dialog .growth-sheet'),'a legacy mailbox setting no longer colors the inset dialog');
   await evaluate(`window.selectBgTarget('all');window.applyWallpaper('illustrated-cognition');window.toggleGlobalBg(true);`);
-  check(await themedDialog('#family-mailbox-dialog .growth-sheet','cognition')&&await wallpaperKey('#island-canvas-stage')==='illustrated-cognition','the global override updates an open dialog and the homepage');
+  check(await paperDialog('#family-mailbox-dialog .growth-sheet')&&await wallpaperKey('#island-canvas-stage')==='illustrated-cognition','the global image updates the homepage without changing the mailbox dialog');
   await evaluate(`window.toggleGlobalBg(false);`);
-  check(await themedDialog('#family-mailbox-dialog .growth-sheet','tree'),'turning global override off restores the saved page preference');
-  await evaluate(`window.closeGrowthDialog('family-mailbox-dialog');window.selectBgTarget('page:mail');document.getElementById('bg-wallpaper-reset').click();window.openFamilyMailbox();`);
-  check(await themedDialog('#family-mailbox-dialog .growth-sheet','cognition')&&await evaluate(`!Object.hasOwn(window.getIslandSettings().wallpapers,'page:mail')`),'restore default deletes only the page override and inherits global');
+  await evaluate(`window.switchMainSection('island');window.switchHomeGlobalView('exec');window.switchExecSubView('day');`);
+  check(await illustration('#island-canvas-stage','dojo'),'turning global override off restores the fullscreen page preference');
+  await evaluate(`window.selectBgTarget('page:today');document.getElementById('bg-wallpaper-reset').click();`);
+  check(await illustration('#island-canvas-stage','cognition')&&await evaluate(`!Object.hasOwn(window.getIslandSettings().wallpapers,'page:today')`),'restore default deletes only the fullscreen page override and inherits global');
+  await evaluate(`window.applyWallpaper('illustrated-dojo')`);
   await evaluate(`window.closeGrowthDialog('family-mailbox-dialog');window.getIslandSettings().wallpapers['page:focus']='illustrated-week';window.openIndependentFocusTimer();`);
   check(await paperDialog('#quick-focus-dialog .growth-sheet'),'a previously saved compact-dialog image and the global image cannot replace its paper surface');
   await evaluate(`window.closeGrowthDialog('quick-focus-dialog');window.selectBgTarget('page:week');`);
@@ -181,12 +213,12 @@ export default async function({evaluate,send,designMode}){
   await evaluate(`window.enterTertiaryWorkspace('background-project')`);
   check(await illustration('#tertiary-canvas-stage','mindmap'),'the default set applies the project mindmap scene');
   await evaluate(`window.openDomainTask('background-node@'+window.domainDate())`);
-  check(await illustration('#exec-popup-task-view','execution')&&await illustration('#exec-popup-project-view','mindmap'),'the default set distinguishes the execution workbench from its associated project');
+  check(await solid('#exec-popup-task-view')&&await solid('#exec-popup-project-view'),'the default set leaves the entire inset execution workspace image-free');
   await evaluate(`window.closeExecCardPopupView();window.openFamilyMailbox()`);
-  check(await themedDialog('#family-mailbox-dialog .growth-sheet','mail')&&await evaluate(`(()=>{
-    const sheet=document.querySelector('#family-mailbox-dialog .growth-sheet'),content=sheet.querySelector('.growth-sheet-body');
-    return !getComputedStyle(sheet).backgroundImage.includes('linear-gradient(')&&getComputedStyle(content).backgroundColor.startsWith('rgba(255, 253, 243,');
-  })()`),'record dialogs keep readable content panels over an unfiltered illustration');
+  check(await paperDialog('#family-mailbox-dialog .growth-sheet'),'the default set leaves the large mailbox dialog on paper');
+  await setFullscreen(false);
+  check(await solid('#secondary-workspace-view')&&await solid('#island-canvas-stage')&&await solid('#tertiary-canvas-stage'),'the full set stays hidden while the main view is windowed');
+  await setFullscreen(true);
   await evaluate(`window.closeGrowthDialog('family-mailbox-dialog');window.openIndependentFocusTimer()`);
   check(await paperDialog('#quick-focus-dialog .growth-sheet'),'the complete default set leaves the small timer dialog on paper');
   await evaluate(`window.closeGrowthDialog('quick-focus-dialog');window.openChildMoreTools()`);

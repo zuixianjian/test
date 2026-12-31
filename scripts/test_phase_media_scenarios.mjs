@@ -222,11 +222,16 @@ export default async function({evaluate,send,designMode}){
     const nativeLayout=await evaluate(`(()=>{const root=document.querySelector('${nativeDialog}'),r=root.querySelector('canvas.infinite-board-canvas').getBoundingClientRect(),header=root.querySelector('header').getBoundingClientRect(),save=root.querySelector('.island-board-attach').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,width:r.width,height:r.height,clear:r.top>=header.bottom-1&&save.right<=768&&r.bottom<=1024&&!!root.querySelector('.infinite-board-view.is-tablet')};})()`);
     check(nativeLayout.width>700&&nativeLayout.height>750&&nativeLayout.clear,'the Android tablet layout has an unobstructed portrait drawing surface below the integrated header '+JSON.stringify(nativeLayout));
     const nativeSurface=nativeDialog+' canvas.infinite-board-canvas',fullButton=nativeDialog+' .island-drawing-fullscreen';
+    await evaluate(`window.selectBgTarget('page:whiteboard');window.applyWallpaper('illustrated-whiteboard')`);
+    const drawingBackground=()=>evaluate(`getComputedStyle(document.querySelector('${nativeDialog} .island-drawing-header')).backgroundImage`);
+    check(!(await drawingBackground()).includes('url('),'a saved drawing illustration stays hidden in the inset editor');
     await evaluate(`window.__fullscreenCanvas=document.querySelector('${nativeSurface}')`);
     await click(fullButton);
+    check((await drawingBackground()).includes('data:image/webp;base64,'),'entering real drawing fullscreen applies the saved header illustration');
     const fullLayout=await evaluate(`(()=>{const r=window.__fullscreenCanvas.getBoundingClientRect(),sheet=document.querySelector('${nativeDialog} .island-drawing-sheet'),bar=document.querySelector('${nativeDialog} header').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,width:r.width,height:r.height,shape:r.left<=1&&r.right>=innerWidth-1&&r.bottom>=innerHeight-1&&r.top>=bar.bottom-1&&getComputedStyle(sheet).borderRadius==='0px'};})()`);
     check(fullLayout.shape&&fullLayout.width>nativeLayout.width&&fullLayout.height>nativeLayout.height&&await evaluate(`getComputedStyle(document.querySelector('.island-drawing-fullscreen-leaf')).contain==='none'`),'fullscreen expands the same canvas beyond the contained Obsidian leaf and leaves the header accessible '+JSON.stringify(fullLayout));
     await click(fullButton);
+    check(!(await drawingBackground()).includes('url('),'exiting drawing fullscreen restores the original header style');
     check(await evaluate(`document.querySelector('${nativeSurface}')===window.__fullscreenCanvas&&document.querySelector('${fullButton}').getAttribute('aria-pressed')==='false'&&Math.abs(window.__fullscreenCanvas.clientWidth-${nativeLayout.width})<=2`),'exiting fullscreen restores the previous drawing layout without recreating the canvas');
     await click(fullButton);
     const zoomText=()=>evaluate(`document.querySelector('${nativeDialog} .infinite-board-zoom-value').textContent`);

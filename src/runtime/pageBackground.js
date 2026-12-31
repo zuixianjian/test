@@ -7,41 +7,10 @@ const illustratedWallpaperNames={
   review:'温室观察室',tools:'村口工具站',bounty:'村庄布告站',family:'海岛会客厅',
   yearbook:'画册装订室',weekend:'周末果园',inquiry:'古籍阅览室',modules:'村庄模型工坊'
 };
-const wallpaperGroups={
-  navigation:{title:'首页与工作台',pages:{
-    today:'今日待办',week:'周看板',month:'月日历',planning:'规划沙盘',mindmap:'项目脑图',
-    'execution-project':'执行关联项目',execution:'执行工位',projects:'项目列表',timeline:'甘特图',
-    gallery:'打卡页面全览',modules:'模块管理','batch-planning':'批量排期与项目管理'
-  }},
-  growth:{title:'成长与记录',pages:{
-    review:'每周回看',history:'成长记录',record:'项目打卡记录',
-    whiteboard:'画图',reader:'查看画图',indicators:'指标趋势','indicator-library':'指标库'
-  }},
-  family:{title:'亲子与成果',pages:{
-    mail:'亲子信箱',family:'家庭公约',weekend:'周末共规划',bounty:'悬赏契约'
-  }}
-};
-const wallpaperPages=new Map(Object.values(wallpaperGroups).flatMap(group=>Object.entries(group.pages)));
-const wallpaperScenes={
-  'execution-project':'mindmap',timeline:'projects','batch-planning':'projects',
-  history:'gallery',record:'gallery',reader:'whiteboard','indicator-library':'indicators'
-};
-// Compact dialogs use their own paper styles, including during global or default-set coverage.
-const wallpaperWorkspaces={
-  modules:'#module-manager-dialog .growth-sheet',
-  'batch-planning':':is(#batch-project-dialog,#batch-schedule-dialog) .growth-sheet',
-  review:'#growth-week-dialog .growth-sheet',
-  history:'#growth-history-dialog .growth-sheet',
-  record:'#project-checkin-records-dialog .growth-sheet',
-  whiteboard:':is(.island-embedded-drawing .island-drawing-header,.checkin-drawing-modal .growth-sheet>header)',
-  reader:'.checkin-board-reader-modal .growth-sheet>header',
-  indicators:'#indicator-trends .growth-sheet',
-  'indicator-library':'#indicator-library .growth-sheet',
-  mail:'#family-mailbox-dialog .growth-sheet',
-  family:'#family-pact-modal > :is(.growth-sheet,.domain-pact-sheet)',
-  weekend:'#weekend-planning-wizard .growth-sheet',
-  bounty:'#bounty-modal-backdrop .bounty-dialog-body'
-};
+const wallpaperPages=new Map(Object.entries({
+  today:'今日待办',week:'周看板',month:'月日历',planning:'规划沙盘',mindmap:'项目脑图',
+  projects:'项目列表',timeline:'甘特图',gallery:'打卡页面全览',whiteboard:'画图（全屏）'
+}));
 const wallpaperPavilions={study:'校史馆',dojo:'武道馆 / 兴趣屋',cognition:'思辨馆',cultivation:'修身阁',treasury:'藏金屋',tree:'行为规范',note:'每日随记',achieve:'成就馆'};
 const pageBackgroundSettings=getIslandSettings;
 getIslandSettings=function(){
@@ -79,7 +48,7 @@ function pictureWallpaperCss(image){
   return 'center / cover no-repeat '+image+', #f7f3e8';
 }
 function defaultSceneWallpaper(page){
-  return resolveWallpaperCss('illustrated-'+(wallpaperScenes[page]||page));
+  return resolveWallpaperCss('illustrated-'+(page==='timeline'?'projects':page));
 }
 function resolvePageWallpaper(page,pavilion='all'){
   const s=getIslandSettings(),wallpapers=s.wallpapers;
@@ -106,6 +75,7 @@ function toggleIllustratedWallpapers(on){
 function wallpaperTargetName(id){
   if(typeof id!=='string')return undefined;
   if(id==='all')return '全局背景';
+  if(id==='page:whiteboard'&&!document.querySelector('.youth-island-obsidian-view-root'))return undefined;
   if(id.startsWith('page:'))return wallpaperPages.get(id.slice(5));
   if(Object.hasOwn(wallpaperPavilions,id))return wallpaperPavilions[id];
   return id.startsWith('custom-')&&!PAVILION_META[id]?.isDeleted?PAVILION_META[id]?.name:undefined;
@@ -115,7 +85,8 @@ function syncWallpaperTargets(select){
   for(const [id,meta] of Object.entries(PAVILION_META)){
     if(id.startsWith('custom-')&&!meta.isDeleted)pavilions.push([id,meta.name]);
   }
-  const groups=[...Object.values(wallpaperGroups).map(({title,pages})=>[title,Object.entries(pages).map(([id,name])=>['page:'+id,name])]),['场馆与独立页面',pavilions]];
+  const pages=Array.from(wallpaperPages,([id,name])=>['page:'+id,name]).filter(([id])=>wallpaperTargetName(id));
+  const groups=[['全屏页面',pages],['场馆',pavilions]];
   const signature=JSON.stringify(groups);
   if(select.dataset.targetOptions!==signature){
     select.dataset.targetOptions=signature;
@@ -137,16 +108,11 @@ function setPageWallpaper(ids,page,pavilion){
   const resolved=resolvePageWallpaper(page,pavilion);
   for(const id of ids){
     const page=document.getElementById(id);if(!page)continue;
-    page.style.setProperty('background',resolved.css,'important');
+    // CSS enables the selected wallpaper only while the host is in fullscreen.
+    page.style.setProperty('--island-selected-wallpaper',resolved.css);
     page.dataset.islandWallpaper=resolved.key;
     page.dataset.islandWallpaperPath=resolved.path;
-    page.toggleAttribute('data-wallpaper-picture',resolved.key==='custom-image'||resolved.key.startsWith('illustrated-'));
   }
-}
-function applyExecutionWallpaper(){
-  const target=evidenceSession?.pavilionId||'all';
-  setPageWallpaper(['exec-task-workspace','exec-popup-task-view'],'execution',target);
-  setPageWallpaper(['exec-popup-project-view'],'execution-project',target);
 }
 function applyMindmapWallpaper(){
   const project=getDomainState().projects.find(p=>p.id===window.currentTertiaryProjId);
@@ -164,20 +130,14 @@ function applyHomeWallpaper(){
   setPageWallpaper(['island-canvas-stage'],scene);
 }
 applyIslandWallpaper=function(){
-  const style=document.getElementById('island-dialog-wallpapers');
-  if(style){
-    style.textContent=Object.entries(wallpaperWorkspaces).flatMap(([page,selector])=>{
-      const wallpaper=resolvePageWallpaper(page);
-      if(wallpaper.key==='default-grid')return [];
-      const sheet='.youth-island-plugin-root :is('+selector+')';
-      return [sheet+'{background:'+wallpaper.css+'!important;}',
-        sheet+' > .growth-sheet-body{margin:8px 12px 12px;border-radius:12px;background-color:var(--island-wallpaper-content-paper);}',
-        sheet+' > header > :is(h2,.island-drawing-actions){padding:4px 9px;border-radius:8px;background-color:var(--island-wallpaper-content-paper);}'];
-    }).join('\n');
+  const root=document.querySelector('.youth-island-obsidian-view-root');
+  if(root){
+    const board=resolvePageWallpaper('whiteboard');
+    root.style.setProperty('--island-fullscreen-board-wallpaper',board.key==='default-grid'?'':board.css);
   }
   applyHomeWallpaper();
   setPageWallpaper(['gallery-stage-view'],'gallery');
-  applyPavilionWallpaper();applyMindmapWallpaper();applyExecutionWallpaper();
+  applyPavilionWallpaper();applyMindmapWallpaper();
 };
 function saveWallpaperChoice(target,entry){
   const settings=getIslandSettings();
@@ -254,13 +214,12 @@ async function uploadCustomWallpaper(input){
 function clearCustomWallpaper(){
   return applyWallpaper('reset');
 }
-const pageBackgroundRestore=restoreBusinessViews,pageBackgroundSection=switchMainSection,pageBackgroundHome=switchHomeGlobalView,pageBackgroundExecution=renderDomainExecution,pageBackgroundOpen=openOriginalSettingsPanel;
+const pageBackgroundRestore=restoreBusinessViews,pageBackgroundSection=switchMainSection,pageBackgroundHome=switchHomeGlobalView,pageBackgroundOpen=openOriginalSettingsPanel;
 const pageBackgroundSubview=switchExecSubView;
 restoreBusinessViews=function(...args){const result=pageBackgroundRestore(...args);applyIslandWallpaper();return result;};
 switchMainSection=function(...args){const result=pageBackgroundSection(...args);applyIslandWallpaper();return result;};
 switchHomeGlobalView=function(...args){const result=pageBackgroundHome(...args);applyIslandWallpaper();return result;};
 switchExecSubView=function(...args){const result=pageBackgroundSubview(...args);applyHomeWallpaper();return result;};
-renderDomainExecution=function(...args){const result=pageBackgroundExecution(...args);applyExecutionWallpaper();return result;};
 openOriginalSettingsPanel=function(type){
   if(type==='bg'){
     const panel=document.getElementById('modal-bg-settings');
@@ -317,8 +276,8 @@ syncBgEditor=function(){
   const hint=document.getElementById('bg-editor-hint');
   if(hint){
     const fallback=s.illustratedWallpapers===true?'未设置壁纸时，显示场景插画。':'未设置壁纸时，主页面显示网格线。';
-    if(setActive)hint.textContent=pageTarget?'当前使用对应的默认插画。另选背景会退出整套模式，恢复默认会清除这个页面之前的设置。':'当前使用整套默认背景。小型弹窗使用纯色底。';
-    else if(selectedBgTarget==='all')hint.textContent=s.bgGlobal?'全局背景覆盖工作区的单独设置，小型弹窗使用纯色底。'+fallback:'未单独配置的工作区沿用全局背景。小型弹窗使用纯色底。'+fallback;
+    if(setActive)hint.textContent=pageTarget?'当前配置为全屏时使用对应的默认插画。另选背景会退出整套模式。':'整套插画只在全屏时显示，弹窗使用原有底色。';
+    else if(selectedBgTarget==='all')hint.textContent=(s.bgGlobal?'全局背景覆盖各全屏页面的设置。':'全屏页面未单独配置时沿用全局背景。')+fallback;
     else if(s.bgGlobal)hint.textContent=(hasGlobalOverride?'当前使用全局背景。':'全局覆盖已开启。')+'选择背景会关闭全局覆盖，之前的设置仍然保留。';
     else hint.textContent='恢复默认后，依次沿用所属场馆背景、全局背景和默认主题。';
   }

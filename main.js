@@ -1266,7 +1266,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.22 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.23 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -2007,7 +2007,6 @@ var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-pr
        3 \u4E2A\u8BBE\u7F6E\u5F39\u7A97\u5BB9\u5668\uFF08\u80CC\u666F / \u89D2\u8272 / \u73AF\u5883\u5FAE\u7C92\uFF09 (\u6D6E\u52A8\u4F4D\u4E8E\u53D1\u5C04\u5668\u4E0A\u65B9\uFF0C1:1 \u7EC8\u8EAB\u5C9B\u6C11\u7EB9\u7406\u4E0E\u4EA4\u4E92)
        ========================================================================== -->
 
-  <style id="island-dialog-wallpapers"></style>
   <div class="a-my-island-background-settings-panel" id="modal-bg-settings" role="dialog" aria-labelledby="bg-settings-title" style="display:none;">
     <div class="a-my-island-background-settings-header">
       <div class="a-my-island-island-settings-title" id="bg-settings-title" style="margin-bottom:0;">\u80CC\u666F\u8BBE\u7F6E</div>
@@ -11696,17 +11695,17 @@ function bootPrototypeRuntime() {
       html += '  <div class="week-col-header' + (isToday ? " today-header" : "") + '">';
       html += '    <div style="display:flex; align-items:center; gap:6px;">';
       html += '      <span class="week-col-title">' + col.dayName + "</span>";
-      html += '      <span style="font-size:10px; opacity:0.85;">' + col.dateStr + "</span>";
+      html += '      <span class="week-col-meta">' + col.dateStr + "</span>";
       html += "    </div>";
       if (isToday) {
         html += '    <span class="week-col-today-badge">\u4ECA\u65E5</span>';
       } else {
-        html += '    <span style="font-size:10px; font-weight:700; opacity:0.75;">' + filteredTasks.length + " \u9879</span>";
+        html += '    <span class="week-col-meta">' + filteredTasks.length + " \u9879</span>";
       }
       html += "  </div>";
       html += '  <div class="week-col-tasks">';
       if (filteredTasks.length === 0) {
-        html += '    <div style="text-align:center; padding:24px 8px; color:#94a3b8; font-size:11px;">\u65E0\u5339\u914D\u4E8B\u9879</div>';
+        html += '    <div class="week-col-empty">\u65E0\u5339\u914D\u4E8B\u9879</div>';
       } else {
         filteredTasks.forEach((task) => {
           const isDone = task.status === "done";
@@ -11847,7 +11846,7 @@ function bootPrototypeRuntime() {
     const weekdayHeaders = '<div class="cal-weekday-header">\u4E00</div><div class="cal-weekday-header">\u4E8C</div><div class="cal-weekday-header">\u4E09</div><div class="cal-weekday-header">\u56DB</div><div class="cal-weekday-header">\u4E94</div><div class="cal-weekday-header weekend">\u516D</div><div class="cal-weekday-header weekend">\u65E5</div>';
     let cellsHtml = "";
     let sumDone = 0, sumPending = 0, sumOverdue = 0;
-    const otherCell = (d) => '<div class="month-day-cell other-month" style="opacity:0.4; background:#f8fafc; pointer-events:none;"><div class="month-date-row"><span class="month-date-num">' + d.getDate() + '</span><span class="month-date-lunar">' + calLunarText(d) + "</span></div></div>";
+    const otherCell = (d) => '<div class="month-day-cell other-month" style="pointer-events:none;"><div class="month-date-row"><span class="month-date-num">' + d.getDate() + '</span><span class="month-date-lunar">' + calLunarText(d) + "</span></div></div>";
     for (let i = lead; i > 0; i--) {
       cellsHtml += otherCell(new Date(year, month, 1 - i));
     }
@@ -25698,62 +25697,17 @@ function bootPrototypeRuntime() {
     inquiry: "\u53E4\u7C4D\u9605\u89C8\u5BA4",
     modules: "\u6751\u5E84\u6A21\u578B\u5DE5\u574A"
   };
-  const wallpaperGroups = {
-    navigation: { title: "\u9996\u9875\u4E0E\u5DE5\u4F5C\u53F0", pages: {
-      today: "\u4ECA\u65E5\u5F85\u529E",
-      week: "\u5468\u770B\u677F",
-      month: "\u6708\u65E5\u5386",
-      planning: "\u89C4\u5212\u6C99\u76D8",
-      mindmap: "\u9879\u76EE\u8111\u56FE",
-      "execution-project": "\u6267\u884C\u5173\u8054\u9879\u76EE",
-      execution: "\u6267\u884C\u5DE5\u4F4D",
-      projects: "\u9879\u76EE\u5217\u8868",
-      timeline: "\u7518\u7279\u56FE",
-      gallery: "\u6253\u5361\u9875\u9762\u5168\u89C8",
-      modules: "\u6A21\u5757\u7BA1\u7406",
-      "batch-planning": "\u6279\u91CF\u6392\u671F\u4E0E\u9879\u76EE\u7BA1\u7406"
-    } },
-    growth: { title: "\u6210\u957F\u4E0E\u8BB0\u5F55", pages: {
-      review: "\u6BCF\u5468\u56DE\u770B",
-      history: "\u6210\u957F\u8BB0\u5F55",
-      record: "\u9879\u76EE\u6253\u5361\u8BB0\u5F55",
-      whiteboard: "\u753B\u56FE",
-      reader: "\u67E5\u770B\u753B\u56FE",
-      indicators: "\u6307\u6807\u8D8B\u52BF",
-      "indicator-library": "\u6307\u6807\u5E93"
-    } },
-    family: { title: "\u4EB2\u5B50\u4E0E\u6210\u679C", pages: {
-      mail: "\u4EB2\u5B50\u4FE1\u7BB1",
-      family: "\u5BB6\u5EAD\u516C\u7EA6",
-      weekend: "\u5468\u672B\u5171\u89C4\u5212",
-      bounty: "\u60AC\u8D4F\u5951\u7EA6"
-    } }
-  };
-  const wallpaperPages = new Map(Object.values(wallpaperGroups).flatMap((group) => Object.entries(group.pages)));
-  const wallpaperScenes = {
-    "execution-project": "mindmap",
-    timeline: "projects",
-    "batch-planning": "projects",
-    history: "gallery",
-    record: "gallery",
-    reader: "whiteboard",
-    "indicator-library": "indicators"
-  };
-  const wallpaperWorkspaces = {
-    modules: "#module-manager-dialog .growth-sheet",
-    "batch-planning": ":is(#batch-project-dialog,#batch-schedule-dialog) .growth-sheet",
-    review: "#growth-week-dialog .growth-sheet",
-    history: "#growth-history-dialog .growth-sheet",
-    record: "#project-checkin-records-dialog .growth-sheet",
-    whiteboard: ":is(.island-embedded-drawing .island-drawing-header,.checkin-drawing-modal .growth-sheet>header)",
-    reader: ".checkin-board-reader-modal .growth-sheet>header",
-    indicators: "#indicator-trends .growth-sheet",
-    "indicator-library": "#indicator-library .growth-sheet",
-    mail: "#family-mailbox-dialog .growth-sheet",
-    family: "#family-pact-modal > :is(.growth-sheet,.domain-pact-sheet)",
-    weekend: "#weekend-planning-wizard .growth-sheet",
-    bounty: "#bounty-modal-backdrop .bounty-dialog-body"
-  };
+  const wallpaperPages = new Map(Object.entries({
+    today: "\u4ECA\u65E5\u5F85\u529E",
+    week: "\u5468\u770B\u677F",
+    month: "\u6708\u65E5\u5386",
+    planning: "\u89C4\u5212\u6C99\u76D8",
+    mindmap: "\u9879\u76EE\u8111\u56FE",
+    projects: "\u9879\u76EE\u5217\u8868",
+    timeline: "\u7518\u7279\u56FE",
+    gallery: "\u6253\u5361\u9875\u9762\u5168\u89C8",
+    whiteboard: "\u753B\u56FE\uFF08\u5168\u5C4F\uFF09"
+  }));
   const wallpaperPavilions = { study: "\u6821\u53F2\u9986", dojo: "\u6B66\u9053\u9986 / \u5174\u8DA3\u5C4B", cognition: "\u601D\u8FA8\u9986", cultivation: "\u4FEE\u8EAB\u9601", treasury: "\u85CF\u91D1\u5C4B", tree: "\u884C\u4E3A\u89C4\u8303", note: "\u6BCF\u65E5\u968F\u8BB0", achieve: "\u6210\u5C31\u9986" };
   const pageBackgroundSettings = getIslandSettings;
   getIslandSettings = function() {
@@ -25797,7 +25751,7 @@ function bootPrototypeRuntime() {
     return "center / cover no-repeat " + image + ", #f7f3e8";
   }
   function defaultSceneWallpaper(page) {
-    return resolveWallpaperCss("illustrated-" + (wallpaperScenes[page] || page));
+    return resolveWallpaperCss("illustrated-" + (page === "timeline" ? "projects" : page));
   }
   function resolvePageWallpaper(page, pavilion = "all") {
     const s = getIslandSettings(), wallpapers = s.wallpapers;
@@ -25828,6 +25782,8 @@ function bootPrototypeRuntime() {
       return void 0;
     if (id === "all")
       return "\u5168\u5C40\u80CC\u666F";
+    if (id === "page:whiteboard" && !document.querySelector(".youth-island-obsidian-view-root"))
+      return void 0;
     if (id.startsWith("page:"))
       return wallpaperPages.get(id.slice(5));
     if (Object.hasOwn(wallpaperPavilions, id))
@@ -25840,7 +25796,8 @@ function bootPrototypeRuntime() {
       if (id.startsWith("custom-") && !meta.isDeleted)
         pavilions.push([id, meta.name]);
     }
-    const groups = [...Object.values(wallpaperGroups).map(({ title, pages }) => [title, Object.entries(pages).map(([id, name]) => ["page:" + id, name])]), ["\u573A\u9986\u4E0E\u72EC\u7ACB\u9875\u9762", pavilions]];
+    const pages = Array.from(wallpaperPages, ([id, name]) => ["page:" + id, name]).filter(([id]) => wallpaperTargetName(id));
+    const groups = [["\u5168\u5C4F\u9875\u9762", pages], ["\u573A\u9986", pavilions]];
     const signature = JSON.stringify(groups);
     if (select.dataset.targetOptions !== signature) {
       select.dataset.targetOptions = signature;
@@ -25865,16 +25822,10 @@ function bootPrototypeRuntime() {
       const page2 = document.getElementById(id);
       if (!page2)
         continue;
-      page2.style.setProperty("background", resolved.css, "important");
+      page2.style.setProperty("--island-selected-wallpaper", resolved.css);
       page2.dataset.islandWallpaper = resolved.key;
       page2.dataset.islandWallpaperPath = resolved.path;
-      page2.toggleAttribute("data-wallpaper-picture", resolved.key === "custom-image" || resolved.key.startsWith("illustrated-"));
     }
-  }
-  function applyExecutionWallpaper() {
-    const target = evidenceSession?.pavilionId || "all";
-    setPageWallpaper(["exec-task-workspace", "exec-popup-task-view"], "execution", target);
-    setPageWallpaper(["exec-popup-project-view"], "execution-project", target);
   }
   function applyMindmapWallpaper() {
     const project = getDomainState().projects.find((p) => p.id === window2.currentTertiaryProjId);
@@ -25892,25 +25843,15 @@ function bootPrototypeRuntime() {
     setPageWallpaper(["island-canvas-stage"], scene);
   }
   applyIslandWallpaper = function() {
-    const style = document.getElementById("island-dialog-wallpapers");
-    if (style) {
-      style.textContent = Object.entries(wallpaperWorkspaces).flatMap(([page, selector]) => {
-        const wallpaper = resolvePageWallpaper(page);
-        if (wallpaper.key === "default-grid")
-          return [];
-        const sheet = ".youth-island-plugin-root :is(" + selector + ")";
-        return [
-          sheet + "{background:" + wallpaper.css + "!important;}",
-          sheet + " > .growth-sheet-body{margin:8px 12px 12px;border-radius:12px;background-color:var(--island-wallpaper-content-paper);}",
-          sheet + " > header > :is(h2,.island-drawing-actions){padding:4px 9px;border-radius:8px;background-color:var(--island-wallpaper-content-paper);}"
-        ];
-      }).join("\n");
+    const root = document.querySelector(".youth-island-obsidian-view-root");
+    if (root) {
+      const board = resolvePageWallpaper("whiteboard");
+      root.style.setProperty("--island-fullscreen-board-wallpaper", board.key === "default-grid" ? "" : board.css);
     }
     applyHomeWallpaper();
     setPageWallpaper(["gallery-stage-view"], "gallery");
     applyPavilionWallpaper();
     applyMindmapWallpaper();
-    applyExecutionWallpaper();
   };
   function saveWallpaperChoice(target, entry) {
     const settings = getIslandSettings();
@@ -26012,7 +25953,7 @@ function bootPrototypeRuntime() {
   function clearCustomWallpaper() {
     return applyWallpaper("reset");
   }
-  const pageBackgroundRestore = restoreBusinessViews, pageBackgroundSection = switchMainSection, pageBackgroundHome = switchHomeGlobalView, pageBackgroundExecution = renderDomainExecution, pageBackgroundOpen = openOriginalSettingsPanel;
+  const pageBackgroundRestore = restoreBusinessViews, pageBackgroundSection = switchMainSection, pageBackgroundHome = switchHomeGlobalView, pageBackgroundOpen = openOriginalSettingsPanel;
   const pageBackgroundSubview = switchExecSubView;
   restoreBusinessViews = function(...args) {
     const result = pageBackgroundRestore(...args);
@@ -26032,11 +25973,6 @@ function bootPrototypeRuntime() {
   switchExecSubView = function(...args) {
     const result = pageBackgroundSubview(...args);
     applyHomeWallpaper();
-    return result;
-  };
-  renderDomainExecution = function(...args) {
-    const result = pageBackgroundExecution(...args);
-    applyExecutionWallpaper();
     return result;
   };
   openOriginalSettingsPanel = function(type) {
@@ -26102,9 +26038,9 @@ function bootPrototypeRuntime() {
     if (hint) {
       const fallback = s.illustratedWallpapers === true ? "\u672A\u8BBE\u7F6E\u58C1\u7EB8\u65F6\uFF0C\u663E\u793A\u573A\u666F\u63D2\u753B\u3002" : "\u672A\u8BBE\u7F6E\u58C1\u7EB8\u65F6\uFF0C\u4E3B\u9875\u9762\u663E\u793A\u7F51\u683C\u7EBF\u3002";
       if (setActive)
-        hint.textContent = pageTarget ? "\u5F53\u524D\u4F7F\u7528\u5BF9\u5E94\u7684\u9ED8\u8BA4\u63D2\u753B\u3002\u53E6\u9009\u80CC\u666F\u4F1A\u9000\u51FA\u6574\u5957\u6A21\u5F0F\uFF0C\u6062\u590D\u9ED8\u8BA4\u4F1A\u6E05\u9664\u8FD9\u4E2A\u9875\u9762\u4E4B\u524D\u7684\u8BBE\u7F6E\u3002" : "\u5F53\u524D\u4F7F\u7528\u6574\u5957\u9ED8\u8BA4\u80CC\u666F\u3002\u5C0F\u578B\u5F39\u7A97\u4F7F\u7528\u7EAF\u8272\u5E95\u3002";
+        hint.textContent = pageTarget ? "\u5F53\u524D\u914D\u7F6E\u4E3A\u5168\u5C4F\u65F6\u4F7F\u7528\u5BF9\u5E94\u7684\u9ED8\u8BA4\u63D2\u753B\u3002\u53E6\u9009\u80CC\u666F\u4F1A\u9000\u51FA\u6574\u5957\u6A21\u5F0F\u3002" : "\u6574\u5957\u63D2\u753B\u53EA\u5728\u5168\u5C4F\u65F6\u663E\u793A\uFF0C\u5F39\u7A97\u4F7F\u7528\u539F\u6709\u5E95\u8272\u3002";
       else if (selectedBgTarget === "all")
-        hint.textContent = s.bgGlobal ? "\u5168\u5C40\u80CC\u666F\u8986\u76D6\u5DE5\u4F5C\u533A\u7684\u5355\u72EC\u8BBE\u7F6E\uFF0C\u5C0F\u578B\u5F39\u7A97\u4F7F\u7528\u7EAF\u8272\u5E95\u3002" + fallback : "\u672A\u5355\u72EC\u914D\u7F6E\u7684\u5DE5\u4F5C\u533A\u6CBF\u7528\u5168\u5C40\u80CC\u666F\u3002\u5C0F\u578B\u5F39\u7A97\u4F7F\u7528\u7EAF\u8272\u5E95\u3002" + fallback;
+        hint.textContent = (s.bgGlobal ? "\u5168\u5C40\u80CC\u666F\u8986\u76D6\u5404\u5168\u5C4F\u9875\u9762\u7684\u8BBE\u7F6E\u3002" : "\u5168\u5C4F\u9875\u9762\u672A\u5355\u72EC\u914D\u7F6E\u65F6\u6CBF\u7528\u5168\u5C40\u80CC\u666F\u3002") + fallback;
       else if (s.bgGlobal)
         hint.textContent = (hasGlobalOverride ? "\u5F53\u524D\u4F7F\u7528\u5168\u5C40\u80CC\u666F\u3002" : "\u5168\u5C40\u8986\u76D6\u5DF2\u5F00\u542F\u3002") + "\u9009\u62E9\u80CC\u666F\u4F1A\u5173\u95ED\u5168\u5C40\u8986\u76D6\uFF0C\u4E4B\u524D\u7684\u8BBE\u7F6E\u4ECD\u7136\u4FDD\u7559\u3002";
       else
@@ -34840,8 +34776,6 @@ function bootPrototypeRuntime() {
     window2.syncWallpaperTargets = syncWallpaperTargets;
   if (typeof setPageWallpaper === "function")
     window2.setPageWallpaper = setPageWallpaper;
-  if (typeof applyExecutionWallpaper === "function")
-    window2.applyExecutionWallpaper = applyExecutionWallpaper;
   if (typeof applyMindmapWallpaper === "function")
     window2.applyMindmapWallpaper = applyMindmapWallpaper;
   if (typeof applyHomeWallpaper === "function")
@@ -36091,7 +36025,7 @@ var YouthIslandSettingTab = class extends import_obsidian4.PluginSettingTab {
     containerEl.createEl("p", {
       text: `\u5F53\u524D\u7248\u672C v${this.plugin.manifest.version}\u3002\u914D\u7F6E\u672C\u5730\u4ED3\u5E93\u5B58\u50A8\u8DEF\u5F84\u3001\u53CC\u94FE\u7B14\u8BB0\u751F\u6210\u4E0E\u542F\u52A8\u884C\u4E3A\u3002`
     });
-    new import_obsidian4.Setting(containerEl).setName("\u9875\u9762\u80CC\u666F").setDesc("\u5E94\u7528\u6574\u5957\u9ED8\u8BA4\u63D2\u753B\uFF0C\u4E5F\u53EF\u4EE5\u9010\u9875\u8BBE\u7F6E\u80CC\u666F\u6216\u5F00\u542F\u5168\u5C40\u8986\u76D6\u3002").addButton((button) => button.setButtonText("\u6253\u5F00\u80CC\u666F\u8BBE\u7F6E").onClick(async () => {
+    new import_obsidian4.Setting(containerEl).setName("\u9875\u9762\u80CC\u666F").setDesc("\u4E3A\u5168\u5C4F\u9875\u9762\u9009\u62E9\u80CC\u666F\uFF0C\u6216\u5E94\u7528\u6574\u5957\u9ED8\u8BA4\u63D2\u753B\u3002").addButton((button) => button.setButtonText("\u6253\u5F00\u80CC\u666F\u8BBE\u7F6E").onClick(async () => {
       try {
         await this.plugin.activateIslandView();
         const runtime = window;
