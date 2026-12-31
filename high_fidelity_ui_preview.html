@@ -12543,6 +12543,11 @@ body.has-exec-fullscreen .a-my-island-work-minimap {
   background:linear-gradient(#e7decb 1px,transparent 1px) 0 0 / 20px 20px,linear-gradient(90deg,#e7decb 1px,transparent 1px) 0 0 / 20px 20px,#fcf8ee!important;
 }
 [data-island-wallpaper="default-grid"], [data-island-wallpaper="grid"] { box-shadow:none!important; }
+.youth-island-plugin-root { --island-wallpaper-content-paper:#fffdf3f5; }
+#island-canvas-stage[data-wallpaper-picture] :is(#exec-subview-week,#exec-subview-month) { background:transparent!important; backdrop-filter:none!important; }
+#island-canvas-stage[data-wallpaper-picture] #island-execution-center:has(:is(#exec-subview-week,#exec-subview-month).active) #growth-home-actions { visibility:hidden; }
+#island-canvas-stage[data-wallpaper-picture] #month-calendar-grid { background:transparent; }
+#island-canvas-stage[data-wallpaper-picture] .cal-weekday-header { background:var(--island-wallpaper-content-paper); border-radius:8px; }
 
 #modal-bg-settings { position:fixed; left:0; right:0; bottom:max(12px,env(safe-area-inset-bottom,0px)); margin-inline:auto; z-index:30520; width:min(940px,calc(100% - 36px)); max-height:calc(100dvh - 24px); overflow:auto; }
 #modal-bg-settings .a-my-island-background-settings-body { grid-template-columns:minmax(192px,248px) minmax(0,1fr); min-height:0; max-height:min(60dvh,550px); }
@@ -12551,11 +12556,13 @@ body.has-exec-fullscreen .a-my-island-work-minimap {
 #modal-bg-settings :is(.a-my-island-background-settings-editor,.a-my-island-background-settings-list) { overscroll-behavior:contain; touch-action:pan-y; }
 .bg-page-picker { display:grid; gap:5px; min-width:0; font-size:13px; font-weight:750; color:#654322; }
 #modal-bg-settings .island-select-trigger { min-height:44px; }
+#modal-bg-settings #bg-default-set { min-height:44px; width:100%; padding:6px 10px; border:1px solid #62884d; border-radius:12px; background:#547644; color:#fffdf5; font-weight:750; }
+#modal-bg-settings #bg-default-set[aria-pressed="true"] { background:#e7f0da; color:#38592c; }
 #bg-editor-hint { margin:0; color:#674c2e; font-size:12px; line-height:1.5; }
 .bg-custom-upload-row,.bg-color-presets { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 #modal-bg-settings .bg-custom-upload-btn { flex:1; min-width:112px; min-height:44px; padding:8px 12px; border:1px solid #90aa79; border-radius:10px; background:#e7f0d8; color:#3e542c; font-weight:800; }
 #bg-wallpaper-reset,.bg-color-presets button { min-height:44px; }
-#modal-bg-settings :is(.bg-custom-upload-row,.bg-color-presets,.island-wallpaper-gallery) button:disabled { opacity:.55; cursor:default; }
+#modal-bg-settings :is(.bg-custom-upload-row button,.bg-color-presets button,.island-wallpaper-gallery button,#bg-default-set):disabled { opacity:.55; cursor:default; }
 .bg-custom-preview { display:flex; align-items:center; gap:10px; min-height:44px; padding:7px 10px; border:1px solid #d5bf96; border-radius:10px; background:#fffdf7; color:#674c2e; font-size:12px; line-height:1.5; }
 .bg-custom-preview.has-image { border-color:#98bf85; background:#f7fcf3; }
 .bg-custom-thumb { width:68px; height:44px; flex:none; border-radius:7px; border:1px solid #d5c3a1; }
@@ -12570,7 +12577,7 @@ body.has-exec-fullscreen .a-my-island-work-minimap {
   #modal-bg-settings { width:calc(100% - 20px); }
   #modal-bg-settings .a-my-island-background-settings-body { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); }
   #modal-bg-settings .a-my-island-background-settings-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; border-right:0; border-bottom:1px dashed #b99f74; padding:8px 12px; }
-  .bg-page-picker { grid-column:1/-1; }
+  .bg-page-picker,#bg-default-set { grid-column:1/-1; }
   #modal-bg-settings .a-my-island-background-settings-toggle { min-width:0; padding:5px 7px; font-size:11px; }
 }
 
@@ -13923,7 +13930,7 @@ select.island-select-native { display:none!important; }
 </style>
 </head>
 <body>
-<div class="global-header product-contract-banner" data-product-contract="3">2.4.19 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
+<div class="global-header product-contract-banner" data-product-contract="3">2.4.20 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
   <!-- 顶部主控导航栏 (设备控制与主模态切换) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -14679,13 +14686,14 @@ select.island-select-native { display:none!important; }
             <option value="all">全局背景</option>
           </select>
         </label>
+        <button type="button" id="bg-default-set" aria-pressed="false" onclick="toggleDefaultWallpaperSet()">使用整套默认背景</button>
         <label class="a-my-island-background-settings-toggle">
           <input type="checkbox" id="chk-global-bg" checked onchange="toggleGlobalBg(this.checked)" />
           <span>全局背景覆盖所有页面</span>
         </label>
         <label class="a-my-island-background-settings-toggle">
           <input type="checkbox" id="chk-illustrated-wallpapers" onchange="toggleIllustratedWallpapers(this.checked)" />
-          <span>默认使用海岛动画插画</span>
+          <span>未设置时使用场景插画</span>
         </label>
       </div>
 
@@ -32818,33 +32826,41 @@ function customWallpaperUrl(entry){
   }
   return entry.dataUrl||entry.path||'';
 }
-const dialogWallpaperShade='linear-gradient(#fffdf3ec,#fffdf3c7), ';
-function resolveWallpaperCss(entry,dialog=false){
+function resolveWallpaperCss(entry){
   if(isCustomWallpaperEntry(entry)){
     const url=customWallpaperUrl(entry);
-    if(url)return {key:'custom-image',path:entry.path||'',css:pictureWallpaperCss('url('+JSON.stringify(url)+')',dialog,false)};
+    if(url)return {key:'custom-image',path:entry.path||'',css:pictureWallpaperCss('url('+JSON.stringify(url)+')')};
   }
   if(typeof entry==='string'){
-    if(Object.hasOwn(WALLPAPER_PRESETS,entry)){
-      return {key:entry,path:'',css:(dialog?dialogWallpaperShade:'')+WALLPAPER_PRESETS[entry]};
-    }
+    if(Object.hasOwn(WALLPAPER_PRESETS,entry))return {key:entry,path:'',css:WALLPAPER_PRESETS[entry]};
     const scene=entry.startsWith('illustrated-')?entry.slice(12):'';
     if(Object.hasOwn(illustratedWallpaperNames,scene)){
-      return {key:entry,path:'',css:pictureWallpaperCss('var(--island-wallpaper-'+scene+')',dialog,true)};
+      return {key:entry,path:'',css:pictureWallpaperCss('var(--island-wallpaper-'+scene+')')};
     }
   }
   return null;
 }
-function pictureWallpaperCss(image,dialog,illustration){
-  const shade=dialog?dialogWallpaperShade:illustration?'linear-gradient(180deg,#fffcf4a8,#fffcf440 50%,#fffcf46b), ':'';
-  return shade+'center / cover no-repeat '+image+', #f7f3e8';
+function pictureWallpaperCss(image){
+  return 'center / cover no-repeat '+image+', #f7f3e8';
 }
-function resolvePageWallpaper(page,pavilion='all',dialog=false){
+function defaultSceneWallpaper(page){
+  return resolveWallpaperCss('illustrated-'+(wallpaperScenes[page]||page));
+}
+function resolvePageWallpaper(page,pavilion='all'){
   const s=getIslandSettings(),wallpapers=s.wallpapers;
-  const override=!s.bgGlobal&&(resolveWallpaperCss(wallpapers['page:'+page],dialog)||resolveWallpaperCss(wallpapers[pavilion],dialog));
-  return override||resolveWallpaperCss(wallpapers.all,dialog)||
-    (s.illustratedWallpapers===true&&resolveWallpaperCss('illustrated-'+(wallpaperScenes[page]||page),dialog))||
-    {key:'default-grid',path:'',css:WALLPAPER_PRESETS.grid};
+  const grid={key:'default-grid',path:'',css:WALLPAPER_PRESETS.grid};
+  if(s.defaultWallpaperSet===true)return defaultSceneWallpaper(page)||grid;
+  const override=!s.bgGlobal&&(resolveWallpaperCss(wallpapers['page:'+page])||resolveWallpaperCss(wallpapers[pavilion]));
+  return override||resolveWallpaperCss(wallpapers.all)||(s.illustratedWallpapers===true&&defaultSceneWallpaper(page))||grid;
+}
+function toggleDefaultWallpaperSet(){
+  if(wallpaperUploadPending)return;
+  const settings=getIslandSettings();
+  settings.defaultWallpaperSet=settings.defaultWallpaperSet!==true;
+  saveIslandSettings();
+  applyIslandWallpaper();
+  syncBgEditor();
+  showIslandToast(settings.defaultWallpaperSet?'已应用整套默认背景':'已退出整套默认背景，恢复各页面的设置');
 }
 function toggleIllustratedWallpapers(on){
   getIslandSettings().illustratedWallpapers=!!on;
@@ -32889,6 +32905,7 @@ function setPageWallpaper(ids,page,pavilion){
     page.style.setProperty('background',resolved.css,'important');
     page.dataset.islandWallpaper=resolved.key;
     page.dataset.islandWallpaperPath=resolved.path;
+    page.toggleAttribute('data-wallpaper-picture',resolved.key==='custom-image'||resolved.key.startsWith('illustrated-'));
   }
 }
 function applyExecutionWallpaper(){
@@ -32915,8 +32932,12 @@ applyIslandWallpaper=function(){
   const style=document.getElementById('island-dialog-wallpapers');
   if(style){
     style.textContent=Object.entries(wallpaperDialogs).flatMap(([page,selector])=>{
-      const wallpaper=resolvePageWallpaper(page,'all',true);
-      return wallpaper.key==='default-grid'?[]:['.youth-island-plugin-root :is('+selector+'){background:'+wallpaper.css+'!important;}'];
+      const wallpaper=resolvePageWallpaper(page);
+      if(wallpaper.key==='default-grid')return [];
+      const sheet='.youth-island-plugin-root :is('+selector+')';
+      return [sheet+'{background:'+wallpaper.css+'!important;}',
+        sheet+' > .growth-sheet-body{margin:8px 12px 12px;border-radius:12px;background-color:var(--island-wallpaper-content-paper);}',
+        sheet+' > header > :is(h2,.island-drawing-actions){padding:4px 9px;border-radius:8px;background-color:var(--island-wallpaper-content-paper);}'];
     }).join('\n');
   }
   applyHomeWallpaper();
@@ -32924,26 +32945,34 @@ applyIslandWallpaper=function(){
   applyPavilionWallpaper();applyMindmapWallpaper();applyExecutionWallpaper();
 };
 function saveWallpaperChoice(target,entry){
-  const settings=getIslandSettings(),switched=target!=='all'&&Boolean(settings.bgGlobal)&&entry!==null;
+  const settings=getIslandSettings();
+  let switchMessage='';
   if(entry===null)delete settings.wallpapers[target];
   else settings.wallpapers[target]=entry;
-  if(switched)settings.bgGlobal=false;
+  if(target!=='all'&&entry!==null){
+    if(settings.defaultWallpaperSet) switchMessage='，已切换为按页面设置';
+    else if(settings.bgGlobal) switchMessage='，全局覆盖已关闭';
+    settings.defaultWallpaperSet=false;
+    settings.bgGlobal=false;
+  }
   saveIslandSettings();
   applyIslandWallpaper();
   syncBgEditor();
-  return switched;
+  return switchMessage;
 }
 applyWallpaper=function(preset){
   if(wallpaperUploadPending)return false;
   if(preset!=='reset'&&(!resolveWallpaperCss(preset)||typeof preset!=='string'))return false;
   const target=selectedBgTarget,reset=preset==='reset';
-  const switched=saveWallpaperChoice(target,reset?null:preset);
+  const switchMessage=saveWallpaperChoice(target,reset?null:preset);
   showIslandToast(reset?'已恢复「'+wallpaperTargetName(target)+'」默认背景':
-    '已更新「'+wallpaperTargetName(target)+'」背景'+(switched?'，全局覆盖已关闭。':''));
+    '已更新「'+wallpaperTargetName(target)+'」背景'+switchMessage);
   return true;
 };
 toggleGlobalBg=function(on){
-  getIslandSettings().bgGlobal=!!on;
+  const settings=getIslandSettings();
+  settings.bgGlobal=!!on;
+  if(on)settings.defaultWallpaperSet=false;
   saveIslandSettings();
   applyIslandWallpaper();
   syncBgEditor();
@@ -32975,8 +33004,8 @@ async function uploadCustomWallpaper(input){
       const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('读取图片失败'));reader.readAsDataURL(uploadFile);});
       entry={type:'image',path:'',dataUrl,name:file.name||'自定义背景图',uploadedAt:new Date().toISOString()};
     }
-    const switched=saveWallpaperChoice(target,entry);
-    showIslandToast('已将《'+entry.name+'》设为「'+wallpaperTargetName(target)+'」背景'+(switched?'，全局覆盖已关闭。':''));
+    const switchMessage=saveWallpaperChoice(target,entry);
+    showIslandToast('已将《'+entry.name+'》设为「'+wallpaperTargetName(target)+'」背景'+switchMessage);
     return entry;
   }catch(error){
     showIslandToast(error?.message||'背景图上传失败，请重试');
@@ -33014,8 +33043,16 @@ syncBgEditor=function(){
   syncWallpaperTargets(document.getElementById('bg-page-target'));
   const s=getIslandSettings();
   const globalToggle=document.getElementById('chk-global-bg');
-  globalToggle.checked=!!s.bgGlobal;
+  globalToggle.checked=!!s.bgGlobal&&s.defaultWallpaperSet!==true;
   const cur=s.wallpapers[selectedBgTarget];
+  const setActive=s.defaultWallpaperSet===true, pageTarget=selectedBgTarget!=='all';
+  const sceneKey=selectedBgTarget.replace(/^page:/,'');
+  const activeScene=setActive&&pageTarget?defaultSceneWallpaper(sceneKey.startsWith('custom-')?'projects':sceneKey):null;
+  const displayedChoice=activeScene?.key??cur;
+  const defaultSetButton=document.getElementById('bg-default-set');
+  defaultSetButton.setAttribute('aria-pressed',String(setActive));
+  defaultSetButton.disabled=wallpaperUploadPending;
+  defaultSetButton.textContent=setActive?'退出整套默认背景':'使用整套默认背景';
   const hasGlobalOverride=s.bgGlobal&&!!resolveWallpaperCss(s.wallpapers.all);
   const illustratedToggle=document.getElementById('chk-illustrated-wallpapers');
   if(illustratedToggle)illustratedToggle.checked=s.illustratedWallpapers===true;
@@ -33037,7 +33074,7 @@ syncBgEditor=function(){
   const title=document.getElementById('bg-editor-title');
   if(title)title.textContent=wallpaperTargetName(selectedBgTarget);
   panel.querySelectorAll('[data-preset]').forEach(btn=>{
-    const active=btn.dataset.preset===cur;
+    const active=btn.dataset.preset===displayedChoice;
     btn.setAttribute('aria-pressed',String(active));
     btn.classList.toggle('active',active);
     btn.disabled=wallpaperUploadPending;
@@ -33045,7 +33082,8 @@ syncBgEditor=function(){
   const hint=document.getElementById('bg-editor-hint');
   if(hint){
     const fallback=s.illustratedWallpapers===true?'未设置壁纸时，显示场景插画。':'未设置壁纸时，主页面显示网格线。';
-    if(selectedBgTarget==='all')hint.textContent=s.bgGlobal?'设置全局背景后，会覆盖单独设置。'+fallback:'页面和场馆可分别设置背景，其余页面沿用全局背景。'+fallback;
+    if(setActive)hint.textContent=pageTarget?'当前使用对应的默认插画。另选背景会退出整套模式，恢复默认会清除这个页面之前的设置。':'当前使用整套默认背景。开启全局覆盖可重新统一使用全局背景。';
+    else if(selectedBgTarget==='all')hint.textContent=s.bgGlobal?'设置全局背景后，会覆盖单独设置。'+fallback:'页面和场馆可分别设置背景，其余页面沿用全局背景。'+fallback;
     else if(s.bgGlobal)hint.textContent=(hasGlobalOverride?'当前使用全局背景。':'全局覆盖已开启。')+'选择背景会关闭全局覆盖，之前的设置仍然保留。';
     else hint.textContent='恢复默认后，依次沿用所属场馆背景、全局背景和默认主题。';
   }
@@ -33055,15 +33093,16 @@ syncBgEditor=function(){
   upload.textContent=wallpaperUploadPending?'正在保存图片…':'上传背景图';
   const preview=document.getElementById('bg-custom-preview');
   if(preview){
-    const configured=resolveWallpaperCss(cur);
+    const configured=activeScene||resolveWallpaperCss(cur);
     const thumb=preview.querySelector('.bg-custom-thumb');
     const description=preview.querySelector('.bg-custom-status');
     preview.classList.toggle('has-image',!!configured);
     thumb.hidden=!configured;
     thumb.style.background=configured?.css||'';
-    const option=Array.from(panel.querySelectorAll('[data-preset]')).find(btn=>btn.dataset.preset===cur);
-    const name=isCustomWallpaperEntry(cur)?(cur.name||'已上传图片'):option?.textContent.trim();
-    description.textContent=configured?'当前设置 · '+(name||'预设背景')+(selectedBgTarget!=='all'&&s.bgGlobal?'（全局覆盖中）':''):'当前使用默认背景';
+    const option=Array.from(panel.querySelectorAll('[data-preset]')).find(btn=>btn.dataset.preset===displayedChoice);
+    const name=!activeScene&&isCustomWallpaperEntry(cur)?(cur.name||'已上传图片'):option?.textContent.trim();
+    description.textContent=configured?(activeScene?'套装插画 · ':'当前设置 · ')+(name||'预设背景')+
+      (pageTarget&&!setActive&&s.bgGlobal?'（全局覆盖中）':!pageTarget&&setActive?'（已保存）':''):'当前使用默认背景';
   }
 };
 

@@ -1266,7 +1266,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.19 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.20 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -2022,13 +2022,14 @@ var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-pr
             <option value="all">\u5168\u5C40\u80CC\u666F</option>
           </select>
         </label>
+        <button type="button" id="bg-default-set" aria-pressed="false" onclick="toggleDefaultWallpaperSet()">\u4F7F\u7528\u6574\u5957\u9ED8\u8BA4\u80CC\u666F</button>
         <label class="a-my-island-background-settings-toggle">
           <input type="checkbox" id="chk-global-bg" checked onchange="toggleGlobalBg(this.checked)" />
           <span>\u5168\u5C40\u80CC\u666F\u8986\u76D6\u6240\u6709\u9875\u9762</span>
         </label>
         <label class="a-my-island-background-settings-toggle">
           <input type="checkbox" id="chk-illustrated-wallpapers" onchange="toggleIllustratedWallpapers(this.checked)" />
-          <span>\u9ED8\u8BA4\u4F7F\u7528\u6D77\u5C9B\u52A8\u753B\u63D2\u753B</span>
+          <span>\u672A\u8BBE\u7F6E\u65F6\u4F7F\u7528\u573A\u666F\u63D2\u753B</span>
         </label>
       </div>
 
@@ -25826,32 +25827,45 @@ function bootPrototypeRuntime() {
     }
     return entry.dataUrl || entry.path || "";
   }
-  const dialogWallpaperShade = "linear-gradient(#fffdf3ec,#fffdf3c7), ";
-  function resolveWallpaperCss(entry, dialog = false) {
+  function resolveWallpaperCss(entry) {
     if (isCustomWallpaperEntry(entry)) {
       const url = customWallpaperUrl(entry);
       if (url)
-        return { key: "custom-image", path: entry.path || "", css: pictureWallpaperCss("url(" + JSON.stringify(url) + ")", dialog, false) };
+        return { key: "custom-image", path: entry.path || "", css: pictureWallpaperCss("url(" + JSON.stringify(url) + ")") };
     }
     if (typeof entry === "string") {
-      if (Object.hasOwn(WALLPAPER_PRESETS, entry)) {
-        return { key: entry, path: "", css: (dialog ? dialogWallpaperShade : "") + WALLPAPER_PRESETS[entry] };
-      }
+      if (Object.hasOwn(WALLPAPER_PRESETS, entry))
+        return { key: entry, path: "", css: WALLPAPER_PRESETS[entry] };
       const scene = entry.startsWith("illustrated-") ? entry.slice(12) : "";
       if (Object.hasOwn(illustratedWallpaperNames, scene)) {
-        return { key: entry, path: "", css: pictureWallpaperCss("var(--island-wallpaper-" + scene + ")", dialog, true) };
+        return { key: entry, path: "", css: pictureWallpaperCss("var(--island-wallpaper-" + scene + ")") };
       }
     }
     return null;
   }
-  function pictureWallpaperCss(image, dialog, illustration) {
-    const shade = dialog ? dialogWallpaperShade : illustration ? "linear-gradient(180deg,#fffcf4a8,#fffcf440 50%,#fffcf46b), " : "";
-    return shade + "center / cover no-repeat " + image + ", #f7f3e8";
+  function pictureWallpaperCss(image) {
+    return "center / cover no-repeat " + image + ", #f7f3e8";
   }
-  function resolvePageWallpaper(page, pavilion = "all", dialog = false) {
+  function defaultSceneWallpaper(page) {
+    return resolveWallpaperCss("illustrated-" + (wallpaperScenes[page] || page));
+  }
+  function resolvePageWallpaper(page, pavilion = "all") {
     const s = getIslandSettings(), wallpapers = s.wallpapers;
-    const override = !s.bgGlobal && (resolveWallpaperCss(wallpapers["page:" + page], dialog) || resolveWallpaperCss(wallpapers[pavilion], dialog));
-    return override || resolveWallpaperCss(wallpapers.all, dialog) || s.illustratedWallpapers === true && resolveWallpaperCss("illustrated-" + (wallpaperScenes[page] || page), dialog) || { key: "default-grid", path: "", css: WALLPAPER_PRESETS.grid };
+    const grid = { key: "default-grid", path: "", css: WALLPAPER_PRESETS.grid };
+    if (s.defaultWallpaperSet === true)
+      return defaultSceneWallpaper(page) || grid;
+    const override = !s.bgGlobal && (resolveWallpaperCss(wallpapers["page:" + page]) || resolveWallpaperCss(wallpapers[pavilion]));
+    return override || resolveWallpaperCss(wallpapers.all) || s.illustratedWallpapers === true && defaultSceneWallpaper(page) || grid;
+  }
+  function toggleDefaultWallpaperSet() {
+    if (wallpaperUploadPending)
+      return;
+    const settings = getIslandSettings();
+    settings.defaultWallpaperSet = settings.defaultWallpaperSet !== true;
+    saveIslandSettings();
+    applyIslandWallpaper();
+    syncBgEditor();
+    showIslandToast(settings.defaultWallpaperSet ? "\u5DF2\u5E94\u7528\u6574\u5957\u9ED8\u8BA4\u80CC\u666F" : "\u5DF2\u9000\u51FA\u6574\u5957\u9ED8\u8BA4\u80CC\u666F\uFF0C\u6062\u590D\u5404\u9875\u9762\u7684\u8BBE\u7F6E");
   }
   function toggleIllustratedWallpapers(on) {
     getIslandSettings().illustratedWallpapers = !!on;
@@ -25904,6 +25918,7 @@ function bootPrototypeRuntime() {
       page2.style.setProperty("background", resolved.css, "important");
       page2.dataset.islandWallpaper = resolved.key;
       page2.dataset.islandWallpaperPath = resolved.path;
+      page2.toggleAttribute("data-wallpaper-picture", resolved.key === "custom-image" || resolved.key.startsWith("illustrated-"));
     }
   }
   function applyExecutionWallpaper() {
@@ -25930,8 +25945,15 @@ function bootPrototypeRuntime() {
     const style = document.getElementById("island-dialog-wallpapers");
     if (style) {
       style.textContent = Object.entries(wallpaperDialogs).flatMap(([page, selector]) => {
-        const wallpaper = resolvePageWallpaper(page, "all", true);
-        return wallpaper.key === "default-grid" ? [] : [".youth-island-plugin-root :is(" + selector + "){background:" + wallpaper.css + "!important;}"];
+        const wallpaper = resolvePageWallpaper(page);
+        if (wallpaper.key === "default-grid")
+          return [];
+        const sheet = ".youth-island-plugin-root :is(" + selector + ")";
+        return [
+          sheet + "{background:" + wallpaper.css + "!important;}",
+          sheet + " > .growth-sheet-body{margin:8px 12px 12px;border-radius:12px;background-color:var(--island-wallpaper-content-paper);}",
+          sheet + " > header > :is(h2,.island-drawing-actions){padding:4px 9px;border-radius:8px;background-color:var(--island-wallpaper-content-paper);}"
+        ];
       }).join("\n");
     }
     applyHomeWallpaper();
@@ -25941,17 +25963,24 @@ function bootPrototypeRuntime() {
     applyExecutionWallpaper();
   };
   function saveWallpaperChoice(target, entry) {
-    const settings = getIslandSettings(), switched = target !== "all" && Boolean(settings.bgGlobal) && entry !== null;
+    const settings = getIslandSettings();
+    let switchMessage = "";
     if (entry === null)
       delete settings.wallpapers[target];
     else
       settings.wallpapers[target] = entry;
-    if (switched)
+    if (target !== "all" && entry !== null) {
+      if (settings.defaultWallpaperSet)
+        switchMessage = "\uFF0C\u5DF2\u5207\u6362\u4E3A\u6309\u9875\u9762\u8BBE\u7F6E";
+      else if (settings.bgGlobal)
+        switchMessage = "\uFF0C\u5168\u5C40\u8986\u76D6\u5DF2\u5173\u95ED";
+      settings.defaultWallpaperSet = false;
       settings.bgGlobal = false;
+    }
     saveIslandSettings();
     applyIslandWallpaper();
     syncBgEditor();
-    return switched;
+    return switchMessage;
   }
   applyWallpaper = function(preset) {
     if (wallpaperUploadPending)
@@ -25959,12 +25988,15 @@ function bootPrototypeRuntime() {
     if (preset !== "reset" && (!resolveWallpaperCss(preset) || typeof preset !== "string"))
       return false;
     const target = selectedBgTarget, reset = preset === "reset";
-    const switched = saveWallpaperChoice(target, reset ? null : preset);
-    showIslandToast(reset ? "\u5DF2\u6062\u590D\u300C" + wallpaperTargetName(target) + "\u300D\u9ED8\u8BA4\u80CC\u666F" : "\u5DF2\u66F4\u65B0\u300C" + wallpaperTargetName(target) + "\u300D\u80CC\u666F" + (switched ? "\uFF0C\u5168\u5C40\u8986\u76D6\u5DF2\u5173\u95ED\u3002" : ""));
+    const switchMessage = saveWallpaperChoice(target, reset ? null : preset);
+    showIslandToast(reset ? "\u5DF2\u6062\u590D\u300C" + wallpaperTargetName(target) + "\u300D\u9ED8\u8BA4\u80CC\u666F" : "\u5DF2\u66F4\u65B0\u300C" + wallpaperTargetName(target) + "\u300D\u80CC\u666F" + switchMessage);
     return true;
   };
   toggleGlobalBg = function(on) {
-    getIslandSettings().bgGlobal = !!on;
+    const settings = getIslandSettings();
+    settings.bgGlobal = !!on;
+    if (on)
+      settings.defaultWallpaperSet = false;
     saveIslandSettings();
     applyIslandWallpaper();
     syncBgEditor();
@@ -26015,8 +26047,8 @@ function bootPrototypeRuntime() {
         });
         entry = { type: "image", path: "", dataUrl, name: file.name || "\u81EA\u5B9A\u4E49\u80CC\u666F\u56FE", uploadedAt: (/* @__PURE__ */ new Date()).toISOString() };
       }
-      const switched = saveWallpaperChoice(target, entry);
-      showIslandToast("\u5DF2\u5C06\u300A" + entry.name + "\u300B\u8BBE\u4E3A\u300C" + wallpaperTargetName(target) + "\u300D\u80CC\u666F" + (switched ? "\uFF0C\u5168\u5C40\u8986\u76D6\u5DF2\u5173\u95ED\u3002" : ""));
+      const switchMessage = saveWallpaperChoice(target, entry);
+      showIslandToast("\u5DF2\u5C06\u300A" + entry.name + "\u300B\u8BBE\u4E3A\u300C" + wallpaperTargetName(target) + "\u300D\u80CC\u666F" + switchMessage);
       return entry;
     } catch (error) {
       showIslandToast(error?.message || "\u80CC\u666F\u56FE\u4E0A\u4F20\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5");
@@ -26078,8 +26110,16 @@ function bootPrototypeRuntime() {
     syncWallpaperTargets(document.getElementById("bg-page-target"));
     const s = getIslandSettings();
     const globalToggle = document.getElementById("chk-global-bg");
-    globalToggle.checked = !!s.bgGlobal;
+    globalToggle.checked = !!s.bgGlobal && s.defaultWallpaperSet !== true;
     const cur = s.wallpapers[selectedBgTarget];
+    const setActive = s.defaultWallpaperSet === true, pageTarget = selectedBgTarget !== "all";
+    const sceneKey = selectedBgTarget.replace(/^page:/, "");
+    const activeScene = setActive && pageTarget ? defaultSceneWallpaper(sceneKey.startsWith("custom-") ? "projects" : sceneKey) : null;
+    const displayedChoice = activeScene?.key ?? cur;
+    const defaultSetButton = document.getElementById("bg-default-set");
+    defaultSetButton.setAttribute("aria-pressed", String(setActive));
+    defaultSetButton.disabled = wallpaperUploadPending;
+    defaultSetButton.textContent = setActive ? "\u9000\u51FA\u6574\u5957\u9ED8\u8BA4\u80CC\u666F" : "\u4F7F\u7528\u6574\u5957\u9ED8\u8BA4\u80CC\u666F";
     const hasGlobalOverride = s.bgGlobal && !!resolveWallpaperCss(s.wallpapers.all);
     const illustratedToggle = document.getElementById("chk-illustrated-wallpapers");
     if (illustratedToggle)
@@ -26103,7 +26143,7 @@ function bootPrototypeRuntime() {
     if (title)
       title.textContent = wallpaperTargetName(selectedBgTarget);
     panel.querySelectorAll("[data-preset]").forEach((btn) => {
-      const active = btn.dataset.preset === cur;
+      const active = btn.dataset.preset === displayedChoice;
       btn.setAttribute("aria-pressed", String(active));
       btn.classList.toggle("active", active);
       btn.disabled = wallpaperUploadPending;
@@ -26111,7 +26151,9 @@ function bootPrototypeRuntime() {
     const hint = document.getElementById("bg-editor-hint");
     if (hint) {
       const fallback = s.illustratedWallpapers === true ? "\u672A\u8BBE\u7F6E\u58C1\u7EB8\u65F6\uFF0C\u663E\u793A\u573A\u666F\u63D2\u753B\u3002" : "\u672A\u8BBE\u7F6E\u58C1\u7EB8\u65F6\uFF0C\u4E3B\u9875\u9762\u663E\u793A\u7F51\u683C\u7EBF\u3002";
-      if (selectedBgTarget === "all")
+      if (setActive)
+        hint.textContent = pageTarget ? "\u5F53\u524D\u4F7F\u7528\u5BF9\u5E94\u7684\u9ED8\u8BA4\u63D2\u753B\u3002\u53E6\u9009\u80CC\u666F\u4F1A\u9000\u51FA\u6574\u5957\u6A21\u5F0F\uFF0C\u6062\u590D\u9ED8\u8BA4\u4F1A\u6E05\u9664\u8FD9\u4E2A\u9875\u9762\u4E4B\u524D\u7684\u8BBE\u7F6E\u3002" : "\u5F53\u524D\u4F7F\u7528\u6574\u5957\u9ED8\u8BA4\u80CC\u666F\u3002\u5F00\u542F\u5168\u5C40\u8986\u76D6\u53EF\u91CD\u65B0\u7EDF\u4E00\u4F7F\u7528\u5168\u5C40\u80CC\u666F\u3002";
+      else if (selectedBgTarget === "all")
         hint.textContent = s.bgGlobal ? "\u8BBE\u7F6E\u5168\u5C40\u80CC\u666F\u540E\uFF0C\u4F1A\u8986\u76D6\u5355\u72EC\u8BBE\u7F6E\u3002" + fallback : "\u9875\u9762\u548C\u573A\u9986\u53EF\u5206\u522B\u8BBE\u7F6E\u80CC\u666F\uFF0C\u5176\u4F59\u9875\u9762\u6CBF\u7528\u5168\u5C40\u80CC\u666F\u3002" + fallback;
       else if (s.bgGlobal)
         hint.textContent = (hasGlobalOverride ? "\u5F53\u524D\u4F7F\u7528\u5168\u5C40\u80CC\u666F\u3002" : "\u5168\u5C40\u8986\u76D6\u5DF2\u5F00\u542F\u3002") + "\u9009\u62E9\u80CC\u666F\u4F1A\u5173\u95ED\u5168\u5C40\u8986\u76D6\uFF0C\u4E4B\u524D\u7684\u8BBE\u7F6E\u4ECD\u7136\u4FDD\u7559\u3002";
@@ -26124,15 +26166,15 @@ function bootPrototypeRuntime() {
     upload.textContent = wallpaperUploadPending ? "\u6B63\u5728\u4FDD\u5B58\u56FE\u7247\u2026" : "\u4E0A\u4F20\u80CC\u666F\u56FE";
     const preview = document.getElementById("bg-custom-preview");
     if (preview) {
-      const configured = resolveWallpaperCss(cur);
+      const configured = activeScene || resolveWallpaperCss(cur);
       const thumb = preview.querySelector(".bg-custom-thumb");
       const description = preview.querySelector(".bg-custom-status");
       preview.classList.toggle("has-image", !!configured);
       thumb.hidden = !configured;
       thumb.style.background = configured?.css || "";
-      const option = Array.from(panel.querySelectorAll("[data-preset]")).find((btn) => btn.dataset.preset === cur);
-      const name = isCustomWallpaperEntry(cur) ? cur.name || "\u5DF2\u4E0A\u4F20\u56FE\u7247" : option?.textContent.trim();
-      description.textContent = configured ? "\u5F53\u524D\u8BBE\u7F6E \xB7 " + (name || "\u9884\u8BBE\u80CC\u666F") + (selectedBgTarget !== "all" && s.bgGlobal ? "\uFF08\u5168\u5C40\u8986\u76D6\u4E2D\uFF09" : "") : "\u5F53\u524D\u4F7F\u7528\u9ED8\u8BA4\u80CC\u666F";
+      const option = Array.from(panel.querySelectorAll("[data-preset]")).find((btn) => btn.dataset.preset === displayedChoice);
+      const name = !activeScene && isCustomWallpaperEntry(cur) ? cur.name || "\u5DF2\u4E0A\u4F20\u56FE\u7247" : option?.textContent.trim();
+      description.textContent = configured ? (activeScene ? "\u5957\u88C5\u63D2\u753B \xB7 " : "\u5F53\u524D\u8BBE\u7F6E \xB7 ") + (name || "\u9884\u8BBE\u80CC\u666F") + (pageTarget && !setActive && s.bgGlobal ? "\uFF08\u5168\u5C40\u8986\u76D6\u4E2D\uFF09" : !pageTarget && setActive ? "\uFF08\u5DF2\u4FDD\u5B58\uFF09" : "") : "\u5F53\u524D\u4F7F\u7528\u9ED8\u8BA4\u80CC\u666F";
     }
   };
   const islandSelectEntries = /* @__PURE__ */ new WeakMap();
@@ -34834,8 +34876,12 @@ function bootPrototypeRuntime() {
     window2.resolveWallpaperCss = resolveWallpaperCss;
   if (typeof pictureWallpaperCss === "function")
     window2.pictureWallpaperCss = pictureWallpaperCss;
+  if (typeof defaultSceneWallpaper === "function")
+    window2.defaultSceneWallpaper = defaultSceneWallpaper;
   if (typeof resolvePageWallpaper === "function")
     window2.resolvePageWallpaper = resolvePageWallpaper;
+  if (typeof toggleDefaultWallpaperSet === "function")
+    window2.toggleDefaultWallpaperSet = toggleDefaultWallpaperSet;
   if (typeof toggleIllustratedWallpapers === "function")
     window2.toggleIllustratedWallpapers = toggleIllustratedWallpapers;
   if (typeof wallpaperTargetName === "function")
@@ -36095,7 +36141,7 @@ var YouthIslandSettingTab = class extends import_obsidian4.PluginSettingTab {
     containerEl.createEl("p", {
       text: `\u5F53\u524D\u7248\u672C v${this.plugin.manifest.version}\u3002\u914D\u7F6E\u672C\u5730\u4ED3\u5E93\u5B58\u50A8\u8DEF\u5F84\u3001\u53CC\u94FE\u7B14\u8BB0\u751F\u6210\u4E0E\u542F\u52A8\u884C\u4E3A\u3002`
     });
-    new import_obsidian4.Setting(containerEl).setName("\u9875\u9762\u80CC\u666F").setDesc("\u4E3A\u9875\u9762\u6216\u573A\u9986\u9009\u62E9\u5185\u7F6E\u63D2\u753B\u3001\u4E0A\u4F20\u56FE\u7247\u3001\u6062\u590D\u9ED8\u8BA4\uFF0C\u6216\u8BBE\u7F6E\u5168\u5C40\u80CC\u666F\u3002").addButton((button) => button.setButtonText("\u6253\u5F00\u80CC\u666F\u8BBE\u7F6E").onClick(async () => {
+    new import_obsidian4.Setting(containerEl).setName("\u9875\u9762\u80CC\u666F").setDesc("\u5E94\u7528\u6574\u5957\u9ED8\u8BA4\u63D2\u753B\uFF0C\u4E5F\u53EF\u4EE5\u9010\u9875\u8BBE\u7F6E\u80CC\u666F\u6216\u5F00\u542F\u5168\u5C40\u8986\u76D6\u3002").addButton((button) => button.setButtonText("\u6253\u5F00\u80CC\u666F\u8BBE\u7F6E").onClick(async () => {
       try {
         await this.plugin.activateIslandView();
         const runtime = window;

@@ -11365,6 +11365,11 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 }
 .youth-island-plugin-root [data-island-wallpaper="default-grid"],
 .youth-island-plugin-root [data-island-wallpaper="grid"]{ box-shadow:none!important; }
+.youth-island-plugin-root{ --island-wallpaper-content-paper:#fffdf3f5; }
+.youth-island-plugin-root #island-canvas-stage[data-wallpaper-picture] :is(#exec-subview-week,#exec-subview-month){ background:transparent!important; backdrop-filter:none!important; }
+.youth-island-plugin-root #island-canvas-stage[data-wallpaper-picture] #island-execution-center:has(:is(#exec-subview-week,#exec-subview-month).active) #growth-home-actions{ visibility:hidden; }
+.youth-island-plugin-root #island-canvas-stage[data-wallpaper-picture] #month-calendar-grid{ background:transparent; }
+.youth-island-plugin-root #island-canvas-stage[data-wallpaper-picture] .cal-weekday-header{ background:var(--island-wallpaper-content-paper); border-radius:8px; }
 .youth-island-plugin-root #modal-bg-settings{ position:fixed; left:0; right:0; bottom:max(12px,env(safe-area-inset-bottom,0px)); margin-inline:auto; z-index:30520; width:min(940px,calc(100% - 36px)); max-height:calc(100dvh - 24px); overflow:auto; }
 .youth-island-plugin-root #modal-bg-settings .a-my-island-background-settings-body{ grid-template-columns:minmax(192px,248px) minmax(0,1fr); min-height:0; max-height:min(60dvh,550px); }
 .youth-island-plugin-root #modal-bg-settings .a-my-island-background-settings-list{ display:flex; flex-direction:column; gap:10px; padding:14px; overflow:auto; }
@@ -11372,13 +11377,15 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root #modal-bg-settings :is(.a-my-island-background-settings-editor,.a-my-island-background-settings-list){ overscroll-behavior:contain; touch-action:pan-y; }
 .youth-island-plugin-root .bg-page-picker{ display:grid; gap:5px; min-width:0; font-size:13px; font-weight:750; color:#654322; }
 .youth-island-plugin-root #modal-bg-settings .island-select-trigger{ min-height:44px; }
+.youth-island-plugin-root #modal-bg-settings #bg-default-set{ min-height:44px; width:100%; padding:6px 10px; border:1px solid #62884d; border-radius:12px; background:#547644; color:#fffdf5; font-weight:750; }
+.youth-island-plugin-root #modal-bg-settings #bg-default-set[aria-pressed="true"]{ background:#e7f0da; color:#38592c; }
 .youth-island-plugin-root #bg-editor-hint{ margin:0; color:#674c2e; font-size:12px; line-height:1.5; }
 .youth-island-plugin-root .bg-custom-upload-row,
 .youth-island-plugin-root .bg-color-presets{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 .youth-island-plugin-root #modal-bg-settings .bg-custom-upload-btn{ flex:1; min-width:112px; min-height:44px; padding:8px 12px; border:1px solid #90aa79; border-radius:10px; background:#e7f0d8; color:#3e542c; font-weight:800; }
 .youth-island-plugin-root #bg-wallpaper-reset,
 .youth-island-plugin-root .bg-color-presets button{ min-height:44px; }
-.youth-island-plugin-root #modal-bg-settings :is(.bg-custom-upload-row,.bg-color-presets,.island-wallpaper-gallery) button:disabled{ opacity:.55; cursor:default; }
+.youth-island-plugin-root #modal-bg-settings :is(.bg-custom-upload-row button,.bg-color-presets button,.island-wallpaper-gallery button,#bg-default-set):disabled{ opacity:.55; cursor:default; }
 .youth-island-plugin-root .bg-custom-preview{ display:flex; align-items:center; gap:10px; min-height:44px; padding:7px 10px; border:1px solid #d5bf96; border-radius:10px; background:#fffdf7; color:#674c2e; font-size:12px; line-height:1.5; }
 .youth-island-plugin-root .bg-custom-preview.has-image{ border-color:#98bf85; background:#f7fcf3; }
 .youth-island-plugin-root .bg-custom-thumb{ width:68px; height:44px; flex:none; border-radius:7px; border:1px solid #d5c3a1; }
@@ -11393,7 +11400,8 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root #modal-bg-settings{ width:calc(100% - 20px); }
 .youth-island-plugin-root #modal-bg-settings .a-my-island-background-settings-body{ grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); }
 .youth-island-plugin-root #modal-bg-settings .a-my-island-background-settings-list{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; border-right:0; border-bottom:1px dashed #b99f74; padding:8px 12px; }
-.youth-island-plugin-root .bg-page-picker{ grid-column:1/-1; }
+.youth-island-plugin-root .bg-page-picker,
+.youth-island-plugin-root #bg-default-set{ grid-column:1/-1; }
 .youth-island-plugin-root #modal-bg-settings .a-my-island-background-settings-toggle{ min-width:0; padding:5px 7px; font-size:11px; }
 }
 .youth-island-plugin-root #tertiary-edge-popover{ display:flex; flex-direction:column; gap:0; width:352px; max-width:calc(100% - 16px); max-height:calc(100% - 16px); min-width:0; padding:0; overflow:hidden; border:1px solid #ddceb0; border-radius:15px; background:#fffdf6; color:#614b30; box-sizing:border-box; box-shadow:0 12px 35px #38271133; }

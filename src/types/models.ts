@@ -33,6 +33,7 @@ export interface IslandSettingsConfig {
   particle: "leaves" | "petals" | "gold" | "rain" | "none";
   bgGlobal: boolean;
   illustratedWallpapers?: boolean;
+  defaultWallpaperSet?: boolean;
   wallpapers: Partial<Record<string, WallpaperPresetKey | `illustrated-${string}` | {
     type: "image";
     path?: string;

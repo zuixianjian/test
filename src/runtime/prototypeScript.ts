@@ -16413,33 +16413,41 @@ function customWallpaperUrl(entry){
   }
   return entry.dataUrl||entry.path||'';
 }
-const dialogWallpaperShade='linear-gradient(#fffdf3ec,#fffdf3c7), ';
-function resolveWallpaperCss(entry,dialog=false){
+function resolveWallpaperCss(entry){
   if(isCustomWallpaperEntry(entry)){
     const url=customWallpaperUrl(entry);
-    if(url)return {key:'custom-image',path:entry.path||'',css:pictureWallpaperCss('url('+JSON.stringify(url)+')',dialog,false)};
+    if(url)return {key:'custom-image',path:entry.path||'',css:pictureWallpaperCss('url('+JSON.stringify(url)+')')};
   }
   if(typeof entry==='string'){
-    if(Object.hasOwn(WALLPAPER_PRESETS,entry)){
-      return {key:entry,path:'',css:(dialog?dialogWallpaperShade:'')+WALLPAPER_PRESETS[entry]};
-    }
+    if(Object.hasOwn(WALLPAPER_PRESETS,entry))return {key:entry,path:'',css:WALLPAPER_PRESETS[entry]};
     const scene=entry.startsWith('illustrated-')?entry.slice(12):'';
     if(Object.hasOwn(illustratedWallpaperNames,scene)){
-      return {key:entry,path:'',css:pictureWallpaperCss('var(--island-wallpaper-'+scene+')',dialog,true)};
+      return {key:entry,path:'',css:pictureWallpaperCss('var(--island-wallpaper-'+scene+')')};
     }
   }
   return null;
 }
-function pictureWallpaperCss(image,dialog,illustration){
-  const shade=dialog?dialogWallpaperShade:illustration?'linear-gradient(180deg,#fffcf4a8,#fffcf440 50%,#fffcf46b), ':'';
-  return shade+'center / cover no-repeat '+image+', #f7f3e8';
+function pictureWallpaperCss(image){
+  return 'center / cover no-repeat '+image+', #f7f3e8';
 }
-function resolvePageWallpaper(page,pavilion='all',dialog=false){
+function defaultSceneWallpaper(page){
+  return resolveWallpaperCss('illustrated-'+(wallpaperScenes[page]||page));
+}
+function resolvePageWallpaper(page,pavilion='all'){
   const s=getIslandSettings(),wallpapers=s.wallpapers;
-  const override=!s.bgGlobal&&(resolveWallpaperCss(wallpapers['page:'+page],dialog)||resolveWallpaperCss(wallpapers[pavilion],dialog));
-  return override||resolveWallpaperCss(wallpapers.all,dialog)||
-    (s.illustratedWallpapers===true&&resolveWallpaperCss('illustrated-'+(wallpaperScenes[page]||page),dialog))||
-    {key:'default-grid',path:'',css:WALLPAPER_PRESETS.grid};
+  const grid={key:'default-grid',path:'',css:WALLPAPER_PRESETS.grid};
+  if(s.defaultWallpaperSet===true)return defaultSceneWallpaper(page)||grid;
+  const override=!s.bgGlobal&&(resolveWallpaperCss(wallpapers['page:'+page])||resolveWallpaperCss(wallpapers[pavilion]));
+  return override||resolveWallpaperCss(wallpapers.all)||(s.illustratedWallpapers===true&&defaultSceneWallpaper(page))||grid;
+}
+function toggleDefaultWallpaperSet(){
+  if(wallpaperUploadPending)return;
+  const settings=getIslandSettings();
+  settings.defaultWallpaperSet=settings.defaultWallpaperSet!==true;
+  saveIslandSettings();
+  applyIslandWallpaper();
+  syncBgEditor();
+  showIslandToast(settings.defaultWallpaperSet?'已应用整套默认背景':'已退出整套默认背景，恢复各页面的设置');
 }
 function toggleIllustratedWallpapers(on){
   getIslandSettings().illustratedWallpapers=!!on;
@@ -16484,6 +16492,7 @@ function setPageWallpaper(ids,page,pavilion){
     page.style.setProperty('background',resolved.css,'important');
     page.dataset.islandWallpaper=resolved.key;
     page.dataset.islandWallpaperPath=resolved.path;
+    page.toggleAttribute('data-wallpaper-picture',resolved.key==='custom-image'||resolved.key.startsWith('illustrated-'));
   }
 }
 function applyExecutionWallpaper(){
@@ -16510,8 +16519,12 @@ applyIslandWallpaper=function(){
   const style=document.getElementById('island-dialog-wallpapers');
   if(style){
     style.textContent=Object.entries(wallpaperDialogs).flatMap(([page,selector])=>{
-      const wallpaper=resolvePageWallpaper(page,'all',true);
-      return wallpaper.key==='default-grid'?[]:['.youth-island-plugin-root :is('+selector+'){background:'+wallpaper.css+'!important;}'];
+      const wallpaper=resolvePageWallpaper(page);
+      if(wallpaper.key==='default-grid')return [];
+      const sheet='.youth-island-plugin-root :is('+selector+')';
+      return [sheet+'{background:'+wallpaper.css+'!important;}',
+        sheet+' > .growth-sheet-body{margin:8px 12px 12px;border-radius:12px;background-color:var(--island-wallpaper-content-paper);}',
+        sheet+' > header > :is(h2,.island-drawing-actions){padding:4px 9px;border-radius:8px;background-color:var(--island-wallpaper-content-paper);}'];
     }).join('\n');
   }
   applyHomeWallpaper();
@@ -16519,26 +16532,34 @@ applyIslandWallpaper=function(){
   applyPavilionWallpaper();applyMindmapWallpaper();applyExecutionWallpaper();
 };
 function saveWallpaperChoice(target,entry){
-  const settings=getIslandSettings(),switched=target!=='all'&&Boolean(settings.bgGlobal)&&entry!==null;
+  const settings=getIslandSettings();
+  let switchMessage='';
   if(entry===null)delete settings.wallpapers[target];
   else settings.wallpapers[target]=entry;
-  if(switched)settings.bgGlobal=false;
+  if(target!=='all'&&entry!==null){
+    if(settings.defaultWallpaperSet) switchMessage='，已切换为按页面设置';
+    else if(settings.bgGlobal) switchMessage='，全局覆盖已关闭';
+    settings.defaultWallpaperSet=false;
+    settings.bgGlobal=false;
+  }
   saveIslandSettings();
   applyIslandWallpaper();
   syncBgEditor();
-  return switched;
+  return switchMessage;
 }
 applyWallpaper=function(preset){
   if(wallpaperUploadPending)return false;
   if(preset!=='reset'&&(!resolveWallpaperCss(preset)||typeof preset!=='string'))return false;
   const target=selectedBgTarget,reset=preset==='reset';
-  const switched=saveWallpaperChoice(target,reset?null:preset);
+  const switchMessage=saveWallpaperChoice(target,reset?null:preset);
   showIslandToast(reset?'已恢复「'+wallpaperTargetName(target)+'」默认背景':
-    '已更新「'+wallpaperTargetName(target)+'」背景'+(switched?'，全局覆盖已关闭。':''));
+    '已更新「'+wallpaperTargetName(target)+'」背景'+switchMessage);
   return true;
 };
 toggleGlobalBg=function(on){
-  getIslandSettings().bgGlobal=!!on;
+  const settings=getIslandSettings();
+  settings.bgGlobal=!!on;
+  if(on)settings.defaultWallpaperSet=false;
   saveIslandSettings();
   applyIslandWallpaper();
   syncBgEditor();
@@ -16570,8 +16591,8 @@ async function uploadCustomWallpaper(input){
       const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('读取图片失败'));reader.readAsDataURL(uploadFile);});
       entry={type:'image',path:'',dataUrl,name:file.name||'自定义背景图',uploadedAt:new Date().toISOString()};
     }
-    const switched=saveWallpaperChoice(target,entry);
-    showIslandToast('已将《'+entry.name+'》设为「'+wallpaperTargetName(target)+'」背景'+(switched?'，全局覆盖已关闭。':''));
+    const switchMessage=saveWallpaperChoice(target,entry);
+    showIslandToast('已将《'+entry.name+'》设为「'+wallpaperTargetName(target)+'」背景'+switchMessage);
     return entry;
   }catch(error){
     showIslandToast(error?.message||'背景图上传失败，请重试');
@@ -16609,8 +16630,16 @@ syncBgEditor=function(){
   syncWallpaperTargets(document.getElementById('bg-page-target'));
   const s=getIslandSettings();
   const globalToggle=document.getElementById('chk-global-bg');
-  globalToggle.checked=!!s.bgGlobal;
+  globalToggle.checked=!!s.bgGlobal&&s.defaultWallpaperSet!==true;
   const cur=s.wallpapers[selectedBgTarget];
+  const setActive=s.defaultWallpaperSet===true, pageTarget=selectedBgTarget!=='all';
+  const sceneKey=selectedBgTarget.replace(/^page:/,'');
+  const activeScene=setActive&&pageTarget?defaultSceneWallpaper(sceneKey.startsWith('custom-')?'projects':sceneKey):null;
+  const displayedChoice=activeScene?.key??cur;
+  const defaultSetButton=document.getElementById('bg-default-set');
+  defaultSetButton.setAttribute('aria-pressed',String(setActive));
+  defaultSetButton.disabled=wallpaperUploadPending;
+  defaultSetButton.textContent=setActive?'退出整套默认背景':'使用整套默认背景';
   const hasGlobalOverride=s.bgGlobal&&!!resolveWallpaperCss(s.wallpapers.all);
   const illustratedToggle=document.getElementById('chk-illustrated-wallpapers');
   if(illustratedToggle)illustratedToggle.checked=s.illustratedWallpapers===true;
@@ -16632,7 +16661,7 @@ syncBgEditor=function(){
   const title=document.getElementById('bg-editor-title');
   if(title)title.textContent=wallpaperTargetName(selectedBgTarget);
   panel.querySelectorAll('[data-preset]').forEach(btn=>{
-    const active=btn.dataset.preset===cur;
+    const active=btn.dataset.preset===displayedChoice;
     btn.setAttribute('aria-pressed',String(active));
     btn.classList.toggle('active',active);
     btn.disabled=wallpaperUploadPending;
@@ -16640,7 +16669,8 @@ syncBgEditor=function(){
   const hint=document.getElementById('bg-editor-hint');
   if(hint){
     const fallback=s.illustratedWallpapers===true?'未设置壁纸时，显示场景插画。':'未设置壁纸时，主页面显示网格线。';
-    if(selectedBgTarget==='all')hint.textContent=s.bgGlobal?'设置全局背景后，会覆盖单独设置。'+fallback:'页面和场馆可分别设置背景，其余页面沿用全局背景。'+fallback;
+    if(setActive)hint.textContent=pageTarget?'当前使用对应的默认插画。另选背景会退出整套模式，恢复默认会清除这个页面之前的设置。':'当前使用整套默认背景。开启全局覆盖可重新统一使用全局背景。';
+    else if(selectedBgTarget==='all')hint.textContent=s.bgGlobal?'设置全局背景后，会覆盖单独设置。'+fallback:'页面和场馆可分别设置背景，其余页面沿用全局背景。'+fallback;
     else if(s.bgGlobal)hint.textContent=(hasGlobalOverride?'当前使用全局背景。':'全局覆盖已开启。')+'选择背景会关闭全局覆盖，之前的设置仍然保留。';
     else hint.textContent='恢复默认后，依次沿用所属场馆背景、全局背景和默认主题。';
   }
@@ -16650,15 +16680,16 @@ syncBgEditor=function(){
   upload.textContent=wallpaperUploadPending?'正在保存图片…':'上传背景图';
   const preview=document.getElementById('bg-custom-preview');
   if(preview){
-    const configured=resolveWallpaperCss(cur);
+    const configured=activeScene||resolveWallpaperCss(cur);
     const thumb=preview.querySelector('.bg-custom-thumb');
     const description=preview.querySelector('.bg-custom-status');
     preview.classList.toggle('has-image',!!configured);
     thumb.hidden=!configured;
     thumb.style.background=configured?.css||'';
-    const option=Array.from(panel.querySelectorAll('[data-preset]')).find(btn=>btn.dataset.preset===cur);
-    const name=isCustomWallpaperEntry(cur)?(cur.name||'已上传图片'):option?.textContent.trim();
-    description.textContent=configured?'当前设置 · '+(name||'预设背景')+(selectedBgTarget!=='all'&&s.bgGlobal?'（全局覆盖中）':''):'当前使用默认背景';
+    const option=Array.from(panel.querySelectorAll('[data-preset]')).find(btn=>btn.dataset.preset===displayedChoice);
+    const name=!activeScene&&isCustomWallpaperEntry(cur)?(cur.name||'已上传图片'):option?.textContent.trim();
+    description.textContent=configured?(activeScene?'套装插画 · ':'当前设置 · ')+(name||'预设背景')+
+      (pageTarget&&!setActive&&s.bgGlobal?'（全局覆盖中）':!pageTarget&&setActive?'（已保存）':''):'当前使用默认背景';
   }
 };
 
@@ -22411,7 +22442,9 @@ function removeCheckinDrawing(id){
   if (typeof customWallpaperUrl === "function") (window as any).customWallpaperUrl = customWallpaperUrl;
   if (typeof resolveWallpaperCss === "function") (window as any).resolveWallpaperCss = resolveWallpaperCss;
   if (typeof pictureWallpaperCss === "function") (window as any).pictureWallpaperCss = pictureWallpaperCss;
+  if (typeof defaultSceneWallpaper === "function") (window as any).defaultSceneWallpaper = defaultSceneWallpaper;
   if (typeof resolvePageWallpaper === "function") (window as any).resolvePageWallpaper = resolvePageWallpaper;
+  if (typeof toggleDefaultWallpaperSet === "function") (window as any).toggleDefaultWallpaperSet = toggleDefaultWallpaperSet;
   if (typeof toggleIllustratedWallpapers === "function") (window as any).toggleIllustratedWallpapers = toggleIllustratedWallpapers;
   if (typeof wallpaperTargetName === "function") (window as any).wallpaperTargetName = wallpaperTargetName;
   if (typeof syncWallpaperTargets === "function") (window as any).syncWallpaperTargets = syncWallpaperTargets;

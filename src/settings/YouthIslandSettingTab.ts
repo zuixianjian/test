@@ -23,7 +23,7 @@ export class YouthIslandSettingTab extends PluginSettingTab {
     });
     new Setting(containerEl)
       .setName("页面背景")
-      .setDesc("为页面或场馆选择内置插画、上传图片、恢复默认，或设置全局背景。")
+      .setDesc("应用整套默认插画，也可以逐页设置背景或开启全局覆盖。")
       .addButton(button => button.setButtonText("打开背景设置").onClick(async () => {
         try {
           await this.plugin.activateIslandView();
