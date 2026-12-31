@@ -12533,6 +12533,7 @@ body.has-exec-fullscreen .a-my-island-work-minimap {
 #island-canvas-stage,
 #secondary-workspace-view,
 #ws-specialized-container,
+#ws-gantt-main-container,
 #tertiary-workspace-view,
 #tertiary-canvas-stage,
 #exec-task-workspace,
@@ -12555,14 +12556,29 @@ body.has-exec-fullscreen .a-my-island-work-minimap {
 .island-wallpaper-gallery { display:grid; grid-template-columns:repeat(auto-fit,minmax(88px,1fr)); gap:8px; margin-top:8px; }
 .island-wallpaper-gallery-item { display:grid; align-content:end; min-height:64px; overflow:hidden; border-radius:8px; border:1px solid #d5c3a1; background:#f7f3e8 var(--island-wallpaper-thumbnail) center / cover no-repeat; }
 .island-wallpaper-gallery-item span { padding:3px 5px; color:#4d3d29; background:#fffdf1e8; font-size:11px; font-weight:650; text-align:center; }
-.youth-island-plugin-root.has-illustrated-wallpapers :is(#family-mailbox-dialog,#growth-history-dialog,#growth-observation-dialog,#growth-record-dialog,#indicator-trends,#quick-focus-dialog,#project-checkin-records-dialog,#child-more-tools) .growth-sheet {
-  background:linear-gradient(#fffdf3ec,#fffdf3ce), var(--island-dialog-wallpaper,var(--island-wallpaper-study)) center / cover no-repeat, #fffdf3!important;
+.youth-island-plugin-root.has-illustrated-wallpapers :is(
+  :is(#family-mailbox-dialog,#family-mail-compose,#growth-history-dialog,#history-export-dialog,#growth-observation-dialog,#growth-observation-detail,#growth-followup-dialog,#growth-week-dialog,#growth-record-dialog,#indicator-trends,#indicator-library,#indicator-review,#quick-focus-dialog,#project-checkin-records-dialog,#child-more-tools,#weekend-planning-wizard,.module-management-dialog,#domain-family-editor) .growth-sheet,
+  #family-pact-modal>:is(.growth-sheet,.domain-pact-sheet),
+  #inquiry-pool-modal>div
+) {
+  background:linear-gradient(#fffdf3ec,#fffdf3c7), var(--island-dialog-wallpaper,var(--island-wallpaper-review)) center / cover no-repeat, #fffdf3!important;
 }
-.youth-island-plugin-root.has-illustrated-wallpapers :is(#family-mailbox-dialog,#quick-focus-dialog) { --island-dialog-wallpaper:var(--island-wallpaper-execution); }
-.youth-island-plugin-root.has-illustrated-wallpapers :is(#indicator-trends,#project-checkin-records-dialog) { --island-dialog-wallpaper:var(--island-wallpaper-mindmap); }
-.youth-island-plugin-root.has-illustrated-wallpapers #child-more-tools { --island-dialog-wallpaper:var(--island-wallpaper-planning); }
+.youth-island-plugin-root.has-illustrated-wallpapers :is(#family-mailbox-dialog,#family-mail-compose) { --island-dialog-wallpaper:var(--island-wallpaper-mail); }
+.youth-island-plugin-root.has-illustrated-wallpapers #quick-focus-dialog { --island-dialog-wallpaper:var(--island-wallpaper-focus); }
+.youth-island-plugin-root.has-illustrated-wallpapers :is(#indicator-trends,#indicator-library,#indicator-review) { --island-dialog-wallpaper:var(--island-wallpaper-indicators); }
+.youth-island-plugin-root.has-illustrated-wallpapers :is(#growth-history-dialog,#growth-record-dialog,#project-checkin-records-dialog) { --island-dialog-wallpaper:var(--island-wallpaper-gallery); }
+.youth-island-plugin-root.has-illustrated-wallpapers #child-more-tools { --island-dialog-wallpaper:var(--island-wallpaper-tools); }
+.youth-island-plugin-root.has-illustrated-wallpapers :is(#family-pact-modal,#domain-family-editor) { --island-dialog-wallpaper:var(--island-wallpaper-family); }
+.youth-island-plugin-root.has-illustrated-wallpapers #history-export-dialog { --island-dialog-wallpaper:var(--island-wallpaper-yearbook); }
+.youth-island-plugin-root.has-illustrated-wallpapers #weekend-planning-wizard { --island-dialog-wallpaper:var(--island-wallpaper-weekend); }
+.youth-island-plugin-root.has-illustrated-wallpapers #inquiry-pool-modal { --island-dialog-wallpaper:var(--island-wallpaper-inquiry); }
+.youth-island-plugin-root.has-illustrated-wallpapers .module-management-dialog { --island-dialog-wallpaper:var(--island-wallpaper-modules); }
+.youth-island-plugin-root.has-illustrated-wallpapers #growth-challenges-dialog .growth-sheet,
+.youth-island-plugin-root.has-illustrated-wallpapers #bounty-modal-backdrop .bounty-dialog-body {
+  background:linear-gradient(#fffdf3ec,#fffdf3c7), var(--island-wallpaper-bounty) center / cover no-repeat, #fffdf3!important;
+}
 .youth-island-plugin-root.has-illustrated-wallpapers :is(.island-embedded-drawing,.checkin-board-reader-modal) :is(.island-drawing-header,.growth-sheet>header) {
-  background:linear-gradient(#fffdf1d9,#fffdf1ed), var(--island-wallpaper-execution) center 48% / cover no-repeat, #fffdf3!important;
+  background:linear-gradient(#fffdf1ce,#fffdf1e1), var(--island-wallpaper-whiteboard) center 48% / cover no-repeat, #fffdf3!important;
 }
 
 #tertiary-edge-popover { display:flex; flex-direction:column; gap:0; width:352px; max-width:calc(100% - 16px); max-height:calc(100% - 16px); min-width:0; padding:0; overflow:hidden; border:1px solid #ddceb0; border-radius:15px; background:#fffdf6; color:#614b30; box-sizing:border-box; box-shadow:0 12px 35px #38271133; }
@@ -13746,14 +13762,34 @@ select.island-select-native { display:none!important; }
 .domain-node-card button.node-library-button { background: var(--node-soft)!important; }
 
 :root {
+  --island-wallpaper-achieve: url("assets/wallpapers/achieve.webp");
+  --island-wallpaper-bounty: url("assets/wallpapers/bounty.webp");
+  --island-wallpaper-cognition: url("assets/wallpapers/cognition.webp");
+  --island-wallpaper-cultivation: url("assets/wallpapers/cultivation.webp");
   --island-wallpaper-dojo: url("assets/wallpapers/dojo.webp");
   --island-wallpaper-execution: url("assets/wallpapers/execution.webp");
+  --island-wallpaper-family: url("assets/wallpapers/family.webp");
+  --island-wallpaper-focus: url("assets/wallpapers/focus.webp");
+  --island-wallpaper-gallery: url("assets/wallpapers/gallery.webp");
+  --island-wallpaper-indicators: url("assets/wallpapers/indicators.webp");
+  --island-wallpaper-inquiry: url("assets/wallpapers/inquiry.webp");
+  --island-wallpaper-mail: url("assets/wallpapers/mail.webp");
   --island-wallpaper-mindmap: url("assets/wallpapers/mindmap.webp");
+  --island-wallpaper-modules: url("assets/wallpapers/modules.webp");
   --island-wallpaper-month: url("assets/wallpapers/month.webp");
+  --island-wallpaper-note: url("assets/wallpapers/note.webp");
   --island-wallpaper-planning: url("assets/wallpapers/planning.webp");
+  --island-wallpaper-projects: url("assets/wallpapers/projects.webp");
+  --island-wallpaper-review: url("assets/wallpapers/review.webp");
   --island-wallpaper-study: url("assets/wallpapers/study.webp");
   --island-wallpaper-today: url("assets/wallpapers/today.webp");
+  --island-wallpaper-tools: url("assets/wallpapers/tools.webp");
+  --island-wallpaper-treasury: url("assets/wallpapers/treasury.webp");
+  --island-wallpaper-tree: url("assets/wallpapers/tree.webp");
   --island-wallpaper-week: url("assets/wallpapers/week.webp");
+  --island-wallpaper-weekend: url("assets/wallpapers/weekend.webp");
+  --island-wallpaper-whiteboard: url("assets/wallpapers/whiteboard.webp");
+  --island-wallpaper-yearbook: url("assets/wallpapers/yearbook.webp");
 }
 .checkin-drawing-modal { z-index:30500!important; padding:clamp(6px,2vw,20px); }
 .checkin-drawing-modal .growth-sheet { width:min(1080px,100%); height:min(820px,calc(100dvh - 24px)); max-height:100%; }
@@ -13894,7 +13930,7 @@ select.island-select-native { display:none!important; }
 </style>
 </head>
 <body>
-<div class="global-header product-contract-banner" data-product-contract="3">2.4.17 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
+<div class="global-header product-contract-banner" data-product-contract="3">2.4.18 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
   <!-- 顶部主控导航栏 (设备控制与主模态切换) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -32737,13 +32773,14 @@ window.addEventListener('youth-island:state-changed',()=>{queueCanvasNavigation(
 
 // Theme defaults sit below explicit global and pavilion wallpapers.
 const illustratedWallpaperNames={
-  today:'晨光港湾',week:'海风栈道',month:'四季庭院',planning:'岛屿群像',
-  mindmap:'林间小径',execution:'阳光工作室',study:'海边图书馆',dojo:'海风练习馆'
+  today:'蓝顶村庄',week:'海岸步道',month:'四季花园',planning:'河湾沙盘',mindmap:'林间空地',
+  execution:'木屋工坊',projects:'岛屿制图室',study:'海边学堂',dojo:'户外练习馆',cognition:'山顶观测站',
+  cultivation:'竹林茶庭',treasury:'岛屿储藏室',tree:'灯塔海岬',note:'海边书桌',achieve:'手作展馆',
+  mail:'海岛邮局',focus:'静海凉亭',indicators:'观测小站',gallery:'岛屿展廊',whiteboard:'绘画工作室',
+  review:'温室观察室',tools:'村口工具站',bounty:'村庄布告站',family:'海岛会客厅',
+  yearbook:'画册装订室',weekend:'周末果园',inquiry:'古籍阅览室',modules:'村庄模型工坊'
 };
-const illustratedPavilion={
-  study:'study',dojo:'dojo',cognition:'study',cultivation:'mindmap',treasury:'execution',
-  tree:'mindmap',note:'study',achieve:'month'
-};
+const illustratedPavilions=new Set(['study','dojo','cognition','cultivation','treasury','tree','note','achieve']);
 const pageBackgroundSettings=getIslandSettings;
 getIslandSettings=function(){
   if(!window.USER_PROFILE_STATE||typeof window.USER_PROFILE_STATE!=='object')window.USER_PROFILE_STATE={nickname:'晨曦岛民',avatarEmoji:'👦',checkinRecords:[],violationRecords:[],freezeRecords:[],approvedFreezeDays:[]};
@@ -32837,7 +32874,9 @@ function applyMindmapWallpaper(){
 }
 applyPavilionWallpaper=function(){
   const target=currentWsPavilion||'study';
-  setPageWallpaper(['secondary-workspace-view','ws-specialized-container'],target,illustratedPavilion[target]||'planning');
+  const scene=illustratedPavilions.has(target)?target:'projects';
+  setPageWallpaper(['secondary-workspace-view','ws-specialized-container'],target,scene);
+  setPageWallpaper(['ws-gantt-main-container'],target,'projects');
 };
 function applyHomeWallpaper(){
   const scene=currentGlobalView==='plan'?'planning':({day:'today',week:'week',month:'month'})[currentExecSubView]||'today';
@@ -32847,7 +32886,7 @@ applyIslandWallpaper=function(){
   const root=document.querySelector('.youth-island-plugin-root')||document.body;
   root.classList.toggle('has-illustrated-wallpapers',getIslandSettings().illustratedWallpapers===true);
   applyHomeWallpaper();
-  setPageWallpaper(['gallery-stage-view'],'all','month');
+  setPageWallpaper(['gallery-stage-view'],'all','gallery');
   applyPavilionWallpaper();applyMindmapWallpaper();applyExecutionWallpaper();
 };
 async function uploadCustomWallpaper(input){

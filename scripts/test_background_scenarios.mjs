@@ -52,19 +52,39 @@ export default async function({evaluate,send,designMode}){
   await evaluate(`window.selectBgTarget('all');window.applyWallpaper('reset');window.openOriginalSettingsPanel('bg');const toggle=document.getElementById('chk-illustrated-wallpapers');toggle.checked=true;toggle.dispatchEvent(new Event('change',{bubbles:true}));`);
   const illustration=async (selector,key)=>evaluate(`(()=>{const element=document.querySelector(${JSON.stringify(selector)}),style=getComputedStyle(element);return element.dataset.islandWallpaper==='illustrated-${key}'&&style.backgroundImage.includes(${JSON.stringify(designMode?'assets/wallpapers/'+key+'.webp':'data:image/webp;base64,')});})()`);
   check(await illustration('#island-canvas-stage','planning'),'the scene selector enables the matching island map illustration using the packaged image');
-  check(await evaluate(`document.querySelectorAll('#island-wallpaper-gallery .island-wallpaper-gallery-item').length===8&&getComputedStyle(document.querySelector('.island-wallpaper-gallery-item')).backgroundImage.includes('url(')`),'all eight theme images are previewable in background settings');
+  check(await evaluate(`(async()=>{
+    const items=[...document.querySelectorAll('#island-wallpaper-gallery .island-wallpaper-gallery-item')];
+    const urls=items.map(item=>getComputedStyle(item).backgroundImage.match(/url\\("(.*)"\\)/)?.[1]);
+    if(items.length!==28||new Set(urls).size!==28||urls.some(url=>!url))return false;
+    return (await Promise.all(urls.map(async url=>{const image=new Image();image.src=url;try{await image.decode();return image.naturalWidth>0;}catch{return false;}}))).every(Boolean);
+  })()`),'all 28 distinct pastoral images are previewable and load from the installed or standalone assets');
   await evaluate(`window.closeOriginalSettingsPanel();window.switchHomeGlobalView('exec');`);
   for(const [mode,key] of [['day','today'],['week','week'],['month','month']]){
     await evaluate(`window.switchExecSubView('${mode}')`);
     check(await illustration('#island-canvas-stage',key),'the '+mode+' home view has its own image');
   }
-  await evaluate(`window.enterSecondaryWorkspace('dojo','gantt')`);
-  check(await illustration('#secondary-workspace-view','dojo'),'the pavilion chooses its themed scene');
+  for(const key of ['study','dojo','cognition','cultivation','treasury','tree','note','achieve']){
+    await evaluate(`window.enterSecondaryWorkspace('${key}','gantt')`);
+    check(await illustration('#secondary-workspace-view',key),'the '+key+' workspace has its own scene');
+  }
+  await evaluate(`window.enterSecondaryWorkspace('study','gantt')`);
+  check(await illustration('#ws-gantt-main-container','projects'),'project lists and schedules use the cartography workshop');
   await evaluate(`window.enterTertiaryWorkspace('background-project')`);
   check(await illustration('#tertiary-canvas-stage','mindmap'),'the mindmap uses a quieter illustrated backdrop');
   await evaluate(`window.openDomainTask('background-node@'+window.domainDate())`);
   check(await illustration('#exec-popup-task-view','execution')&&await illustration('#exec-popup-project-view','mindmap'),'check-in and project navigation use separate illustrated scenes');
-  await evaluate(`window.closeExecCardPopupView();window.selectBgTarget('all');window.applyWallpaper('grid');`);
+  await evaluate(`window.closeExecCardPopupView();window.openFamilyMailbox();`);
+  const themedDialog=async (selector,key)=>evaluate(`(()=>{const r=document.querySelector('.youth-island-plugin-root'),sheet=document.querySelector(${JSON.stringify(selector)});if(!sheet)return false;const image=getComputedStyle(r).getPropertyValue('--island-wallpaper-${key}').trim().match(/url\\("(.*)"\\)/)?.[1];return !!image&&getComputedStyle(sheet).backgroundImage.includes(image);})()`);
+  check(await themedDialog('#family-mailbox-dialog .growth-sheet','mail'),'the family mailbox uses its own post station image');
+  await evaluate(`window.closeGrowthDialog('family-mailbox-dialog');window.openIndependentFocusTimer();`);
+  check(await themedDialog('#quick-focus-dialog .growth-sheet','focus'),'the focus timer uses the quiet island gazebo');
+  await evaluate(`window.closeGrowthDialog('quick-focus-dialog');window.openGrowthObservation('self');`);
+  check(await themedDialog('#growth-observation-dialog .growth-sheet','review'),'observation displays the greenhouse scene');
+  await evaluate(`window.closeGrowthDialog('growth-observation-dialog');window.openFamilyPactModal();`);
+  check(await themedDialog('#family-pact-modal .growth-sheet','family'),'the family agreements use the living room artwork');
+  await evaluate(`window.closeFamilyPactModal();window.openWeekendPlanningWizard();`);
+  check(await themedDialog('#weekend-planning-wizard .growth-sheet','weekend'),'weekend planning uses its orchard artwork');
+  await evaluate(`window.closeGrowthDialog('weekend-planning-wizard');window.selectBgTarget('all');window.applyWallpaper('grid');`);
   check(await grid('#island-canvas-stage'),'an explicit grid overrides the illustrated theme');
   await evaluate(`window.applyWallpaper('reset');window.notifyIslandStateChanged();`);
   await reopen();
@@ -77,6 +97,8 @@ export default async function({evaluate,send,designMode}){
     {name:'illustrated-today-'+host,code:`window.toggleIllustratedWallpapers(true);window.switchMainSection('island');window.switchHomeGlobalView('exec');window.switchExecSubView('day')`},
     {name:'illustrated-week-'+host,code:`window.switchExecSubView('week')`},
     {name:'illustrated-mindmap-'+host,code:`window.enterTertiaryWorkspace('background-project');window.fitCanvasView()`},
-    {name:'illustrated-settings-'+host,code:`window.switchMainSection('island');window.openOriginalSettingsPanel('bg')`}
+    {name:'illustrated-projects-'+host,code:`window.enterSecondaryWorkspace('study','gantt')`},
+    {name:'illustrated-mail-'+host,code:`window.switchMainSection('island');window.openFamilyMailbox()`},
+    {name:'illustrated-settings-'+host,code:`window.closeGrowthDialog('family-mailbox-dialog');window.switchMainSection('island');window.openOriginalSettingsPanel('bg')`}
   ]};
 }

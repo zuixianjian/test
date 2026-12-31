@@ -16327,13 +16327,14 @@ window.addEventListener('youth-island:state-changed',()=>{queueCanvasNavigation(
 
 // Theme defaults sit below explicit global and pavilion wallpapers.
 const illustratedWallpaperNames={
-  today:'晨光港湾',week:'海风栈道',month:'四季庭院',planning:'岛屿群像',
-  mindmap:'林间小径',execution:'阳光工作室',study:'海边图书馆',dojo:'海风练习馆'
+  today:'蓝顶村庄',week:'海岸步道',month:'四季花园',planning:'河湾沙盘',mindmap:'林间空地',
+  execution:'木屋工坊',projects:'岛屿制图室',study:'海边学堂',dojo:'户外练习馆',cognition:'山顶观测站',
+  cultivation:'竹林茶庭',treasury:'岛屿储藏室',tree:'灯塔海岬',note:'海边书桌',achieve:'手作展馆',
+  mail:'海岛邮局',focus:'静海凉亭',indicators:'观测小站',gallery:'岛屿展廊',whiteboard:'绘画工作室',
+  review:'温室观察室',tools:'村口工具站',bounty:'村庄布告站',family:'海岛会客厅',
+  yearbook:'画册装订室',weekend:'周末果园',inquiry:'古籍阅览室',modules:'村庄模型工坊'
 };
-const illustratedPavilion={
-  study:'study',dojo:'dojo',cognition:'study',cultivation:'mindmap',treasury:'execution',
-  tree:'mindmap',note:'study',achieve:'month'
-};
+const illustratedPavilions=new Set(['study','dojo','cognition','cultivation','treasury','tree','note','achieve']);
 const pageBackgroundSettings=getIslandSettings;
 getIslandSettings=function(){
   if(!window.USER_PROFILE_STATE||typeof window.USER_PROFILE_STATE!=='object')window.USER_PROFILE_STATE={nickname:'晨曦岛民',avatarEmoji:'👦',checkinRecords:[],violationRecords:[],freezeRecords:[],approvedFreezeDays:[]};
@@ -16427,7 +16428,9 @@ function applyMindmapWallpaper(){
 }
 applyPavilionWallpaper=function(){
   const target=currentWsPavilion||'study';
-  setPageWallpaper(['secondary-workspace-view','ws-specialized-container'],target,illustratedPavilion[target]||'planning');
+  const scene=illustratedPavilions.has(target)?target:'projects';
+  setPageWallpaper(['secondary-workspace-view','ws-specialized-container'],target,scene);
+  setPageWallpaper(['ws-gantt-main-container'],target,'projects');
 };
 function applyHomeWallpaper(){
   const scene=currentGlobalView==='plan'?'planning':({day:'today',week:'week',month:'month'})[currentExecSubView]||'today';
@@ -16437,7 +16440,7 @@ applyIslandWallpaper=function(){
   const root=document.querySelector('.youth-island-plugin-root')||document.body;
   root.classList.toggle('has-illustrated-wallpapers',getIslandSettings().illustratedWallpapers===true);
   applyHomeWallpaper();
-  setPageWallpaper(['gallery-stage-view'],'all','month');
+  setPageWallpaper(['gallery-stage-view'],'all','gallery');
   applyPavilionWallpaper();applyMindmapWallpaper();applyExecutionWallpaper();
 };
 async function uploadCustomWallpaper(input){

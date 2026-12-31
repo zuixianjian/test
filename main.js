@@ -1266,7 +1266,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.17 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.18 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -25702,25 +25702,36 @@ function bootPrototypeRuntime() {
     queueCanvasNavigation("project");
   });
   const illustratedWallpaperNames = {
-    today: "\u6668\u5149\u6E2F\u6E7E",
-    week: "\u6D77\u98CE\u6808\u9053",
-    month: "\u56DB\u5B63\u5EAD\u9662",
-    planning: "\u5C9B\u5C7F\u7FA4\u50CF",
-    mindmap: "\u6797\u95F4\u5C0F\u5F84",
-    execution: "\u9633\u5149\u5DE5\u4F5C\u5BA4",
-    study: "\u6D77\u8FB9\u56FE\u4E66\u9986",
-    dojo: "\u6D77\u98CE\u7EC3\u4E60\u9986"
+    today: "\u84DD\u9876\u6751\u5E84",
+    week: "\u6D77\u5CB8\u6B65\u9053",
+    month: "\u56DB\u5B63\u82B1\u56ED",
+    planning: "\u6CB3\u6E7E\u6C99\u76D8",
+    mindmap: "\u6797\u95F4\u7A7A\u5730",
+    execution: "\u6728\u5C4B\u5DE5\u574A",
+    projects: "\u5C9B\u5C7F\u5236\u56FE\u5BA4",
+    study: "\u6D77\u8FB9\u5B66\u5802",
+    dojo: "\u6237\u5916\u7EC3\u4E60\u9986",
+    cognition: "\u5C71\u9876\u89C2\u6D4B\u7AD9",
+    cultivation: "\u7AF9\u6797\u8336\u5EAD",
+    treasury: "\u5C9B\u5C7F\u50A8\u85CF\u5BA4",
+    tree: "\u706F\u5854\u6D77\u5CAC",
+    note: "\u6D77\u8FB9\u4E66\u684C",
+    achieve: "\u624B\u4F5C\u5C55\u9986",
+    mail: "\u6D77\u5C9B\u90AE\u5C40",
+    focus: "\u9759\u6D77\u51C9\u4EAD",
+    indicators: "\u89C2\u6D4B\u5C0F\u7AD9",
+    gallery: "\u5C9B\u5C7F\u5C55\u5ECA",
+    whiteboard: "\u7ED8\u753B\u5DE5\u4F5C\u5BA4",
+    review: "\u6E29\u5BA4\u89C2\u5BDF\u5BA4",
+    tools: "\u6751\u53E3\u5DE5\u5177\u7AD9",
+    bounty: "\u6751\u5E84\u5E03\u544A\u7AD9",
+    family: "\u6D77\u5C9B\u4F1A\u5BA2\u5385",
+    yearbook: "\u753B\u518C\u88C5\u8BA2\u5BA4",
+    weekend: "\u5468\u672B\u679C\u56ED",
+    inquiry: "\u53E4\u7C4D\u9605\u89C8\u5BA4",
+    modules: "\u6751\u5E84\u6A21\u578B\u5DE5\u574A"
   };
-  const illustratedPavilion = {
-    study: "study",
-    dojo: "dojo",
-    cognition: "study",
-    cultivation: "mindmap",
-    treasury: "execution",
-    tree: "mindmap",
-    note: "study",
-    achieve: "month"
-  };
+  const illustratedPavilions = /* @__PURE__ */ new Set(["study", "dojo", "cognition", "cultivation", "treasury", "tree", "note", "achieve"]);
   const pageBackgroundSettings = getIslandSettings;
   getIslandSettings = function() {
     if (!window2.USER_PROFILE_STATE || typeof window2.USER_PROFILE_STATE !== "object")
@@ -25828,7 +25839,9 @@ function bootPrototypeRuntime() {
   }
   applyPavilionWallpaper = function() {
     const target = currentWsPavilion || "study";
-    setPageWallpaper(["secondary-workspace-view", "ws-specialized-container"], target, illustratedPavilion[target] || "planning");
+    const scene = illustratedPavilions.has(target) ? target : "projects";
+    setPageWallpaper(["secondary-workspace-view", "ws-specialized-container"], target, scene);
+    setPageWallpaper(["ws-gantt-main-container"], target, "projects");
   };
   function applyHomeWallpaper() {
     const scene = currentGlobalView === "plan" ? "planning" : { day: "today", week: "week", month: "month" }[currentExecSubView] || "today";
@@ -25838,7 +25851,7 @@ function bootPrototypeRuntime() {
     const root = document.querySelector(".youth-island-plugin-root") || document.body;
     root.classList.toggle("has-illustrated-wallpapers", getIslandSettings().illustratedWallpapers === true);
     applyHomeWallpaper();
-    setPageWallpaper(["gallery-stage-view"], "all", "month");
+    setPageWallpaper(["gallery-stage-view"], "all", "gallery");
     applyPavilionWallpaper();
     applyMindmapWallpaper();
     applyExecutionWallpaper();

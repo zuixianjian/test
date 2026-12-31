@@ -2,6 +2,7 @@
 #island-canvas-stage,
 #secondary-workspace-view,
 #ws-specialized-container,
+#ws-gantt-main-container,
 #tertiary-workspace-view,
 #tertiary-canvas-stage,
 #exec-task-workspace,
@@ -24,12 +25,27 @@
 .island-wallpaper-gallery { display:grid; grid-template-columns:repeat(auto-fit,minmax(88px,1fr)); gap:8px; margin-top:8px; }
 .island-wallpaper-gallery-item { display:grid; align-content:end; min-height:64px; overflow:hidden; border-radius:8px; border:1px solid #d5c3a1; background:#f7f3e8 var(--island-wallpaper-thumbnail) center / cover no-repeat; }
 .island-wallpaper-gallery-item span { padding:3px 5px; color:#4d3d29; background:#fffdf1e8; font-size:11px; font-weight:650; text-align:center; }
-.youth-island-plugin-root.has-illustrated-wallpapers :is(#family-mailbox-dialog,#growth-history-dialog,#growth-observation-dialog,#growth-record-dialog,#indicator-trends,#quick-focus-dialog,#project-checkin-records-dialog,#child-more-tools) .growth-sheet {
-  background:linear-gradient(#fffdf3ec,#fffdf3ce), var(--island-dialog-wallpaper,var(--island-wallpaper-study)) center / cover no-repeat, #fffdf3!important;
+.youth-island-plugin-root.has-illustrated-wallpapers :is(
+  :is(#family-mailbox-dialog,#family-mail-compose,#growth-history-dialog,#history-export-dialog,#growth-observation-dialog,#growth-observation-detail,#growth-followup-dialog,#growth-week-dialog,#growth-record-dialog,#indicator-trends,#indicator-library,#indicator-review,#quick-focus-dialog,#project-checkin-records-dialog,#child-more-tools,#weekend-planning-wizard,.module-management-dialog,#domain-family-editor) .growth-sheet,
+  #family-pact-modal>:is(.growth-sheet,.domain-pact-sheet),
+  #inquiry-pool-modal>div
+) {
+  background:linear-gradient(#fffdf3ec,#fffdf3c7), var(--island-dialog-wallpaper,var(--island-wallpaper-review)) center / cover no-repeat, #fffdf3!important;
 }
-.youth-island-plugin-root.has-illustrated-wallpapers :is(#family-mailbox-dialog,#quick-focus-dialog) { --island-dialog-wallpaper:var(--island-wallpaper-execution); }
-.youth-island-plugin-root.has-illustrated-wallpapers :is(#indicator-trends,#project-checkin-records-dialog) { --island-dialog-wallpaper:var(--island-wallpaper-mindmap); }
-.youth-island-plugin-root.has-illustrated-wallpapers #child-more-tools { --island-dialog-wallpaper:var(--island-wallpaper-planning); }
+.youth-island-plugin-root.has-illustrated-wallpapers :is(#family-mailbox-dialog,#family-mail-compose) { --island-dialog-wallpaper:var(--island-wallpaper-mail); }
+.youth-island-plugin-root.has-illustrated-wallpapers #quick-focus-dialog { --island-dialog-wallpaper:var(--island-wallpaper-focus); }
+.youth-island-plugin-root.has-illustrated-wallpapers :is(#indicator-trends,#indicator-library,#indicator-review) { --island-dialog-wallpaper:var(--island-wallpaper-indicators); }
+.youth-island-plugin-root.has-illustrated-wallpapers :is(#growth-history-dialog,#growth-record-dialog,#project-checkin-records-dialog) { --island-dialog-wallpaper:var(--island-wallpaper-gallery); }
+.youth-island-plugin-root.has-illustrated-wallpapers #child-more-tools { --island-dialog-wallpaper:var(--island-wallpaper-tools); }
+.youth-island-plugin-root.has-illustrated-wallpapers :is(#family-pact-modal,#domain-family-editor) { --island-dialog-wallpaper:var(--island-wallpaper-family); }
+.youth-island-plugin-root.has-illustrated-wallpapers #history-export-dialog { --island-dialog-wallpaper:var(--island-wallpaper-yearbook); }
+.youth-island-plugin-root.has-illustrated-wallpapers #weekend-planning-wizard { --island-dialog-wallpaper:var(--island-wallpaper-weekend); }
+.youth-island-plugin-root.has-illustrated-wallpapers #inquiry-pool-modal { --island-dialog-wallpaper:var(--island-wallpaper-inquiry); }
+.youth-island-plugin-root.has-illustrated-wallpapers .module-management-dialog { --island-dialog-wallpaper:var(--island-wallpaper-modules); }
+.youth-island-plugin-root.has-illustrated-wallpapers #growth-challenges-dialog .growth-sheet,
+.youth-island-plugin-root.has-illustrated-wallpapers #bounty-modal-backdrop .bounty-dialog-body {
+  background:linear-gradient(#fffdf3ec,#fffdf3c7), var(--island-wallpaper-bounty) center / cover no-repeat, #fffdf3!important;
+}
 .youth-island-plugin-root.has-illustrated-wallpapers :is(.island-embedded-drawing,.checkin-board-reader-modal) :is(.island-drawing-header,.growth-sheet>header) {
-  background:linear-gradient(#fffdf1d9,#fffdf1ed), var(--island-wallpaper-execution) center 48% / cover no-repeat, #fffdf3!important;
+  background:linear-gradient(#fffdf1ce,#fffdf1e1), var(--island-wallpaper-whiteboard) center 48% / cover no-repeat, #fffdf3!important;
 }
