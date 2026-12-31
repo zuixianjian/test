@@ -264,6 +264,108 @@ export default async function({evaluate,send,designMode}){
     const attached=await evaluate(`(()=>{const media=window.getDomainState().drafts['phase-embedded-board@'+window.domainDate()]?.media[0];if(!media)return {status:document.querySelector('.island-drawing-status')?.textContent};const saved=JSON.parse(window.__phaseFiles.get(media.path));window.__attachedNativeBoard=media;return {board:media.type,version:saved.schemaVersion,elements:saved.elements.length,points:saved.elements[0]?.points.length,generation:saved.revision.generation,retained:document.querySelector('#island-real-reflection')===window.__originalCheckinForm&&window.__originalCheckinForm.value==='草稿和原表单应保留',closed:!document.querySelector('${nativeDialog}')};})()`);
     check(attached.board==='board'&&attached.version===6&&attached.elements===1&&attached.points>=2&&attached.generation>0&&attached.retained&&attached.closed,'the direct touch stroke is saved to the original check-in draft '+JSON.stringify(attached));
     check(await evaluate(`!document.body.classList.contains('island-drawing-fullscreen-open')&&!document.querySelector('.island-drawing-fullscreen-host,.island-drawing-fullscreen-leaf')&&getComputedStyle(document.querySelector('.workspace-leaf')).contain==='strict'`),'saving from fullscreen restores the workspace and its previous drawing layout');
+    const editedPath=await evaluate(`(async()=>{
+      const {app,vaultStorage}=window.__phasePlugin;
+      const file=await vaultStorage.createCheckinBoard(window.__phaseFiles.get(window.__attachedNativeBoard.path));
+      const raw=JSON.parse(window.__phaseFiles.get(file.path)),stamp=new Date().toISOString();
+      raw.camera={x:0,y:0,zoom:1};
+      const box={rotation:0,createdAt:stamp,updatedAt:stamp};
+      const imagePath='尺寸验证.png';
+      await app.vault.create(imagePath,'test image');
+      app.vault.getResourcePath=()=> 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a1ioAAAAASUVORK5CYII=';
+      raw.elements=[
+        {...box,id:'resize-box',type:'shape',kind:'rectangle',x:180,y:210,width:120,height:80,strokeColor:'#203040',fillColor:'#dbeafe',strokeWidth:2.5},
+        {...box,id:'resize-line',type:'shape',kind:'line',x:210,y:420,width:140,height:24,strokeColor:'#203040',strokeWidth:2.5},
+        {...box,id:'resize-sticky',type:'text',variant:'sticky',text:'我的便签',x:480,y:370,width:138,height:90,fontSize:18,color:'#203040',backgroundColor:'#fff3a3'},
+        {...box,id:'resize-note',type:'note',path:'测试记录.md',title:'测试记录',x:475,y:560,width:156,height:90},
+        {...box,id:'resize-image',type:'image',path:imagePath,x:195,y:620,width:112,height:76,crop:{x:0,y:0,width:1,height:1}}
+      ];
+      window.__phaseFiles.set(file.path,JSON.stringify(raw));
+      window.__resizeBoardLeaf=await window.__openNativeFixture(file.path);
+      return file.path;
+    })()`);
+    const editorRoot='[data-type="youth-holistic-growth-island-view"] .infinite-board-view:not(.island-drawing-surface)';
+    const sizeButton=editorRoot+' [data-action="element-size"]';
+    const sizePanel=editorRoot+' .infinite-board-size-popover';
+    const point=async(x,y)=>evaluate(`(()=>{const canvas=document.querySelector(${JSON.stringify(editorRoot+' canvas.infinite-board-canvas')});const rect=canvas.getBoundingClientRect();return {x:rect.left+${x},y:rect.top+${y}};})()`);
+    const tapBoard=async(x,y)=>{
+      const p=await point(x,y);
+      await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...p,radiusX:9,radiusY:9,force:0.5}]});
+      await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      await pause();
+    };
+    const dragBoard=async(x,y,endX,endY,touch=true)=>{
+      const start=await point(x,y),end=await point(endX,endY);
+      if(touch){
+        const contact={radiusX:9,radiusY:9,force:0.5,id:1};
+        await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...start,...contact}]});
+        await send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{...end,...contact}]});
+        await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      }else{
+        await send('Input.dispatchMouseEvent',{type:'mousePressed',...start,button:'left',clickCount:1});
+        await send('Input.dispatchMouseEvent',{type:'mouseMoved',...end,button:'left',buttons:1});
+        await send('Input.dispatchMouseEvent',{type:'mouseReleased',...end,button:'left',clickCount:1});
+      }
+      await pause();
+    };
+    await click(editorRoot+' [data-tool="select"]');
+    await tapBoard(240,250);
+    await dragBoard(307,296,357,331);
+    await click(sizeButton);
+    const readSize=()=>evaluate(`(()=>{const form=document.querySelector(${JSON.stringify(sizePanel)});return {width:Number(form.elements.width.value),height:form.elements.height.disabled?null:Number(form.elements.height.value)};})()`);
+    let measured=await readSize();
+    check(Math.abs(measured.width-170)<1&&Math.abs(measured.height-115)<1,'a tablet finger resizes a rectangle from its corner without panning or jumping to the initial touch point '+JSON.stringify(measured));
+    await fill(sizePanel+' input[name="width"]','190');
+    await fill(sizePanel+' input[name="height"]','128');
+    await click(sizePanel+' button[type="submit"]');
+    await click(sizeButton);
+    measured=await readSize();
+    check(measured.width===190&&measured.height===128,'the size button sets exact width and height on the original board element');
+    await click(sizePanel+' button[type="button"]');
+    await tapBoard(280,432);
+    await dragBoard(350,432,410,432);
+    await click(sizeButton);
+    measured=await readSize();
+    check(Math.abs(measured.width-200)<1&&measured.height===null,'a tablet finger lengthens a line from its endpoint and size offers length only '+JSON.stringify(measured));
+    await fill(sizePanel+' input[name="width"]','220');
+    await click(sizePanel+' button[type="submit"]');
+    await tapBoard(550,410);
+    await dragBoard(618,460,640,485,false);
+    await click(sizeButton);
+    measured=await readSize();
+    check(Math.abs(measured.width-160)<1&&Math.abs(measured.height-115)<1,'mouse corner drag still resizes a sticky note '+JSON.stringify(measured));
+    await click(sizePanel+' button[type="button"]');
+    await tapBoard(540,600);
+    await click(sizeButton);
+    await fill(sizePanel+' input[name="width"]','172');
+    await fill(sizePanel+' input[name="height"]','103');
+    await click(sizePanel+' button[type="submit"]');
+    await click('[style*="z-index: 60000"] [data-action-key="undo"]');
+    await tapBoard(540,600);
+    await click(sizeButton);
+    measured=await readSize();
+    check(measured.width===156&&measured.height===90,'undo restores the linked note card dimensions');
+    await click(sizePanel+' button[type="button"]');
+    await click('[style*="z-index: 60000"] [data-action-key="redo"]');
+    await tapBoard(250,655);
+    await dragBoard(307,696,279,677);
+    await click(sizeButton);
+    measured=await readSize();
+    check(Math.abs(measured.width-84)<1&&Math.abs(measured.height-57)<1,'a tablet finger shrinks an image while keeping its aspect ratio '+JSON.stringify(measured));
+    await click(sizePanel+' button[type="button"]');
+    const selectZoom=editorRoot+' .infinite-board-zoom-value';
+    const initialZoom=await evaluate(`document.querySelector(${JSON.stringify(selectZoom)}).textContent`);
+    const first={...await point(242,651),id:1,radiusX:9,radiusY:9,force:0.5};
+    const second={...await point(337,650),id:2,radiusX:9,radiusY:9,force:0.5};
+    await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[first]});
+    await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[first,second]});
+    await send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{...first,x:first.x-32},{...second,x:second.x+35}]});
+    await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    check(await evaluate(`document.querySelector(${JSON.stringify(selectZoom)}).textContent`)!==initialZoom,'two fingers still zoom the viewport while the select tool is active');
+    const restoredBoard=await evaluate(`(async()=>{await window.__resizeBoardLeaf.detach();window.__resizeBoardLeaf=await window.__openNativeFixture(${JSON.stringify(editedPath)});return JSON.parse(window.__phaseFiles.get(${JSON.stringify(editedPath)}));})()`);
+    const byId=(data,id)=>data.elements.find(item=>item.id===id);
+    check(restoredBoard.schemaVersion===6&&byId(restoredBoard,'resize-box').width===190&&byId(restoredBoard,'resize-line').width===220&&byId(restoredBoard,'resize-note').width===172&&byId(restoredBoard,'resize-note').path==='测试记录.md'&&Math.abs(byId(restoredBoard,'resize-image').width-84)<1,'resized geometry and linked files survive closing and reloading the native source');
+    await evaluate(`(async()=>{await window.__resizeBoardLeaf.detach();window.__resizeBoardLeaf=null;})()`);
     const reader='#checkin-board-reader', noteBack=reader+' .island-board-note-header button';
     await evaluate(`(async()=>{
       const {vault}=window.__phasePlugin.app;

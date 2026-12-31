@@ -509,7 +509,7 @@ export function buildBoardUi(host: BoardUiHost): BoardUiRefs {
   if (Platform.isPhone || (Platform.isMobile && !Platform.isIosApp)) {
     const fingerDraws = () => Platform.isPhone
       ? host.isPhoneAnnotateMode() && supportsPhoneFingerDrawing(host.getTool())
-      : host.getTool() !== "select" && supportsPhoneFingerDrawing(host.getTool());
+      : supportsPhoneFingerDrawing(host.getTool());
     let pinching = false;
     let activeFingerGesture = false;
     host.uiEvents.register(bindDirectTouchGestures(canvas, (points, moving) => {

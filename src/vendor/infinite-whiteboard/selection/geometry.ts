@@ -20,6 +20,11 @@ export function isLineLikeShape(element: BoardElement): element is BoardShape {
   return element.type === "shape" && (element.kind === "line" || element.kind === "arrow");
 }
 
+export function canSetElementSize(element: BoardElement): element is BoxElement {
+  return isBoxElement(element) && !element.locked
+    && !(isLineLikeShape(element) && (element.startElementId || element.endElementId));
+}
+
 /** True only for flowchart node shapes that support 4-way "+" quick-add extension handles. */
 export function supportsQuickAddHandles(element: BoardElement): element is BoardShape {
   return element.type === "shape" && element.kind !== "line" && element.kind !== "arrow" && element.kind !== "container";

@@ -2,7 +2,7 @@ import { Component, Platform, setIcon } from "obsidian";
 import { t } from "../i18n";
 import { BoardElement, BoardShape, Camera, ConnectorRouting, ShapeLineStyle, Tool } from "../model/types";
 import { ImageEditMode } from "../selection/controller";
-import { Bounds, isBoxElement, isLineLikeShape, supportsQuickAddHandles } from "../selection/geometry";
+import { Bounds, canSetElementSize, isBoxElement, isLineLikeShape, supportsQuickAddHandles } from "../selection/geometry";
 import { Alignment, Distribution } from "../selection/operations";
 import { elementFontSize, FONT_SIZE_PRESETS } from "../selection/stroke-style";
 
@@ -22,6 +22,7 @@ export interface SelectionToolbarCallbacks {
   gridArrange(): void;
   recolorSelection(color: string, target: "ink" | "fill"): void;
   scaleStrokeSize(factor: number): void;
+  setElementSize(id: string, width: number, height: number | undefined): boolean;
   setFontSize(size: number): void;
   stepFontSize(direction: 1 | -1): void;
   setRouting(routing: ConnectorRouting): void;
@@ -44,12 +45,13 @@ export interface SelectionToolbarCallbacks {
   setImageEditMode(mode: ImageEditMode | null): void;
 }
 
-type ActivePopover = "none" | "style" | "arrange" | "more";
+type ActivePopover = "none" | "style" | "arrange" | "more" | "size";
 type ActionGroup = "primary" | "arrange" | "transform" | "danger";
 
 const ACTION_GROUP: Record<string, ActionGroup> = {
   "open-note": "primary",
   "crop": "primary",
+  "element-size": "primary",
   "stroke-style": "primary",
   "arrange-menu": "arrange",
   "connect-arrow": "arrange",
@@ -108,6 +110,7 @@ export class SelectionToolbarView {
   private stylePopover: HTMLElement | null = null;
   private arrangePopover: HTMLElement | null = null;
   private morePopover: HTMLElement | null = null;
+  private sizePanel: { form: HTMLFormElement; widthLabel: HTMLElement; width: HTMLInputElement; heightField: HTMLElement; height: HTMLInputElement; error: HTMLElement } | null = null;
   private widthStepper: HTMLElement | null = null;
   private fillRow: HTMLElement | null = null;
   private fontRow: HTMLElement | null = null;
@@ -142,10 +145,12 @@ export class SelectionToolbarView {
     this.stylePopover?.remove();
     this.arrangePopover?.remove();
     this.morePopover?.remove();
+    this.sizePanel?.form.remove();
     this.el = null;
     this.stylePopover = null;
     this.arrangePopover = null;
     this.morePopover = null;
+    this.sizePanel = null;
     this.cachedToolbarW = 0;
     this.cachedToolbarH = 0;
     this.lastLayoutSig = "";
@@ -177,6 +182,23 @@ export class SelectionToolbarView {
     this.update();
   }
 
+  private openSizePanel(): void {
+    const selected = this.callbacks.getSelected();
+    const panel = this.sizePanel;
+    if (selected.length !== 1 || !canSetElementSize(selected[0]) || !panel) return;
+    const element = selected[0];
+    const line = isLineLikeShape(element);
+    panel.form.dataset.elementId = element.id;
+    panel.widthLabel.textContent = line ? t("selection.lineLength") : t("selection.elementWidth");
+    panel.width.min = line ? "20" : "24";
+    panel.width.value = String(element.width);
+    panel.heightField.hidden = line;
+    panel.height.disabled = line;
+    panel.height.value = String(element.height);
+    panel.error.textContent = "";
+    this.togglePopover("size");
+  }
+
   build(parent: HTMLElement, uiEvents: Component): void {
     this.buttons.clear();
     this.moreRows.clear();
@@ -198,6 +220,7 @@ export class SelectionToolbarView {
     const actions: Array<[string, string, string, () => void]> = [
       ["open-note", "external-link", t("selection.openNote"), () => this.callbacks.openNote()],
       ["crop", "crop", t("selection.crop"), () => this.callbacks.toggleImageEditMode("crop")],
+      ["element-size", "scaling", t("selection.elementSize"), () => this.openSizePanel()],
       ["stroke-style", "palette", t("selection.style"), () => this.togglePopover("style")],
       ["arrange-menu", "layout-grid", t("selection.arrange"), () => this.togglePopover("arrange")],
       ["connect-arrow", "arrow-right", t("selection.connect"), () => this.callbacks.connectArrow()],
@@ -223,6 +246,7 @@ export class SelectionToolbarView {
         attr: { type: "button", "aria-label": label, title: label, "data-action": key }
       });
       setIcon(button, icon);
+      if (key === "element-size") button.createSpan({ text: t("selection.sizeButton") });
       uiEvents.registerDomEvent(button, "click", action);
       this.buttons.set(key, button);
     }
@@ -232,6 +256,46 @@ export class SelectionToolbarView {
       uiEvents.registerDomEvent(el, "touchstart", (event) => event.stopPropagation(), { passive: true });
       uiEvents.registerDomEvent(el, "dblclick", (event) => event.stopPropagation());
     };
+
+    const sizeForm = parent.createEl("form", {
+      cls: "infinite-board-size-popover",
+      attr: { role: "dialog", "aria-label": t("selection.elementSize") }
+    });
+    sizeForm.hidden = true;
+    bindPopoverGuards(sizeForm);
+    sizeForm.createEl("strong", { text: t("selection.elementSize") });
+    const sizeFields = sizeForm.createDiv({ cls: "infinite-board-size-fields" });
+    const widthField = sizeFields.createEl("label");
+    const widthLabel = widthField.createSpan();
+    const dimensions = { type: "number", inputmode: "decimal", min: "24", max: String(Number.MAX_SAFE_INTEGER), step: "any", required: "" };
+    const width = widthField.createEl("input", { attr: { ...dimensions, name: "width" } });
+    const heightField = sizeFields.createEl("label");
+    heightField.createSpan({ text: t("selection.elementHeight") });
+    const height = heightField.createEl("input", { attr: { ...dimensions, name: "height" } });
+    const sizeError = sizeForm.createDiv({ cls: "infinite-board-size-error", attr: { role: "alert" } });
+    const sizeActions = sizeForm.createDiv({ cls: "infinite-board-size-actions" });
+    const cancelSize = sizeActions.createEl("button", { text: t("common.cancel"), attr: { type: "button" } });
+    sizeActions.createEl("button", { text: t("common.done"), cls: "mod-cta", attr: { type: "submit" } });
+    uiEvents.registerDomEvent(cancelSize, "click", () => this.closePopovers());
+    uiEvents.registerDomEvent(sizeForm, "keydown", (event) => {
+      if (event.key === "Tab") event.stopPropagation();
+      if (event.key === "Enter" && (event.target as HTMLElement)?.tagName === "BUTTON") event.stopPropagation();
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      this.closePopovers();
+      this.buttons.get("element-size")?.focus();
+    });
+    uiEvents.registerDomEvent(sizeForm, "submit", (event) => {
+      event.preventDefault();
+      if (!this.callbacks.setElementSize(sizeForm.dataset.elementId ?? "", width.valueAsNumber, height.disabled ? undefined : height.valueAsNumber)) {
+        sizeError.textContent = t("selection.invalidElementSize");
+        return;
+      }
+      this.closePopovers();
+      this.buttons.get("element-size")?.focus();
+    });
+    this.sizePanel = { form: sizeForm, widthLabel, width, heightField, height, error: sizeError };
 
     // 1. Style popover (color, stroke width, fill, font size, connector/line style)
     const popover = parent.createDiv({
@@ -442,6 +506,7 @@ export class SelectionToolbarView {
       && (!this.stylePopover || this.stylePopover.hidden)
       && (!this.arrangePopover || this.arrangePopover.hidden)
       && (!this.morePopover || this.morePopover.hidden)
+      && (!this.sizePanel || this.sizePanel.form.hidden)
       && this.lastSelectionSig === ""
     ) {
       return;
@@ -452,6 +517,7 @@ export class SelectionToolbarView {
       if (this.stylePopover && !this.stylePopover.hidden) this.stylePopover.hidden = true;
       if (this.arrangePopover && !this.arrangePopover.hidden) this.arrangePopover.hidden = true;
       if (this.morePopover && !this.morePopover.hidden) this.morePopover.hidden = true;
+      if (this.sizePanel) this.sizePanel.form.hidden = true;
       return;
     }
 
@@ -476,6 +542,7 @@ export class SelectionToolbarView {
     const allBoxes = selected.length > 0 && selected.every(isBoxElement);
     const singleBox = allBoxes && selected.length === 1;
     const singleItem = singleBox ? selected[0] : null;
+    const canResize = Boolean(singleItem && canSetElementSize(singleItem));
     const multipleBoxes = allBoxes && selected.length > 1;
     const hasStylable = selected.some((element) => !element.locked && (element.type === "stroke" || element.type === "text" || element.type === "shape"));
     const hasWidthAdjustable = selected.some((element) => !element.locked && (element.type === "stroke" || element.type === "shape"));
@@ -490,12 +557,14 @@ export class SelectionToolbarView {
 
     if (!hasStylable && this.activePopover === "style") this.activePopover = "none";
     if (!multipleBoxes && this.activePopover === "arrange") this.activePopover = "none";
+    if (this.activePopover === "size" && (!canResize || singleItem?.id !== this.sizePanel?.form.dataset.elementId)) this.activePopover = "none";
 
     toolbar.hidden = selected.length === 0;
     if (selected.length === 0) {
       if (this.stylePopover) this.stylePopover.hidden = true;
       if (this.arrangePopover) this.arrangePopover.hidden = true;
       if (this.morePopover) this.morePopover.hidden = true;
+      if (this.sizePanel) this.sizePanel.form.hidden = true;
       this.lastLayoutSig = "";
       this.lastToolbarPosKey = "";
       this.lastPopoverPosKey = "";
@@ -513,6 +582,7 @@ export class SelectionToolbarView {
       else if (key === "connect-arrow") visible = canConnect;
       else if (key === "group") visible = canGroup && !grouped;
       else if (key === "ungroup") visible = grouped && multipleBoxes;
+      else if (key === "element-size") visible = canResize;
       else if (key === "duplicate") visible = !multipleBoxes;
       else if (key === "delete") visible = true;
       else if (key === "more-menu") visible = true;
@@ -556,6 +626,9 @@ export class SelectionToolbarView {
       moreBtn.setAttribute("aria-pressed", active ? "true" : "false");
       moreBtn.setAttribute("aria-expanded", active ? "true" : "false");
     }
+    const sizeBtn = this.buttons.get("element-size");
+    sizeBtn?.setAttribute("aria-expanded", String(this.activePopover === "size"));
+    sizeBtn?.classList.toggle("is-active", this.activePopover === "size");
 
     const groupOrder: ActionGroup[] = ["primary", "arrange", "transform", "danger"];
     for (const sep of this.separators) {
@@ -571,11 +644,12 @@ export class SelectionToolbarView {
     if (!bounds) return;
     const camera = this.callbacks.getCamera();
     const canvasSize = this.callbacks.getCanvasSize();
-    const layoutSig = `${sig}|${this.activePopover}|${hasFillable ? 1 : 0}|${hasTextOrShape ? 1 : 0}|${shapes.length}|${grouped ? 1 : 0}`;
+    const layoutSig = `${sig}|${this.activePopover}|${hasFillable ? 1 : 0}|${hasTextOrShape ? 1 : 0}|${shapes.length}|${grouped ? 1 : 0}|${canResize ? 1 : 0}`;
     const needMeasure = layoutSig !== this.lastLayoutSig || this.cachedToolbarW === 0;
     if (needMeasure) {
       this.cachedToolbarW = toolbar.offsetWidth;
       this.cachedToolbarH = Math.max(46, toolbar.offsetHeight || 50);
+      this.lastLayoutSig = layoutSig;
     }
     const screenX = camera.x + (bounds.minX + bounds.maxX) / 2 * camera.zoom;
     const screenY = camera.y + bounds.minY * camera.zoom;
@@ -585,7 +659,10 @@ export class SelectionToolbarView {
     const toolbarHeight = this.cachedToolbarH;
     const hasQuickAddAbove = singleBox && !selected[0].locked && supportsQuickAddHandles(selected[0]) && !this.callbacks.getEditMode();
     const selectionToolbarOffset = toolbarHeight + (hasQuickAddAbove ? 54 : 18);
-    const toolbarTop = Math.round(Math.max(12, Math.min(canvasSize.height - bottomReserve, screenY - selectionToolbarOffset)) * 2) / 2;
+    const above = screenY - selectionToolbarOffset;
+    const below = camera.y + bounds.maxY * camera.zoom + (singleBox ? 48 : 14);
+    const preferredTop = above < 12 && below + toolbarHeight <= canvasSize.height - bottomReserve ? below : above;
+    const toolbarTop = Math.round(Math.max(12, Math.min(canvasSize.height - bottomReserve, preferredTop)) * 2) / 2;
     const tbPosKey = `${toolbarLeft},${toolbarTop}`;
     if (tbPosKey !== this.lastToolbarPosKey) {
       this.lastToolbarPosKey = tbPosKey;
@@ -597,6 +674,7 @@ export class SelectionToolbarView {
     if (this.stylePopover) this.stylePopover.hidden = this.activePopover !== "style";
     if (this.arrangePopover) this.arrangePopover.hidden = this.activePopover !== "arrange";
     if (this.morePopover) this.morePopover.hidden = this.activePopover !== "more";
+    if (this.sizePanel) this.sizePanel.form.hidden = this.activePopover !== "size";
 
     if (this.activePopover === "none") return;
 
@@ -694,7 +772,7 @@ export class SelectionToolbarView {
       ? this.stylePopover
       : this.activePopover === "arrange"
         ? this.arrangePopover
-        : this.morePopover;
+        : this.activePopover === "size" ? this.sizePanel?.form : this.morePopover;
     if (!activeEl) return;
 
     const cached = this.cachedPopDims.get(this.activePopover);
@@ -706,7 +784,6 @@ export class SelectionToolbarView {
         h: Math.max(44, activeEl.offsetHeight || fallbackH)
       };
       this.cachedPopDims.set(this.activePopover, dims);
-      this.lastLayoutSig = layoutSig;
     }
     const dims = this.cachedPopDims.get(this.activePopover)!;
     const popLeft = Math.round(Math.max(8, Math.min(canvasSize.width - dims.w - 8, toolbarLeft - dims.w / 2)) * 2) / 2;

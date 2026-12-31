@@ -50,6 +50,7 @@ type SelectionDrag = {
   kind: "move" | "resize" | "crop" | "rotate" | "endpoint" | "lasso" | "marquee";
   start: ScreenPoint;
   current: ScreenPoint;
+  grabOffset: ScreenPoint;
   handle?: ResizeHandle;
   boxHandle?: BoxResizeHandle;
   imageHandle?: ImageCropHandle;
@@ -190,7 +191,8 @@ export class SelectionController {
     const topRotationHit = rotatableBox && !isLineLikeShape(rotatableBox) && this.imageEditMode === "rotate" && this.boxRotationHandleAt(rotatableBox, world, zoom, handleTol);
     const bottomRotationHit = rotatableBox && !isLineLikeShape(rotatableBox) && !imageHandle && !topRotationHit && this.imageEditMode !== "crop" && this.boxBottomRotationHandleAt(rotatableBox, world, zoom, handleTol);
     const rotationAnchor: "top" | "bottom" | undefined = topRotationHit ? "top" : bottomRotationHit ? "bottom" : undefined;
-    const endpointHit = !imageHandle && !rotationAnchor && singleLine ? this.lineEndpointAt(singleLine, world, handleTol, elements) : null;
+    const endpoints = singleLine ? lineEndpoints(singleLine, this.polylineFor(elements, singleLine)) : null;
+    const endpointHit = !imageHandle && !rotationAnchor && endpoints ? this.lineEndpointAt(endpoints, world, handleTol) : null;
     const boxHandleHit = !imageHandle && !rotationAnchor && !endpointHit && rotatableBox && !isLineLikeShape(rotatableBox)
       ? this.singleBoxResizeHandleAt(rotatableBox, world, zoom, handleTol)
       : null;
@@ -213,6 +215,8 @@ export class SelectionController {
     if (this.ids.size !== 1 || (hit && rotatableBox && hit.id !== rotatableBox.id)) this.imageEditMode = null;
     const originals = new Map<string, BoardElement>();
     for (const element of this.selected(elements)) originals.set(element.id, deepClone(element));
+    const grabbed = boxHandleHit && rotatableBox ? boxHandlePoints(rotatableBox)[boxHandleHit]
+      : endpointHit && endpoints ? endpoints[endpointHit] : world;
     this.drag = {
       pointerId,
       kind: imageHandle ? "crop"
@@ -223,6 +227,7 @@ export class SelectionController {
                 : mode === "rectangle" ? "marquee" : "lasso",
       start: world,
       current: world,
+      grabOffset: { x: grabbed.x - world.x, y: grabbed.y - world.y },
       handle: handle ?? undefined,
       boxHandle: boxHandleHit ?? undefined,
       imageHandle: imageHandle ?? undefined,
@@ -264,11 +269,12 @@ export class SelectionController {
     }
     const deadzone = drag.kind === "move"
       ? (drag.touchFriendly ? 8 : 5) / zoom
-      : 0.4 / zoom;
+      : (drag.touchFriendly ? 3 : 0.4) / zoom;
     if (!drag.changed && Math.hypot(point.x - drag.start.x, point.y - drag.start.y) < deadzone) return false;
     const editable = this.selected(elements).filter((element) => !element.locked);
     if (!editable.length) return false;
     drag.changed = true;
+    const grabbedPoint = { x: point.x + drag.grabOffset.x, y: point.y + drag.grabOffset.y };
     if (drag.kind === "crop" && editable.length === 1 && editable[0].type === "image") {
       const source = drag.originals.get(editable[0].id);
       if (!source || source.type !== "image" || !drag.imageHandle) return false;
@@ -294,12 +300,12 @@ export class SelectionController {
       const otherBoundId = drag.endpoint === "start" ? source.endElementId : source.startElementId;
       // While dragging an endpoint, detach temporary orthogonal routing so the line follows the pointer cleanly.
       shape.routing = undefined;
-      const res = updateLineEndpoint(shape, source, drag.endpoint, point, { shiftKey: modifiers?.shiftKey });
+      const res = updateLineEndpoint(shape, source, drag.endpoint, grabbedPoint, { shiftKey: modifiers?.shiftKey });
       let attachTarget: string | null = null;
       for (let i = elements.length - 1; i >= 0; i -= 1) {
         const cand = elements[i];
         if (cand.id === shape.id || cand.locked || cand.type === "stroke" || isLineLikeShape(cand) || cand.id === otherBoundId) continue;
-        if (hitTestElement(cand, point, 10 / zoom)) {
+        if (hitTestElement(cand, grabbedPoint, 10 / zoom)) {
           attachTarget = cand.id;
           break;
         }
@@ -314,7 +320,7 @@ export class SelectionController {
       const source = drag.originals.get(editable[0].id);
       if (!source || !isBoxElement(source)) return false;
       const lockAspect = editable[0].type === "image" ? !modifiers?.shiftKey : Boolean(modifiers?.shiftKey);
-      resizeBoxFromHandle(editable[0], source, drag.boxHandle, point, { lockAspect });
+      resizeBoxFromHandle(editable[0], source, drag.boxHandle, grabbedPoint, { lockAspect });
       drag.hud = { label: `${Math.round(editable[0].width)} × ${Math.round(editable[0].height)}`, snapped: false, point };
     } else if (drag.kind === "resize" && drag.handle) {
       const originals = [...drag.originals.values()].filter((element) => !element.locked);
@@ -432,8 +438,7 @@ export class SelectionController {
     return selected.length === 1 && isLineLikeShape(selected[0]) && !selected[0].locked ? selected[0] : null;
   }
 
-  private lineEndpointAt(shape: BoardShape, point: ScreenPoint, tolerance: number, allElements: readonly BoardElement[]): "start" | "end" | null {
-    const endpoints = lineEndpoints(shape, this.polylineFor(allElements, shape));
+  private lineEndpointAt(endpoints: ReturnType<typeof lineEndpoints>, point: ScreenPoint, tolerance: number): "start" | "end" | null {
     const dStart = Math.hypot(point.x - endpoints.start.x, point.y - endpoints.start.y);
     const dEnd = Math.hypot(point.x - endpoints.end.x, point.y - endpoints.end.y);
     if (dStart <= tolerance && dStart <= dEnd) return "start";

@@ -15555,7 +15555,8 @@ body .infinite-board-view .infinite-board-canvas-menu button.infinite-board-tone
 /* ===== Phase 2A/2B: Unified Apple Freeform Grouped-Inset Selection Popovers ===== */
 .infinite-board-style-popover,
 .infinite-board-arrange-popover,
-.infinite-board-more-popover {
+.infinite-board-more-popover,
+.infinite-board-size-popover {
   position: absolute;
   z-index: 16;
   left: var(--ib-style-x, 12px);
@@ -15619,9 +15620,41 @@ body .infinite-board-view .infinite-board-canvas-menu button.infinite-board-tone
 
 .infinite-board-style-popover[hidden],
 .infinite-board-arrange-popover[hidden],
-.infinite-board-more-popover[hidden] {
+.infinite-board-more-popover[hidden],
+.infinite-board-size-popover[hidden],
+.infinite-board-size-fields label[hidden] {
   display: none !important;
 }
+
+body .infinite-board-view button.infinite-board-selection-action[data-action="element-size"] {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 66px;
+  max-width: none;
+  gap: 4px;
+  padding: 0 8px;
+  line-height: 1.2;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.infinite-board-size-popover {
+  box-sizing: border-box;
+  width: min(230px, calc(100% - 16px));
+  padding: 12px;
+  gap: 10px;
+  background: var(--background-primary, #fffdf5);
+}
+.infinite-board-size-fields, .infinite-board-size-actions { display: flex; gap: 8px; }
+.infinite-board-size-fields label { display: grid; flex: 1; min-width: 0; gap: 4px; }
+.infinite-board-size-fields input { box-sizing: border-box; width: 100%; height: 44px; padding: 6px; font-size: 16px; }
+.infinite-board-size-actions { justify-content: flex-end; }
+.infinite-board-size-actions button { width: auto; min-width: 66px; min-height: 44px; padding: 0 10px; }
+.infinite-board-size-error { white-space: normal; color: var(--text-error, #a02e24); }
+.infinite-board-size-error:empty { display: none; }
 
 .infinite-board-font-presets {
   gap: 2px;

@@ -536,6 +536,7 @@ export class InfiniteBoardEditor extends Component {
       gridArrange: () => this.selectionActions.gridArrangeSelection(),
       recolorSelection: (color, target) => this.selectionActions.recolorSelection(color, target),
       scaleStrokeSize: (factor) => this.selectionActions.scaleSelectionStrokeSize(factor),
+      setElementSize: (id, width, height) => this.selectionActions.setElementSize(id, width, height),
       setFontSize: (size) => this.selectionActions.setSelectionFontSize(size),
       stepFontSize: (direction) => this.selectionActions.stepSelectionFontSize(direction),
       groupSelection: () => this.selectionActions.groupSelection(),

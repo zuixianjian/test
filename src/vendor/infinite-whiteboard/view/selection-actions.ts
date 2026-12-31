@@ -9,7 +9,7 @@ import { DeleteElementsCommand, InsertElementsCommand, ReorderElementsCommand, U
 import { measureTextElementRequiredHeight } from "../rendering/element-painter";
 import { ElementSpatialIndex } from "../rendering/spatial-index";
 import { ImageEditMode, SelectionController } from "../selection/controller";
-import { Bounds, hitTestElement, isBoxElement, isLineLikeShape, pointBounds, supportsQuickAddHandles, syncConnectedShapes, translateElement } from "../selection/geometry";
+import { Bounds, canSetElementSize, hitTestElement, isBoxElement, isLineLikeShape, pointBounds, supportsQuickAddHandles, syncConnectedShapes, translateElement } from "../selection/geometry";
 import { AlignmentGuide, computeAlignmentGuides } from "../selection/alignment-guides";
 import { createConnectorElement, createShapeElement, flipConnectorDirection, planQuickAdd, QuickAddDirection } from "../selection/flowchart";
 import { arrangeElementsInGrid } from "../selection/grid-arrange";
@@ -379,6 +379,23 @@ export class SelectionActionsController {
     if (!this.host.submitEdit(command)) return;
     this.host.scheduleSave();
     this.host.scheduleRender();
+  }
+
+  setElementSize(id: string, width: number, height: number | undefined): boolean {
+    const [element, ...others] = this.selectedElements();
+    if (!element || others.length || element.id !== id || !canSetElementSize(element) || !this.host.isEditingAllowed()) return false;
+    const line = isLineLikeShape(element);
+    if (!Number.isFinite(width) || width < (line ? 20 : 24) || width > Number.MAX_SAFE_INTEGER) return false;
+    const nextHeight = line ? element.height : (height ?? NaN);
+    if (!line && (!Number.isFinite(nextHeight) || nextHeight < 24 || nextHeight > Number.MAX_SAFE_INTEGER)) return false;
+    if (element.width === width && element.height === nextHeight) return true;
+    this.recordSelectionUpdate([element], [{
+      ...element, width, height: nextHeight,
+      x: element.x + (element.width - width) / 2,
+      y: element.y + (element.height - nextHeight) / 2,
+      updatedAt: new Date().toISOString()
+    }], t("selection.elementSize"));
+    return true;
   }
 
   handleSingleTapAt(screen: ScreenPoint): boolean {
