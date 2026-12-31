@@ -49,5 +49,34 @@ export default async function({evaluate,send,designMode}){
   await evaluate(`window.enterSecondaryWorkspace('study','gantt')`);await pause();
   check(await evaluate(`window.getIslandSettings().wallpapers.study?.type==='image'&&document.getElementById('secondary-workspace-view').dataset.islandWallpaper==='custom-image'`),'uploaded custom pavilion background survives full reopen and hydration');
   await evaluate(`window.selectBgTarget('study');window.clearCustomWallpaper();window.closeOriginalSettingsPanel();window.switchMainSection('island');window.switchHomeGlobalView('plan');window.fitHomeCanvasView()`);
-  return {version,suite:'background',checks,screenshot:true,portrait:true,capturePages:[{name:designMode?'grid-mindmap-design':'grid-mindmap-plugin',code:`window.enterTertiaryWorkspace('background-project');window.fitCanvasView()`},{name:designMode?'grid-journal-design':'grid-journal-plugin',code:`window.enterSecondaryWorkspace('note','specialized')`}]};
+  await evaluate(`window.selectBgTarget('all');window.applyWallpaper('reset');window.openOriginalSettingsPanel('bg');const toggle=document.getElementById('chk-illustrated-wallpapers');toggle.checked=true;toggle.dispatchEvent(new Event('change',{bubbles:true}));`);
+  const illustration=async (selector,key)=>evaluate(`(()=>{const element=document.querySelector(${JSON.stringify(selector)}),style=getComputedStyle(element);return element.dataset.islandWallpaper==='illustrated-${key}'&&style.backgroundImage.includes(${JSON.stringify(designMode?'assets/wallpapers/'+key+'.webp':'data:image/webp;base64,')});})()`);
+  check(await illustration('#island-canvas-stage','planning'),'the scene selector enables the matching island map illustration using the packaged image');
+  check(await evaluate(`document.querySelectorAll('#island-wallpaper-gallery .island-wallpaper-gallery-item').length===8&&getComputedStyle(document.querySelector('.island-wallpaper-gallery-item')).backgroundImage.includes('url(')`),'all eight theme images are previewable in background settings');
+  await evaluate(`window.closeOriginalSettingsPanel();window.switchHomeGlobalView('exec');`);
+  for(const [mode,key] of [['day','today'],['week','week'],['month','month']]){
+    await evaluate(`window.switchExecSubView('${mode}')`);
+    check(await illustration('#island-canvas-stage',key),'the '+mode+' home view has its own image');
+  }
+  await evaluate(`window.enterSecondaryWorkspace('dojo','gantt')`);
+  check(await illustration('#secondary-workspace-view','dojo'),'the pavilion chooses its themed scene');
+  await evaluate(`window.enterTertiaryWorkspace('background-project')`);
+  check(await illustration('#tertiary-canvas-stage','mindmap'),'the mindmap uses a quieter illustrated backdrop');
+  await evaluate(`window.openDomainTask('background-node@'+window.domainDate())`);
+  check(await illustration('#exec-popup-task-view','execution')&&await illustration('#exec-popup-project-view','mindmap'),'check-in and project navigation use separate illustrated scenes');
+  await evaluate(`window.closeExecCardPopupView();window.selectBgTarget('all');window.applyWallpaper('grid');`);
+  check(await grid('#island-canvas-stage'),'an explicit grid overrides the illustrated theme');
+  await evaluate(`window.applyWallpaper('reset');window.notifyIslandStateChanged();`);
+  await reopen();
+  await evaluate(`window.switchMainSection('island');window.switchHomeGlobalView('plan');`);
+  check(await illustration('#island-canvas-stage','planning'),'the illustrated theme persists across an actual reload');
+  await evaluate(`window.toggleIllustratedWallpapers(false)`);
+  check(await grid('#island-canvas-stage'),'turning the theme off restores the unconfigured grid');
+  const host=designMode?'design':'plugin';
+  return {version,suite:'background',checks,screenshot:true,portrait:true,capturePages:[
+    {name:'illustrated-today-'+host,code:`window.toggleIllustratedWallpapers(true);window.switchMainSection('island');window.switchHomeGlobalView('exec');window.switchExecSubView('day')`},
+    {name:'illustrated-week-'+host,code:`window.switchExecSubView('week')`},
+    {name:'illustrated-mindmap-'+host,code:`window.enterTertiaryWorkspace('background-project');window.fitCanvasView()`},
+    {name:'illustrated-settings-'+host,code:`window.switchMainSection('island');window.openOriginalSettingsPanel('bg')`}
+  ]};
 }

@@ -1266,7 +1266,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.16 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.17 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -2058,6 +2058,13 @@ var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-pr
           <span>\u5F00\u542F\u5168\u5C40\u80CC\u666F\uFF08\u6240\u6709\u573A\u9986\u7EDF\u4E00\u4F7F\u7528\u300C\u5168\u5C40\u5C0F\u5C9B\u300D\u58C1\u7EB8\uFF09</span>
         </label>
         <div id="bg-editor-hint" style="font-size:11px; color:#78542c; margin:-4px 0 8px; line-height:1.5;"></div>
+        <div class="a-my-island-background-settings-editor-group">
+          <label class="a-my-island-background-settings-toggle">
+            <input type="checkbox" id="chk-illustrated-wallpapers" onchange="toggleIllustratedWallpapers(this.checked)" />
+            <span>\u542F\u7528\u6D77\u5C9B\u52A8\u753B\u63D2\u753B</span>
+          </label>
+          <div id="island-wallpaper-gallery" class="island-wallpaper-gallery" aria-label="\u6D77\u5C9B\u63D2\u753B\u9884\u89C8"></div>
+        </div>
         <div class="a-my-island-background-settings-editor-group bg-custom-upload-group">
           <div class="a-my-island-background-settings-editor-group-title">\u{1F5BC}\uFE0F \u4E0A\u4F20\u81EA\u5B9A\u4E49\u80CC\u666F\u56FE</div>
           <input type="file" id="bg-custom-image-input" accept="image/*" style="display:none;" onchange="uploadCustomWallpaper(this)" />
@@ -25694,6 +25701,26 @@ function bootPrototypeRuntime() {
     queueCanvasNavigation("planning");
     queueCanvasNavigation("project");
   });
+  const illustratedWallpaperNames = {
+    today: "\u6668\u5149\u6E2F\u6E7E",
+    week: "\u6D77\u98CE\u6808\u9053",
+    month: "\u56DB\u5B63\u5EAD\u9662",
+    planning: "\u5C9B\u5C7F\u7FA4\u50CF",
+    mindmap: "\u6797\u95F4\u5C0F\u5F84",
+    execution: "\u9633\u5149\u5DE5\u4F5C\u5BA4",
+    study: "\u6D77\u8FB9\u56FE\u4E66\u9986",
+    dojo: "\u6D77\u98CE\u7EC3\u4E60\u9986"
+  };
+  const illustratedPavilion = {
+    study: "study",
+    dojo: "dojo",
+    cognition: "study",
+    cultivation: "mindmap",
+    treasury: "execution",
+    tree: "mindmap",
+    note: "study",
+    achieve: "month"
+  };
   const pageBackgroundSettings = getIslandSettings;
   getIslandSettings = function() {
     if (!window2.USER_PROFILE_STATE || typeof window2.USER_PROFILE_STATE !== "object")
@@ -25716,7 +25743,7 @@ function bootPrototypeRuntime() {
     }
     return entry.dataUrl || entry.path || "";
   }
-  function resolveWallpaperCss(entry) {
+  function resolveWallpaperCss(entry, illustration) {
     if (isCustomWallpaperEntry(entry)) {
       const url = customWallpaperUrl(entry);
       if (url)
@@ -25725,7 +25752,19 @@ function bootPrototypeRuntime() {
     if (typeof entry === "string" && typeof WALLPAPER_PRESETS[entry] === "string") {
       return { configured: true, key: entry, path: "", css: WALLPAPER_PRESETS[entry] };
     }
+    if (getIslandSettings().illustratedWallpapers === true && illustratedWallpaperNames[illustration]) {
+      return { configured: true, key: "illustrated-" + illustration, path: "", css: illustratedWallpaperCss(illustration) };
+    }
     return { configured: false, key: "default-grid", path: "", css: WALLPAPER_PRESETS.grid };
+  }
+  function illustratedWallpaperCss(scene) {
+    return "linear-gradient(180deg,#fffcf4a8,#fffcf440 50%,#fffcf46b), center / cover no-repeat var(--island-wallpaper-" + scene + "), #f7f3e8";
+  }
+  function toggleIllustratedWallpapers(on) {
+    getIslandSettings().illustratedWallpapers = !!on;
+    saveIslandSettings();
+    applyIslandWallpaper();
+    syncBgEditor();
   }
   function bgTargetDisplayTitle(id) {
     if (id === "all")
@@ -25767,8 +25806,8 @@ function bootPrototypeRuntime() {
     }
     syncBgEditor();
   };
-  function setPageWallpaper(ids, target) {
-    const entry = resolveWallpaperFor(target), resolved = resolveWallpaperCss(entry);
+  function setPageWallpaper(ids, target, illustration) {
+    const entry = resolveWallpaperFor(target), resolved = resolveWallpaperCss(entry, illustration);
     for (const id of ids) {
       const page = document.getElementById(id);
       if (!page)
@@ -25780,17 +25819,26 @@ function bootPrototypeRuntime() {
   }
   function applyExecutionWallpaper() {
     const target = evidenceSession?.pavilionId || "all";
-    setPageWallpaper(["exec-task-workspace", "exec-popup-task-view", "exec-popup-project-view"], target);
+    setPageWallpaper(["exec-task-workspace", "exec-popup-task-view"], target, "execution");
+    setPageWallpaper(["exec-popup-project-view"], target, "mindmap");
   }
   function applyMindmapWallpaper() {
     const project = getDomainState().projects.find((p) => p.id === window2.currentTertiaryProjId);
-    setPageWallpaper(["tertiary-workspace-view", "tertiary-canvas-stage"], project?.pavilion || "all");
+    setPageWallpaper(["tertiary-workspace-view", "tertiary-canvas-stage"], project?.pavilion || "all", "mindmap");
   }
   applyPavilionWallpaper = function() {
-    setPageWallpaper(["secondary-workspace-view", "ws-specialized-container"], currentWsPavilion || "study");
+    const target = currentWsPavilion || "study";
+    setPageWallpaper(["secondary-workspace-view", "ws-specialized-container"], target, illustratedPavilion[target] || "planning");
   };
+  function applyHomeWallpaper() {
+    const scene = currentGlobalView === "plan" ? "planning" : { day: "today", week: "week", month: "month" }[currentExecSubView] || "today";
+    setPageWallpaper(["island-canvas-stage"], "all", scene);
+  }
   applyIslandWallpaper = function() {
-    setPageWallpaper(["island-canvas-stage", "gallery-stage-view"], "all");
+    const root = document.querySelector(".youth-island-plugin-root") || document.body;
+    root.classList.toggle("has-illustrated-wallpapers", getIslandSettings().illustratedWallpapers === true);
+    applyHomeWallpaper();
+    setPageWallpaper(["gallery-stage-view"], "all", "month");
     applyPavilionWallpaper();
     applyMindmapWallpaper();
     applyExecutionWallpaper();
@@ -25866,6 +25914,7 @@ function bootPrototypeRuntime() {
     return true;
   }
   const pageBackgroundRestore = restoreBusinessViews, pageBackgroundSection = switchMainSection, pageBackgroundHome = switchHomeGlobalView, pageBackgroundExecution = renderDomainExecution, pageBackgroundEditor = syncBgEditor;
+  const pageBackgroundSubview = switchExecSubView;
   restoreBusinessViews = function(...args) {
     const result = pageBackgroundRestore(...args);
     applyIslandWallpaper();
@@ -25881,6 +25930,11 @@ function bootPrototypeRuntime() {
     applyIslandWallpaper();
     return result;
   };
+  switchExecSubView = function(...args) {
+    const result = pageBackgroundSubview(...args);
+    applyHomeWallpaper();
+    return result;
+  };
   renderDomainExecution = function(...args) {
     const result = pageBackgroundExecution(...args);
     applyExecutionWallpaper();
@@ -25890,6 +25944,21 @@ function bootPrototypeRuntime() {
     syncCustomBgTargets();
     pageBackgroundEditor();
     const s = getIslandSettings();
+    const illustratedToggle = document.getElementById("chk-illustrated-wallpapers");
+    if (illustratedToggle)
+      illustratedToggle.checked = s.illustratedWallpapers === true;
+    const illustratedGallery = document.getElementById("island-wallpaper-gallery");
+    if (illustratedGallery && !illustratedGallery.childElementCount) {
+      for (const [scene, name] of Object.entries(illustratedWallpaperNames)) {
+        const item = document.createElement("div");
+        item.className = "island-wallpaper-gallery-item";
+        item.style.setProperty("--island-wallpaper-thumbnail", "var(--island-wallpaper-" + scene + ")");
+        const caption = document.createElement("span");
+        caption.textContent = name;
+        item.append(caption);
+        illustratedGallery.append(item);
+      }
+    }
     const title = document.getElementById("bg-editor-title");
     if (title)
       title.textContent = bgTargetDisplayTitle(selectedBgTarget);
@@ -25900,12 +25969,13 @@ function bootPrototypeRuntime() {
     });
     const hint = document.getElementById("bg-editor-hint");
     if (hint) {
+      const fallback = s.illustratedWallpapers === true ? "\u542F\u7528\u6D77\u5C9B\u52A8\u753B\u63D2\u753B\u540E\uFF0C\u672A\u8BBE\u7F6E\u80CC\u666F\u7684\u9875\u9762\u6309\u573A\u666F\u663E\u793A\u63D2\u753B\u3002" : "\u672A\u8BBE\u7F6E\u80CC\u666F\u7684\u9875\u9762\u663E\u793A\u7F51\u683C\u7EBF\u3002";
       if (selectedBgTarget !== "all" && s.bgGlobal)
-        hint.textContent = "\u5168\u5C40\u80CC\u666F\u5DF2\u5F00\u542F\uFF1B\u6240\u6709\u9875\u9762\u4F7F\u7528\u5168\u5C40\u8BBE\u7F6E\uFF0C\u672A\u8BBE\u7F6E\u5168\u5C40\u80CC\u666F\u65F6\u663E\u793A\u7F51\u683C\u7EBF\uFF08\u4E3A\u5355\u573A\u9986\u4E0A\u4F20\u56FE\u7247\u5C06\u81EA\u52A8\u5207\u4E3A\u72EC\u7ACB\u80CC\u666F\uFF09\u3002";
+        hint.textContent = "\u5168\u5C40\u80CC\u666F\u5DF2\u5F00\u542F\u3002\u4E3A\u5355\u573A\u9986\u4E0A\u4F20\u56FE\u7247\u4F1A\u81EA\u52A8\u5207\u6362\u4E3A\u72EC\u7ACB\u80CC\u666F\u3002" + fallback;
       else if (selectedBgTarget === "all")
-        hint.textContent = "\u672A\u8BBE\u7F6E\u5168\u5C40\u80CC\u666F\u65F6\u9ED8\u8BA4\u663E\u793A\u7F51\u683C\u7EBF\uFF1B\u5F00\u542F\u5168\u5C40\u80CC\u666F\u53EF\u7EDF\u4E00\u6240\u6709\u9875\u9762\u3002";
+        hint.textContent = "\u5F00\u542F\u5168\u5C40\u80CC\u666F\u53EF\u7EDF\u4E00\u5404\u4E3B\u9875\u9762\u3002" + fallback;
       else
-        hint.textContent = "\u672A\u5355\u72EC\u8BBE\u7F6E\u65F6\u6CBF\u7528\u5168\u5C40\u80CC\u666F\uFF1B\u5168\u5C40\u4E5F\u672A\u8BBE\u7F6E\u65F6\u663E\u793A\u7F51\u683C\u7EBF\u3002";
+        hint.textContent = "\u672A\u5355\u72EC\u8BBE\u7F6E\u7684\u573A\u9986\u4F1A\u6CBF\u7528\u5168\u5C40\u80CC\u666F\u3002" + fallback;
     }
     const cur = s.wallpapers[selectedBgTarget], preview = document.getElementById("bg-custom-preview"), clearBtn = document.getElementById("bg-custom-clear-btn");
     if (clearBtn)
@@ -34617,6 +34687,10 @@ function bootPrototypeRuntime() {
     window2.customWallpaperUrl = customWallpaperUrl;
   if (typeof resolveWallpaperCss === "function")
     window2.resolveWallpaperCss = resolveWallpaperCss;
+  if (typeof illustratedWallpaperCss === "function")
+    window2.illustratedWallpaperCss = illustratedWallpaperCss;
+  if (typeof toggleIllustratedWallpapers === "function")
+    window2.toggleIllustratedWallpapers = toggleIllustratedWallpapers;
   if (typeof bgTargetDisplayTitle === "function")
     window2.bgTargetDisplayTitle = bgTargetDisplayTitle;
   if (typeof syncCustomBgTargets === "function")
@@ -34627,6 +34701,8 @@ function bootPrototypeRuntime() {
     window2.applyExecutionWallpaper = applyExecutionWallpaper;
   if (typeof applyMindmapWallpaper === "function")
     window2.applyMindmapWallpaper = applyMindmapWallpaper;
+  if (typeof applyHomeWallpaper === "function")
+    window2.applyHomeWallpaper = applyHomeWallpaper;
   if (typeof uploadCustomWallpaper === "function")
     window2.uploadCustomWallpaper = uploadCustomWallpaper;
   if (typeof clearCustomWallpaper === "function")

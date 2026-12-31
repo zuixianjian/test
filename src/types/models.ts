@@ -32,6 +32,7 @@ export interface IslandSettingsConfig {
   nickname: string;
   particle: "leaves" | "petals" | "gold" | "rain" | "none";
   bgGlobal: boolean;
+  illustratedWallpapers?: boolean;
   wallpapers: Partial<Record<"all" | PavilionId, WallpaperPresetKey>>;
 }
 

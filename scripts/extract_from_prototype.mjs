@@ -37,6 +37,10 @@ if (
 
 // 1. Extract CSS -> styles.css
 let cssContent = lines.slice(styleStart + 1, styleEnd).join("\n");
+// BRAT installs the stylesheet without the assets folder.
+cssContent = cssContent.replace(/url\("(assets\/wallpapers\/[a-z]+\.webp)"\)/g, (_, file) =>
+  'url("data:image/webp;base64,' + fs.readFileSync(path.join(ROOT, file)).toString("base64") + '")'
+);
 
 // Rewrite hardcoded relative paths in CSS to use CSS custom variables with fallback to assets/
 cssContent = cssContent

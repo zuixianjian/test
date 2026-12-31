@@ -21,3 +21,15 @@
 .bg-custom-meta span { font-size:11px; color:#6b573b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #modal-bg-settings [data-bg-target][data-has-custom-bg="true"]::after { content:"🖼️"; position:absolute; top:4px; right:5px; font-size:11px; }
 #modal-bg-settings [data-bg-target] { position:relative; }
+.island-wallpaper-gallery { display:grid; grid-template-columns:repeat(auto-fit,minmax(88px,1fr)); gap:8px; margin-top:8px; }
+.island-wallpaper-gallery-item { display:grid; align-content:end; min-height:64px; overflow:hidden; border-radius:8px; border:1px solid #d5c3a1; background:#f7f3e8 var(--island-wallpaper-thumbnail) center / cover no-repeat; }
+.island-wallpaper-gallery-item span { padding:3px 5px; color:#4d3d29; background:#fffdf1e8; font-size:11px; font-weight:650; text-align:center; }
+.youth-island-plugin-root.has-illustrated-wallpapers :is(#family-mailbox-dialog,#growth-history-dialog,#growth-observation-dialog,#growth-record-dialog,#indicator-trends,#quick-focus-dialog,#project-checkin-records-dialog,#child-more-tools) .growth-sheet {
+  background:linear-gradient(#fffdf3ec,#fffdf3ce), var(--island-dialog-wallpaper,var(--island-wallpaper-study)) center / cover no-repeat, #fffdf3!important;
+}
+.youth-island-plugin-root.has-illustrated-wallpapers :is(#family-mailbox-dialog,#quick-focus-dialog) { --island-dialog-wallpaper:var(--island-wallpaper-execution); }
+.youth-island-plugin-root.has-illustrated-wallpapers :is(#indicator-trends,#project-checkin-records-dialog) { --island-dialog-wallpaper:var(--island-wallpaper-mindmap); }
+.youth-island-plugin-root.has-illustrated-wallpapers #child-more-tools { --island-dialog-wallpaper:var(--island-wallpaper-planning); }
+.youth-island-plugin-root.has-illustrated-wallpapers :is(.island-embedded-drawing,.checkin-board-reader-modal) :is(.island-drawing-header,.growth-sheet>header) {
+  background:linear-gradient(#fffdf1d9,#fffdf1ed), var(--island-wallpaper-execution) center 48% / cover no-repeat, #fffdf3!important;
+}

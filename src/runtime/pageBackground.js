@@ -1,5 +1,12 @@
-// Every page uses the same fallback; installed scene assets are not user settings.
-// Users may pick preset wallpapers OR upload their own image per pavilion (or globally).
+// Theme defaults sit below explicit global and pavilion wallpapers.
+const illustratedWallpaperNames={
+  today:'晨光港湾',week:'海风栈道',month:'四季庭院',planning:'岛屿群像',
+  mindmap:'林间小径',execution:'阳光工作室',study:'海边图书馆',dojo:'海风练习馆'
+};
+const illustratedPavilion={
+  study:'study',dojo:'dojo',cognition:'study',cultivation:'mindmap',treasury:'execution',
+  tree:'mindmap',note:'study',achieve:'month'
+};
 const pageBackgroundSettings=getIslandSettings;
 getIslandSettings=function(){
   if(!window.USER_PROFILE_STATE||typeof window.USER_PROFILE_STATE!=='object')window.USER_PROFILE_STATE={nickname:'晨曦岛民',avatarEmoji:'👦',checkinRecords:[],violationRecords:[],freezeRecords:[],approvedFreezeDays:[]};
@@ -18,7 +25,7 @@ function customWallpaperUrl(entry){
   }
   return entry.dataUrl||entry.path||'';
 }
-function resolveWallpaperCss(entry){
+function resolveWallpaperCss(entry,illustration){
   if(isCustomWallpaperEntry(entry)){
     const url=customWallpaperUrl(entry);
     if(url)return {configured:true,key:'custom-image',path:entry.path||'',css:'center / cover no-repeat url('+JSON.stringify(url)+'), #f7f3e8'};
@@ -26,7 +33,19 @@ function resolveWallpaperCss(entry){
   if(typeof entry==='string'&&typeof WALLPAPER_PRESETS[entry]==='string'){
     return {configured:true,key:entry,path:'',css:WALLPAPER_PRESETS[entry]};
   }
+  if(getIslandSettings().illustratedWallpapers===true&&illustratedWallpaperNames[illustration]){
+    return {configured:true,key:'illustrated-'+illustration,path:'',css:illustratedWallpaperCss(illustration)};
+  }
   return {configured:false,key:'default-grid',path:'',css:WALLPAPER_PRESETS.grid};
+}
+function illustratedWallpaperCss(scene){
+  return 'linear-gradient(180deg,#fffcf4a8,#fffcf440 50%,#fffcf46b), center / cover no-repeat var(--island-wallpaper-'+scene+'), #f7f3e8';
+}
+function toggleIllustratedWallpapers(on){
+  getIslandSettings().illustratedWallpapers=!!on;
+  saveIslandSettings();
+  applyIslandWallpaper();
+  syncBgEditor();
 }
 function bgTargetDisplayTitle(id){
   if(id==='all')return '我的小岛 · 全局背景';
@@ -61,8 +80,8 @@ selectBgTarget=function(id){
   }
   syncBgEditor();
 };
-function setPageWallpaper(ids,target){
-  const entry=resolveWallpaperFor(target),resolved=resolveWallpaperCss(entry);
+function setPageWallpaper(ids,target,illustration){
+  const entry=resolveWallpaperFor(target),resolved=resolveWallpaperCss(entry,illustration);
   for(const id of ids){
     const page=document.getElementById(id);if(!page)continue;
     page.style.setProperty('background',resolved.css,'important');
@@ -72,17 +91,26 @@ function setPageWallpaper(ids,target){
 }
 function applyExecutionWallpaper(){
   const target=evidenceSession?.pavilionId||'all';
-  setPageWallpaper(['exec-task-workspace','exec-popup-task-view','exec-popup-project-view'],target);
+  setPageWallpaper(['exec-task-workspace','exec-popup-task-view'],target,'execution');
+  setPageWallpaper(['exec-popup-project-view'],target,'mindmap');
 }
 function applyMindmapWallpaper(){
   const project=getDomainState().projects.find(p=>p.id===window.currentTertiaryProjId);
-  setPageWallpaper(['tertiary-workspace-view','tertiary-canvas-stage'],project?.pavilion||'all');
+  setPageWallpaper(['tertiary-workspace-view','tertiary-canvas-stage'],project?.pavilion||'all','mindmap');
 }
 applyPavilionWallpaper=function(){
-  setPageWallpaper(['secondary-workspace-view','ws-specialized-container'],currentWsPavilion||'study');
+  const target=currentWsPavilion||'study';
+  setPageWallpaper(['secondary-workspace-view','ws-specialized-container'],target,illustratedPavilion[target]||'planning');
 };
+function applyHomeWallpaper(){
+  const scene=currentGlobalView==='plan'?'planning':({day:'today',week:'week',month:'month'})[currentExecSubView]||'today';
+  setPageWallpaper(['island-canvas-stage'],'all',scene);
+}
 applyIslandWallpaper=function(){
-  setPageWallpaper(['island-canvas-stage','gallery-stage-view'],'all');
+  const root=document.querySelector('.youth-island-plugin-root')||document.body;
+  root.classList.toggle('has-illustrated-wallpapers',getIslandSettings().illustratedWallpapers===true);
+  applyHomeWallpaper();
+  setPageWallpaper(['gallery-stage-view'],'all','month');
   applyPavilionWallpaper();applyMindmapWallpaper();applyExecutionWallpaper();
 };
 async function uploadCustomWallpaper(input){
@@ -136,14 +164,30 @@ function clearCustomWallpaper(){
   return true;
 }
 const pageBackgroundRestore=restoreBusinessViews,pageBackgroundSection=switchMainSection,pageBackgroundHome=switchHomeGlobalView,pageBackgroundExecution=renderDomainExecution,pageBackgroundEditor=syncBgEditor;
+const pageBackgroundSubview=switchExecSubView;
 restoreBusinessViews=function(...args){const result=pageBackgroundRestore(...args);applyIslandWallpaper();return result;};
 switchMainSection=function(...args){const result=pageBackgroundSection(...args);applyIslandWallpaper();return result;};
 switchHomeGlobalView=function(...args){const result=pageBackgroundHome(...args);applyIslandWallpaper();return result;};
+switchExecSubView=function(...args){const result=pageBackgroundSubview(...args);applyHomeWallpaper();return result;};
 renderDomainExecution=function(...args){const result=pageBackgroundExecution(...args);applyExecutionWallpaper();return result;};
 syncBgEditor=function(){
   syncCustomBgTargets();
   pageBackgroundEditor();
   const s=getIslandSettings();
+  const illustratedToggle=document.getElementById('chk-illustrated-wallpapers');
+  if(illustratedToggle)illustratedToggle.checked=s.illustratedWallpapers===true;
+  const illustratedGallery=document.getElementById('island-wallpaper-gallery');
+  if(illustratedGallery&&!illustratedGallery.childElementCount){
+    for(const [scene,name] of Object.entries(illustratedWallpaperNames)){
+      const item=document.createElement('div');
+      item.className='island-wallpaper-gallery-item';
+      item.style.setProperty('--island-wallpaper-thumbnail','var(--island-wallpaper-'+scene+')');
+      const caption=document.createElement('span');
+      caption.textContent=name;
+      item.append(caption);
+      illustratedGallery.append(item);
+    }
+  }
   const title=document.getElementById('bg-editor-title');
   if(title)title.textContent=bgTargetDisplayTitle(selectedBgTarget);
   document.querySelectorAll('#modal-bg-settings [data-bg-target]').forEach(btn=>{
@@ -153,9 +197,10 @@ syncBgEditor=function(){
   });
   const hint=document.getElementById('bg-editor-hint');
   if(hint){
-    if(selectedBgTarget!=='all'&&s.bgGlobal)hint.textContent='全局背景已开启；所有页面使用全局设置，未设置全局背景时显示网格线（为单场馆上传图片将自动切为独立背景）。';
-    else if(selectedBgTarget==='all')hint.textContent='未设置全局背景时默认显示网格线；开启全局背景可统一所有页面。';
-    else hint.textContent='未单独设置时沿用全局背景；全局也未设置时显示网格线。';
+    const fallback=s.illustratedWallpapers===true?'启用海岛动画插画后，未设置背景的页面按场景显示插画。':'未设置背景的页面显示网格线。';
+    if(selectedBgTarget!=='all'&&s.bgGlobal)hint.textContent='全局背景已开启。为单场馆上传图片会自动切换为独立背景。'+fallback;
+    else if(selectedBgTarget==='all')hint.textContent='开启全局背景可统一各主页面。'+fallback;
+    else hint.textContent='未单独设置的场馆会沿用全局背景。'+fallback;
   }
   const cur=s.wallpapers[selectedBgTarget],preview=document.getElementById('bg-custom-preview'),clearBtn=document.getElementById('bg-custom-clear-btn');
   if(clearBtn)clearBtn.style.display=isCustomWallpaperEntry(cur)?'inline-flex':'none';
