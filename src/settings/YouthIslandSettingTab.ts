@@ -21,6 +21,29 @@ export class YouthIslandSettingTab extends PluginSettingTab {
     containerEl.createEl("p", {
       text: `当前版本 v${this.plugin.manifest.version}。配置本地仓库存储路径、双链笔记生成与启动行为。`,
     });
+    new Setting(containerEl)
+      .setName("页面背景")
+      .setDesc("为页面或场馆选择内置插画、上传图片、恢复默认，或设置全局背景。")
+      .addButton(button => button.setButtonText("打开背景设置").onClick(async () => {
+        try {
+          await this.plugin.activateIslandView();
+          const runtime = window as Window & {
+            openOriginalSettingsPanel?: (section: string) => void;
+            syncBgEditor?: () => void;
+          };
+          const panel = document.getElementById("modal-bg-settings");
+          if (!runtime.openOriginalSettingsPanel || !panel) {
+            new Notice("请先打开成长工作台并读取成长档案。");
+            return;
+          }
+          const settings = (this.app as App & { setting?: { close(): void } }).setting;
+          settings?.close();
+          if (!panel.getClientRects().length) runtime.openOriginalSettingsPanel("bg");
+          else runtime.syncBgEditor?.();
+        } catch (error) {
+          new Notice("无法打开背景设置：" + String(error instanceof Error ? error.message : error));
+        }
+      }));
     const status = this.plugin.vaultStorage.getSaveStatus();
     let pendingRoot = this.plugin.settings.vaultRootFolder;
     new Setting(containerEl)

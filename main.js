@@ -1266,7 +1266,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.18 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.19 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -2007,92 +2007,58 @@ var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-pr
        3 \u4E2A\u8BBE\u7F6E\u5F39\u7A97\u5BB9\u5668\uFF08\u80CC\u666F / \u89D2\u8272 / \u73AF\u5883\u5FAE\u7C92\uFF09 (\u6D6E\u52A8\u4F4D\u4E8E\u53D1\u5C04\u5668\u4E0A\u65B9\uFF0C1:1 \u7EC8\u8EAB\u5C9B\u6C11\u7EB9\u7406\u4E0E\u4EA4\u4E92)
        ========================================================================== -->
 
-  <!-- \u5F39\u7A97 1: \u80CC\u666F\u8BBE\u7F6E (\u6309\u573A\u9986\u8BBE\u7F6E\u58C1\u7EB8 \xB7 \u6570\u636E\u5199\u5165 USER_PROFILE_STATE.settings.wallpapers) -->
-  <div class="a-my-island-background-settings-panel" id="modal-bg-settings" style="display:none;">
+  <style id="island-dialog-wallpapers"></style>
+  <div class="a-my-island-background-settings-panel" id="modal-bg-settings" role="dialog" aria-labelledby="bg-settings-title" style="display:none;">
     <div class="a-my-island-background-settings-header">
-      <div class="a-my-island-island-settings-title" style="margin-bottom:0;">\u{1F5BC}\uFE0F \u80CC\u666F\u8BBE\u7F6E</div>
-      <button class="a-my-island-background-settings-close" onclick="closeOriginalSettingsPanel()">\xD7</button>
+      <div class="a-my-island-island-settings-title" id="bg-settings-title" style="margin-bottom:0;">\u80CC\u666F\u8BBE\u7F6E</div>
+      <button type="button" class="a-my-island-background-settings-close" aria-label="\u5173\u95ED\u80CC\u666F\u8BBE\u7F6E" onclick="closeOriginalSettingsPanel()">\xD7</button>
     </div>
 
     <div class="a-my-island-background-settings-body">
-      <!-- \u5DE6\u680F\uFF1A\u5168\u5C40 + 8 \u4E2A\u573A\u9986/\u6A21\u5757 -->
-      <div class="a-my-island-background-settings-list" style="padding:14px; overflow-y:auto;">
-        <div class="a-my-island-background-settings-group-title" style="margin-bottom:8px;">\u{1F3DD}\uFE0F \u9009\u62E9\u529F\u80FD\u573A\u666F</div>
-        <div class="a-my-island-background-settings-grid">
-          <button class="a-my-island-background-settings-card is-active" data-bg-target="all" onclick="selectBgTarget('all')">
-            <span style="font-size:20px;">\u{1F3DD}\uFE0F</span><span>\u5168\u5C40\u5C0F\u5C9B</span><span class="is-global-badge">\u5168\u5C40</span>
-          </button>
-          <button class="a-my-island-background-settings-card" data-bg-target="study" onclick="selectBgTarget('study')">
-            <span style="font-size:20px;">\u{1F3EB}</span><span>\u6821\u53F2\u9986</span>
-          </button>
-          <button class="a-my-island-background-settings-card" data-bg-target="dojo" onclick="selectBgTarget('dojo')">
-            <span style="font-size:20px;">\u{1F94B}</span><span>\u6B66\u9053\u9986</span>
-          </button>
-          <button class="a-my-island-background-settings-card" data-bg-target="cognition" onclick="selectBgTarget('cognition')">
-            <span style="font-size:20px;">\u{1F9E0}</span><span>\u601D\u8FA8\u9986</span>
-          </button>
-          <button class="a-my-island-background-settings-card" data-bg-target="cultivation" onclick="selectBgTarget('cultivation')">
-            <span style="font-size:20px;">\u{1F3DB}\uFE0F</span><span>\u4FEE\u8EAB\u9601</span>
-          </button>
-          <button class="a-my-island-background-settings-card" data-bg-target="treasury" onclick="selectBgTarget('treasury')">
-            <span style="font-size:20px;">\u{1F4B0}</span><span>\u85CF\u91D1\u5C4B</span>
-          </button>
-          <button class="a-my-island-background-settings-card" data-bg-target="tree" onclick="selectBgTarget('tree')">
-            <span style="font-size:20px;">\u{1F4DC}</span><span>\u884C\u4E3A\u89C4\u8303</span>
-          </button>
-          <button class="a-my-island-background-settings-card" data-bg-target="note" onclick="selectBgTarget('note')">
-            <span style="font-size:20px;">\u{1F4DD}</span><span>\u6BCF\u65E5\u968F\u8BB0</span>
-          </button>
-          <button class="a-my-island-background-settings-card" data-bg-target="achieve" onclick="selectBgTarget('achieve')">
-            <span style="font-size:20px;">\u{1F3C6}</span><span>\u6210\u5C31\u9986</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- \u53F3\u680F\uFF1A\u58C1\u7EB8\u7F16\u8F91\u5668 -->
-      <div class="a-my-island-background-settings-editor">
-        <div class="a-my-island-background-settings-editor-title" id="bg-editor-title">\u6211\u7684\u5C0F\u5C9B \xB7 \u5168\u5C40\u80CC\u666F</div>
-
+      <div class="a-my-island-background-settings-list">
+        <label class="bg-page-picker">
+          <span>\u8BBE\u7F6E\u8303\u56F4</span>
+          <select id="bg-page-target" aria-label="\u9009\u62E9\u80CC\u666F\u8BBE\u7F6E\u8303\u56F4" onchange="selectBgTarget(this.value)">
+            <option value="all">\u5168\u5C40\u80CC\u666F</option>
+          </select>
+        </label>
         <label class="a-my-island-background-settings-toggle">
           <input type="checkbox" id="chk-global-bg" checked onchange="toggleGlobalBg(this.checked)" />
-          <span>\u5F00\u542F\u5168\u5C40\u80CC\u666F\uFF08\u6240\u6709\u573A\u9986\u7EDF\u4E00\u4F7F\u7528\u300C\u5168\u5C40\u5C0F\u5C9B\u300D\u58C1\u7EB8\uFF09</span>
+          <span>\u5168\u5C40\u80CC\u666F\u8986\u76D6\u6240\u6709\u9875\u9762</span>
         </label>
-        <div id="bg-editor-hint" style="font-size:11px; color:#78542c; margin:-4px 0 8px; line-height:1.5;"></div>
-        <div class="a-my-island-background-settings-editor-group">
-          <label class="a-my-island-background-settings-toggle">
-            <input type="checkbox" id="chk-illustrated-wallpapers" onchange="toggleIllustratedWallpapers(this.checked)" />
-            <span>\u542F\u7528\u6D77\u5C9B\u52A8\u753B\u63D2\u753B</span>
-          </label>
-          <div id="island-wallpaper-gallery" class="island-wallpaper-gallery" aria-label="\u6D77\u5C9B\u63D2\u753B\u9884\u89C8"></div>
-        </div>
-        <div class="a-my-island-background-settings-editor-group bg-custom-upload-group">
-          <div class="a-my-island-background-settings-editor-group-title">\u{1F5BC}\uFE0F \u4E0A\u4F20\u81EA\u5B9A\u4E49\u80CC\u666F\u56FE</div>
-          <input type="file" id="bg-custom-image-input" accept="image/*" style="display:none;" onchange="uploadCustomWallpaper(this)" />
-          <div class="bg-custom-upload-row">
-            <button type="button" class="settings-tab-btn bg-custom-upload-btn" id="bg-custom-upload-btn" onclick="document.getElementById('bg-custom-image-input').click()">\u{1F4E4} \u4E0A\u4F20\u672C\u5730\u56FE\u7247\u8BBE\u4E3A\u80CC\u666F</button>
-            <button type="button" class="a-my-island-background-settings-mode a-my-island-background-settings-reset" id="bg-custom-clear-btn" style="display:none;" onclick="clearCustomWallpaper()">\u6E05\u9664\u81EA\u5B9A\u4E49\u56FE</button>
-          </div>
-          <div id="bg-custom-preview" class="bg-custom-preview">\u652F\u6301 JPG / PNG / WebP\uFF0C\u4E0A\u4F20\u540E\u81EA\u52A8\u4FDD\u5B58\u5E76\u5E94\u7528\u5230\u5F53\u524D\u9009\u4E2D\u7684\u573A\u9986\u80CC\u666F\u3002</div>
-        </div>
+        <label class="a-my-island-background-settings-toggle">
+          <input type="checkbox" id="chk-illustrated-wallpapers" onchange="toggleIllustratedWallpapers(this.checked)" />
+          <span>\u9ED8\u8BA4\u4F7F\u7528\u6D77\u5C9B\u52A8\u753B\u63D2\u753B</span>
+        </label>
+      </div>
 
-        <div class="a-my-island-background-settings-editor-group">
-          <div class="a-my-island-background-settings-editor-group-title">\u5FEB\u6377\u9884\u8BBE\u58C1\u7EB8</div>
-          <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px;">
-            <button class="settings-tab-btn" data-preset="plaza" style="min-height:36px;" onclick="applyWallpaper('plaza')">\u{1F3DD}\uFE0F \u9633\u5149\u5E7F\u573A\u4E2D\u5FC3</button>
-            <button class="settings-tab-btn" data-preset="desk" style="min-height:36px;" onclick="applyWallpaper('desk')">\u{1F4BC} \u6DF1\u5EA6\u539F\u6728\u5DE5\u574A</button>
-            <button class="settings-tab-btn" data-preset="board" style="min-height:36px;" onclick="applyWallpaper('board')">\u{1F4CB} \u5951\u7EA6\u544A\u793A\u77F3\u576A</button>
-            <button class="settings-tab-btn" data-preset="star" style="min-height:36px;" onclick="applyWallpaper('star')">\u{1F30C} \u5E7D\u84DD\u661F\u591C\u6797\u5730</button>
-          </div>
+      <div class="a-my-island-background-settings-editor">
+        <div class="a-my-island-background-settings-editor-title" id="bg-editor-title">\u5168\u5C40\u80CC\u666F</div>
+        <p id="bg-editor-hint"></p>
+        <div id="bg-custom-preview" class="bg-custom-preview" role="status">
+          <div class="bg-custom-thumb" hidden aria-hidden="true"></div>
+          <span class="bg-custom-status">\u5F53\u524D\u4F7F\u7528\u9ED8\u8BA4\u80CC\u666F</span>
         </div>
-
+        <input type="file" id="bg-custom-image-input" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif" hidden onchange="uploadCustomWallpaper(this)" />
+        <div class="bg-custom-upload-row">
+          <button type="button" class="settings-tab-btn bg-custom-upload-btn" id="bg-custom-upload-btn" onclick="document.getElementById('bg-custom-image-input').click()">\u4E0A\u4F20\u80CC\u666F\u56FE</button>
+          <button type="button" class="a-my-island-background-settings-mode a-my-island-background-settings-reset" id="bg-wallpaper-reset" onclick="applyWallpaper('reset')">\u6062\u590D\u9ED8\u8BA4</button>
+        </div>
         <div class="a-my-island-background-settings-editor-group">
-          <div class="a-my-island-background-settings-editor-group-title">\u5E95\u8272\u6A21\u5F0F\u5207\u6362</div>
-          <div style="display:flex; gap:8px;">
+          <div class="a-my-island-background-settings-editor-group-title">\u5E95\u8272\u4E0E\u6E10\u53D8</div>
+          <div class="bg-color-presets">
             <button class="a-my-island-background-settings-mode" data-preset="white" onclick="applyWallpaper('white')">\u7EAF\u767D</button>
             <button class="a-my-island-background-settings-mode" data-preset="black" onclick="applyWallpaper('black')">\u7EAF\u9ED1</button>
             <button class="a-my-island-background-settings-mode" data-preset="grid" onclick="applyWallpaper('grid')">\u7F51\u683C\u7EB8</button>
-            <button class="a-my-island-background-settings-mode a-my-island-background-settings-reset" onclick="applyWallpaper('reset')">\u6062\u590D\u9ED8\u8BA4</button>
+            <button class="a-my-island-background-settings-mode" data-preset="plaza" onclick="applyWallpaper('plaza')">\u5E7F\u573A\u7EFF</button>
+            <button class="a-my-island-background-settings-mode" data-preset="desk" onclick="applyWallpaper('desk')">\u539F\u6728\u68D5</button>
+            <button class="a-my-island-background-settings-mode" data-preset="board" onclick="applyWallpaper('board')">\u77F3\u576A\u7070</button>
+            <button class="a-my-island-background-settings-mode" data-preset="star" onclick="applyWallpaper('star')">\u661F\u591C\u84DD</button>
           </div>
+        </div>
+        <div class="a-my-island-background-settings-editor-group">
+          <div class="a-my-island-background-settings-editor-group-title">\u9009\u62E9\u5185\u7F6E\u63D2\u753B</div>
+          <div id="island-wallpaper-gallery" class="island-wallpaper-gallery" aria-label="\u9009\u62E9\u5185\u7F6E\u63D2\u753B"></div>
         </div>
       </div>
     </div>
@@ -25731,7 +25697,113 @@ function bootPrototypeRuntime() {
     inquiry: "\u53E4\u7C4D\u9605\u89C8\u5BA4",
     modules: "\u6751\u5E84\u6A21\u578B\u5DE5\u574A"
   };
-  const illustratedPavilions = /* @__PURE__ */ new Set(["study", "dojo", "cognition", "cultivation", "treasury", "tree", "note", "achieve"]);
+  const wallpaperGroups = {
+    navigation: { title: "\u9996\u9875\u4E0E\u5DE5\u4F5C\u53F0", pages: {
+      today: "\u4ECA\u65E5\u5F85\u529E",
+      week: "\u5468\u770B\u677F",
+      month: "\u6708\u65E5\u5386",
+      planning: "\u89C4\u5212\u6C99\u76D8",
+      mindmap: "\u9879\u76EE\u8111\u56FE",
+      "execution-project": "\u6267\u884C\u5173\u8054\u9879\u76EE",
+      execution: "\u6267\u884C\u5DE5\u4F4D",
+      projects: "\u9879\u76EE\u5217\u8868",
+      timeline: "\u7518\u7279\u56FE",
+      gallery: "\u6253\u5361\u9875\u9762\u5168\u89C8",
+      modules: "\u6A21\u5757\u7BA1\u7406",
+      tools: "\u66F4\u591A\u5DE5\u5177",
+      "project-editor": "\u9879\u76EE\u7F16\u8F91",
+      "node-editor": "\u8282\u70B9\u7F16\u8F91",
+      "node-templates": "\u8282\u70B9\u6A21\u677F",
+      "batch-planning": "\u6279\u91CF\u6392\u671F\u4E0E\u9879\u76EE\u7BA1\u7406"
+    } },
+    growth: { title: "\u6210\u957F\u4E0E\u8BB0\u5F55", pages: {
+      observation: "\u8BB0\u4E00\u4EF6\u4E8B",
+      followup: "\u89C2\u5BDF\u56DE\u8BBF",
+      review: "\u6BCF\u5468\u56DE\u770B",
+      history: "\u6210\u957F\u8BB0\u5F55",
+      record: "\u539F\u59CB\u8BB0\u5F55",
+      yearbook: "\u6210\u957F\u8BB0\u5F55\u5BFC\u51FA",
+      focus: "\u4E13\u6CE8\u79D2\u8868",
+      whiteboard: "\u753B\u56FE",
+      reader: "\u67E5\u770B\u753B\u56FE",
+      indicators: "\u6307\u6807\u8D8B\u52BF",
+      "indicator-library": "\u6307\u6807\u5E93",
+      "indicator-review": "\u6307\u6807\u590D\u76D8",
+      inquiry: "\u53E4\u7C4D\u5BFB\u7B54",
+      "calendar-detail": "\u65E5\u5386\u8BE6\u60C5",
+      "task-detail": "\u4EFB\u52A1\u8BE6\u60C5",
+      "media-preview": "\u5A92\u4F53\u67E5\u770B",
+      "principle-detail": "\u884C\u4E3A\u89C4\u8303\u8BE6\u60C5"
+    } },
+    family: { title: "\u4EB2\u5B50\u4E0E\u6210\u679C", pages: {
+      mail: "\u4EB2\u5B50\u4FE1\u7BB1",
+      compose: "\u5199\u90AE\u4EF6",
+      family: "\u5BB6\u5EAD\u516C\u7EA6",
+      weekend: "\u5468\u672B\u5171\u89C4\u5212",
+      bounty: "\u60AC\u8D4F\u5951\u7EA6",
+      challenges: "\u4EB2\u5B50\u6311\u6218",
+      "achievement-detail": "\u6210\u5C31\u8BE6\u60C5",
+      "achievement-editor": "\u8BB0\u5F55\u6210\u5C31"
+    } }
+  };
+  const wallpaperPages = new Map(Object.values(wallpaperGroups).flatMap((group) => Object.entries(group.pages)));
+  const wallpaperScenes = {
+    "execution-project": "mindmap",
+    timeline: "projects",
+    observation: "review",
+    followup: "review",
+    history: "gallery",
+    record: "gallery",
+    reader: "whiteboard",
+    "indicator-library": "indicators",
+    "indicator-review": "indicators",
+    compose: "mail",
+    challenges: "bounty",
+    "achievement-detail": "achieve",
+    "achievement-editor": "achieve",
+    "project-editor": "projects",
+    "batch-planning": "projects",
+    "node-editor": "mindmap",
+    "node-templates": "mindmap",
+    "calendar-detail": "month",
+    "task-detail": "execution",
+    "media-preview": "gallery",
+    "principle-detail": "tree"
+  };
+  const wallpaperDialogs = {
+    tools: "#child-more-tools .growth-sheet",
+    modules: ":is(.module-management-dialog .growth-sheet,#add-module-modal .workbench-window,#modal-tertiary-create-module .workbench-window)",
+    "project-editor": ":is(#add-project-modal .workbench-window,#project-lifecycle-wizard .growth-sheet,#growth-project-end .growth-sheet)",
+    "node-editor": "#modal-tertiary-add-node .node-creator-window",
+    "node-templates": ":is(#node-template-library,#node-template-save-dialog,#node-template-delete) .growth-sheet",
+    "batch-planning": ":is(#batch-project-dialog,#batch-schedule-dialog) .growth-sheet",
+    observation: ":is(#growth-observation-dialog,#growth-observation-detail) .growth-sheet",
+    followup: "#growth-followup-dialog .growth-sheet",
+    review: ":is(#growth-week-dialog,#history-week-detail,#growth-week-bridge) .growth-sheet",
+    history: "#growth-history-dialog .growth-sheet",
+    record: ":is(#growth-record-dialog,#project-checkin-records-dialog,#domain-day-records) .growth-sheet",
+    yearbook: "#history-export-dialog .growth-sheet",
+    focus: ":is(#quick-focus-dialog,#independent-focus-record) .growth-sheet",
+    whiteboard: ":is(.island-embedded-drawing .island-drawing-header,.checkin-drawing-modal .growth-sheet>header)",
+    reader: ".checkin-board-reader-modal .growth-sheet>header",
+    indicators: "#indicator-trends .growth-sheet",
+    "indicator-library": ":is(#indicator-library,#indicator-definition) .growth-sheet",
+    "indicator-review": "#indicator-review .growth-sheet",
+    inquiry: "#inquiry-pool-modal>div",
+    "calendar-detail": "#day-inspector-modal>div",
+    "task-detail": "#task-detail-inspector-modal>div",
+    "media-preview": "#note-media-preview-modal>div",
+    "principle-detail": ":is(#principle-detail,#principle-editor,#principle-action-history) .growth-sheet",
+    mail: "#family-mailbox-dialog .growth-sheet",
+    compose: "#family-mail-compose .growth-sheet",
+    family: ":is(#family-pact-modal>:is(.growth-sheet,.domain-pact-sheet),#domain-family-editor .growth-sheet)",
+    weekend: "#weekend-planning-wizard .growth-sheet",
+    bounty: "#bounty-modal-backdrop .bounty-dialog-body",
+    challenges: "#growth-challenges-dialog .growth-sheet",
+    "achievement-detail": "#achievement-detail-modal .portfolio-modal-sheet",
+    "achievement-editor": ":is(#register-accidental-achievement-modal .portfolio-modal-sheet,#manual-achievement-dialog .growth-sheet)"
+  };
+  const wallpaperPavilions = { study: "\u6821\u53F2\u9986", dojo: "\u6B66\u9053\u9986 / \u5174\u8DA3\u5C4B", cognition: "\u601D\u8FA8\u9986", cultivation: "\u4FEE\u8EAB\u9601", treasury: "\u85CF\u91D1\u5C4B", tree: "\u884C\u4E3A\u89C4\u8303", note: "\u6BCF\u65E5\u968F\u8BB0", achieve: "\u6210\u5C31\u9986" };
   const pageBackgroundSettings = getIslandSettings;
   getIslandSettings = function() {
     if (!window2.USER_PROFILE_STATE || typeof window2.USER_PROFILE_STATE !== "object")
@@ -25754,22 +25826,32 @@ function bootPrototypeRuntime() {
     }
     return entry.dataUrl || entry.path || "";
   }
-  function resolveWallpaperCss(entry, illustration) {
+  const dialogWallpaperShade = "linear-gradient(#fffdf3ec,#fffdf3c7), ";
+  function resolveWallpaperCss(entry, dialog = false) {
     if (isCustomWallpaperEntry(entry)) {
       const url = customWallpaperUrl(entry);
       if (url)
-        return { configured: true, key: "custom-image", path: entry.path || "", css: "center / cover no-repeat url(" + JSON.stringify(url) + "), #f7f3e8" };
+        return { key: "custom-image", path: entry.path || "", css: pictureWallpaperCss("url(" + JSON.stringify(url) + ")", dialog, false) };
     }
-    if (typeof entry === "string" && typeof WALLPAPER_PRESETS[entry] === "string") {
-      return { configured: true, key: entry, path: "", css: WALLPAPER_PRESETS[entry] };
+    if (typeof entry === "string") {
+      if (Object.hasOwn(WALLPAPER_PRESETS, entry)) {
+        return { key: entry, path: "", css: (dialog ? dialogWallpaperShade : "") + WALLPAPER_PRESETS[entry] };
+      }
+      const scene = entry.startsWith("illustrated-") ? entry.slice(12) : "";
+      if (Object.hasOwn(illustratedWallpaperNames, scene)) {
+        return { key: entry, path: "", css: pictureWallpaperCss("var(--island-wallpaper-" + scene + ")", dialog, true) };
+      }
     }
-    if (getIslandSettings().illustratedWallpapers === true && illustratedWallpaperNames[illustration]) {
-      return { configured: true, key: "illustrated-" + illustration, path: "", css: illustratedWallpaperCss(illustration) };
-    }
-    return { configured: false, key: "default-grid", path: "", css: WALLPAPER_PRESETS.grid };
+    return null;
   }
-  function illustratedWallpaperCss(scene) {
-    return "linear-gradient(180deg,#fffcf4a8,#fffcf440 50%,#fffcf46b), center / cover no-repeat var(--island-wallpaper-" + scene + "), #f7f3e8";
+  function pictureWallpaperCss(image, dialog, illustration) {
+    const shade = dialog ? dialogWallpaperShade : illustration ? "linear-gradient(180deg,#fffcf4a8,#fffcf440 50%,#fffcf46b), " : "";
+    return shade + "center / cover no-repeat " + image + ", #f7f3e8";
+  }
+  function resolvePageWallpaper(page, pavilion = "all", dialog = false) {
+    const s = getIslandSettings(), wallpapers = s.wallpapers;
+    const override = !s.bgGlobal && (resolveWallpaperCss(wallpapers["page:" + page], dialog) || resolveWallpaperCss(wallpapers[pavilion], dialog));
+    return override || resolveWallpaperCss(wallpapers.all, dialog) || s.illustratedWallpapers === true && resolveWallpaperCss("illustrated-" + (wallpaperScenes[page] || page), dialog) || { key: "default-grid", path: "", css: WALLPAPER_PRESETS.grid };
   }
   function toggleIllustratedWallpapers(on) {
     getIslandSettings().illustratedWallpapers = !!on;
@@ -25777,114 +25859,151 @@ function bootPrototypeRuntime() {
     applyIslandWallpaper();
     syncBgEditor();
   }
-  function bgTargetDisplayTitle(id) {
+  function wallpaperTargetName(id) {
+    if (typeof id !== "string")
+      return void 0;
     if (id === "all")
-      return "\u6211\u7684\u5C0F\u5C9B \xB7 \u5168\u5C40\u80CC\u666F";
-    if (typeof BG_TARGET_TITLES !== "undefined" && BG_TARGET_TITLES[id])
-      return BG_TARGET_TITLES[id];
-    const meta = PAVILION_META?.[id];
-    if (meta)
-      return (meta.icon || "\u2728") + " " + meta.name + " \xB7 \u573A\u9986\u80CC\u666F";
-    return "\u6211\u7684\u5C0F\u5C9B \xB7 \u5168\u5C40\u80CC\u666F";
+      return "\u5168\u5C40\u80CC\u666F";
+    if (id.startsWith("page:"))
+      return wallpaperPages.get(id.slice(5));
+    if (Object.hasOwn(wallpaperPavilions, id))
+      return wallpaperPavilions[id];
+    return id.startsWith("custom-") && !PAVILION_META[id]?.isDeleted ? PAVILION_META[id]?.name : void 0;
   }
-  function syncCustomBgTargets() {
-    const grid = document.querySelector("#modal-bg-settings .a-my-island-background-settings-grid");
-    if (!grid)
-      return;
-    grid.querySelectorAll('[data-bg-custom-target="true"]').forEach((el) => el.remove());
-    for (const [id, meta] of Object.entries(PAVILION_META || {})) {
-      if (!id.startsWith("custom-") || meta.isDeleted)
-        continue;
-      if (typeof BG_TARGET_TITLES !== "undefined")
-        BG_TARGET_TITLES[id] = (meta.icon || "\u2728") + " " + meta.name + " \xB7 \u573A\u9986\u80CC\u666F";
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "a-my-island-background-settings-card";
-      btn.dataset.bgTarget = id;
-      btn.dataset.bgCustomTarget = "true";
-      btn.onclick = () => selectBgTarget(id);
-      btn.innerHTML = '<span style="font-size:20px;">' + escapeIslandText(meta.icon || "\u2728") + "</span><span>" + escapeIslandText(meta.name) + "</span>";
-      grid.appendChild(btn);
+  function syncWallpaperTargets(select) {
+    const pavilions = Object.entries(wallpaperPavilions);
+    for (const [id, meta] of Object.entries(PAVILION_META)) {
+      if (id.startsWith("custom-") && !meta.isDeleted)
+        pavilions.push([id, meta.name]);
     }
+    const groups = [...Object.values(wallpaperGroups).map(({ title, pages }) => [title, Object.entries(pages).map(([id, name]) => ["page:" + id, name])]), ["\u573A\u9986\u4E0E\u72EC\u7ACB\u9875\u9762", pavilions]];
+    const signature = JSON.stringify(groups);
+    if (select.dataset.targetOptions !== signature) {
+      select.dataset.targetOptions = signature;
+      select.replaceChildren(new Option("\u5168\u5C40\u80CC\u666F", "all"));
+      for (const [title, entries] of groups) {
+        const group = document.createElement("optgroup");
+        group.label = title;
+        group.append(...entries.map(([id, name]) => new Option(name, id)));
+        select.append(group);
+      }
+    }
+    if (select.value !== selectedBgTarget)
+      select.value = selectedBgTarget;
   }
-  const pageBackgroundSelectTarget = selectBgTarget;
   selectBgTarget = function(id) {
-    syncCustomBgTargets();
-    if (id === "all" || typeof BG_TARGET_TITLES !== "undefined" && BG_TARGET_TITLES[id] || PAVILION_META?.[id] && !PAVILION_META[id].isDeleted) {
-      selectedBgTarget = id;
-    } else {
-      selectedBgTarget = "all";
-    }
+    selectedBgTarget = wallpaperTargetName(id) ? id : "all";
     syncBgEditor();
   };
-  function setPageWallpaper(ids, target, illustration) {
-    const entry = resolveWallpaperFor(target), resolved = resolveWallpaperCss(entry, illustration);
+  function setPageWallpaper(ids, page, pavilion) {
+    const resolved = resolvePageWallpaper(page, pavilion);
     for (const id of ids) {
-      const page = document.getElementById(id);
-      if (!page)
+      const page2 = document.getElementById(id);
+      if (!page2)
         continue;
-      page.style.setProperty("background", resolved.css, "important");
-      page.dataset.islandWallpaper = resolved.key;
-      page.dataset.islandWallpaperPath = resolved.path;
+      page2.style.setProperty("background", resolved.css, "important");
+      page2.dataset.islandWallpaper = resolved.key;
+      page2.dataset.islandWallpaperPath = resolved.path;
     }
   }
   function applyExecutionWallpaper() {
     const target = evidenceSession?.pavilionId || "all";
-    setPageWallpaper(["exec-task-workspace", "exec-popup-task-view"], target, "execution");
-    setPageWallpaper(["exec-popup-project-view"], target, "mindmap");
+    setPageWallpaper(["exec-task-workspace", "exec-popup-task-view"], "execution", target);
+    setPageWallpaper(["exec-popup-project-view"], "execution-project", target);
   }
   function applyMindmapWallpaper() {
     const project = getDomainState().projects.find((p) => p.id === window2.currentTertiaryProjId);
-    setPageWallpaper(["tertiary-workspace-view", "tertiary-canvas-stage"], project?.pavilion || "all", "mindmap");
+    setPageWallpaper(["tertiary-workspace-view", "tertiary-canvas-stage"], "mindmap", project?.pavilion);
   }
   applyPavilionWallpaper = function() {
     const target = currentWsPavilion || "study";
-    const scene = illustratedPavilions.has(target) ? target : "projects";
-    setPageWallpaper(["secondary-workspace-view", "ws-specialized-container"], target, scene);
-    setPageWallpaper(["ws-gantt-main-container"], target, "projects");
+    const scene = Object.hasOwn(wallpaperPavilions, target) ? target : "projects";
+    setPageWallpaper(["secondary-workspace-view", "ws-specialized-container"], scene, target);
+    const timeline = document.getElementById("ws-gantt-main-container")?.dataset.projectView === "timeline";
+    setPageWallpaper(["ws-gantt-main-container"], timeline ? "timeline" : "projects", target);
   };
   function applyHomeWallpaper() {
     const scene = currentGlobalView === "plan" ? "planning" : { day: "today", week: "week", month: "month" }[currentExecSubView] || "today";
-    setPageWallpaper(["island-canvas-stage"], "all", scene);
+    setPageWallpaper(["island-canvas-stage"], scene);
   }
   applyIslandWallpaper = function() {
-    const root = document.querySelector(".youth-island-plugin-root") || document.body;
-    root.classList.toggle("has-illustrated-wallpapers", getIslandSettings().illustratedWallpapers === true);
+    const style = document.getElementById("island-dialog-wallpapers");
+    if (style) {
+      style.textContent = Object.entries(wallpaperDialogs).flatMap(([page, selector]) => {
+        const wallpaper = resolvePageWallpaper(page, "all", true);
+        return wallpaper.key === "default-grid" ? [] : [".youth-island-plugin-root :is(" + selector + "){background:" + wallpaper.css + "!important;}"];
+      }).join("\n");
+    }
     applyHomeWallpaper();
-    setPageWallpaper(["gallery-stage-view"], "all", "gallery");
+    setPageWallpaper(["gallery-stage-view"], "gallery");
     applyPavilionWallpaper();
     applyMindmapWallpaper();
     applyExecutionWallpaper();
   };
+  function saveWallpaperChoice(target, entry) {
+    const settings = getIslandSettings(), switched = target !== "all" && Boolean(settings.bgGlobal) && entry !== null;
+    if (entry === null)
+      delete settings.wallpapers[target];
+    else
+      settings.wallpapers[target] = entry;
+    if (switched)
+      settings.bgGlobal = false;
+    saveIslandSettings();
+    applyIslandWallpaper();
+    syncBgEditor();
+    return switched;
+  }
+  applyWallpaper = function(preset) {
+    if (wallpaperUploadPending)
+      return false;
+    if (preset !== "reset" && (!resolveWallpaperCss(preset) || typeof preset !== "string"))
+      return false;
+    const target = selectedBgTarget, reset = preset === "reset";
+    const switched = saveWallpaperChoice(target, reset ? null : preset);
+    showIslandToast(reset ? "\u5DF2\u6062\u590D\u300C" + wallpaperTargetName(target) + "\u300D\u9ED8\u8BA4\u80CC\u666F" : "\u5DF2\u66F4\u65B0\u300C" + wallpaperTargetName(target) + "\u300D\u80CC\u666F" + (switched ? "\uFF0C\u5168\u5C40\u8986\u76D6\u5DF2\u5173\u95ED\u3002" : ""));
+    return true;
+  };
+  toggleGlobalBg = function(on) {
+    getIslandSettings().bgGlobal = !!on;
+    saveIslandSettings();
+    applyIslandWallpaper();
+    syncBgEditor();
+    showIslandToast(on ? "\u5DF2\u5F00\u542F\u5168\u5C40\u8986\u76D6" : "\u5DF2\u5F00\u542F\u6309\u9875\u9762\u8BBE\u7F6E");
+  };
+  let wallpaperUploadPending = false;
   async function uploadCustomWallpaper(input) {
     const file = input?.files?.[0];
-    if (!file)
+    if (!file || wallpaperUploadPending)
       return false;
-    const isImg = /^image\//i.test(file.type) || /\.(png|jpe?g|webp|gif|bmp)$/i.test(file.name || "");
-    if (!isImg) {
+    const supported = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", bmp: "image/bmp", avif: "image/avif" };
+    const mime = supported[file.name.split(".").at(-1)?.toLowerCase()];
+    if (!mime || file.type && !Object.values(supported).includes(file.type)) {
       showIslandToast("\u8BF7\u9009\u62E9 JPG / PNG / WebP \u7B49\u56FE\u7247\u6587\u4EF6\u4F5C\u4E3A\u80CC\u666F\u56FE");
-      if (input)
-        input.value = "";
+      input.value = "";
       return false;
     }
     if (file.size > 20 * 1024 * 1024) {
-      showIslandToast("\u80CC\u666F\u56FE\u7247\u8D85\u8FC7 20 MB\uFF0C\u8BF7\u6362\u4E00\u5F20\u5C0F\u4E00\u70B9\u7684\u56FE\u7247\u54E6");
-      if (input)
-        input.value = "";
+      showIslandToast("\u80CC\u666F\u56FE\u7247\u8D85\u8FC7 20 MB\uFF0C\u8BF7\u6362\u4E00\u5F20\u5C0F\u4E00\u70B9\u7684\u56FE\u7247");
+      input.value = "";
       return false;
     }
     const target = selectedBgTarget || "all";
+    wallpaperUploadPending = true;
+    syncBgEditor();
     try {
       let entry;
+      const uploadFile = file.type ? file : new File([file], file.name, { type: mime });
+      const probeUrl = URL.createObjectURL(uploadFile);
+      try {
+        const preview = new Image();
+        preview.src = probeUrl;
+        await preview.decode();
+      } catch {
+        throw new Error("\u65E0\u6CD5\u8BFB\u53D6\u8FD9\u5F20\u56FE\u7247\uFF0C\u8BF7\u6362\u4E00\u5F20\u518D\u8BD5\u3002");
+      } finally {
+        URL.revokeObjectURL(probeUrl);
+      }
       if (typeof window2.__saveIslandAttachment === "function") {
-        let uploadFile = file;
-        if (!file.type) {
-          const ext = (String(file.name || "").split(".").pop() || "png").toLowerCase();
-          const mimeMap = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", bmp: "image/bmp" };
-          const inferred = mimeMap[ext] || "image/png";
-          if (typeof File === "function")
-            uploadFile = new File([file], file.name || "wallpaper." + ext, { type: inferred });
-        }
         const saved = await window2.__saveIslandAttachment(uploadFile);
         entry = { type: "image", path: saved.path, name: file.name || "\u81EA\u5B9A\u4E49\u80CC\u666F\u56FE", uploadedAt: (/* @__PURE__ */ new Date()).toISOString() };
       } else {
@@ -25892,41 +26011,26 @@ function bootPrototypeRuntime() {
           const reader = new FileReader();
           reader.onload = () => resolve(String(reader.result || ""));
           reader.onerror = () => reject(new Error("\u8BFB\u53D6\u56FE\u7247\u5931\u8D25"));
-          reader.readAsDataURL(file);
+          reader.readAsDataURL(uploadFile);
         });
         entry = { type: "image", path: "", dataUrl, name: file.name || "\u81EA\u5B9A\u4E49\u80CC\u666F\u56FE", uploadedAt: (/* @__PURE__ */ new Date()).toISOString() };
       }
-      const s = getIslandSettings();
-      s.wallpapers[target] = entry;
-      let switchedToPerPavilion = false;
-      if (target !== "all" && s.bgGlobal) {
-        s.bgGlobal = false;
-        switchedToPerPavilion = true;
-      }
-      saveIslandSettings();
-      applyIslandWallpaper();
-      syncBgEditor();
-      const targetName = bgTargetDisplayTitle(target).split(" \xB7 ")[0];
-      showIslandToast(switchedToPerPavilion ? "\u{1F5BC}\uFE0F \u5DF2\u5C06\u300A" + entry.name + "\u300B\u8BBE\u4E3A\u300C" + targetName + "\u300D\u80CC\u666F\u56FE\uFF0C\u5E76\u5DF2\u5207\u6362\u4E3A\u5206\u573A\u9986\u72EC\u7ACB\u80CC\u666F\uFF01" : "\u{1F5BC}\uFE0F \u5DF2\u5C06\u300A" + entry.name + "\u300B\u8BBE\u4E3A\u300C" + targetName + "\u300D\u80CC\u666F\u56FE\uFF01");
+      const switched = saveWallpaperChoice(target, entry);
+      showIslandToast("\u5DF2\u5C06\u300A" + entry.name + "\u300B\u8BBE\u4E3A\u300C" + wallpaperTargetName(target) + "\u300D\u80CC\u666F" + (switched ? "\uFF0C\u5168\u5C40\u8986\u76D6\u5DF2\u5173\u95ED\u3002" : ""));
       return entry;
     } catch (error) {
       showIslandToast(error?.message || "\u80CC\u666F\u56FE\u4E0A\u4F20\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5");
       return false;
     } finally {
-      if (input)
-        input.value = "";
+      wallpaperUploadPending = false;
+      input.value = "";
+      syncBgEditor();
     }
   }
   function clearCustomWallpaper() {
-    const s = getIslandSettings(), target = selectedBgTarget || "all";
-    delete s.wallpapers[target];
-    saveIslandSettings();
-    applyIslandWallpaper();
-    syncBgEditor();
-    showIslandToast("\u5DF2\u6E05\u9664\u300C" + bgTargetDisplayTitle(target).split(" \xB7 ")[0] + "\u300D\u7684\u81EA\u5B9A\u4E49\u80CC\u666F\u56FE");
-    return true;
+    return applyWallpaper("reset");
   }
-  const pageBackgroundRestore = restoreBusinessViews, pageBackgroundSection = switchMainSection, pageBackgroundHome = switchHomeGlobalView, pageBackgroundExecution = renderDomainExecution, pageBackgroundEditor = syncBgEditor;
+  const pageBackgroundRestore = restoreBusinessViews, pageBackgroundSection = switchMainSection, pageBackgroundHome = switchHomeGlobalView, pageBackgroundExecution = renderDomainExecution, pageBackgroundOpen = openOriginalSettingsPanel;
   const pageBackgroundSubview = switchExecSubView;
   restoreBusinessViews = function(...args) {
     const result = pageBackgroundRestore(...args);
@@ -25953,18 +26057,41 @@ function bootPrototypeRuntime() {
     applyExecutionWallpaper();
     return result;
   };
+  openOriginalSettingsPanel = function(type) {
+    if (type === "bg") {
+      const panel = document.getElementById("modal-bg-settings");
+      const root = document.querySelector(".youth-island-plugin-root") || document.body;
+      if (panel && panel.parentElement !== root)
+        root.append(panel);
+    }
+    const result = pageBackgroundOpen(type);
+    if (type === "bg" && activeOriginalPanel === "bg")
+      syncBgEditor();
+    return result;
+  };
   syncBgEditor = function() {
-    syncCustomBgTargets();
-    pageBackgroundEditor();
+    const panel = document.getElementById("modal-bg-settings");
+    if (!panel)
+      return;
+    if (!wallpaperTargetName(selectedBgTarget))
+      selectedBgTarget = "all";
+    syncWallpaperTargets(document.getElementById("bg-page-target"));
     const s = getIslandSettings();
+    const globalToggle = document.getElementById("chk-global-bg");
+    globalToggle.checked = !!s.bgGlobal;
+    const cur = s.wallpapers[selectedBgTarget];
+    const hasGlobalOverride = s.bgGlobal && !!resolveWallpaperCss(s.wallpapers.all);
     const illustratedToggle = document.getElementById("chk-illustrated-wallpapers");
     if (illustratedToggle)
       illustratedToggle.checked = s.illustratedWallpapers === true;
     const illustratedGallery = document.getElementById("island-wallpaper-gallery");
     if (illustratedGallery && !illustratedGallery.childElementCount) {
       for (const [scene, name] of Object.entries(illustratedWallpaperNames)) {
-        const item = document.createElement("div");
+        const item = document.createElement("button");
+        item.type = "button";
         item.className = "island-wallpaper-gallery-item";
+        item.dataset.preset = "illustrated-" + scene;
+        item.onclick = () => applyWallpaper(item.dataset.preset);
         item.style.setProperty("--island-wallpaper-thumbnail", "var(--island-wallpaper-" + scene + ")");
         const caption = document.createElement("span");
         caption.textContent = name;
@@ -25974,34 +26101,38 @@ function bootPrototypeRuntime() {
     }
     const title = document.getElementById("bg-editor-title");
     if (title)
-      title.textContent = bgTargetDisplayTitle(selectedBgTarget);
-    document.querySelectorAll("#modal-bg-settings [data-bg-target]").forEach((btn) => {
-      const t2 = btn.dataset.bgTarget;
-      btn.classList.toggle("is-active", t2 === selectedBgTarget);
-      btn.dataset.hasCustomBg = String(isCustomWallpaperEntry(s.wallpapers[t2]));
+      title.textContent = wallpaperTargetName(selectedBgTarget);
+    panel.querySelectorAll("[data-preset]").forEach((btn) => {
+      const active = btn.dataset.preset === cur;
+      btn.setAttribute("aria-pressed", String(active));
+      btn.classList.toggle("active", active);
+      btn.disabled = wallpaperUploadPending;
     });
     const hint = document.getElementById("bg-editor-hint");
     if (hint) {
-      const fallback = s.illustratedWallpapers === true ? "\u542F\u7528\u6D77\u5C9B\u52A8\u753B\u63D2\u753B\u540E\uFF0C\u672A\u8BBE\u7F6E\u80CC\u666F\u7684\u9875\u9762\u6309\u573A\u666F\u663E\u793A\u63D2\u753B\u3002" : "\u672A\u8BBE\u7F6E\u80CC\u666F\u7684\u9875\u9762\u663E\u793A\u7F51\u683C\u7EBF\u3002";
-      if (selectedBgTarget !== "all" && s.bgGlobal)
-        hint.textContent = "\u5168\u5C40\u80CC\u666F\u5DF2\u5F00\u542F\u3002\u4E3A\u5355\u573A\u9986\u4E0A\u4F20\u56FE\u7247\u4F1A\u81EA\u52A8\u5207\u6362\u4E3A\u72EC\u7ACB\u80CC\u666F\u3002" + fallback;
-      else if (selectedBgTarget === "all")
-        hint.textContent = "\u5F00\u542F\u5168\u5C40\u80CC\u666F\u53EF\u7EDF\u4E00\u5404\u4E3B\u9875\u9762\u3002" + fallback;
+      const fallback = s.illustratedWallpapers === true ? "\u672A\u8BBE\u7F6E\u58C1\u7EB8\u65F6\uFF0C\u663E\u793A\u573A\u666F\u63D2\u753B\u3002" : "\u672A\u8BBE\u7F6E\u58C1\u7EB8\u65F6\uFF0C\u4E3B\u9875\u9762\u663E\u793A\u7F51\u683C\u7EBF\u3002";
+      if (selectedBgTarget === "all")
+        hint.textContent = s.bgGlobal ? "\u8BBE\u7F6E\u5168\u5C40\u80CC\u666F\u540E\uFF0C\u4F1A\u8986\u76D6\u5355\u72EC\u8BBE\u7F6E\u3002" + fallback : "\u9875\u9762\u548C\u573A\u9986\u53EF\u5206\u522B\u8BBE\u7F6E\u80CC\u666F\uFF0C\u5176\u4F59\u9875\u9762\u6CBF\u7528\u5168\u5C40\u80CC\u666F\u3002" + fallback;
+      else if (s.bgGlobal)
+        hint.textContent = (hasGlobalOverride ? "\u5F53\u524D\u4F7F\u7528\u5168\u5C40\u80CC\u666F\u3002" : "\u5168\u5C40\u8986\u76D6\u5DF2\u5F00\u542F\u3002") + "\u9009\u62E9\u80CC\u666F\u4F1A\u5173\u95ED\u5168\u5C40\u8986\u76D6\uFF0C\u4E4B\u524D\u7684\u8BBE\u7F6E\u4ECD\u7136\u4FDD\u7559\u3002";
       else
-        hint.textContent = "\u672A\u5355\u72EC\u8BBE\u7F6E\u7684\u573A\u9986\u4F1A\u6CBF\u7528\u5168\u5C40\u80CC\u666F\u3002" + fallback;
+        hint.textContent = "\u6062\u590D\u9ED8\u8BA4\u540E\uFF0C\u4F9D\u6B21\u6CBF\u7528\u6240\u5C5E\u573A\u9986\u80CC\u666F\u3001\u5168\u5C40\u80CC\u666F\u548C\u9ED8\u8BA4\u4E3B\u9898\u3002";
     }
-    const cur = s.wallpapers[selectedBgTarget], preview = document.getElementById("bg-custom-preview"), clearBtn = document.getElementById("bg-custom-clear-btn");
-    if (clearBtn)
-      clearBtn.style.display = isCustomWallpaperEntry(cur) ? "inline-flex" : "none";
+    const reset = document.getElementById("bg-wallpaper-reset"), upload = document.getElementById("bg-custom-upload-btn");
+    reset.disabled = !Object.hasOwn(s.wallpapers, selectedBgTarget) || wallpaperUploadPending;
+    upload.disabled = wallpaperUploadPending;
+    upload.textContent = wallpaperUploadPending ? "\u6B63\u5728\u4FDD\u5B58\u56FE\u7247\u2026" : "\u4E0A\u4F20\u80CC\u666F\u56FE";
+    const preview = document.getElementById("bg-custom-preview");
     if (preview) {
-      if (isCustomWallpaperEntry(cur)) {
-        const url = customWallpaperUrl(cur);
-        preview.classList.add("has-image");
-        preview.innerHTML = '<div class="bg-custom-thumb" style="background-image:url(' + escapeIslandText(JSON.stringify(url)) + ')"></div><div class="bg-custom-meta"><strong>\u{1F5BC}\uFE0F \u5F53\u524D\u81EA\u5B9A\u4E49\u80CC\u666F\u56FE</strong><span>' + escapeIslandText(cur.name || cur.path || "\u5DF2\u4E0A\u4F20\u56FE\u7247") + "</span></div>";
-      } else {
-        preview.classList.remove("has-image");
-        preview.textContent = "\u652F\u6301 JPG / PNG / WebP\uFF0C\u4E0A\u4F20\u540E\u81EA\u52A8\u4FDD\u5B58\u5E76\u5E94\u7528\u5230\u5F53\u524D\u9009\u4E2D\u7684\u573A\u9986\u80CC\u666F\u3002";
-      }
+      const configured = resolveWallpaperCss(cur);
+      const thumb = preview.querySelector(".bg-custom-thumb");
+      const description = preview.querySelector(".bg-custom-status");
+      preview.classList.toggle("has-image", !!configured);
+      thumb.hidden = !configured;
+      thumb.style.background = configured?.css || "";
+      const option = Array.from(panel.querySelectorAll("[data-preset]")).find((btn) => btn.dataset.preset === cur);
+      const name = isCustomWallpaperEntry(cur) ? cur.name || "\u5DF2\u4E0A\u4F20\u56FE\u7247" : option?.textContent.trim();
+      description.textContent = configured ? "\u5F53\u524D\u8BBE\u7F6E \xB7 " + (name || "\u9884\u8BBE\u80CC\u666F") + (selectedBgTarget !== "all" && s.bgGlobal ? "\uFF08\u5168\u5C40\u8986\u76D6\u4E2D\uFF09" : "") : "\u5F53\u524D\u4F7F\u7528\u9ED8\u8BA4\u80CC\u666F";
     }
   };
   const islandSelectEntries = /* @__PURE__ */ new WeakMap();
@@ -31332,6 +31463,7 @@ function bootPrototypeRuntime() {
     const main = document.getElementById("ws-gantt-main-container");
     main.dataset.projectView = projectWorkspaceView;
     installProjectWorkspaceControls(main);
+    applyPavilionWallpaper();
     const target = document.getElementById(projectWorkspaceView === "timeline" ? "gantt-timeline-col" : "gantt-table-rows"), row = [...target.querySelectorAll("[data-project-id]")].find((r) => r.dataset.projectId === id);
     if (row)
       target.scrollTop += row.getBoundingClientRect().top - target.getBoundingClientRect().top - (projectWorkspaceView === "timeline" ? 54 : 0);
@@ -34700,14 +34832,16 @@ function bootPrototypeRuntime() {
     window2.customWallpaperUrl = customWallpaperUrl;
   if (typeof resolveWallpaperCss === "function")
     window2.resolveWallpaperCss = resolveWallpaperCss;
-  if (typeof illustratedWallpaperCss === "function")
-    window2.illustratedWallpaperCss = illustratedWallpaperCss;
+  if (typeof pictureWallpaperCss === "function")
+    window2.pictureWallpaperCss = pictureWallpaperCss;
+  if (typeof resolvePageWallpaper === "function")
+    window2.resolvePageWallpaper = resolvePageWallpaper;
   if (typeof toggleIllustratedWallpapers === "function")
     window2.toggleIllustratedWallpapers = toggleIllustratedWallpapers;
-  if (typeof bgTargetDisplayTitle === "function")
-    window2.bgTargetDisplayTitle = bgTargetDisplayTitle;
-  if (typeof syncCustomBgTargets === "function")
-    window2.syncCustomBgTargets = syncCustomBgTargets;
+  if (typeof wallpaperTargetName === "function")
+    window2.wallpaperTargetName = wallpaperTargetName;
+  if (typeof syncWallpaperTargets === "function")
+    window2.syncWallpaperTargets = syncWallpaperTargets;
   if (typeof setPageWallpaper === "function")
     window2.setPageWallpaper = setPageWallpaper;
   if (typeof applyExecutionWallpaper === "function")
@@ -34716,6 +34850,8 @@ function bootPrototypeRuntime() {
     window2.applyMindmapWallpaper = applyMindmapWallpaper;
   if (typeof applyHomeWallpaper === "function")
     window2.applyHomeWallpaper = applyHomeWallpaper;
+  if (typeof saveWallpaperChoice === "function")
+    window2.saveWallpaperChoice = saveWallpaperChoice;
   if (typeof uploadCustomWallpaper === "function")
     window2.uploadCustomWallpaper = uploadCustomWallpaper;
   if (typeof clearCustomWallpaper === "function")
@@ -35959,6 +36095,25 @@ var YouthIslandSettingTab = class extends import_obsidian4.PluginSettingTab {
     containerEl.createEl("p", {
       text: `\u5F53\u524D\u7248\u672C v${this.plugin.manifest.version}\u3002\u914D\u7F6E\u672C\u5730\u4ED3\u5E93\u5B58\u50A8\u8DEF\u5F84\u3001\u53CC\u94FE\u7B14\u8BB0\u751F\u6210\u4E0E\u542F\u52A8\u884C\u4E3A\u3002`
     });
+    new import_obsidian4.Setting(containerEl).setName("\u9875\u9762\u80CC\u666F").setDesc("\u4E3A\u9875\u9762\u6216\u573A\u9986\u9009\u62E9\u5185\u7F6E\u63D2\u753B\u3001\u4E0A\u4F20\u56FE\u7247\u3001\u6062\u590D\u9ED8\u8BA4\uFF0C\u6216\u8BBE\u7F6E\u5168\u5C40\u80CC\u666F\u3002").addButton((button) => button.setButtonText("\u6253\u5F00\u80CC\u666F\u8BBE\u7F6E").onClick(async () => {
+      try {
+        await this.plugin.activateIslandView();
+        const runtime = window;
+        const panel = document.getElementById("modal-bg-settings");
+        if (!runtime.openOriginalSettingsPanel || !panel) {
+          new import_obsidian4.Notice("\u8BF7\u5148\u6253\u5F00\u6210\u957F\u5DE5\u4F5C\u53F0\u5E76\u8BFB\u53D6\u6210\u957F\u6863\u6848\u3002");
+          return;
+        }
+        const settings = this.app.setting;
+        settings?.close();
+        if (!panel.getClientRects().length)
+          runtime.openOriginalSettingsPanel("bg");
+        else
+          runtime.syncBgEditor?.();
+      } catch (error) {
+        new import_obsidian4.Notice("\u65E0\u6CD5\u6253\u5F00\u80CC\u666F\u8BBE\u7F6E\uFF1A" + String(error instanceof Error ? error.message : error));
+      }
+    }));
     const status = this.plugin.vaultStorage.getSaveStatus();
     let pendingRoot = this.plugin.settings.vaultRootFolder;
     new import_obsidian4.Setting(containerEl).setName("\u6210\u957F\u6570\u636E\u4FDD\u5B58\u72B6\u6001").setDesc(status.error ? `\u4FDD\u5B58\u672A\u5B8C\u6210\uFF1A${status.error}` : status.exportError ? `\u6210\u957F\u6863\u6848\u5DF2\u4FDD\u5B58\uFF0C\u5BFC\u51FA\u5F85\u91CD\u8BD5\uFF1A${status.exportError}` : status.lastSavedAt ? `\u6700\u8FD1\u4FDD\u5B58\uFF1A${new Date(status.lastSavedAt).toLocaleString()}` : "\u6253\u5F00\u6210\u957F\u5DE5\u4F5C\u53F0\u540E\u5F00\u59CB\u4FDD\u5B58\u3002").addButton((button) => button.setButtonText("\u7ACB\u5373\u4FDD\u5B58 / \u91CD\u8BD5").onClick(async () => {

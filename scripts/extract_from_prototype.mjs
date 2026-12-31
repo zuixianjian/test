@@ -303,12 +303,10 @@ body.island-drawing-fullscreen-open :is(.workspace-ribbon, .mobile-navbar, .stat
 }
 
 .youth-island-plugin-root .a-my-island-island-settings-panel,
-.youth-island-plugin-root .a-my-island-background-settings-panel,
 .youth-island-plugin-root .a-my-island-character-settings-panel,
 .youth-island-plugin-root .a-my-island-environment-settings-panel,
 .youth-island-plugin-root .a-my-island-scene-settings-panel,
 .youth-island-obsidian-view-root .a-my-island-island-settings-panel,
-.youth-island-obsidian-view-root .a-my-island-background-settings-panel,
 .youth-island-obsidian-view-root .a-my-island-character-settings-panel,
 .youth-island-obsidian-view-root .a-my-island-environment-settings-panel,
 .youth-island-obsidian-view-root .a-my-island-scene-settings-panel {

@@ -80,6 +80,7 @@ function setProjectWorkspaceView(view){
   const before=projectWorkspaceView,from=document.getElementById(before==='timeline'?'gantt-timeline-col':'gantt-table-rows'),top=from.getBoundingClientRect().top+(before==='timeline'?54:0);
   const visible=[...from.querySelectorAll('[data-project-id]')].find(row=>row.getBoundingClientRect().bottom>top+1),id=visible?.dataset.projectId;
   projectWorkspaceView=view==='timeline'?'timeline':'list';const main=document.getElementById('ws-gantt-main-container');main.dataset.projectView=projectWorkspaceView;installProjectWorkspaceControls(main);
+  applyPavilionWallpaper();
   const target=document.getElementById(projectWorkspaceView==='timeline'?'gantt-timeline-col':'gantt-table-rows'),row=[...target.querySelectorAll('[data-project-id]')].find(r=>r.dataset.projectId===id);
   if(row)target.scrollTop+=row.getBoundingClientRect().top-target.getBoundingClientRect().top-(projectWorkspaceView==='timeline'?54:0);
 }
