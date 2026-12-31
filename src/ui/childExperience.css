@@ -24,6 +24,7 @@
 .child-simple-mode .module-project-workspace .project-mobile-views button { min-height:44px; }
 .child-simple-mode .module-project-workspace[data-project-view=list] .gantt-timeline-col,.child-simple-mode .module-project-workspace[data-project-view=timeline] .gantt-table-col { display:none; }
 .child-simple-mode .module-project-workspace .gantt-table-col { flex:1; width:100%; }
+.child-simple-mode .module-project-workspace[data-project-view=list] .gantt-project-row { height:auto; min-height:0; }
 .child-simple-mode #exec-task-workspace .compact-execution { grid-template-columns:minmax(0,1fr)!important; grid-template-rows:54px minmax(0,1fr)!important; }
 .child-simple-mode #exec-task-workspace .compact-execution-tabs { display:flex; }
 .child-simple-mode #exec-task-workspace .compact-execution-tabs button { flex:1; min-height:44px!important; height:44px!important; }

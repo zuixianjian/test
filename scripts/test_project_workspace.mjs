@@ -38,6 +38,10 @@ export default async function({evaluate,send,designMode}){
     await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});await evaluate("window.filterGanttStatus('all');document.getElementById('gantt-table-rows').scrollTop=0;document.getElementById('gantt-timeline-col').scrollTop=0");await pause();
     const layout=await evaluate(`(()=>{const read=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,right:r.right,bottom:r.bottom};};return {width:${width},list:read(document.getElementById('gantt-table-col')),timeline:read(document.getElementById('gantt-timeline-col')),leftFirst:read(document.querySelector('.gantt-project-row')),rightFirst:read(document.querySelector('.gantt-timeline-row'))};})()`);geometry.push(layout);
     check(await evaluate("[...document.querySelectorAll('.gantt-project-row')].every(row=>[...row.querySelectorAll('button')].every(b=>{const a=b.getBoundingClientRect(),r=row.getBoundingClientRect();return a.left>=r.left&&a.right<=r.right+1&&a.top>=r.top&&a.bottom<=r.bottom+1&&a.width===34&&a.height===34}))"),width+'px keeps every 34px icon inside its project row horizontally and vertically');
+    check(layout.leftFirst.height===140&&await evaluate(`Array.from(document.querySelectorAll('.gantt-project-row')).every(row=>{
+      const bottom=row.getBoundingClientRect().bottom;
+      return Array.from(row.children).every(column=>column.getBoundingClientRect().bottom<bottom);
+    })`),width+'px compact rows contain project titles, progress, status details and actions');
     check(layout.timeline.width>200&&layout.timeline.right<=width&&Math.abs(layout.leftFirst.y-layout.rightFirst.y)<2&&Math.abs(layout.leftFirst.height-layout.rightFirst.height)<2,width+'px layout leaves a visible timeline and aligns row geometry');
     const point={x:layout.list.x+layout.list.width/2,y:layout.leftFirst.y+60};await send('Input.dispatchMouseEvent',{type:'mouseWheel',...point,deltaY:420,deltaX:0});await pause(250);
     check(await evaluate("Math.abs(document.getElementById('gantt-table-rows').scrollTop-document.getElementById('gantt-timeline-col').scrollTop)<2&&document.getElementById('gantt-table-rows').scrollTop>0"),width+'px native list scrolling keeps the gantt rows synchronized');
@@ -47,6 +51,10 @@ export default async function({evaluate,send,designMode}){
   }
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:false});await evaluate("window.setProjectWorkspaceView('list');document.getElementById('gantt-table-rows').scrollTop=0");await pause();
   check(await evaluate("(()=>{const e=document.getElementById('gantt-table-col'),r=e.getBoundingClientRect(),b=[...document.querySelectorAll('.gantt-project-row button')].filter(e=>e.getClientRects().length);return r.left>=0&&r.right<=innerWidth&&e.scrollWidth<=e.clientWidth&&b.every(e=>e.getBoundingClientRect().height===40&&e.getBoundingClientRect().width===40)})()"),'390px project list uses spaced 40px icon actions without horizontal clipping');
+  check(await evaluate(`(() => {
+    const row=document.querySelector('.gantt-project-row'), style=getComputedStyle(row);
+    return style.paddingBlockStart==='10px'&&style.rowGap==='8px'&&row.scrollHeight<=row.clientHeight;
+  })()`),'390px project list reduces spacing while keeping its content-driven row height');
   let image=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(out,mode+'-390-list.png'),Buffer.from(image.data,'base64'));await click('.project-mobile-views [data-project-view=timeline]');
   check(await evaluate("document.getElementById('gantt-table-col').getBoundingClientRect().width===0&&document.getElementById('gantt-timeline-col').getBoundingClientRect().width>300&&document.querySelector('.project-timeline-name').getBoundingClientRect().width===112"),'mobile timeline switch exposes the full viewport with sticky project labels');
   image=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(out,mode+'-390-timeline.png'),Buffer.from(image.data,'base64'));await send('Emulation.clearDeviceMetricsOverride');
@@ -93,6 +101,7 @@ export default async function({evaluate,send,designMode}){
     const second=submit(evaluations[1],'90%');
     const row=document.querySelector('.gantt-project-row[data-project-id=project-retest-test]');
     return first?.outcome==='unmet'&&second?.outcome==='passed'&&row?.dataset.projectState==='done'&&row.textContent.includes('验收 100%')&&row.textContent.includes('1 项已由复评替代')
+      &&row.querySelector('.project-row-dates small').getBoundingClientRect().bottom<row.getBoundingClientRect().bottom
       &&state.records.find(record=>record.id===first.id).outcome==='unmet';
   })()`),'successful reassessment updates the visible project without rewriting the old result');
   check(await evaluate(`(async()=>{
