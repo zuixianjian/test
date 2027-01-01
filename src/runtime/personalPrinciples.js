@@ -330,11 +330,15 @@ function openPrincipleFromReviewNode(nodeId,event){
 }
 
 // Source 1: Planning view module induction (called from Gantt/Project workspace)
+function principleEntryProject(entry){
+  const data=entry.data?.sourceSnapshot?.data||entry.data;
+  return data?.projectId||data?.sourceProjectId||'';
+}
 function openPrincipleModuleFlow(pavilionId='all',defaultStep='',filterProjectId=''){
   const preSelected=new Set();
   if(filterProjectId){
     for(const e of currentHistoryEntries()){
-      if((e.kind==='record'&&e.data?.projectId===filterProjectId)||(e.kind==='achievement'&&e.data?.sourceProjectId===filterProjectId)){
+      if(['record','achievement'].includes(e.kind)&&principleEntryProject(e)===filterProjectId){
         if(preSelected.size<20)preSelected.add(e.key);
       }
     }
@@ -437,7 +441,8 @@ function renderPrincipleModuleFlow(){
   const validPavIds=new Set(pavilions.map(p=>p.id));
   const moduleEntries=currentHistoryEntries().filter(e=>{
     const pav=e.data?.pavilionId||e.data?.projectType||e.topic;
-    return ['record','achievement','collection'].includes(e.kind)&&validPavIds.has(pav);
+    return ['record','achievement','collection'].includes(e.kind)&&validPavIds.has(pav)&&
+      (!s.filterProjectId||principleEntryProject(e)===s.filterProjectId);
   });
   tabs.innerHTML='<button type="button" class="modal-3d-btn parchment principle-filter-chip" aria-pressed="'+(s.pavilion==='all')+'" onclick="setPrincipleModuleTab(\'all\')">🧭 全部模块 <strong>'+moduleEntries.length+'</strong></button>'
     +pavilions.map(p=>{

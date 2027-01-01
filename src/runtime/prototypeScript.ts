@@ -12155,11 +12155,11 @@ function projectProgress(project,nodes,records,acceptance=projectAcceptance(proj
   const progress=complete?100:weight?Math.min(99,Math.round(100*fulfilled/weight)):0;
   return {progress,completedNodesCount,totalNodesCount,completedInstances,totalInstances,supersededInstances,complete};
 }
-function scheduleDomain(state,today=domainDate()) {
+function scheduleDomain(state,today=domainDate(),manualNodeId=null) {
   const result=[];const records=state.records||[];
   for(const project of state.projects||[]){if(project.isArchived||project.moduleRemoved||['archived','cancelled','paused','ended'].includes(project.status))continue;
     const nodes=state.nodesByProject?.[project.id]||[];
-    for(const node of nodes){if(!node.isCheckinNode||node.status==='archived')continue;
+    for(const node of nodes){if((!node.isCheckinNode&&node.id!==manualNodeId)||node.status==='archived')continue;
       for(const date of occurrenceDates(node,project)){
         const record=records.find(r=>r.projectId===project.id&&domainRecordMatchesOccurrence(r,node.id,date)&&r.validated===true);
         const blocked=node.dependencies.some(id=>{const dep=nodes.find(n=>n.id===id);if(!dep)return true;
@@ -12168,14 +12168,14 @@ function scheduleDomain(state,today=domainDate()) {
             return !records.some(r=>r.nodeId===id&&r.projectId===project.id&&(r.validated===true||(node.nodeType==='review'&&['goal','evaluate'].includes(dep.nodeType)&&r.outcome==='attempted')));
           }
           if(node.nodeType==='evaluate'){
-            return !records.some(r=>r.nodeId===id&&r.projectId===project.id&&r.validated===true&&(r.scheduledDate||r.date)<=date);
+            return !records.some(r=>r.nodeId===id&&r.projectId===project.id&&r.validated===true&&domainRecordPlanDate(r)<=date);
           }
           const depOccursOnDate=occurrenceDates(dep,project,date,date).length>0;
-          if(depOccursOnDate)return !records.some(r=>r.nodeId===id&&r.projectId===project.id&&r.validated===true&&(r.scheduledDate||r.date)===date);
+          if(depOccursOnDate)return !records.some(r=>r.projectId===project.id&&r.validated===true&&domainRecordMatchesOccurrence(r,id,date));
           if(domainScheduleAt(node,date).frequency==='once'){
-            return !records.some(r=>r.nodeId===id&&r.projectId===project.id&&r.validated===true&&(r.scheduledDate||r.date)<=date);
+            return !records.some(r=>r.nodeId===id&&r.projectId===project.id&&r.validated===true&&domainRecordPlanDate(r)<=date);
           }
-          return !records.some(r=>r.nodeId===id&&r.projectId===project.id&&r.validated===true&&(r.scheduledDate||r.date)===date);
+          return !records.some(r=>r.projectId===project.id&&r.validated===true&&domainRecordMatchesOccurrence(r,id,date));
         });
         result.push({id:taskInstanceId(node.id,date),nodeId:node.id,projectId:project.id,pavilionId:project.pavilion,title:node.title,date,nodeType:node.nodeType,
           status:record?'completed':date<today?'overdue':blocked?'blocked':date===today?'ready':'scheduled',recordId:record?.id||null,contract:project.pavilion==='cultivation'});
@@ -12196,7 +12196,7 @@ function scheduleDomain(state,today=domainDate()) {
 function domainRecordTask(record) {
   return {id:record.taskInstanceId||record.taskId||record.id,nodeId:record.nodeId||null,
     projectId:record.projectId||null,bountyId:record.bountyId,pavilionId:record.pavilionId||'study',
-    title:record.title||record.sourceSnapshot?.title||'历史记录',date:record.bountyId?record.date:(record.scheduledDate||record.date),
+    title:record.title||record.sourceSnapshot?.title||'历史记录',date:record.bountyId?record.date:domainRecordPlanDate(record),
     nodeType:record.sourceSnapshot?.nodeType||(record.bountyId?'bounty':'custom'),
     status:record.validated===true?'completed':'attempted',recordId:record.id,historical:true,
     contract:!!record.bountyId||record.pavilionId==='cultivation'};
@@ -12934,11 +12934,13 @@ function parseBountyDecisionFromMail(message, fallbackReward = '') {
   const combined = subject + '\n' + replyText;
   const rejected = action === 'reject' || /(?:未达标|未完成|未通过|暂未达标|还没达标|需要补做|继续加油再试)/.test(combined);
   const rewardMatch = replyText.match(/(?:^|[\n，,。；;])\s*(?:发放奖励|奖励|心愿奖励|心愿)\s*[:：]\s*([^\n]+)/);
+  const approved = action === 'approve' || Boolean(rewardMatch) ||
+    /(?:已达标|核验通过|验收通过|评估通过|符合验收标准|做得(?:太|真|很)?(?:棒|好)|完成得(?:太|真|很)?(?:棒|好))/.test(combined);
   const awardedReward = (rewardMatch && rewardMatch[1].trim()) || fallbackReward || '家长邮件确认的荣誉与陪伴奖励';
   return {
-    decision: rejected ? 'needs_work' : 'approved',
+    decision: rejected ? 'needs_work' : approved ? 'approved' : 'undetermined',
     awardedReward: awardedReward.slice(0, 120),
-    comment: replyText || subject || '家长已通过邮件确认完成并发放奖励'
+    comment: replyText || subject || ''
   };
 }
 
@@ -13033,7 +13035,7 @@ function buildParentMailFormatGuide(cfg = {}) {
     '【2. 孩子项目结束后汇总发给您，请直接「回复」核验】',
     '孩子会在对应场馆完成项目规划与执行，结束后将项目执行记录与目标达成情况汇总发给您，请在原邮件上直接点「回复」（请保留原主题中的 [YI-BOUNTY:...] 标识）：',
     '',
-    '- 核验已达标：直接写鼓励寄语即可（如需指定或调整最终奖励，单起一行写「奖励：xxx」）；孩子端将标记为「✅ 已达标」，待您真实发放奖励后，孩子会再发一封「奖励已收到」邮件完成闭环：',
+    '- 核验已达标：请明确写「已达标」或「核验通过」，可以附上鼓励寄语。如需调整奖励，另起一行写「奖励：xxx」。真实发放奖励后，孩子会回信确认收到：',
     '  宝贝做得太棒啦！项目执行非常扎实，核验已达标！',
     '  奖励：周末全家去自然博物馆研学',
     '',
@@ -13539,6 +13541,7 @@ function previewScheduleBatch(state,projectId,ids,request,today=domainDate()){
   if(!domainValidDate(request.fromDate)||request.fromDate<today)errors.push('生效日期必须是今天或以后');
   if(!['shift','fixed'].includes(request.mode)||request.mode==='shift'&&!Number.isInteger(Number(request.days)))errors.push('请选择有效的排期方式和整数天数');
   if(request.mode==='fixed'&&!domainValidDate(request.date))errors.push('请选择有效的新计划日期');
+  if(request.endDate&&!domainValidDate(request.endDate))errors.push('请选择有效的循环结束日期');
   if(request.frequency&&!['once','daily','weekly','weekdays'].includes(request.frequency))errors.push('频次无效');
   if(!ids.length)errors.push('请先选择节点');
   if(errors.length)return {changes,skipped,errors,fingerprint:scheduleBatchFingerprint(state,projectId,ids)};
@@ -13567,8 +13570,8 @@ function previewScheduleBatch(state,projectId,ids,request,today=domainDate()){
       else if(request.mode==='shift')nextEnd=domainValidDate(currentEnd)?domainShift(currentEnd,Number(request.days)):domainShift(target,6);
       else nextEnd=domainValidDate(currentEnd)?currentEnd:domainShift(target,6);
     }
-    if(target<effectiveFrom){errors.push(node.title+'：新日期必须在生效日之后');continue;}
-    if(frequency!=='once'&&nextEnd<target){errors.push(node.title+'：新开始日期不能晚于循环结束日期（'+nextEnd+'）');continue;}
+    if(!domainValidDate(target)||target<effectiveFrom){errors.push(node.title+'：新日期必须有效，且不能早于生效日');continue;}
+    if(frequency!=='once'&&(!domainValidDate(nextEnd)||nextEnd<target)){errors.push(node.title+'：循环结束日期必须有效，且不能早于新开始日期');continue;}
     const baseEffective=domainValidDate(project.startDate)?project.startDate:(node.plannedDate||effectiveFrom);
     const base=node.scheduleVersions?.length?node.scheduleVersions:[{effectiveFrom:baseEffective,plannedDate:node.plannedDate,endDate:node.endDate||'',frequency:node.frequency}];
     const scheduleVersions=[...base.filter(v=>v.effectiveFrom<effectiveFrom),{effectiveFrom,plannedDate:target,endDate:nextEnd,frequency}].map(v=>({...v}));
@@ -14552,18 +14555,23 @@ function openDomainTask(key, earlySourceId = '') {
   const early=earlySourceId&&availableEarlyEvaluations(earlySourceId).find(item=>item.id===key);
   if(earlySourceId&&!early){showIslandToast('评估计划已变化，请重新选择。');return false;}
   const task=early||resolveDomainTask(key);if(!task){showIslandToast('找不到对应任务，请刷新任务列表');return false;}
+  return openResolvedDomainTask(task);
+}
+function openResolvedDomainTask(task){
   if(task.historical)return openDomainRecord(task.recordId);
   if(task.bountyId&&typeof openBountyModal==='function'&&typeof selectDomainBounty==='function'){selectDomainBounty(task.bountyId);openBountyModal();return true;}
   if(task.status!=='completed'&&!requireExecutionDate(task))return false;
-  if(['blocked','scheduled'].includes(task.status)&&!early){showIslandToast('这件事还没到日子，或者要先做完前面的事哦');return false;}
+  if(['blocked','scheduled'].includes(task.status)){showIslandToast('这件事还没到日子，或者要先做完前面的事哦');return false;}
   saveExecutionDraft();
   switchMainSection('island');switchHomeGlobalView('exec');
   originalOpenExec(task.nodeType==='review'?'reflection':task.nodeType==='bounty'?'drill':task.nodeType==='evaluate'?'goal':task.nodeType);
-  const node=getDomainNode(task.nodeId),state=getDomainState(),saved=state.records.find(r=>r.validated===true&&(r.id===task.recordId||r.taskInstanceId===task.id));
-  const draft=state.drafts[task.id]||{};
-  evidenceSession={taskId:task.id,taskInstanceId:task.id,nodeId:task.nodeId,projectId:task.projectId,pavilionId:task.pavilionId,title:task.title,date:task.date,seconds:draft.seconds||saved?.focusSeconds||0,startedAt:0,media:[...(saved?.media||draft.media||[])],saved:!!saved,task};
+  const node=getDomainNode(task.nodeId),state=getDomainState(),saved=state.records.find(r=>r.projectId===task.projectId&&r.validated===true&&(r.id===task.recordId||r.taskInstanceId===task.id));
+  const draft=saved?{}:state.drafts[task.id]||{};
+  evidenceSession={taskId:task.id,taskInstanceId:task.id,nodeId:task.nodeId,projectId:task.projectId,pavilionId:task.pavilionId,title:task.title,date:task.date,seconds:saved?(saved.focusSeconds||0):(draft.seconds||0),startedAt:0,media:[...(saved?.media||draft.media||[])],saved:!!saved,task};
   window.currentActiveExecDeckCardId='exec-sync-'+task.id;
-  syncExecPopupHeaderMeta(task.nodeType,task.title,(PAVILION_META[task.pavilionId]?.name||'悬赏')+' ❯ '+(state.projects.find(p=>p.id===task.projectId)?.title||'亲子契约')+' ❯ '+task.title);
+  const projectTitle=saved?.sourceProjectSnapshot?.title||state.projects.find(p=>p.id===task.projectId)?.title;
+  const title=saved?.sourceSnapshot?.title||saved?.title||task.title;
+  syncExecPopupHeaderMeta(task.nodeType,title,(PAVILION_META[task.pavilionId]?.name||'悬赏')+' ❯ '+(projectTitle||'亲子契约')+' ❯ '+title);
   document.getElementById('exec-project-map-title').textContent=state.projects.find(p=>p.id===task.projectId)?.title||'亲子契约';
   document.getElementById('exec-project-map-summary').textContent='当前项目的真实节点与前置依赖';
   document.getElementById('btn-exec-popup-toggle-project').style.display=task.projectId?'inline-flex':'none';
@@ -14572,26 +14580,28 @@ function openDomainTask(key, earlySourceId = '') {
 }
 openExecCardPopupView=function(type,card){const id=card?.dataset.taskInstanceId||card?.dataset.taskId||type;return openDomainTask(id);};
 openExecutionWorkspace=openDomainTask;
+function manualGoalAcceptanceTask(node,today=domainDate()){
+  if(!node||node.isCheckinNode||!['goal','evaluate'].includes(node.nodeType))return null;
+  const state=getDomainState(),project=state.projects.find(p=>p.id===node.projectId);
+  if(!project)return null;
+  const task=scheduleDomain({...state,projects:[project],bounties:[]},today,node.id)
+    .find(item=>item.nodeId===node.id&&item.date===today);
+  return task?{...task,acceptance:true}:null;
+}
 function openGoalAcceptance(id){
   const node=getDomainNode(id);if(!node||!['goal','evaluate'].includes(node.nodeType))return false;
   const state=getDomainState(),proj=state.projects.find(p=>p.id===node.projectId);
-  if(!proj||proj.isArchived||proj.moduleRemoved||['archived','cancelled','paused','ended'].includes(proj.status)){showIslandToast('该项目当前已暂停、结束或归档，暂不可开展目标评估。');return false;}
-  saveExecutionDraft();const allNodeTasks=domainTasks().filter(t=>t.nodeId===node.id),completedTask=allNodeTasks.find(t=>t.status==='completed');
-  if(completedTask)return openDomainTask(completedTask.id);
-  const existingRec=state.records.find(r=>r.nodeId===node.id&&r.validated===true);
+  const today=domainDate(),task=manualGoalAcceptanceTask(node,today)||domainTasks().find(t=>t.nodeId===id&&t.projectId===node.projectId&&t.date===today);
+  if(task)return openResolvedDomainTask(task);
+  const existingRec=[...state.records].reverse().find(r=>r.projectId===node.projectId&&r.nodeId===id&&r.validated===true);
   if(existingRec){
-    const task={id:existingRec.taskInstanceId||taskInstanceId(node.id,existingRec.scheduledDate||node.plannedDate||domainDate()),nodeId:node.id,projectId:node.projectId,pavilionId:node.pavilionId,nodeType:node.nodeType,date:existingRec.scheduledDate||node.plannedDate||domainDate(),title:node.title,status:'completed',recordId:existingRec.id};
-    switchMainSection('island');switchHomeGlobalView('exec');originalOpenExec('goal');
-    evidenceSession={taskId:task.id,taskInstanceId:task.id,nodeId:node.id,projectId:node.projectId,pavilionId:node.pavilionId,title:node.title,date:task.date,planningNode:freezeExecutionPlanning(node,existingRec),seconds:existingRec.focusSeconds||0,startedAt:0,media:[...(existingRec.media||[])],saved:true,task};
-    syncExecPopupHeaderMeta(node.nodeType,node.title,(proj.title||'')+' / '+node.title);renderDomainExecution(node,existingRec,{});return true;
+    return openResolvedDomainTask({...domainRecordTask(existingRec),nodeType:node.nodeType,historical:false});
   }
-  if(!requireExecutionDate({nodeId:node.id,date:node.plannedDate}))return false;
-  const scheduled=allNodeTasks.find(t=>t.status==='ready');if(scheduled&&node.nodeType==='evaluate')return openDomainTask(scheduled.id);
-  if(node.nodeType==='evaluate'&&allNodeTasks.some(t=>t.status==='blocked')){showIslandToast('请先完成至少一次前置日常践行打卡，再开展目标评估哦。');return false;}
-  const task={id:taskInstanceId(node.id,node.plannedDate||domainDate()),nodeId:node.id,projectId:node.projectId,pavilionId:node.pavilionId,nodeType:node.nodeType,date:node.plannedDate||domainDate(),title:node.title,status:'ready',acceptance:true},draft=state.drafts[task.id]||{};
-  switchMainSection('island');switchHomeGlobalView('exec');originalOpenExec('goal');
-  evidenceSession={taskId:task.id,taskInstanceId:task.id,nodeId:node.id,projectId:node.projectId,pavilionId:node.pavilionId,title:node.title,date:task.date,planningNode:freezeExecutionPlanning(node,null),seconds:draft.seconds||0,startedAt:0,media:[...(draft.media||[])],saved:false,task};
-  syncExecPopupHeaderMeta(node.nodeType,node.title,(proj.title||'')+' / '+node.title);renderDomainExecution(node,null,draft);return true;
+  if(!proj||proj.isArchived||proj.moduleRemoved||node.status==='archived'||['archived','cancelled','paused','ended'].includes(proj.status)){
+    showIslandToast('项目或卡片当前已暂停、结束或归档，暂不可评估。');return false;
+  }
+  if(requireExecutionDate({nodeId:id,date:node.plannedDate},today))showIslandToast('今天没有安排此项验收。若需提前评估，请从前序打卡卡片进入。');
+  return false;
 }
 function domainEvidenceLabel(type){return {none:'无需附件',text:'文字说明（至少15字）',photo:'照片原件',video:'视频原件',audio:'音频原件',drawing:'画图（保存原生画板）'}[type]||'照片或视频原件';}
 function renderProjectExecutionSummaryHtml(projectId,currentNode){
@@ -14734,10 +14744,9 @@ triggerGlobalCheckinClosedLoop=function(input){
   const earlySourceId=evidenceSession?.taskId===key?evidenceSession?.task.earlySourceId:'';
   const early=earlySourceId&&availableEarlyEvaluations(earlySourceId,submissionDate).find(task=>task.id===key);
   if(earlySourceId&&!early){showIslandToast('评估计划已变化，请重新选择。');return false;}
-  const allowEarlyEval=input?.acceptance&&['goal','evaluate'].includes(node?.nodeType)&&resolved?.status==='scheduled';
-  const task=early||(allowEarlyEval?{...resolved,status:'ready',acceptance:true}:(resolved||(input?.acceptance&&['goal','evaluate'].includes(node?.nodeType)?{id:key,nodeId:node.id,projectId:node.projectId,pavilionId:node.pavilionId,date:node.plannedDate||domainDate(),title:node.title,status:'ready',acceptance:true}:null)));
+  const manual=input?.acceptance&&manualGoalAcceptanceTask(node,submissionDate);
+  const task=early||(manual?.id===key?manual:resolved);
   if(!task)return false;
-  if(!early&&!resolved&&task.nodeId&&task.id!==taskInstanceId(task.nodeId,task.date)){showIslandToast('任务排期已变化，请返回计划重新打开。');return false;}
   if(task.projectId){
     const targetProj=state.projects.find(p=>p.id===task.projectId);
     if(!targetProj||targetProj.isArchived||targetProj.moduleRemoved||['archived','cancelled','paused','ended'].includes(targetProj.status)){
@@ -14745,8 +14754,8 @@ triggerGlobalCheckinClosedLoop=function(input){
       return false;
     }
   }
-  const existing=state.records.find(r=>r.validated===true&&(r.taskInstanceId===task.id||(task.nodeId&&domainRecordMatchesOccurrence(r,task.nodeId,task.date))));if(existing)return existing;
-  if(!requireExecutionDate(task,submissionDate)||!['ready','completed'].includes(task.status))return false;
+  const existing=state.records.find(r=>r.validated===true&&(r.id===task.recordId||r.projectId===task.projectId&&(r.taskInstanceId===task.id||(task.nodeId&&domainRecordMatchesOccurrence(r,task.nodeId,task.date)))));if(existing)return existing;
+  if(!requireExecutionDate(task,submissionDate)||task.status!=='ready')return false;
   if(task.bountyId){const b=state.bounties.find(x=>x.id===task.bountyId);if(!input.media?.some(m=>m.path&&['image','video'].includes(m.type))){showIslandToast('请先交一张照片或一段视频再提交哦');return false;}const merged=[...(b.evidence||[])];for(const m of input.media)if(!merged.some(old=>old.id===m.id))merged.push({...m});b.evidence=merged;b.evidencePath=merged[0].path;b.evidenceName=merged[0].name;b.evidenceUploaded=true;b.childReport=input.reflection||'';delete state.drafts[task.id];invalidateBountyVerification(b.id);domainEvent('bounty.evidence',b.id,'悬赏物证已交付，等待家长核验');renderBountyModalAndBillboard();showIslandToast('作品交好啦！请爸爸妈妈看看并写句鼓励吧。');return {id:domainId('submission'),...input,validated:false,pendingParentReview:true};}
   const source=getDomainNode(task.nodeId);if(!source)return false;
   const standard=evidenceSession?.taskId===task.id?(evidenceSession.planningNode||source):freezeExecutionPlanning(source,null);
@@ -14824,9 +14833,12 @@ showWeekTaskDetail=function(el){
   const row=taskForCalendar(task),modal=document.getElementById('task-detail-inspector-modal');
   for(const [id,value] of [['td-modal-title',task.title],['td-modal-pavilion-badge',row.pavilionBadge],['td-modal-instruction',row.instruction],['td-modal-evidence-content',row.evidence||'尚未提交'],['td-modal-reflection-content',row.reflection||'尚未提交'],['td-modal-time',row.time],['td-modal-duration',row.duration]]){const target=document.getElementById(id);if(target)target.textContent=value;}
   const expired=task.status!=='completed'&&!task.historical&&domainTaskExpired(task),actions=document.getElementById('td-modal-actions-right');
+  const record=task.recordId&&getDomainState().records.find(r=>r.id===task.recordId);
+  const evaluation=task.nodeType==='evaluate'&&record?.validated===true;
+  const unmet=evaluation&&(record.goalAchieved===false||record.outcome==='unmet');
   const pill=document.getElementById('td-modal-status-pill');if(pill){
-    pill.textContent=expired?'已过期 · 不可补卡':({completed:'✓ 已完成打卡',blocked:'待前置完成',scheduled:'未到计划日',attempted:'历史尝试',ready:'今日可执行'}[task.status]||'历史记录');
-    pill.style.background=task.status==='completed'?'#16a34a':expired?'#fff0df':'#fff5df';pill.style.color=task.status==='completed'?'#fff':expired?'#9a5326':'#805b2a';
+    pill.textContent=expired?'已过期 · 不可补卡':evaluation?(unmet?'已评估 · 未达成':'已评估 · 已达成'):({completed:'✓ 已完成打卡',blocked:'待前置完成',scheduled:'未到计划日',attempted:'历史尝试',ready:'今日可执行'}[task.status]||'历史记录');
+    pill.style.background=task.status==='completed'&&!unmet?'#16803c':expired||unmet?'#fff0df':'#fff5df';pill.style.color=task.status==='completed'&&!unmet?'#fff':expired||unmet?'#9a5326':'#805b2a';
   }
   actions.innerHTML=expired?'<button class="ui-btn primary" disabled title="计划日已结束，不能补卡">已过期 · 不可补卡</button>':'<button class="ui-btn primary" onclick="'+escapeIslandText('closeTaskDetailModal();openDomainTask('+JSON.stringify(task.id)+')')+'">'+(task.status==='completed'||task.historical?'查看执行原件':'前往同一任务执行')+'</button>';
   modal.style.display='flex';
@@ -14960,16 +14972,21 @@ updatePavilionBadges=function(){for(const [key,meta] of Object.entries(PAVILION_
 renderHomeSemesterGoalsBanner=function(){const list=document.getElementById('island-goal-cards-list');if(!list)return;const projects=getDomainState().projects.filter(p=>!p.isArchived&&!p.moduleRemoved);list.innerHTML=projects.map(p=>{const progress=computeProjectProgressAndStatus(p);return '<div class="island-goal-item-card" onclick="enterTertiaryWorkspace(\''+p.id+'\')"><div class="goal-card-top-row"><span class="goal-card-pav-tag">'+escapeIslandText(PAVILION_META[p.pavilion]?.name||p.pavilion)+'</span><span class="goal-card-pct-badge">'+progress.progress+'%</span></div><div class="goal-card-title">'+escapeIslandText(p.title)+'</div><div class="goal-card-desc-text">节点验收 '+progress.completedNodesCount+'/'+progress.totalNodesCount+'</div></div>';}).join('')||'<p>尚无规划项目，请进入场馆新建项目</p>';};
 const domainOriginalInspector=inspectMonthDate;
 inspectMonthDate=function(y,m,d){
-  domainOriginalInspector(y,m,d);const date=y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0'),tasks=domainCalendarTasks(getDomainState(),date);window.activeDomainInspectorDate=date;
+  domainOriginalInspector(y,m,d);const date=y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0'),state=getDomainState(),tasks=domainCalendarTasks(state,date);window.activeDomainInspectorDate=date;
+  const recordsById=new Map(state.records.map(record=>[record.id,record]));
   for(const [id,filter] of [['inspector-list-done',t=>t.status==='completed'],['inspector-list-overdue',t=>t.status==='overdue'],['inspector-list-pending',t=>!['completed','overdue'].includes(t.status)]]){
     const el=document.getElementById(id);if(el)el.innerHTML=tasks.filter(filter).map(t=>{
       const expired=t.status!=='completed'&&!t.historical&&domainTaskExpired(t);
-      return '<button class="ui-btn" data-task-instance-id="'+escapeIslandText(t.id)+'"'+(expired?' disabled title="计划日已结束，不能补卡"':' onclick="'+escapeIslandText('closeDayInspector();openDomainTask('+JSON.stringify(t.id)+')')+'"')+'>'+escapeIslandText(t.title)+' · '+escapeIslandText(expired?'已过期 · 不可补卡':{blocked:'先做前面的事',ready:'可以开始',scheduled:'还没到日子',completed:'已做好',overdue:'已过期',attempted:'留下过尝试'}[t.status]||'已记录')+'</button>';
+      const record=recordsById.get(t.recordId);
+      const label=t.nodeType==='evaluate'&&record?.validated===true
+        ? (record.goalAchieved===false||record.outcome==='unmet'?'已评估 · 未达成':'已评估 · 已达成')
+        : ({blocked:'先做前面的事',ready:'可以开始',scheduled:'还没到日子',completed:'已做好',overdue:'已过期',attempted:'留下过尝试'}[t.status]||'已记录');
+      return '<button class="ui-btn" data-task-instance-id="'+escapeIslandText(t.id)+'"'+(expired?' disabled title="计划日已结束，不能补卡"':' onclick="'+escapeIslandText('closeDayInspector();'+(record?'openDomainRecord('+JSON.stringify(record.id)+')':'openDomainTask('+JSON.stringify(t.id)+')'))+'"')+'>'+escapeIslandText(t.title)+' · '+escapeIslandText(expired?'已过期 · 不可补卡':label)+'</button>';
     }).join('')||'<p>暂无事项</p>';
   }
   document.getElementById('domain-actual-deliveries')?.remove();const list=document.createElement('section');list.id='domain-actual-deliveries';
-  const records=getDomainState().records.filter(r=>r.date===date&&r.validated===true);
-  list.innerHTML='<h4>本日实际交付 '+records.length+' 项</h4>'+records.map(r=>'<p>'+escapeIslandText(r.title)+' · 计划日 '+escapeIslandText(r.scheduledDate||r.date)+' · 实际日 '+r.date+'</p>').join('');document.getElementById('inspector-list-done')?.appendChild(list);
+  const records=state.records.filter(r=>r.date===date&&r.validated===true);
+  list.innerHTML='<h4>本日实际交付 '+records.length+' 项</h4>'+records.map(r=>'<p>'+escapeIslandText(r.title)+' · 计划日 '+escapeIslandText(domainRecordPlanDate(r))+' · 实际日 '+escapeIslandText(r.date)+' '+growthAction('查看记录','closeDayInspector();openDomainRecord('+JSON.stringify(r.id)+')',true)+'</p>').join('');document.getElementById('inspector-list-done')?.appendChild(list);
 };
 const domainOldMonth=renderMonthCalendar;
 renderMonthCalendar=function(){
@@ -15202,7 +15219,8 @@ function homeExecutionPanel(title,content,kind=''){
 }
 function homeExecutionCardHtml(task,node,project){
   const early=earlyEvaluationButton(node?.id,'card-graphic-pill home-early-eval');
-  const p=node?.cardPayload||{},meta=homeExecutionType(task.nodeType),state=getDomainState(),record=state.records.find(r=>r.id===task.recordId),blocked=task.status==='blocked',completed=task.status==='completed';
+  const meta=homeExecutionType(task.nodeType),state=getDomainState(),record=state.records.find(r=>r.id===task.recordId),blocked=task.status==='blocked',completed=task.status==='completed';
+  const p=(task.nodeType==='evaluate'||record?.sourceSnapshot?freezeExecutionPlanning(node,record):node)?.cardPayload||{};
   const evalUnmet=Boolean(completed&&task.nodeType==='evaluate'&&(record?.outcome==='unmet'||record?.goalAchieved===false));
   const evalMet=Boolean(completed&&task.nodeType==='evaluate'&&!evalUnmet);
   const action='event.stopPropagation();'+(task.nodeType==='bounty'&&task.bountyId?'selectDomainBounty('+JSON.stringify(task.bountyId)+');openBountyModal()':blocked?(isChildSimpleMode()?'openChildBlockedTask('+JSON.stringify(task.id)+')':'jumpToDomainSource('+JSON.stringify(task.projectId)+','+JSON.stringify(task.nodeId)+')'):'openDomainTask('+JSON.stringify(task.id)+')');
@@ -15217,12 +15235,12 @@ function homeExecutionCardHtml(task,node,project){
   }
   let body=description?'<p class="home-execution-description">'+escapeIslandText(description)+'</p>':'';
   if(task.nodeType==='goal'||task.nodeType==='evaluate'){
-    const linkedGoal=task.nodeType==='evaluate'&&typeof resolveEvaluateGoalSource==='function'?resolveEvaluateGoalSource(node):null;
-    const metrics=(p.metrics&&p.metrics.length)?p.metrics:(linkedGoal?.cardPayload?.metrics||[]);
-    const criteria=p.acceptanceCriteria||linkedGoal?.cardPayload?.acceptanceCriteria||'';
+    const metrics=p.metrics||[];
+    const criteria=p.acceptanceCriteria||'';
     body+=homeExecutionPanel(task.nodeType==='evaluate'?'🏁 待评估目标指标':'🎯 想做到什么','<div class="home-execution-columns"><span>指标名</span><span>目标标准</span></div>'+metrics.map(m=>'<div class="home-execution-metric"><span>'+escapeIslandText(m.name)+'</span><strong>'+escapeIslandText(m.targetValue)+'</strong></div>').join('')+(!metrics.length?'<p class="home-execution-muted">请在目标规划中设置验收指标</p>':''));
     if(criteria)body+=homeExecutionPanel('📋 验收标准','<p>'+escapeIslandText(criteria)+'</p>','is-dashed');
-    if(node?.plannedDate)body+='<div class="home-execution-deadline">📅 计划评估日 <strong>'+escapeIslandText(node.plannedDate)+'</strong></div>';
+    if(task.date)body+='<div class="home-execution-deadline">📅 '+(task.nodeType==='evaluate'?'计划评估日':'计划验收日')+' <strong>'+escapeIslandText(task.date)+'</strong></div>';
+    if(p.targetDeadline)body+='<div class="home-execution-deadline">⏳ 目标截止 <strong>'+escapeIslandText(String(p.targetDeadline).replace('T',' '))+'</strong></div>';
   }else if(task.nodeType==='drill'){
     if(Number(p.plannedMinutes||0)>0)body+='<div class="home-execution-focus"><span>⏱️ 计划专注时长</span><strong>'+Number(p.plannedMinutes||0)+' <small>分钟</small></strong></div>';
   }else if(task.nodeType==='habit'){
@@ -15503,6 +15521,7 @@ function executionPlanningHtml(node,bounty,extraHtml=''){
   const p=node?.cardPayload||{},items=[];
   if(p.metrics?.length)items.push('<p>目标指标</p><ul>'+p.metrics.map(m=>'<li>'+escapeIslandText(m.name)+'：'+escapeIslandText(m.targetValue)+'</li>').join('')+'</ul>');
   if(p.acceptanceCriteria)items.push('<p>验收标准：'+escapeIslandText(p.acceptanceCriteria)+'</p>');
+  if(p.targetDeadline)items.push('<p>目标截止：'+escapeIslandText(String(p.targetDeadline).replace('T',' '))+'</p>');
   if(p.checklist?.length)items.push('<p>规划清单</p><ul>'+p.checklist.map(c=>'<li>'+escapeIslandText(c.title)+(c.required!==false?'（必需）':'')+'</li>').join('')+'</ul>');
   if(p.improvementList?.length)items.push('<p>规划提升行动</p><ul>'+p.improvementList.map(c=>'<li>'+escapeIslandText(c.actionItem)+'</li>').join('')+'</ul>');
   if(p.customFieldsSchema?.length)items.push('<p>规划字段：'+p.customFieldsSchema.map(f=>escapeIslandText(f.label)+(f.required?'（必填）':'')).join('、')+'</p>');
@@ -16977,11 +16996,10 @@ function saveExecutionAttempt(){
   if(mediaJobs.has('execution:'+session.taskId)){showIslandToast('请等待附件保存。');return false;}
   const input=collectDomainExecution(),state=getDomainState(),source=getDomainNode(session.nodeId),standard=session.planningNode||source;
   if(!source||!standard||session.task.bountyId){showIslandToast('挑战交付请使用原来的提交入口。');return false;}
-  const project=state.projects.find(p=>p.id===source.projectId);
-  const directGoalAcceptance=Boolean(!session.task.earlySourceId&&session.task.acceptance&&['goal','evaluate'].includes(source.nodeType)&&project&&!project.isArchived&&!project.moduleRemoved&&!['archived','cancelled','paused','ended'].includes(project.status));
-  const tasks=domainTasks();
+  const manual=session.task.acceptance&&!session.task.earlySourceId&&manualGoalAcceptanceTask(source,submissionDate);
+  const currentTask=manual?.id===session.taskId?manual:resolveDomainTask(session.taskId);
   const early=session.task.earlySourceId&&availableEarlyEvaluations(session.task.earlySourceId,submissionDate).some(t=>t.id===session.taskId);
-  if(session.task.earlySourceId?!early:!directGoalAcceptance&&!tasks.some(t=>t.id===session.taskId&&t.status==='ready')){showIslandToast('计划已暂停或调整，请先回到计划。');return false;}
+  if(session.task.earlySourceId?!early:currentTask?.status!=='ready'){showIslandToast('计划已暂停或调整，请先回到计划。');return false;}
   const hasContent=input.reflection||input.media.length||input.focusSeconds>=1||Object.values(input.metricValues).some(v=>String(v).trim())||Object.values(input.checklistResults).some(Boolean)||Object.values(input.customFieldValues).some(v=>v!==''&&v!==undefined);
   if(!hasContent){showIslandToast('先留下一点实际尝试的内容。');return false;}
   const signature=JSON.stringify({...input,focusSeconds:Math.floor(input.focusSeconds)}),existing=state.records.find(r=>r.taskInstanceId===session.taskId&&r.outcome==='attempted'&&r.submissionSignature===signature);if(existing){showIslandToast('这次尝试已经记录。');return existing;}
@@ -18007,8 +18025,7 @@ function isPostSubmissionBountyReply(bounty, msg) {
   if (bounty.submittedMailId && msg.inReplyTo && msg.inReplyTo === bounty.submittedMailId) return true;
   const msgTs = Date.parse(msg.receivedAt || msg.createdAt || '');
   const subTs = Date.parse(bounty.submittedAt);
-  if (Number.isFinite(msgTs) && Number.isFinite(subTs) && msgTs < subTs - 1000) return false;
-  return true;
+  return Number.isFinite(msgTs) && Number.isFinite(subTs) && msgTs>=subTs;
 }
 function markBountyAchievedFromMail(messageId) {
   const state = getDomainState(), box = familyMailboxState(), msg = box.messages.find(m => m.id === messageId);
@@ -18026,8 +18043,8 @@ function markBountyAchievedFromMail(messageId) {
     return false;
   }
   const parsed = parseBountyDecisionFromMail(msg, bounty.reward);
-  if (parsed.decision === 'needs_work') {
-    showIslandToast('这封家长核验邮件判定为未达标，请点击「标记为未达标」。');
+  if (parsed.decision !== 'approved') {
+    showIslandToast(parsed.decision==='needs_work'?'这封家长核验邮件判定为未达标，请点击「标记为未达标」。':'这封来信还没有明确的核验结论。');
     return false;
   }
   bounty.status = 'achieved';
@@ -18061,11 +18078,11 @@ function markBountyUnmetFromMail(messageId) {
   if (!bounty) { showIslandToast('这封邮件未关联到具体的悬赏契约（缺少悬赏标识），为防误操作已拦截。'); return false; }
   if (bounty.status !== 'accepted') { showIslandToast('这条悬赏契约当前不在待家长核验状态。'); return false; }
   const parsed = parseBountyDecisionFromMail(msg, bounty.reward);
-  if (bounty.submittedAt && !isPostSubmissionBountyReply(bounty, msg)) {
-    showIslandToast('这封家长来信早于本次成果汇总提交时间，请等待家长对最新成果汇总的核验回复。');
+  if (!isPostSubmissionBountyReply(bounty, msg)) {
+    showIslandToast('请先提交成果汇总，再使用家长对本次提交的核验回复。');
     return false;
   }
-  if (!bounty.submittedAt && parsed.decision !== 'needs_work') {
+  if (parsed.decision !== 'needs_work') {
     showIslandToast('这封家长来信并非未达标核验结论。');
     return false;
   }
@@ -18350,8 +18367,8 @@ function renderBountyMailPanel() {
   if (!b) { panel.hidden = true; return; }
   panel.hidden = false;
   const msgs = (box.messages || []).filter(m => m.bountyId === b.id).sort((a, b2) => String(b2.createdAt || '').localeCompare(String(a.createdAt || '')));
-  const parentReplies = msgs.filter(m => m.direction === 'inbound' && !m.isNewBountyProposal && (!b.submittedAt || isPostSubmissionBountyReply(b, m)));
-  const latestReply = parentReplies[0] || null;
+  const parentReplies = msgs.filter(m => isPostSubmissionBountyReply(b, m));
+  const latestReply = parentReplies.find(m => parseBountyDecisionFromMail(m, b.reward).decision!=='undetermined') || null;
   const latestDecision = latestReply ? parseBountyDecisionFromMail(latestReply, b.reward) : null;
 
   let decisionCardHtml = '';
@@ -19510,11 +19527,15 @@ function openPrincipleFromReviewNode(nodeId,event){
 }
 
 // Source 1: Planning view module induction (called from Gantt/Project workspace)
+function principleEntryProject(entry){
+  const data=entry.data?.sourceSnapshot?.data||entry.data;
+  return data?.projectId||data?.sourceProjectId||'';
+}
 function openPrincipleModuleFlow(pavilionId='all',defaultStep='',filterProjectId=''){
   const preSelected=new Set();
   if(filterProjectId){
     for(const e of currentHistoryEntries()){
-      if((e.kind==='record'&&e.data?.projectId===filterProjectId)||(e.kind==='achievement'&&e.data?.sourceProjectId===filterProjectId)){
+      if(['record','achievement'].includes(e.kind)&&principleEntryProject(e)===filterProjectId){
         if(preSelected.size<20)preSelected.add(e.key);
       }
     }
@@ -19617,7 +19638,8 @@ function renderPrincipleModuleFlow(){
   const validPavIds=new Set(pavilions.map(p=>p.id));
   const moduleEntries=currentHistoryEntries().filter(e=>{
     const pav=e.data?.pavilionId||e.data?.projectType||e.topic;
-    return ['record','achievement','collection'].includes(e.kind)&&validPavIds.has(pav);
+    return ['record','achievement','collection'].includes(e.kind)&&validPavIds.has(pav)&&
+      (!s.filterProjectId||principleEntryProject(e)===s.filterProjectId);
   });
   tabs.innerHTML='<button type="button" class="modal-3d-btn parchment principle-filter-chip" aria-pressed="'+(s.pavilion==='all')+'" onclick="setPrincipleModuleTab(\'all\')">🧭 全部模块 <strong>'+moduleEntries.length+'</strong></button>'
     +pavilions.map(p=>{
@@ -20446,7 +20468,11 @@ renderAchieveSpecializedWorkspace=function(){
   if(!portfolioSession)simpleHallLegacyRender();
   if(simpleHall.view==='collection'){
     const legacy=simpleHallLegacyRender();
-    const template=document.createElement('template');template.innerHTML=legacy;const hall=template.content.querySelector('#portfolio-hall');hall.classList.add('simple-achievement-hall');hall.querySelector('.portfolio-hero').outerHTML=simpleHallHeader();hall.querySelector('.portfolio-views')?.remove();
+    const template=document.createElement('template');template.innerHTML=legacy;const hall=template.content.querySelector('#portfolio-hall');
+    const hero=hall.querySelector('.portfolio-hero');
+    const tabs=document.createElement('template');tabs.innerHTML=simpleHallHeader();
+    hero.before(tabs.content.querySelector('.simple-hall-tabs'));
+    hall.classList.add('simple-achievement-hall');
     const more=document.createElement('details');more.className='simple-hall-optional';more.innerHTML='<summary>筛选与整理（可选）</summary>';
     for(const selector of ['.portfolio-themes','.portfolio-date-filter','#portfolio-selection-tools']){const element=hall.querySelector(selector);if(element)more.appendChild(element);}
     hall.querySelector('#portfolio-results').before(more);return template.innerHTML;
@@ -20858,7 +20884,7 @@ function openChildBlockedTask(id){
   const task=domainTasks().find(item=>item.id===id),node=task&&getDomainNode(task.nodeId);if(!task)return false;
   const tasks=domainTasks(),dependencies=node?.dependencies||[];
   growthDialog('child-blocked-task','先做前面的事','<p>“'+escapeIslandText(task.title)+'”要等下面的事情完成后再做。</p>'+dependencies.map(id=>{
-    const previous=getDomainNode(id),ready=tasks.filter(item=>item.nodeId===id&&['ready','overdue'].includes(item.status)).sort((a,b)=>a.date.localeCompare(b.date))[0];
+    const previous=getDomainNode(id),ready=tasks.find(item=>item.nodeId===id&&item.projectId===task.projectId&&item.status==='ready');
     return '<article class="growth-story-card"><h3>'+escapeIslandText(previous?.title||'前面的安排需要确认')+'</h3>'+(ready?growthAction('去做这件事','closeGrowthDialog(\'child-blocked-task\');openDomainTask('+JSON.stringify(ready.id)+')',true):'<p>现在还不能开始，可以请大人一起看看安排。</p>')+'</article>';
   }).join('')+(dependencies.length?'':'<p>可以请大人一起看看计划安排。</p>'));return true;
 }
@@ -22254,6 +22280,8 @@ function removeCheckinDrawing(id){
   if (typeof requireExecutionDate === "function") (window as any).requireExecutionDate = requireExecutionDate;
   if (typeof refreshExecutionDateAccess === "function") (window as any).refreshExecutionDateAccess = refreshExecutionDateAccess;
   if (typeof openDomainTask === "function") (window as any).openDomainTask = openDomainTask;
+  if (typeof openResolvedDomainTask === "function") (window as any).openResolvedDomainTask = openResolvedDomainTask;
+  if (typeof manualGoalAcceptanceTask === "function") (window as any).manualGoalAcceptanceTask = manualGoalAcceptanceTask;
   if (typeof openGoalAcceptance === "function") (window as any).openGoalAcceptance = openGoalAcceptance;
   if (typeof domainEvidenceLabel === "function") (window as any).domainEvidenceLabel = domainEvidenceLabel;
   if (typeof renderProjectExecutionSummaryHtml === "function") (window as any).renderProjectExecutionSummaryHtml = renderProjectExecutionSummaryHtml;
@@ -22631,6 +22659,7 @@ function removeCheckinDrawing(id){
   if (typeof refreshPrincipleList === "function") (window as any).refreshPrincipleList = refreshPrincipleList;
   if (typeof openPrincipleClassicsGuide === "function") (window as any).openPrincipleClassicsGuide = openPrincipleClassicsGuide;
   if (typeof openPrincipleFromReviewNode === "function") (window as any).openPrincipleFromReviewNode = openPrincipleFromReviewNode;
+  if (typeof principleEntryProject === "function") (window as any).principleEntryProject = principleEntryProject;
   if (typeof openPrincipleModuleFlow === "function") (window as any).openPrincipleModuleFlow = openPrincipleModuleFlow;
   if (typeof adoptPrincipleProposalFromMail === "function") (window as any).adoptPrincipleProposalFromMail = adoptPrincipleProposalFromMail;
   if (typeof promotePersonalPrincipleToFormal === "function") (window as any).promotePersonalPrincipleToFormal = promotePersonalPrincipleToFormal;

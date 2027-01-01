@@ -745,8 +745,7 @@ function isPostSubmissionBountyReply(bounty, msg) {
   if (bounty.submittedMailId && msg.inReplyTo && msg.inReplyTo === bounty.submittedMailId) return true;
   const msgTs = Date.parse(msg.receivedAt || msg.createdAt || '');
   const subTs = Date.parse(bounty.submittedAt);
-  if (Number.isFinite(msgTs) && Number.isFinite(subTs) && msgTs < subTs - 1000) return false;
-  return true;
+  return Number.isFinite(msgTs) && Number.isFinite(subTs) && msgTs>=subTs;
 }
 function markBountyAchievedFromMail(messageId) {
   const state = getDomainState(), box = familyMailboxState(), msg = box.messages.find(m => m.id === messageId);
@@ -764,8 +763,8 @@ function markBountyAchievedFromMail(messageId) {
     return false;
   }
   const parsed = parseBountyDecisionFromMail(msg, bounty.reward);
-  if (parsed.decision === 'needs_work') {
-    showIslandToast('这封家长核验邮件判定为未达标，请点击「标记为未达标」。');
+  if (parsed.decision !== 'approved') {
+    showIslandToast(parsed.decision==='needs_work'?'这封家长核验邮件判定为未达标，请点击「标记为未达标」。':'这封来信还没有明确的核验结论。');
     return false;
   }
   bounty.status = 'achieved';
@@ -799,11 +798,11 @@ function markBountyUnmetFromMail(messageId) {
   if (!bounty) { showIslandToast('这封邮件未关联到具体的悬赏契约（缺少悬赏标识），为防误操作已拦截。'); return false; }
   if (bounty.status !== 'accepted') { showIslandToast('这条悬赏契约当前不在待家长核验状态。'); return false; }
   const parsed = parseBountyDecisionFromMail(msg, bounty.reward);
-  if (bounty.submittedAt && !isPostSubmissionBountyReply(bounty, msg)) {
-    showIslandToast('这封家长来信早于本次成果汇总提交时间，请等待家长对最新成果汇总的核验回复。');
+  if (!isPostSubmissionBountyReply(bounty, msg)) {
+    showIslandToast('请先提交成果汇总，再使用家长对本次提交的核验回复。');
     return false;
   }
-  if (!bounty.submittedAt && parsed.decision !== 'needs_work') {
+  if (parsed.decision !== 'needs_work') {
     showIslandToast('这封家长来信并非未达标核验结论。');
     return false;
   }
@@ -1088,8 +1087,8 @@ function renderBountyMailPanel() {
   if (!b) { panel.hidden = true; return; }
   panel.hidden = false;
   const msgs = (box.messages || []).filter(m => m.bountyId === b.id).sort((a, b2) => String(b2.createdAt || '').localeCompare(String(a.createdAt || '')));
-  const parentReplies = msgs.filter(m => m.direction === 'inbound' && !m.isNewBountyProposal && (!b.submittedAt || isPostSubmissionBountyReply(b, m)));
-  const latestReply = parentReplies[0] || null;
+  const parentReplies = msgs.filter(m => isPostSubmissionBountyReply(b, m));
+  const latestReply = parentReplies.find(m => parseBountyDecisionFromMail(m, b.reward).decision!=='undetermined') || null;
   const latestDecision = latestReply ? parseBountyDecisionFromMail(latestReply, b.reward) : null;
 
   let decisionCardHtml = '';

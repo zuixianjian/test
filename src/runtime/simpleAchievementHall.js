@@ -209,7 +209,11 @@ renderAchieveSpecializedWorkspace=function(){
   if(!portfolioSession)simpleHallLegacyRender();
   if(simpleHall.view==='collection'){
     const legacy=simpleHallLegacyRender();
-    const template=document.createElement('template');template.innerHTML=legacy;const hall=template.content.querySelector('#portfolio-hall');hall.classList.add('simple-achievement-hall');hall.querySelector('.portfolio-hero').outerHTML=simpleHallHeader();hall.querySelector('.portfolio-views')?.remove();
+    const template=document.createElement('template');template.innerHTML=legacy;const hall=template.content.querySelector('#portfolio-hall');
+    const hero=hall.querySelector('.portfolio-hero');
+    const tabs=document.createElement('template');tabs.innerHTML=simpleHallHeader();
+    hero.before(tabs.content.querySelector('.simple-hall-tabs'));
+    hall.classList.add('simple-achievement-hall');
     const more=document.createElement('details');more.className='simple-hall-optional';more.innerHTML='<summary>筛选与整理（可选）</summary>';
     for(const selector of ['.portfolio-themes','.portfolio-date-filter','#portfolio-selection-tools']){const element=hall.querySelector(selector);if(element)more.appendChild(element);}
     hall.querySelector('#portfolio-results').before(more);return template.innerHTML;

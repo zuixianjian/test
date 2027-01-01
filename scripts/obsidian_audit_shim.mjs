@@ -1,7 +1,7 @@
 // Minimal Obsidian host surface; product implementations remain the actual classes.
 export const auditShim = `
 export class Notice {constructor(message){(window.__auditNotices||=[]).push(message);console.log(message)}}
-export class TFile {constructor(path){this.path=path;this.name=path.split('/').at(-1);this.extension=this.name.split('.').at(-1);this.basename=this.name.slice(0,-this.extension.length-1);this.stat={};}} export class App {} export class Plugin {}
+export class TFile {constructor(path){this.path=path;this.name=path.split('/').at(-1);this.extension=this.name.split('.').at(-1);this.basename=this.name.slice(0,-this.extension.length-1);this.stat={};}} export class App {}
 export const Platform={isDesktop:true,isMobile:false,isPhone:false,isIosApp:false,isAndroidApp:false};
 export const getLanguage=()=>'zh';
 export const setIcon=()=>{};
@@ -14,6 +14,7 @@ export class Component {
  registerDomEvent(target,type,listener,options){target.addEventListener(type,listener,options);this.register(()=>target.removeEventListener(type,listener,options));}
  unload(){this.onunload?.();for(const fn of this.cleanup.splice(0).reverse())fn();}
 }
+export class Plugin extends Component { registerExtensions(){} registerMarkdownCodeBlockProcessor(){} }
 export class Modal {constructor(app){this.app=app;}}
 export class FuzzySuggestModal extends Modal {}
 export class MarkdownRenderChild extends Component {}

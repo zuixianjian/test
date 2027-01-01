@@ -304,6 +304,7 @@ export default async function({evaluate}){
     const unmetProp=liveState.growth.mailbox.messages.find(m=>m.remoteMessageId==='<parent-unmet-pub@mail>');
     const unmetBounty=window.adoptBountyProposalFromMail(unmetProp.id);
     window.acceptParentBounty();
+    unmetBounty.submittedAt=new Date().toISOString();
     mockInboxQueue.push({remoteMessageId:'<parent-unmet-verdict@mail>',from:'parent@test.local',to:'kid@test.local',senderName:'爸爸',subject:'Re: 悬赏成果汇总 [YI-BOUNTY:'+unmetBounty.id+']',text:'只坚持了两天，本次未达标，下次继续加油！',receivedAt:new Date(Date.now()+4000).toISOString()});
     await window.syncFamilyMailboxInbox({silent:true});
     const unmetVerdict=liveState.growth.mailbox.messages.find(m=>m.remoteMessageId==='<parent-unmet-verdict@mail>');

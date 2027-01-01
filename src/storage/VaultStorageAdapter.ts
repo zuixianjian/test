@@ -71,6 +71,14 @@ export class VaultStorageAdapter {
     // A parse/read failure is not an empty vault: never overwrite the damaged original.
     return JSON.parse(await this.app.vault.adapter.read(full));
   }
+  private async readLegacyProjection(path: string, hasPrimary: boolean): Promise<any> {
+    try { return await this.readJson(path); }
+    catch (error) {
+      if (!hasPrimary) throw error;
+      console.warn(`[YouthIsland] 旧投影读取失败，使用主档案：${path}`, error);
+      return undefined;
+    }
+  }
   private validDomainCommit(value: any): boolean {
     return value?.schemaVersion === 3 && Array.isArray(value.projects) && Array.isArray(value.records)
       && value.nodesByProject && typeof value.nodesByProject === "object" && !Array.isArray(value.nodesByProject)
@@ -179,31 +187,24 @@ export class VaultStorageAdapter {
           INQUIRY_POOL_STATE: "04_Classics_修身阁/01_Inquiry_Pool/inquiries.json"
         };
         for (const [key, path] of Object.entries(files)) {
-          const saved = await this.readJson(path);
+          if (primary?.stores && Object.prototype.hasOwnProperty.call(primary.stores, key)) continue;
+          const saved = await this.readLegacyProjection(path, Boolean(primary));
           if (key === "BOUNTY_STATE" && saved?.schemaVersion === 3 && Array.isArray(saved.items)) {
             restore("BOUNTY_STATE", saved.items.find((b: any) => b.id === saved.activeId) || null);
             win.DOMAIN_STATE = { ...(win.DOMAIN_STATE || {}), bounties: saved.items };
           } else restore(key, saved);
         }
-        const keys = new Set([...Object.keys(PAVILIONS), ...Object.keys(win.PAVILION_META || {}).filter(key => key.startsWith("custom-"))]);
-        const projects: any[] = [];
-        for (const key of keys) {
-          const list = await this.readJson(`${this.pavilionDir(key)}/projects.json`);
-          if (list !== undefined && !Array.isArray(list)) throw new Error("项目索引格式不正确");
-          for (const project of list || []) {
-            projects.push(project);
-            const data = await this.readJson(`${this.pavilionDir(key)}/02_Projects/nodes_${safeFileStem(project.id)}.json`);
-            if (data) win.PROJECT_CANVAS_STORE[project.id] = data;
-          }
-        }
-        restore("GANTT_PROJECTS", projects);
-        const settings = await this.readJson("00_Island_Core/island_settings.json");
+        restore("GANTT_PROJECTS", []);
+        win.PROJECT_CANVAS_STORE = {};
+        const settings = Object.prototype.hasOwnProperty.call(primary?.stores || {}, "USER_PROFILE_STATE")
+          ? undefined : await this.readLegacyProjection("00_Island_Core/island_settings.json", Boolean(primary));
         if (settings && typeof settings === "object") {
           if (!win.USER_PROFILE_STATE || typeof win.USER_PROFILE_STATE !== "object") win.USER_PROFILE_STATE = {};
           win.USER_PROFILE_STATE.settings = settings;
         }
         // Fresh vaults start without the prototype's sample inquiry and canvas.
-        if (!await this.app.vault.adapter.exists(this.resolvePath(files.USER_PROFILE_STATE))) {
+        if (!primary && !await this.app.vault.adapter.exists(this.resolvePath(files.USER_PROFILE_STATE)) &&
+            !await this.app.vault.adapter.exists(this.resolvePath(files.INQUIRY_POOL_STATE))) {
           restore("INQUIRY_POOL_STATE", []);
           win.PROJECT_CANVAS_STORE = {};
           win.currentTertiaryProjId = null;
@@ -223,35 +224,44 @@ export class VaultStorageAdapter {
         win.USER_PROFILE_STATE.checkinRecords = primary.records;
       }
       // Read legacy module JSON projections only if present in older vaults.
-      const topology = await this.readJson("00_Island_Core/island_topology.json");
-      if (topology && !primary?.stores) restore("PAVILION_META", topology);
+      if (snapshot && !Object.prototype.hasOwnProperty.call(primary?.stores || {}, "PAVILION_META")) {
+        const topology = await this.readLegacyProjection("00_Island_Core/island_topology.json", Boolean(primary));
+        if (topology) restore("PAVILION_META", topology);
+      }
       const keys = new Set([...Object.keys(PAVILIONS), ...Object.keys(win.PAVILION_META || {}).filter(key => key.startsWith("custom-")), ...(primary?.projects || []).map((p: any) => p.pavilion || p.moduleKey || "study")]);
       const loadedProjects: any[] = []; const seenProjectIds = new Set<string>(); let foundIndex = false;
       for (const key of keys as Set<string>) {
         let dir = this.pavilionDir(key);
-        let list = await this.readJson(`${dir}/projects.json`);
+        let list = await this.readLegacyProjection(`${dir}/projects.json`, Boolean(primary));
         if (list === undefined && this.legacyPavilionDir(key) !== dir) {
           dir = this.legacyPavilionDir(key);
-          list = await this.readJson(`${dir}/projects.json`);
+          list = await this.readLegacyProjection(`${dir}/projects.json`, Boolean(primary));
         }
         const primaryForKey = (primary?.projects || []).filter((p: any) => (p.pavilion || p.moduleKey || "study") === key);
-        if (list === undefined) { list = primaryForKey; }
-        else { foundIndex = true; if (!Array.isArray(list)) throw new Error("项目列表必须是数组"); }
-        const indexRevision = await this.readJson(`${dir}/projects.revision.json`);
-        if (primary && (!indexRevision || (indexRevision.storageRevision || 0) < (primary.storageRevision || 0))) list = primaryForKey;
-        else if (primary && list.some((p: any) => (p.storageRevision || 0) < (primary.storageRevision || 0))) list = primaryForKey;
+        const validProjects = Array.isArray(list) && list.every((p: any) => p && typeof p.id === "string" && p.id);
+        if (list !== undefined && !validProjects && !primary) throw new Error("项目列表必须是包含项目 ID 的数组");
+        const indexRevision = primary && validProjects ? await this.readLegacyProjection(`${dir}/projects.revision.json`, true) : undefined;
+        const minRevision = primary?.storageRevision || 0;
+        const readProjection = validProjects && (!primary || (indexRevision?.storageRevision >= minRevision &&
+          list.every((p: any) => p.storageRevision >= minRevision)));
+        if (readProjection) foundIndex = true;
+        else list = primaryForKey;
         for (const project of list) {
           if (project?.id && seenProjectIds.has(project.id)) continue;
           if (project?.id) seenProjectIds.add(project.id);
           loadedProjects.push(project);
-          const data = await this.readJson(`${dir}/02_Projects/nodes_${safeFileStem(project.id)}.json`);
-          if (data && (!primary || (data.storageRevision || 0) >= (primary.storageRevision || 0))) win.PROJECT_CANVAS_STORE[project.id] = data;
+          const data = await this.readLegacyProjection(`${dir}/02_Projects/nodes_${safeFileStem(project.id)}.json`, Boolean(primary));
+          if (data && !primary) win.PROJECT_CANVAS_STORE[project.id] = data;
+          else if (Array.isArray(data?.nodes) && (data.edges === undefined || Array.isArray(data.edges)) && data.storageRevision >= minRevision) {
+            const previous = win.PROJECT_CANVAS_STORE[project.id];
+            win.PROJECT_CANVAS_STORE[project.id] = { ...previous, ...data, edges: data.edges ?? previous?.edges ?? [] };
+          }
         }
       }
       if (foundIndex || primary) restore("GANTT_PROJECTS", loadedProjects);
       for (const [key, path] of Object.entries({ TREASURY_STATE: "05_Treasury_藏金屋/ledger.json", ACHIEVEMENT_STATE: "06_Achievements_成就馆/achievements.json", NOTE_STATE: "08_Daily_每日随记/journal.json", INQUIRY_POOL_STATE: "04_Classics_修身阁/01_Inquiry_Pool/inquiries.json" })) {
         if (primary?.stores && Object.prototype.hasOwnProperty.call(primary.stores, key)) continue;
-        const saved = await this.readJson(path); if (saved !== undefined) restore(key, saved);
+        const saved = await this.readLegacyProjection(path, Boolean(primary)); if (saved !== undefined) restore(key, saved);
       }
       this.hydrated = true;
       this.hydratedRoot = this.effectiveRoot();

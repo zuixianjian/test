@@ -34,6 +34,7 @@ export function previewScheduleBatch(state,projectId,ids,request,today=domainDat
   if(!domainValidDate(request.fromDate)||request.fromDate<today)errors.push('生效日期必须是今天或以后');
   if(!['shift','fixed'].includes(request.mode)||request.mode==='shift'&&!Number.isInteger(Number(request.days)))errors.push('请选择有效的排期方式和整数天数');
   if(request.mode==='fixed'&&!domainValidDate(request.date))errors.push('请选择有效的新计划日期');
+  if(request.endDate&&!domainValidDate(request.endDate))errors.push('请选择有效的循环结束日期');
   if(request.frequency&&!['once','daily','weekly','weekdays'].includes(request.frequency))errors.push('频次无效');
   if(!ids.length)errors.push('请先选择节点');
   if(errors.length)return {changes,skipped,errors,fingerprint:scheduleBatchFingerprint(state,projectId,ids)};
@@ -62,8 +63,8 @@ export function previewScheduleBatch(state,projectId,ids,request,today=domainDat
       else if(request.mode==='shift')nextEnd=domainValidDate(currentEnd)?domainShift(currentEnd,Number(request.days)):domainShift(target,6);
       else nextEnd=domainValidDate(currentEnd)?currentEnd:domainShift(target,6);
     }
-    if(target<effectiveFrom){errors.push(node.title+'：新日期必须在生效日之后');continue;}
-    if(frequency!=='once'&&nextEnd<target){errors.push(node.title+'：新开始日期不能晚于循环结束日期（'+nextEnd+'）');continue;}
+    if(!domainValidDate(target)||target<effectiveFrom){errors.push(node.title+'：新日期必须有效，且不能早于生效日');continue;}
+    if(frequency!=='once'&&(!domainValidDate(nextEnd)||nextEnd<target)){errors.push(node.title+'：循环结束日期必须有效，且不能早于新开始日期');continue;}
     const baseEffective=domainValidDate(project.startDate)?project.startDate:(node.plannedDate||effectiveFrom);
     const base=node.scheduleVersions?.length?node.scheduleVersions:[{effectiveFrom:baseEffective,plannedDate:node.plannedDate,endDate:node.endDate||'',frequency:node.frequency}];
     const scheduleVersions=[...base.filter(v=>v.effectiveFrom<effectiveFrom),{effectiveFrom,plannedDate:target,endDate:nextEnd,frequency}].map(v=>({...v}));

@@ -8,7 +8,8 @@ function homeExecutionPanel(title,content,kind=''){
 }
 function homeExecutionCardHtml(task,node,project){
   const early=earlyEvaluationButton(node?.id,'card-graphic-pill home-early-eval');
-  const p=node?.cardPayload||{},meta=homeExecutionType(task.nodeType),state=getDomainState(),record=state.records.find(r=>r.id===task.recordId),blocked=task.status==='blocked',completed=task.status==='completed';
+  const meta=homeExecutionType(task.nodeType),state=getDomainState(),record=state.records.find(r=>r.id===task.recordId),blocked=task.status==='blocked',completed=task.status==='completed';
+  const p=(task.nodeType==='evaluate'||record?.sourceSnapshot?freezeExecutionPlanning(node,record):node)?.cardPayload||{};
   const evalUnmet=Boolean(completed&&task.nodeType==='evaluate'&&(record?.outcome==='unmet'||record?.goalAchieved===false));
   const evalMet=Boolean(completed&&task.nodeType==='evaluate'&&!evalUnmet);
   const action='event.stopPropagation();'+(task.nodeType==='bounty'&&task.bountyId?'selectDomainBounty('+JSON.stringify(task.bountyId)+');openBountyModal()':blocked?(isChildSimpleMode()?'openChildBlockedTask('+JSON.stringify(task.id)+')':'jumpToDomainSource('+JSON.stringify(task.projectId)+','+JSON.stringify(task.nodeId)+')'):'openDomainTask('+JSON.stringify(task.id)+')');
@@ -23,12 +24,12 @@ function homeExecutionCardHtml(task,node,project){
   }
   let body=description?'<p class="home-execution-description">'+escapeIslandText(description)+'</p>':'';
   if(task.nodeType==='goal'||task.nodeType==='evaluate'){
-    const linkedGoal=task.nodeType==='evaluate'&&typeof resolveEvaluateGoalSource==='function'?resolveEvaluateGoalSource(node):null;
-    const metrics=(p.metrics&&p.metrics.length)?p.metrics:(linkedGoal?.cardPayload?.metrics||[]);
-    const criteria=p.acceptanceCriteria||linkedGoal?.cardPayload?.acceptanceCriteria||'';
+    const metrics=p.metrics||[];
+    const criteria=p.acceptanceCriteria||'';
     body+=homeExecutionPanel(task.nodeType==='evaluate'?'🏁 待评估目标指标':'🎯 想做到什么','<div class="home-execution-columns"><span>指标名</span><span>目标标准</span></div>'+metrics.map(m=>'<div class="home-execution-metric"><span>'+escapeIslandText(m.name)+'</span><strong>'+escapeIslandText(m.targetValue)+'</strong></div>').join('')+(!metrics.length?'<p class="home-execution-muted">请在目标规划中设置验收指标</p>':''));
     if(criteria)body+=homeExecutionPanel('📋 验收标准','<p>'+escapeIslandText(criteria)+'</p>','is-dashed');
-    if(node?.plannedDate)body+='<div class="home-execution-deadline">📅 计划评估日 <strong>'+escapeIslandText(node.plannedDate)+'</strong></div>';
+    if(task.date)body+='<div class="home-execution-deadline">📅 '+(task.nodeType==='evaluate'?'计划评估日':'计划验收日')+' <strong>'+escapeIslandText(task.date)+'</strong></div>';
+    if(p.targetDeadline)body+='<div class="home-execution-deadline">⏳ 目标截止 <strong>'+escapeIslandText(String(p.targetDeadline).replace('T',' '))+'</strong></div>';
   }else if(task.nodeType==='drill'){
     if(Number(p.plannedMinutes||0)>0)body+='<div class="home-execution-focus"><span>⏱️ 计划专注时长</span><strong>'+Number(p.plannedMinutes||0)+' <small>分钟</small></strong></div>';
   }else if(task.nodeType==='habit'){

@@ -19,7 +19,7 @@ function openChildBlockedTask(id){
   const task=domainTasks().find(item=>item.id===id),node=task&&getDomainNode(task.nodeId);if(!task)return false;
   const tasks=domainTasks(),dependencies=node?.dependencies||[];
   growthDialog('child-blocked-task','先做前面的事','<p>“'+escapeIslandText(task.title)+'”要等下面的事情完成后再做。</p>'+dependencies.map(id=>{
-    const previous=getDomainNode(id),ready=tasks.filter(item=>item.nodeId===id&&['ready','overdue'].includes(item.status)).sort((a,b)=>a.date.localeCompare(b.date))[0];
+    const previous=getDomainNode(id),ready=tasks.find(item=>item.nodeId===id&&item.projectId===task.projectId&&item.status==='ready');
     return '<article class="growth-story-card"><h3>'+escapeIslandText(previous?.title||'前面的安排需要确认')+'</h3>'+(ready?growthAction('去做这件事','closeGrowthDialog(\'child-blocked-task\');openDomainTask('+JSON.stringify(ready.id)+')',true):'<p>现在还不能开始，可以请大人一起看看安排。</p>')+'</article>';
   }).join('')+(dependencies.length?'':'<p>可以请大人一起看看计划安排。</p>'));return true;
 }

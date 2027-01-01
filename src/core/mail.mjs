@@ -414,11 +414,13 @@ export function parseBountyDecisionFromMail(message, fallbackReward = '') {
   const combined = subject + '\n' + replyText;
   const rejected = action === 'reject' || /(?:未达标|未完成|未通过|暂未达标|还没达标|需要补做|继续加油再试)/.test(combined);
   const rewardMatch = replyText.match(/(?:^|[\n，,。；;])\s*(?:发放奖励|奖励|心愿奖励|心愿)\s*[:：]\s*([^\n]+)/);
+  const approved = action === 'approve' || Boolean(rewardMatch) ||
+    /(?:已达标|核验通过|验收通过|评估通过|符合验收标准|做得(?:太|真|很)?(?:棒|好)|完成得(?:太|真|很)?(?:棒|好))/.test(combined);
   const awardedReward = (rewardMatch && rewardMatch[1].trim()) || fallbackReward || '家长邮件确认的荣誉与陪伴奖励';
   return {
-    decision: rejected ? 'needs_work' : 'approved',
+    decision: rejected ? 'needs_work' : approved ? 'approved' : 'undetermined',
     awardedReward: awardedReward.slice(0, 120),
-    comment: replyText || subject || '家长已通过邮件确认完成并发放奖励'
+    comment: replyText || subject || ''
   };
 }
 
@@ -513,7 +515,7 @@ export function buildParentMailFormatGuide(cfg = {}) {
     '【2. 孩子项目结束后汇总发给您，请直接「回复」核验】',
     '孩子会在对应场馆完成项目规划与执行，结束后将项目执行记录与目标达成情况汇总发给您，请在原邮件上直接点「回复」（请保留原主题中的 [YI-BOUNTY:...] 标识）：',
     '',
-    '- 核验已达标：直接写鼓励寄语即可（如需指定或调整最终奖励，单起一行写「奖励：xxx」）；孩子端将标记为「✅ 已达标」，待您真实发放奖励后，孩子会再发一封「奖励已收到」邮件完成闭环：',
+    '- 核验已达标：请明确写「已达标」或「核验通过」，可以附上鼓励寄语。如需调整奖励，另起一行写「奖励：xxx」。真实发放奖励后，孩子会回信确认收到：',
     '  宝贝做得太棒啦！项目执行非常扎实，核验已达标！',
     '  奖励：周末全家去自然博物馆研学',
     '',

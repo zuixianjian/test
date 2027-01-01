@@ -147,6 +147,8 @@ const quotedApprovalBody = '已达标，奖励：周末去动物园\n\n---------
 const quotedDecision = parseBountyDecisionFromMail({ subject: 'Re: 悬赏成果汇报', body: quotedApprovalBody });
 assert.equal(quotedDecision.decision, 'approved');
 assert.equal(quotedDecision.awardedReward, '周末去动物园');
+assert.equal(parseBountyDecisionFromMail({subject:'Re: 悬赏成果汇报',body:'收到，晚上再看。'}).decision,'undetermined');
+assert.equal(parseBountyDecisionFromMail({subject:'Re: 悬赏成果汇报',body:'已读。\n\n------------------ 原始邮件 ------------------\n请回复已达标'}).decision,'undetermined');
 
 // 2f. Re: reply to existing 家风 thread must NOT create a duplicate principle proposal
 const replyState = { growth: { mailbox: normalizeMailbox({ threads: [{ id: 't-jf-1', subject: '家风：诚实守信', category: 'principle', status: 'open', unreadCount: 0 }], messages: [] }) } };

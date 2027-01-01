@@ -68,16 +68,21 @@ updatePavilionBadges=function(){for(const [key,meta] of Object.entries(PAVILION_
 renderHomeSemesterGoalsBanner=function(){const list=document.getElementById('island-goal-cards-list');if(!list)return;const projects=getDomainState().projects.filter(p=>!p.isArchived&&!p.moduleRemoved);list.innerHTML=projects.map(p=>{const progress=computeProjectProgressAndStatus(p);return '<div class="island-goal-item-card" onclick="enterTertiaryWorkspace(\''+p.id+'\')"><div class="goal-card-top-row"><span class="goal-card-pav-tag">'+escapeIslandText(PAVILION_META[p.pavilion]?.name||p.pavilion)+'</span><span class="goal-card-pct-badge">'+progress.progress+'%</span></div><div class="goal-card-title">'+escapeIslandText(p.title)+'</div><div class="goal-card-desc-text">节点验收 '+progress.completedNodesCount+'/'+progress.totalNodesCount+'</div></div>';}).join('')||'<p>尚无规划项目，请进入场馆新建项目</p>';};
 const domainOriginalInspector=inspectMonthDate;
 inspectMonthDate=function(y,m,d){
-  domainOriginalInspector(y,m,d);const date=y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0'),tasks=domainCalendarTasks(getDomainState(),date);window.activeDomainInspectorDate=date;
+  domainOriginalInspector(y,m,d);const date=y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0'),state=getDomainState(),tasks=domainCalendarTasks(state,date);window.activeDomainInspectorDate=date;
+  const recordsById=new Map(state.records.map(record=>[record.id,record]));
   for(const [id,filter] of [['inspector-list-done',t=>t.status==='completed'],['inspector-list-overdue',t=>t.status==='overdue'],['inspector-list-pending',t=>!['completed','overdue'].includes(t.status)]]){
     const el=document.getElementById(id);if(el)el.innerHTML=tasks.filter(filter).map(t=>{
       const expired=t.status!=='completed'&&!t.historical&&domainTaskExpired(t);
-      return '<button class="ui-btn" data-task-instance-id="'+escapeIslandText(t.id)+'"'+(expired?' disabled title="计划日已结束，不能补卡"':' onclick="'+escapeIslandText('closeDayInspector();openDomainTask('+JSON.stringify(t.id)+')')+'"')+'>'+escapeIslandText(t.title)+' · '+escapeIslandText(expired?'已过期 · 不可补卡':{blocked:'先做前面的事',ready:'可以开始',scheduled:'还没到日子',completed:'已做好',overdue:'已过期',attempted:'留下过尝试'}[t.status]||'已记录')+'</button>';
+      const record=recordsById.get(t.recordId);
+      const label=t.nodeType==='evaluate'&&record?.validated===true
+        ? (record.goalAchieved===false||record.outcome==='unmet'?'已评估 · 未达成':'已评估 · 已达成')
+        : ({blocked:'先做前面的事',ready:'可以开始',scheduled:'还没到日子',completed:'已做好',overdue:'已过期',attempted:'留下过尝试'}[t.status]||'已记录');
+      return '<button class="ui-btn" data-task-instance-id="'+escapeIslandText(t.id)+'"'+(expired?' disabled title="计划日已结束，不能补卡"':' onclick="'+escapeIslandText('closeDayInspector();'+(record?'openDomainRecord('+JSON.stringify(record.id)+')':'openDomainTask('+JSON.stringify(t.id)+')'))+'"')+'>'+escapeIslandText(t.title)+' · '+escapeIslandText(expired?'已过期 · 不可补卡':label)+'</button>';
     }).join('')||'<p>暂无事项</p>';
   }
   document.getElementById('domain-actual-deliveries')?.remove();const list=document.createElement('section');list.id='domain-actual-deliveries';
-  const records=getDomainState().records.filter(r=>r.date===date&&r.validated===true);
-  list.innerHTML='<h4>本日实际交付 '+records.length+' 项</h4>'+records.map(r=>'<p>'+escapeIslandText(r.title)+' · 计划日 '+escapeIslandText(r.scheduledDate||r.date)+' · 实际日 '+r.date+'</p>').join('');document.getElementById('inspector-list-done')?.appendChild(list);
+  const records=state.records.filter(r=>r.date===date&&r.validated===true);
+  list.innerHTML='<h4>本日实际交付 '+records.length+' 项</h4>'+records.map(r=>'<p>'+escapeIslandText(r.title)+' · 计划日 '+escapeIslandText(domainRecordPlanDate(r))+' · 实际日 '+escapeIslandText(r.date)+' '+growthAction('查看记录','closeDayInspector();openDomainRecord('+JSON.stringify(r.id)+')',true)+'</p>').join('');document.getElementById('inspector-list-done')?.appendChild(list);
 };
 const domainOldMonth=renderMonthCalendar;
 renderMonthCalendar=function(){

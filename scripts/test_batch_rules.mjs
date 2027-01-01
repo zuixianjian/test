@@ -15,6 +15,8 @@ const next={...daily,...preview.changes[0].after};assert.ok(occurrenceDates(next
 assert.equal(domainNode(next,p).scheduleVersions.length,2);
 assert.ok(previewScheduleBatch(state,'p',['daily'],{mode:'fixed',date:'2027-01-01',fromDate:today},today).errors.length);
 assert.ok(previewScheduleBatch(state,'p',['daily'],{mode:'shift',days:1,fromDate:'2026-11-30'},today).errors.length);
+assert.ok(previewScheduleBatch(state,'p',['daily'],{mode:'shift',days:999999999,fromDate:today},today).errors.length);
+assert.ok(previewScheduleBatch(state,'p',['daily'],{mode:'shift',days:1,fromDate:today,endDate:'2026-02-31'},today).errors.length);
 const parent=domainNode({id:'parent',nodeType:'habit',title:'每周前置',frequency:'weekly',plannedDate:'2026-12-02'},p),child=domainNode({id:'child',nodeType:'habit',title:'每周后续',frequency:'weekly',plannedDate:'2026-12-02',dependencies:['parent']},p);
 const deps={projects:[p],nodesByProject:{p:[parent,child]},records:[],bounties:[]};
 assert.ok(previewScheduleBatch(deps,'p',['parent'],{mode:'shift',days:1,fromDate:today},today).errors.some(e=>e.includes('每周后续')));
