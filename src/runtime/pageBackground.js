@@ -104,7 +104,7 @@ selectBgTarget=function(id){
   selectedBgTarget=wallpaperTargetName(id)?id:'all';
   syncBgEditor();
 };
-function setPageWallpaper(ids,page,pavilion){
+function setPageWallpaper(ids,page,pavilion,presentation=''){
   const resolved=resolvePageWallpaper(page,pavilion);
   for(const id of ids){
     const page=document.getElementById(id);if(!page)continue;
@@ -112,22 +112,32 @@ function setPageWallpaper(ids,page,pavilion){
     page.style.setProperty('--island-selected-wallpaper',resolved.css);
     page.dataset.islandWallpaper=resolved.key;
     page.dataset.islandWallpaperPath=resolved.path;
+    if(presentation&&(resolved.key==='custom-image'||resolved.key.startsWith('illustrated-')))page.dataset.wallpaperPresentation=presentation;
+    else delete page.dataset.wallpaperPresentation;
   }
 }
 function applyMindmapWallpaper(){
   const project=getDomainState().projects.find(p=>p.id===window.currentTertiaryProjId);
-  setPageWallpaper(['tertiary-workspace-view','tertiary-canvas-stage'],'mindmap',project?.pavilion);
+  setPageWallpaper(['tertiary-workspace-view'],'mindmap',project?.pavilion,'canvas-shell');
+  setPageWallpaper(['tertiary-canvas-stage'],'mindmap',project?.pavilion,'canvas');
 }
 applyPavilionWallpaper=function(){
   const target=currentWsPavilion||'study';
   const scene=Object.hasOwn(wallpaperPavilions,target)?target:'projects';
-  setPageWallpaper(['secondary-workspace-view','ws-specialized-container'],scene,target);
+  const projects=currentWsSubView==='gantt'||PAVILION_META[target]?.hasGantt;
   const timeline=document.getElementById('ws-gantt-main-container')?.dataset.projectView==='timeline';
-  setPageWallpaper(['ws-gantt-main-container'],timeline?'timeline':'projects',target);
+  const workbench=timeline?'timeline':'projects';
+  setPageWallpaper(['secondary-workspace-view'],projects?workbench:scene,target,projects?'projects-shell':'workspace-shell');
+  setPageWallpaper(['ws-specialized-container'],scene,target,'workspace');
+  setPageWallpaper(['ws-gantt-main-container'],workbench,target,'projects');
 };
 function applyHomeWallpaper(){
   const scene=currentGlobalView==='plan'?'planning':({day:'today',week:'week',month:'month'})[currentExecSubView]||'today';
-  setPageWallpaper(['island-canvas-stage'],scene);
+  const calendar=scene==='week'||scene==='month';
+  setPageWallpaper(['island-canvas-stage'],scene,undefined,calendar?'calendar':'canvas');
+  const stage=document.getElementById('island-canvas-stage');
+  const paper=calendar&&stage?.dataset.wallpaperPresentation==='calendar';
+  for(const view of ['week','month'])document.getElementById('exec-subview-'+view)?.classList.toggle('has-calendar-paper',paper);
 }
 applyIslandWallpaper=function(){
   const root=document.querySelector('.youth-island-obsidian-view-root');
@@ -136,7 +146,7 @@ applyIslandWallpaper=function(){
     root.style.setProperty('--island-fullscreen-board-wallpaper',board.key==='default-grid'?'':board.css);
   }
   applyHomeWallpaper();
-  setPageWallpaper(['gallery-stage-view'],'gallery');
+  setPageWallpaper(['gallery-stage-view'],'gallery',undefined,'gallery');
   applyPavilionWallpaper();applyMindmapWallpaper();
 };
 function saveWallpaperChoice(target,entry){

@@ -17,6 +17,7 @@ export default async function({evaluate,send,designMode}){
   await evaluate(`(()=>{const s=window.getIslandSettings();s.wallpapers={};s.bgGlobal=true;const state=window.getDomainState(),today=window.domainDate(),p={id:'background-project',pavilion:'study',title:'网格背景验证',category:'学业攻坚',startDate:today,endDate:today,completedDays:[]},node=window.domainNode({id:'background-node',nodeType:'drill',title:'执行背景验证',plannedMinutes:0,evidenceType:'none',description:'尺寸和对比度验证'},p);state.projects.push(p);state.nodesByProject[p.id]=[node];window.PROJECT_CANVAS_STORE[p.id]={nodes:[node],edges:[]};PAVILION_META['custom-background']={name:'自定义背景验证',cat:'custom-background',hasGantt:true,hasTertiary:true};window.restoreBusinessViews();})()`);
   const grid=selector=>evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(selector)}),s=getComputedStyle(e);return s.backgroundImage.includes('linear-gradient')&&s.backgroundImage.includes('90deg')&&!s.backgroundImage.includes('url(')&&s.backgroundSize.startsWith('16px 16px')&&s.backgroundColor==='rgb(247, 243, 232)';})()`);
   const solid=selector=>evaluate(`getComputedStyle(document.querySelector(${JSON.stringify(selector)})).backgroundImage==='none'`);
+  const paper=selector=>evaluate(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});return !!el?.getClientRects().length&&getComputedStyle(el).backgroundColor==='rgb(251, 247, 236)'&&getComputedStyle(el).backgroundImage==='none';})()`);
   for(const mode of ['day','week','month']){await evaluate(`window.switchMainSection('island');window.switchHomeGlobalView('exec');window.switchExecSubView('${mode}')`);check(await grid('#island-canvas-stage'),'unset '+mode+' execution page uses the default line grid');}
   await evaluate(`window.switchHomeGlobalView('plan')`);check(await grid('#island-canvas-stage'),'unset planning page uses the default line grid');
   for(const key of ['study','dojo','cognition','cultivation','treasury','tree','note','achieve','custom-background']){await evaluate(`window.enterSecondaryWorkspace('${key}','gantt')`);await pause();check(await grid('#secondary-workspace-view')&&await grid('#ws-specialized-container'),'unset '+key+' workspace falls back to the same grid');}
@@ -92,18 +93,29 @@ export default async function({evaluate,send,designMode}){
   for(const [mode,key] of [['day','today'],['week','week'],['month','month']]){
     await evaluate(`window.switchExecSubView('${mode}')`);
     check(await illustration('#island-canvas-stage',key),'the '+mode+' home view has its own image');
+    if(mode!=='day')check(await evaluate(`getComputedStyle(document.getElementById('exec-subview-${mode}'),'::before').backgroundColor==='rgb(251, 247, 236)'`),
+      'the '+mode+' content and grid share one opaque paper surface');
   }
   check(await readable('.child-home-hint')&&await readable('#exec-carousel-dots .pagination-dot-pill.active .dot-text','#exec-carousel-dots .pagination-dot-pill.active'),'home hint and active pagination label have solid backing and at least 4.5:1 contrast');
   check(await readable('.week-col-empty','.week-board-col:not(.today)')&&await readable('.month-day-cell.other-month .month-date-num','.month-day-cell.other-month'),'week empty labels and out-of-month dates clear 4.5:1 contrast');
   for(const key of ['study','dojo','cognition','cultivation','treasury','tree','note','achieve']){
     await evaluate(`window.enterSecondaryWorkspace('${key}','gantt')`);
-    check(await illustration('#secondary-workspace-view',key),'the '+key+' workspace has its own scene');
+    await pause();
+    const projectPavilion=['study','dojo','cognition','cultivation'].includes(key);
+    check(projectPavilion
+      ? await illustration('#secondary-workspace-view','projects')&&await paper('#ws-gantt-main-container')
+      : await illustration('#ws-specialized-container',key)&&await paper('#ws-specialized-container > :only-child'),
+      'the '+key+' workspace has a single illustrated surround and a continuous paper surface');
   }
   await evaluate(`window.enterSecondaryWorkspace('study','gantt')`);
-  check(await illustration('#ws-gantt-main-container','projects'),'project lists and schedules use the cartography workshop');
+  await pause();
+  const listPaper=await paper('#ws-gantt-body-wrapper')&&await paper('#gantt-table-col');
+  await evaluate(`window.setProjectWorkspaceView('timeline')`);
+  check(await illustration('#secondary-workspace-view','projects')&&listPaper&&await paper('#gantt-timeline-col'),'project list and timeline share the paper workspace, with illustration in the surrounding margin');
   check(await readable('.project-row-title p','.gantt-project-row')&&await readable('.project-row-status small','.gantt-project-row'),'project descriptions and status detail have solid backing and at least 4.5:1 contrast');
   await evaluate(`window.enterTertiaryWorkspace('background-project')`);
   check(await illustration('#tertiary-canvas-stage','mindmap'),'the mindmap uses a quieter illustrated backdrop');
+  check(await solid('#tertiary-workspace-view'),'the mind map displays its illustration once on the canvas');
   check(await readable('#background-node .node-card-status','#background-node')&&await readable('#background-node .node-card-subtitle','#background-node'),'mindmap card metadata remains readable over the wallpaper');
   await evaluate(`window.openDomainTask('background-node@'+window.domainDate())`);
   check(await solid('#exec-popup-task-view')&&await solid('#exec-popup-project-view'),'check-in and its associated project stay image-free with the illustration theme on');
@@ -209,7 +221,7 @@ export default async function({evaluate,send,designMode}){
   await evaluate(`window.switchHomeGlobalView('plan')`);
   check(await illustration('#island-canvas-stage','planning')&&await evaluate(`!getComputedStyle(document.getElementById('island-canvas-stage')).backgroundImage.includes('linear-gradient(')`),'planning shows its image in original colors without a wall-to-wall gradient');
   await evaluate(`window.enterSecondaryWorkspace('study','gantt');window.setProjectWorkspaceView('timeline')`);
-  check(await illustration('#secondary-workspace-view','study')&&await illustration('#ws-gantt-main-container','projects'),'the default set uses the study scene and the timeline scene despite the pavilion override');
+  check(await illustration('#secondary-workspace-view','projects')&&await paper('#ws-gantt-main-container'),'the default set shows the timeline scene around one paper workbench despite the pavilion override');
   await evaluate(`window.enterTertiaryWorkspace('background-project')`);
   check(await illustration('#tertiary-canvas-stage','mindmap'),'the default set applies the project mindmap scene');
   await evaluate(`window.openDomainTask('background-node@'+window.domainDate())`);

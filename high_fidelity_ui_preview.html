@@ -12548,20 +12548,99 @@ body.has-exec-fullscreen .a-my-island-work-minimap {
   --island-wallpaper-content-paper:#fffdf4;
   --island-wallpaper-ink:#45311f;
   --island-wallpaper-muted:#63513c;
+  --island-work-paper:#fbf7ec;
+  --island-work-divider:#e4d8bd;
 }
 .island-embedded-drawing.is-drawing-fullscreen .island-drawing-header {
-  background:var(--island-fullscreen-board-wallpaper,var(--island-wallpaper-content-paper))!important;
-}
-.island-embedded-drawing.is-drawing-fullscreen .island-drawing-header h2,
-.island-embedded-drawing.is-drawing-fullscreen .island-drawing-actions {
-  background:var(--island-wallpaper-content-paper);
+  background:var(--island-work-paper,#fbf7ec)!important;
+  border-bottom:1px solid var(--island-work-divider,#e4d8bd);
   color:var(--island-wallpaper-ink);
-  border-radius:9px;
-  padding:4px 8px;
+  position:relative;
+  isolation:isolate;
+}
+.island-embedded-drawing.is-drawing-fullscreen .island-drawing-header::before {
+  content:"";
+  position:absolute;
+  inset:0 0 auto;
+  height:4px;
+  z-index:-1;
+  pointer-events:none;
+  background:var(--island-fullscreen-board-wallpaper,transparent);
+}
+
+/* The illustration is the surround. Reading surfaces share one unbroken paper base. */
+.youth-island-plugin-root:is(body.youth-island-tablet-fullscreen *) :is(#secondary-workspace-view[data-wallpaper-presentation=workspace-shell],#tertiary-workspace-view[data-wallpaper-presentation=canvas-shell]),
+.youth-island-plugin-root:is(body) #ipad-wrapper:not(.in-frame-mode) :is(#secondary-workspace-view[data-wallpaper-presentation=workspace-shell],#tertiary-workspace-view[data-wallpaper-presentation=canvas-shell]) {
+  --island-active-wallpaper:#f7f3e8;
+}
+.youth-island-plugin-root:is(body.youth-island-tablet-fullscreen *) :is(#exec-subview-week,#exec-subview-month).has-calendar-paper,
+.youth-island-plugin-root:is(body) #ipad-wrapper:not(.in-frame-mode) :is(#exec-subview-week,#exec-subview-month).has-calendar-paper {
+  --island-calendar-paper:var(--island-work-paper);
+}
+:is(#exec-subview-week,#exec-subview-month).has-calendar-paper::before {
+  content:"";
+  position:absolute;
+  inset:10px 16px 16px;
+  border-radius:15px;
+  background:var(--island-calendar-paper,transparent);
+  pointer-events:none;
+  z-index:-1;
+}
+:is(#exec-subview-week,#exec-subview-month).has-calendar-paper {
+  isolation:isolate;
+  background:transparent!important;
+}
+.has-calendar-paper :is(.week-board-header,.month-board-header) {
+  border-radius:13px 13px 0 0;
+  box-shadow:none;
+}
+.has-calendar-paper .week-board-col.is-today { background:#fff3d8; }
+
+.youth-island-plugin-root:is(body.youth-island-tablet-fullscreen *) #ws-specialized-container[data-wallpaper-presentation=workspace],
+.youth-island-plugin-root:is(body) #ipad-wrapper:not(.in-frame-mode) #ws-specialized-container[data-wallpaper-presentation=workspace] {
+  --island-specialized-paper:var(--island-work-paper);
+}
+.youth-island-plugin-root:is(body.youth-island-tablet-fullscreen *) #ws-specialized-container[data-wallpaper-presentation=workspace] > :only-child,
+.youth-island-plugin-root:is(body) #ipad-wrapper:not(.in-frame-mode) #ws-specialized-container[data-wallpaper-presentation=workspace] > :only-child {
+  background:var(--island-specialized-paper);
+  border-radius:16px;
+  padding:clamp(8px,1.5vw,16px);
+}
+#ws-specialized-container[data-wallpaper-presentation=workspace] > :only-child:is(.portfolio-hall,.growth-journal,.principles-workspace) {
+  box-sizing:border-box;
+  width:100%;
+}
+#ws-specialized-container[data-wallpaper-presentation=workspace] .hall-month-heading :is(h2,span),
+#ws-specialized-container[data-wallpaper-presentation=workspace] .hall-date {
+  background:transparent;
+}
+.youth-island-plugin-root:is(body.youth-island-tablet-fullscreen *) #ws-gantt-main-container[data-wallpaper-presentation=projects],
+.youth-island-plugin-root:is(body) #ipad-wrapper:not(.in-frame-mode) #ws-gantt-main-container[data-wallpaper-presentation=projects] {
+  background:var(--island-work-paper)!important;
+  backdrop-filter:none;
+}
+#ws-gantt-main-container[data-wallpaper-presentation=projects] :is(.ws-gantt-body-wrapper,.gantt-table-col,.gantt-timeline-col) {
+  background-color:var(--island-work-paper);
+}
+
+.youth-island-plugin-root :is(#home-unified-topbar,#ws-unified-topbar,#tertiary-unified-topbar,#home-island-launcher,#gallery-stage-view .gallery-subnav) {
+  background-color:var(--island-wallpaper-content-paper)!important;
+}
+[data-wallpaper-presentation=canvas] .home-execution-card {
+  background-color:var(--island-wallpaper-content-paper)!important;
+}
+[data-wallpaper-presentation=canvas] :is(.pavilion-node .pavilion-card-body,.pavilion-card-label,.a-my-island-work-minimap) {
+  background-color:var(--island-wallpaper-content-paper);
+}
+.youth-island-plugin-root:is(body.youth-island-tablet-fullscreen *) #gallery-stage-view[data-wallpaper-presentation=gallery] .gallery-grid,
+.youth-island-plugin-root:is(body) #gallery-stage-view[data-wallpaper-presentation=gallery] .gallery-grid {
+  background:var(--island-work-paper);
+  border-radius:14px;
+  padding:clamp(8px,1.5vw,16px);
 }
 
 /* Keep text panels legible independently of the selected image or solid color. */
-#island-canvas-stage :is(#exec-subview-week,#exec-subview-month) { background:transparent!important; backdrop-filter:none!important; }
+#island-canvas-stage :is(#exec-subview-week,#exec-subview-month) { background-color:transparent!important; backdrop-filter:none!important; }
 #island-canvas-stage #island-execution-center:has(:is(#exec-subview-week,#exec-subview-month).active) #growth-home-actions { visibility:hidden; }
 #island-canvas-stage #month-calendar-grid { background:transparent; }
 #island-canvas-stage :is(.week-board-header,.month-board-header,.cal-weekday-header,.week-board-col:not(.today):not(.is-today),.week-col-header:not(.today-header)) {
@@ -12596,18 +12675,13 @@ body.has-exec-fullscreen .a-my-island-work-minimap {
 }
 #ws-gantt-main-container :is(.ws-gantt-toolbar,.ws-gantt-footer,.gantt-table-header,.gantt-project-row,.gantt-timeline-header-sticky,.project-list-empty) { background:var(--island-wallpaper-content-paper); color:var(--island-wallpaper-ink); }
 #ws-gantt-main-container :is(.project-row-title p,.project-row-dates,.project-row-status small,.gantt-footer-tips,.sq-no-plan) { color:var(--island-wallpaper-muted); }
-#ws-specialized-container :is(.growth-page-header,.simple-hall-summary,.simple-hall-optional) {
+#ws-specialized-container :is(.growth-page-header,.simple-hall-optional) {
   padding:10px 14px;
   border-radius:12px;
   background:var(--island-wallpaper-content-paper);
   color:var(--island-wallpaper-ink);
 }
-#ws-specialized-container :is(.growth-page-header p,.simple-hall-search label,.simple-hall-optional summary,.achievement-date,.achievement-origin-line,.simple-hall-media,.principle-chapter-empty) { color:var(--island-wallpaper-muted); }
-#ws-specialized-container .simple-hall-search label {
-  padding:8px 10px;
-  border-radius:10px;
-  background:var(--island-wallpaper-content-paper);
-}
+#ws-specialized-container :is(.growth-page-header p,.simple-hall-optional summary,.principle-chapter-empty) { color:var(--island-wallpaper-muted); }
 #tertiary-workspace-view .domain-node-card :is(.node-card-status,.node-card-subtitle,.node-card-empty,li>small:not(.is-derived)) { color:var(--island-wallpaper-muted); }
 #tertiary-workspace-view .domain-node-card :is(input,textarea)::placeholder { opacity:1; color:var(--island-wallpaper-muted); }
 
@@ -14098,7 +14172,7 @@ select.island-select-native { display:none!important; }
 </style>
 </head>
 <body>
-<div class="global-header product-contract-banner" data-product-contract="3">2.4.28 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
+<div class="global-header product-contract-banner" data-product-contract="3">2.4.29 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
   <!-- 顶部主控导航栏 (设备控制与主模态切换) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -33071,7 +33145,7 @@ selectBgTarget=function(id){
   selectedBgTarget=wallpaperTargetName(id)?id:'all';
   syncBgEditor();
 };
-function setPageWallpaper(ids,page,pavilion){
+function setPageWallpaper(ids,page,pavilion,presentation=''){
   const resolved=resolvePageWallpaper(page,pavilion);
   for(const id of ids){
     const page=document.getElementById(id);if(!page)continue;
@@ -33079,22 +33153,32 @@ function setPageWallpaper(ids,page,pavilion){
     page.style.setProperty('--island-selected-wallpaper',resolved.css);
     page.dataset.islandWallpaper=resolved.key;
     page.dataset.islandWallpaperPath=resolved.path;
+    if(presentation&&(resolved.key==='custom-image'||resolved.key.startsWith('illustrated-')))page.dataset.wallpaperPresentation=presentation;
+    else delete page.dataset.wallpaperPresentation;
   }
 }
 function applyMindmapWallpaper(){
   const project=getDomainState().projects.find(p=>p.id===window.currentTertiaryProjId);
-  setPageWallpaper(['tertiary-workspace-view','tertiary-canvas-stage'],'mindmap',project?.pavilion);
+  setPageWallpaper(['tertiary-workspace-view'],'mindmap',project?.pavilion,'canvas-shell');
+  setPageWallpaper(['tertiary-canvas-stage'],'mindmap',project?.pavilion,'canvas');
 }
 applyPavilionWallpaper=function(){
   const target=currentWsPavilion||'study';
   const scene=Object.hasOwn(wallpaperPavilions,target)?target:'projects';
-  setPageWallpaper(['secondary-workspace-view','ws-specialized-container'],scene,target);
+  const projects=currentWsSubView==='gantt'||PAVILION_META[target]?.hasGantt;
   const timeline=document.getElementById('ws-gantt-main-container')?.dataset.projectView==='timeline';
-  setPageWallpaper(['ws-gantt-main-container'],timeline?'timeline':'projects',target);
+  const workbench=timeline?'timeline':'projects';
+  setPageWallpaper(['secondary-workspace-view'],projects?workbench:scene,target,projects?'projects-shell':'workspace-shell');
+  setPageWallpaper(['ws-specialized-container'],scene,target,'workspace');
+  setPageWallpaper(['ws-gantt-main-container'],workbench,target,'projects');
 };
 function applyHomeWallpaper(){
   const scene=currentGlobalView==='plan'?'planning':({day:'today',week:'week',month:'month'})[currentExecSubView]||'today';
-  setPageWallpaper(['island-canvas-stage'],scene);
+  const calendar=scene==='week'||scene==='month';
+  setPageWallpaper(['island-canvas-stage'],scene,undefined,calendar?'calendar':'canvas');
+  const stage=document.getElementById('island-canvas-stage');
+  const paper=calendar&&stage?.dataset.wallpaperPresentation==='calendar';
+  for(const view of ['week','month'])document.getElementById('exec-subview-'+view)?.classList.toggle('has-calendar-paper',paper);
 }
 applyIslandWallpaper=function(){
   const root=document.querySelector('.youth-island-obsidian-view-root');
@@ -33103,7 +33187,7 @@ applyIslandWallpaper=function(){
     root.style.setProperty('--island-fullscreen-board-wallpaper',board.key==='default-grid'?'':board.css);
   }
   applyHomeWallpaper();
-  setPageWallpaper(['gallery-stage-view'],'gallery');
+  setPageWallpaper(['gallery-stage-view'],'gallery',undefined,'gallery');
   applyPavilionWallpaper();applyMindmapWallpaper();
 };
 function saveWallpaperChoice(target,entry){
