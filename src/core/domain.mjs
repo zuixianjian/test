@@ -262,7 +262,7 @@ export function scheduleDomain(state,today=domainDate(),manualNodeId=null) {
     const record=records.find(r=>r.bountyId===bounty.id&&r.validated===true);
     if(bounty.status==='redeemed'&&!record)continue;
     const occurrence=bounty.acceptedDate||bounty.createdDate||today;
-    const date=bounty.status==='redeemed'?(bounty.verifiedDate||occurrence):(bounty.endDate||occurrence);
+    const date=bounty.status==='redeemed'?(record?.date||bounty.verifiedDate||occurrence):(bounty.endDate||occurrence);
     result.push({id:'bounty-'+bounty.id+'@'+occurrence,nodeId:null,projectId:null,bountyId:bounty.id,pavilionId:bounty.pavilionId||'study',title:bounty.title,date,nodeType:'bounty',contract:true,recordId:record?.id||null,status:bounty.status==='redeemed'?'completed':bounty.endDate<today?'overdue':'ready'});
   }
   return result;

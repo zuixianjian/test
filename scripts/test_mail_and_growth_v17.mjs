@@ -65,7 +65,7 @@ assert.equal(parsed.title, '连续7天自己整理书包');
 assert.equal(parsed.reward, '去海洋馆');
 assert.equal(parsed.days, 7);
 
-const approved = parseBountyDecisionFromMail({ body: '做得太棒了！\n奖励：周末去自然博物馆露营', subject: 'Re: 悬赏' }, '默认奖励');
+const approved = parseBountyDecisionFromMail({ body: '本次核验已达标。做得太棒了！\n奖励：周末去自然博物馆露营', subject: 'Re: 悬赏' }, '默认奖励');
 assert.equal(approved.decision, 'approved');
 assert.equal(approved.awardedReward, '周末去自然博物馆露营');
 const rejected = parseBountyDecisionFromMail({ body: '还有两天没拍照，暂未达标，再加油一下！', subject: 'Re: 悬赏' }, '默认奖励');
@@ -150,6 +150,10 @@ assert.equal(quotedDecision.awardedReward, '周末去动物园');
 assert.equal(parseBountyDecisionFromMail({subject:'Re: 悬赏成果汇报',body:'收到，晚上再看。'}).decision,'undetermined');
 assert.equal(parseBountyDecisionFromMail({subject:'Re: 悬赏成果汇报',body:'已读。\n\n------------------ 原始邮件 ------------------\n请回复已达标'}).decision,'undetermined');
 assert.equal(parseBountyDecisionFromMail({subject:'Re: 核验已达标',body:'> 核验已达标'}).decision,'undetermined');
+assert.equal(parseBountyDecisionFromMail({subject:'Re: 悬赏核验',body:'做得很好，今晚再核验。\n奖励：等核验后再确定'}).decision,'undetermined');
+assert.equal(parseBountyDecisionFromMail({subject:'Re: 悬赏核验',body:'等我核验后再回复：已达标'}).decision,'undetermined');
+assert.equal(parseBountyDecisionFromMail({subject:'Re: 悬赏核验',body:'收到',action:'approve'}).decision,'undetermined');
+assert.equal(parseBountyDecisionFromMail({subject:'Re: 悬赏核验',body:'核验结果：未达标'}).decision,'needs_work');
 
 const threadsState={};
 const first=composeMailMessage(threadsState,{subject:'相同主题',body:'第一份',category:'principle'});

@@ -451,7 +451,7 @@ function normalizeMailbox(value = {}) {
           th.category = "bounty";
       } else if (hasLinkedBounty || isReply) {
         m.isNewBountyProposal = false;
-        if (!m.bountyId && (tags.bountyId || th?.bountyId))
+        if (!m.bountyId && !m.replyLinked && (tags.bountyId || th?.bountyId))
           m.bountyId = tags.bountyId || th.bountyId;
       }
       if (tags.isPrincipleProposal && !tags.principleId && !hasLinkedBounty && !isReply && !inAdoptedPrincipleThread) {
@@ -469,6 +469,7 @@ function normalizeMailbox(value = {}) {
     threads,
     messages,
     lastFetchedAt: String(raw.lastFetchedAt || ""),
+    lastSyncAccount: String(raw.lastSyncAccount || ""),
     lastSyncError: String(raw.lastSyncError || ""),
     ...raw.localConfig ? { localConfig: raw.localConfig } : {}
   };
@@ -1399,27 +1400,37 @@ var MailRelayClient = class {
     const fetchedAt = (/* @__PURE__ */ new Date()).toISOString();
     try {
       const cfg = this.getPublicConfig();
-      const params = new URLSearchParams();
+      const params = new URLSearchParams({ paged: "1" });
       if (since)
         params.set("since", since);
       if (cfg.childEmail)
         params.set("to", cfg.childEmail);
       if (cfg.parentEmail)
         params.set("from", cfg.parentEmail);
-      const url = `${this.baseUrl()}/api/mail/inbox${params.toString() ? `?${params.toString()}` : ""}`;
-      const res = await (0, import_obsidian2.requestUrl)({ url, method: "GET", headers: this.headers(), throw: false });
-      if (res.status < 200 || res.status >= 300) {
-        return { ok: false, messages: [], fetchedAt, error: `\u62C9\u53D6\u6536\u4EF6\u7BB1\u5931\u8D25\uFF1AHTTP ${res.status}` };
-      }
-      const data = res.json || {};
-      if (data.ok !== true || !Array.isArray(data.messages)) {
-        return { ok: false, messages: [], fetchedAt, error: String(data.error || "\u4E2D\u7EE7\u8FD4\u56DE\u62C9\u53D6\u5931\u8D25") };
-      }
-      return {
-        ok: true,
-        messages: data.messages,
-        fetchedAt: typeof data.fetchedAt === "string" && Number.isFinite(Date.parse(data.fetchedAt)) ? data.fetchedAt : fetchedAt
-      };
+      const base = this.baseUrl(), headers = this.headers(), seenCursors = /* @__PURE__ */ new Set();
+      const messages = [];
+      let snapshot = "";
+      do {
+        const res = await (0, import_obsidian2.requestUrl)({ url: `${base}/api/mail/inbox?${params}`, method: "GET", headers, throw: false });
+        if (res.status < 200 || res.status >= 300) {
+          throw new Error(`\u62C9\u53D6\u6536\u4EF6\u7BB1\u5931\u8D25\uFF1AHTTP ${res.status}`);
+        }
+        const data = res.json || {};
+        if (data.ok !== true || !Array.isArray(data.messages))
+          throw new Error(String(data.error || "\u4E2D\u7EE7\u8FD4\u56DE\u62C9\u53D6\u5931\u8D25"));
+        messages.push(...data.messages);
+        if (!snapshot && typeof data.fetchedAt === "string" && Number.isFinite(Date.parse(data.fetchedAt)))
+          snapshot = data.fetchedAt;
+        if (!data.nextCursor)
+          break;
+        const cursor = data.nextCursor;
+        if (typeof cursor !== "string" || cursor.length > 120 || seenCursors.has(cursor) || seenCursors.size >= 2e3) {
+          throw new Error("\u6536\u4EF6\u7BB1\u7EED\u9875\u65E0\u6548\uFF0C\u672C\u6B21\u6536\u4FE1\u672A\u5B8C\u6210");
+        }
+        seenCursors.add(cursor);
+        params.set("cursor", cursor);
+      } while (true);
+      return { ok: true, messages, fetchedAt: snapshot || fetchedAt };
     } catch (error) {
       return {
         ok: false,
@@ -1429,13 +1440,29 @@ var MailRelayClient = class {
       };
     }
   }
+  async fetchInboxAttachment(attachment) {
+    const cfg = this.getPublicConfig();
+    const params = new URLSearchParams({
+      to: cfg.childEmail,
+      from: cfg.parentEmail,
+      uid: String(attachment.uid),
+      index: String(attachment.index),
+      validity: attachment.uidValidity
+    });
+    const url = `${this.baseUrl()}/api/mail/attachment?${params}`;
+    const res = await (0, import_obsidian2.requestUrl)({ url, method: "GET", headers: this.headers(), throw: false });
+    if (res.status < 200 || res.status >= 300) {
+      throw new Error(`\u8BFB\u53D6\u539F\u4EF6\u5931\u8D25\uFF08HTTP ${res.status}\uFF09\uFF0C\u8BF7\u91CD\u8BD5\u6216\u5728\u539F\u90AE\u4EF6\u4E2D\u67E5\u770B\u3002`);
+    }
+    return res.arrayBuffer;
+  }
 };
 
 // src/views/YouthIslandView.ts
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.27 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.28 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -18212,7 +18239,7 @@ function bootPrototypeRuntime() {
       if (bounty.status === "redeemed" && !record2)
         continue;
       const occurrence = bounty.acceptedDate || bounty.createdDate || today;
-      const date = bounty.status === "redeemed" ? bounty.verifiedDate || occurrence : bounty.endDate || occurrence;
+      const date = bounty.status === "redeemed" ? record2?.date || bounty.verifiedDate || occurrence : bounty.endDate || occurrence;
       result.push({ id: "bounty-" + bounty.id + "@" + occurrence, nodeId: null, projectId: null, bountyId: bounty.id, pavilionId: bounty.pavilionId || "study", title: bounty.title, date, nodeType: "bounty", contract: true, recordId: record2?.id || null, status: bounty.status === "redeemed" ? "completed" : bounty.endDate < today ? "overdue" : "ready" });
     }
     return result;
@@ -18781,7 +18808,7 @@ function bootPrototypeRuntime() {
             th.category = "bounty";
         } else if (hasLinkedBounty || isReply) {
           m.isNewBountyProposal = false;
-          if (!m.bountyId && (tags.bountyId || th?.bountyId))
+          if (!m.bountyId && !m.replyLinked && (tags.bountyId || th?.bountyId))
             m.bountyId = tags.bountyId || th.bountyId;
         }
         if (tags.isPrincipleProposal && !tags.principleId && !hasLinkedBounty && !isReply && !inAdoptedPrincipleThread) {
@@ -18799,6 +18826,7 @@ function bootPrototypeRuntime() {
       threads,
       messages,
       lastFetchedAt: String(raw.lastFetchedAt || ""),
+      lastSyncAccount: String(raw.lastSyncAccount || ""),
       lastSyncError: String(raw.lastSyncError || ""),
       ...raw.localConfig ? { localConfig: raw.localConfig } : {}
     };
@@ -18966,19 +18994,26 @@ function bootPrototypeRuntime() {
   function ingestRemoteInboxMessages(state, remoteMessages = [], at = (/* @__PURE__ */ new Date()).toISOString()) {
     const box = ensureMailboxOnState2(state);
     const added = [];
+    const byId = /* @__PURE__ */ new Map();
+    for (const message of box.messages) {
+      if (message.id)
+        byId.set(message.id, message);
+      if (message.remoteMessageId)
+        byId.set(message.remoteMessageId, message);
+    }
     for (const raw of Array.isArray(remoteMessages) ? remoteMessages : []) {
       if (!raw || typeof raw !== "object")
         continue;
       const remoteId = String(raw.remoteMessageId || raw.messageId || raw.id || "").trim();
       if (!remoteId)
         continue;
-      if (box.messages.some((m) => m.remoteMessageId === remoteId || m.id === remoteId))
+      if (byId.has(remoteId))
         continue;
       const rawSubject = String(raw.subject || "\u6765\u81EA\u5BB6\u957F\u7684\u6765\u4FE1").trim();
       const rawBody = String(raw.text || raw.body || "").trim();
       const tags = extractMailTags2(rawSubject, raw.metadata || {}, rawBody);
       const referenceIds = [raw.inReplyTo, ...Array.isArray(raw.references) ? raw.references.slice().reverse() : [raw.references]].flatMap((value) => String(value || "").trim().split(/\s+/)).filter(Boolean);
-      const parentMsg = referenceIds.map((id) => box.messages.find((m) => m.remoteMessageId === id || m.id === id)).find(Boolean);
+      const parentMsg = referenceIds.map((id) => byId.get(id)).find(Boolean);
       let thread = parentMsg ? box.threads.find((t2) => t2.id === parentMsg.threadId) : null;
       if (!parentMsg && tags.threadId) {
         thread = box.threads.find((t2) => t2.id === tags.threadId && (!tags.bountyId || t2.bountyId === tags.bountyId));
@@ -19021,6 +19056,7 @@ function bootPrototypeRuntime() {
         remoteMessageId: remoteId,
         threadId: thread.id,
         inReplyTo: String(raw.inReplyTo || ""),
+        replyLinked: Boolean(parentMsg),
         references: referenceIds,
         direction: "inbound",
         status: "received",
@@ -19046,10 +19082,13 @@ function bootPrototypeRuntime() {
         read: false,
         adoptedForBountyId: "",
         media: Array.isArray(raw.media) ? raw.media : [],
+        inboundAttachments: Array.isArray(raw.inboundAttachments) ? raw.inboundAttachments : [],
         sourceRefs: [],
         metadata: { ...raw.metadata, bountyId, threadId: thread.id }
       };
       box.messages.push(msg);
+      byId.set(remoteId, msg);
+      byId.set(msg.id, msg);
       thread.unreadCount = box.messages.filter((m) => m.threadId === thread.id && m.direction === "inbound" && !m.read).length;
       added.push(msg);
     }
@@ -19095,14 +19134,15 @@ function bootPrototypeRuntime() {
     };
   }
   function parseBountyDecisionFromMail(message, fallbackReward = "") {
-    const action = String(message?.action || message?.metadata?.action || "").toLowerCase();
     const fullText = String(message?.body || "").trim();
     const replyText = stripQuotedEmailReply(fullText);
     const subject = String(message?.displaySubject || message?.subject || "").trim();
-    const combined = /^\s*(?:Re|Fwd|Fw|回复|答复|转发)\s*[:：]/i.test(subject) || message?.inReplyTo ? replyText : subject + "\n" + replyText;
-    const rejected = action === "reject" || /(?:未达标|未完成|未通过|暂未达标|还没达标|需要补做|继续加油再试)/.test(combined);
+    const isReply = /^\s*(?:Re|Fwd|Fw|回复|答复|转发)\s*[:：]/i.test(subject) || message?.inReplyTo || message?.references?.length;
+    const action = (replyText.match(/^\s*\[YI-ACTION:(approve|reject)\]\s*$/im)?.[1] || !isReply && (message?.action || message?.metadata?.action) || "").toLowerCase();
+    const combined = isReply ? replyText : subject + "\n" + replyText;
+    const rejected = action === "reject" || /(?:^|[\n，,；;。！!])[ \t]*(?:(?:本次|这次|目前|暂时|还|尚)[ \t]*)?(?:(?:核验|验收|评估)(?:结果[ \t]*[:：])?)?[ \t]*(?:暂未|没|未|未能|没有)(?:达标|完成|通过)(?=$|[\s，,；;。！!])/m.test(combined);
     const rewardMatch = replyText.match(/(?:^|[\n，,。；;])\s*(?:发放奖励|奖励|心愿奖励|心愿)\s*[:：]\s*([^\n]+)/);
-    const approved = action === "approve" || Boolean(rewardMatch) || /(?:已达标|核验通过|验收通过|评估通过|符合验收标准|做得(?:太|真|很)?(?:棒|好)|完成得(?:太|真|很)?(?:棒|好))/.test(combined);
+    const approved = action === "approve" || /(?:^|[\n，,；;。！!])[ \t]*(?:(?:本次|这次)[ \t]*)?(?:(?:核验|验收|评估)(?:结果[ \t]*[:：])?[ \t]*已?通过|(?:(?:核验|验收|评估)(?:结果[ \t]*[:：])?)?[ \t]*已达标|符合验收标准)(?=$|[\s，,；;。！!])/m.test(combined);
     const awardedReward = rewardMatch && rewardMatch[1].trim() || fallbackReward || "\u5BB6\u957F\u90AE\u4EF6\u786E\u8BA4\u7684\u8363\u8A89\u4E0E\u966A\u4F34\u5956\u52B1";
     return {
       decision: rejected ? "needs_work" : approved ? "approved" : "undetermined",
@@ -27539,6 +27579,7 @@ function bootPrototypeRuntime() {
   };
   let familyMailDraft = null, familyMailUiState = { filter: "all", activeThreadId: "" }, familyMailPollTimer = null;
   const familyMailJobs = /* @__PURE__ */ new Set();
+  const familyMailAttachmentJobs = /* @__PURE__ */ new Map();
   let familyMailClosing = false, familyMailInboxJob = null;
   async function flushFamilyMailBeforeClose() {
     familyMailClosing = true;
@@ -27837,18 +27878,17 @@ function bootPrototypeRuntime() {
       refreshOpenMailViews();
       return { ok: false, added: 0 };
     }
-    let sinceParam = "";
-    if (options.silent && box.lastFetchedAt) {
-      const parsedTs = Date.parse(box.lastFetchedAt);
-      if (!Number.isNaN(parsedTs))
-        sinceParam = new Date(Math.min(Date.now(), parsedTs) - 864e5).toISOString();
-    }
+    const account = familyMailAccount(cfg);
+    const checkpoint = box.lastSyncAccount === account ? Date.parse(box.lastFetchedAt) : NaN;
+    const sinceParam = Number.isFinite(checkpoint) && (options.silent || checkpoint < Date.now() - 14 * 864e5) ? new Date(Math.min(Date.now(), checkpoint)).toISOString() : "";
     let res;
     try {
       res = await bridge.fetchInbox(sinceParam);
     } catch (error) {
       res = { ok: false, error: error?.message };
     }
+    if (account !== familyMailAccount(familyMailConfig()))
+      return { ok: false, added: 0 };
     if (!res?.ok || !Array.isArray(res.messages)) {
       familyMailboxState().lastSyncError = String(res?.error || "\u65E0\u6CD5\u8BFB\u53D6\u4E2D\u7EE7\u8FD4\u56DE\u7684\u6765\u4FE1\u5217\u8868");
       if (!options.silent)
@@ -27857,11 +27897,23 @@ function bootPrototypeRuntime() {
       refreshOpenMailViews();
       return { ok: false, added: 0 };
     }
-    if (cfg.childEmail !== familyMailConfig().childEmail || cfg.parentEmail !== familyMailConfig().parentEmail || cfg.relayBaseUrl !== familyMailConfig().relayBaseUrl)
-      return { ok: false, added: 0 };
     const parentEmail = String(cfg.parentEmail || "").trim().toLowerCase();
-    const received = res.messages.filter((m) => String(m?.from || "").trim().toLowerCase() === parentEmail);
+    const current = familyMailboxState();
+    const previous = new Map(current.messages.filter((m) => m.direction === "inbound" && m.remoteMessageId && normalizeFamilyMailAddress(m.from) === parentEmail).map((m) => [m.remoteMessageId, m]));
+    const received = res.messages.filter((m) => normalizeFamilyMailAddress(m?.from) === parentEmail).map((message) => {
+      const inboundAttachments = familyMailAttachmentList(message.attachments, account);
+      const saved = previous.get(String(message.remoteMessageId || message.messageId || message.id || "").trim());
+      if (saved && inboundAttachments.length) {
+        const known = new Map((saved.inboundAttachments || []).map((item) => [familyMailAttachmentKey(item), item]));
+        saved.inboundAttachments = inboundAttachments.map((item) => {
+          const match = known.get(familyMailAttachmentKey(item));
+          return match?.mediaId ? { ...item, mediaId: match.mediaId } : item;
+        });
+      }
+      return { ...message, inboundAttachments };
+    }).sort((first, second) => (Date.parse(first.receivedAt || "") || 0) - (Date.parse(second.receivedAt || "") || 0));
     const added = ingestRemoteInboxMessages(getDomainState(), received, res.fetchedAt || (/* @__PURE__ */ new Date()).toISOString());
+    familyMailboxState().lastSyncAccount = account;
     for (const msg of added) {
       domainEvent("mail.received", msg.id, "\u6536\u5230\u5BB6\u957F\u6765\u4FE1\u300A" + msg.displaySubject + "\u300B", { threadId: msg.threadId, bountyId: msg.bountyId || null });
     }
@@ -27875,6 +27927,85 @@ function bootPrototypeRuntime() {
     if (!options.silent)
       showIslandToast(added.length ? "\u{1F4E9} \u6536\u5230 " + added.length + " \u5C01\u5BB6\u957F\u65B0\u90AE\u4EF6\uFF01" : "\u5DF2\u68C0\u67E5\u6536\u4EF6\u7BB1\uFF0C\u6682\u65F6\u6CA1\u6709\u65B0\u90AE\u4EF6\u3002");
     return { ok: true, added: added.length };
+  }
+  function normalizeFamilyMailAddress(address) {
+    return String(address || "").trim().toLowerCase();
+  }
+  function familyMailAccount(cfg) {
+    return JSON.stringify([cfg.relayBaseUrl || "", normalizeFamilyMailAddress(cfg.childEmail), normalizeFamilyMailAddress(cfg.parentEmail)]);
+  }
+  function familyMailAttachmentKey(item) {
+    return [item.account, item.uidValidity, item.uid, item.index].join(":");
+  }
+  function familyMailAttachmentList(items, account) {
+    if (!Array.isArray(items))
+      return [];
+    return items.filter((item) => item && Number.isSafeInteger(item.uid) && item.uid > 0 && /^\d+$/.test(String(item.uidValidity)) && Number.isSafeInteger(item.index) && item.index >= 0 && Number.isSafeInteger(item.size) && item.size >= 0).map((item) => {
+      const mime = String(item.mime || "");
+      const available = item.available === true && /^(image|video|audio)\/[a-z0-9-]+$/.test(mime) && mime !== "image/svg+xml" && item.size > 0 && item.size <= 15 * 1024 * 1024;
+      return {
+        uid: item.uid,
+        uidValidity: String(item.uidValidity),
+        index: item.index,
+        size: item.size,
+        name: String(item.name || "\u672A\u547D\u540D\u9644\u4EF6").slice(0, 180),
+        mime,
+        account,
+        available,
+        reason: available ? "" : String(item.reason || "\u6B64\u9644\u4EF6\u8BF7\u5728\u539F\u90AE\u4EF6\u4E2D\u67E5\u770B").slice(0, 160)
+      };
+    });
+  }
+  function openFamilyMailAttachment(messageId, index) {
+    if (familyMailClosing)
+      return Promise.resolve(false);
+    const message = familyMailboxState().messages.find((item2) => item2.id === messageId && item2.direction === "inbound");
+    const item = message?.inboundAttachments?.[index];
+    if (!item?.available)
+      return Promise.resolve(false);
+    if (item.mediaId && message.media.some((media) => media.id === item.mediaId))
+      return Promise.resolve(openDomainMedia(item.mediaId));
+    const key = familyMailAttachmentKey(item);
+    if (familyMailAttachmentJobs.has(key))
+      return familyMailAttachmentJobs.get(key);
+    const job = saveFamilyMailAttachment(message, item);
+    familyMailAttachmentJobs.set(key, job);
+    familyMailJobs.add(job);
+    const done = () => {
+      familyMailAttachmentJobs.delete(key);
+      familyMailJobs.delete(job);
+    };
+    job.then(done, done);
+    return job;
+  }
+  async function saveFamilyMailAttachment(message, item) {
+    try {
+      const bridge = familyMailRelayBridge(), account = familyMailAccount(familyMailConfig());
+      if (account !== item.account || !bridge?.fetchInboxAttachment)
+        throw Error("\u8BF7\u4F7F\u7528\u6536\u53D6\u8FD9\u5C01\u90AE\u4EF6\u65F6\u7684\u4E2D\u7EE7\u548C\u4EB2\u5B50\u90AE\u7BB1\u914D\u7F6E\uFF0C\u6216\u5728\u539F\u90AE\u4EF6\u4E2D\u67E5\u770B\u9644\u4EF6\u3002");
+      const bytes = await bridge.fetchInboxAttachment(item);
+      if (account !== familyMailAccount(familyMailConfig()))
+        return false;
+      if (bytes?.byteLength !== item.size)
+        throw Error("\u9644\u4EF6\u539F\u4EF6\u5927\u5C0F\u4E0E\u90AE\u4EF6\u8BB0\u5F55\u4E0D\u4E00\u81F4\uFF0C\u8BF7\u91CD\u65B0\u6536\u53D6\u90AE\u4EF6\u540E\u518D\u5C1D\u8BD5\u3002");
+      const media = await persistDomainMedia(new File([bytes], item.name, { type: item.mime }));
+      message.media.push(media);
+      const linked = message.inboundAttachments.find((attachment) => familyMailAttachmentKey(attachment) === familyMailAttachmentKey(item));
+      if (linked)
+        linked.mediaId = media.id;
+      notifyIslandStateChanged();
+      refreshOpenMailViews();
+      return await openDomainMedia(media.id);
+    } catch (error) {
+      showIslandToast(error?.message || "\u90AE\u4EF6\u9644\u4EF6\u8BFB\u53D6\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5\u3002");
+      return false;
+    }
+  }
+  function familyMailAttachmentsHtml(message) {
+    const imported = new Set((message.inboundAttachments || []).map((item) => item.mediaId).filter(Boolean));
+    const local = (message.media || []).filter((item) => !imported.has(item.id)).map((item) => growthAction("\u{1F4CE} " + item.name, "openDomainMedia(" + JSON.stringify(item.id) + ")", true));
+    const remote = (message.inboundAttachments || []).map((item, index) => item.available ? growthAction("\u{1F4CE} " + item.name, "openFamilyMailAttachment(" + JSON.stringify(message.id) + "," + index + ")", true) : '<span class="growth-muted">' + escapeIslandText(item.name + " \xB7 " + item.reason) + "</span>");
+    return local.length || remote.length ? '<div class="mailbox-msg-media">' + [...local, ...remote].join("") + "</div>" : "";
   }
   function refreshOpenMailViews() {
     updateMailboxLauncherBadge();
@@ -28068,7 +28199,7 @@ function bootPrototypeRuntime() {
       markThreadRead(getDomainState(), active.id);
       updateMailboxLauncherBadge();
     }
-    const statusBanner = cfg.configured ? '<div class="mail-relay-pill is-ready">\u{1F7E2} \u81EA\u5EFA\u4E2D\u7EE7\u5DF2\u914D\u7F6E\uFF1A<strong>' + escapeIslandText(cfg.childEmail) + "</strong> \u21C4 <strong>" + escapeIslandText(cfg.parentEmail) + "</strong>" + (box.lastFetchedAt ? " \xB7 \u4E0A\u6B21\u6536\u4FE1 " + escapeIslandText(box.lastFetchedAt.slice(0, 16).replace("T", " ")) : "") + "</div>" : '<div class="mail-relay-pill is-warn">\u{1F7E1} \u5C1A\u672A\u914D\u7F6E\u81EA\u5EFA\u90AE\u4EF6\u4E2D\u7EE7\u670D\u52A1\u5668\uFF08\u70B9\u51FB\u53F3\u4FA7\u300C\u914D\u7F6E\u4E2D\u7EE7\u300D\u586B\u5199 URL / Token / \u53CC\u65B9\u90AE\u7BB1\u540E\u5373\u53EF\u771F\u5B9E\u6536\u53D1\uFF09</div>';
+    const statusBanner = cfg.configured ? '<div class="mail-relay-pill is-ready">\u{1F7E2} \u81EA\u5EFA\u4E2D\u7EE7\u5DF2\u914D\u7F6E\uFF1A<strong>' + escapeIslandText(cfg.childEmail) + "</strong> \u21C4 <strong>" + escapeIslandText(cfg.parentEmail) + "</strong>" + (box.lastFetchedAt && box.lastSyncAccount === familyMailAccount(cfg) ? " \xB7 \u4E0A\u6B21\u6536\u4FE1 " + escapeIslandText(formatLocalLedgerTime(box.lastFetchedAt)) : "") + "</div>" : '<div class="mail-relay-pill is-warn">\u{1F7E1} \u5C1A\u672A\u914D\u7F6E\u81EA\u5EFA\u90AE\u4EF6\u4E2D\u7EE7\u670D\u52A1\u5668\uFF08\u70B9\u51FB\u53F3\u4FA7\u300C\u914D\u7F6E\u4E2D\u7EE7\u300D\u586B\u5199 URL / Token / \u53CC\u65B9\u90AE\u7BB1\u540E\u5373\u53EF\u771F\u5B9E\u6536\u53D1\uFF09</div>';
     const tabs = [["all", "\u{1F4E5} \u5168\u90E8"], ["bounty", "\u2694\uFE0F \u60AC\u8D4F\u5F80\u6765"], ["principle", "\u{1F4DC} \u884C\u4E3A\u89C4\u8303\u4E0E\u5BB6\u98CE"], ["share", "\u{1F48C} \u6210\u957F\u5BB6\u4E66"]];
     const threadListHtml = threads.map((t2) => {
       const msgs = box.messages.filter((m) => m.threadId === t2.id), last = msgs[msgs.length - 1], cat = mailCategoryMeta[t2.category] || mailCategoryMeta.share;
@@ -28084,7 +28215,7 @@ function bootPrototypeRuntime() {
         const st = mailStatusMeta[m.status] || { icon: "\u2709\uFE0F", label: m.status };
         const canCreateBounty = isMailFromConfiguredParent(m) && m.isNewBountyProposal && !m.adoptedForBountyId;
         const canAdoptPrinciple = isMailFromConfiguredParent(m) && m.isPrincipleProposal && !m.adoptedForPrincipleId;
-        return '<article class="mailbox-msg-card is-' + escapeIslandText(m.direction) + '"><div class="mailbox-msg-head"><strong>' + (m.direction === "inbound" ? "\u{1F4E9} " + escapeIslandText(m.senderName || "\u5BB6\u957F") : "\u{1F4E4} " + escapeIslandText(m.senderName || "\u6211") + " \u2192 " + escapeIslandText(m.recipientName || "\u5BB6\u957F")) + '</strong><span class="mailbox-status-pill is-' + escapeIslandText(m.status) + '">' + st.icon + " " + escapeIslandText(st.label) + '</span></div><small class="growth-muted">' + escapeIslandText((m.date || "") + (m.remoteMessageId ? " \xB7 \u90AE\u4EF6ID " + m.remoteMessageId.slice(0, 24) : "")) + '</small><p class="mailbox-msg-body">' + escapeIslandText(m.body || "\uFF08\u8BED\u97F3/\u56FE\u7247\u6765\u4FE1\uFF09") + "</p>" + (m.errorMessage ? '<p class="batch-error">' + escapeIslandText(m.errorMessage) + "</p>" : "") + ((m.media || []).length ? '<div class="mailbox-msg-media">' + m.media.map((f) => growthAction("\u{1F4CE} " + f.name, "openDomainMedia(" + JSON.stringify(f.id) + ")", true)).join("") + "</div>" : "") + '<div class="mailbox-msg-actions">' + (["queued", "failed"].includes(m.status) ? growthAction("\u7F16\u8F91\u90AE\u4EF6", "editQueuedFamilyMail(" + JSON.stringify(m.id) + ")", true) : "") + (["queued", "failed"].includes(m.status) ? growthAction("\u{1F504} \u7ECF\u4E2D\u7EE7\u53D1\u9001 / \u91CD\u8BD5", "dispatchLocalMailMessage(" + JSON.stringify(m.id) + ")") : "") + (canCreateBounty ? growthAction("\u2694\uFE0F \u6536\u5230\u60AC\u8D4F\u6765\u4FE1 \xB7 \u751F\u6210\u5951\u7EA6\u5E76\u63ED\u699C", "adoptBountyProposalFromMail(" + JSON.stringify(m.id) + ")") : "") + (canAdoptPrinciple ? growthAction("\u{1F91D} \u540C\u610F\u89C4\u8303\u7EA6\u5B9A \xB7 \u6536\u8FDB\u8003\u5BDF\u671F", "adoptPrincipleProposalFromMail(" + JSON.stringify(m.id) + ")") : "") + "</div></article>";
+        return '<article class="mailbox-msg-card is-' + escapeIslandText(m.direction) + '"><div class="mailbox-msg-head"><strong>' + (m.direction === "inbound" ? "\u{1F4E9} " + escapeIslandText(m.senderName || "\u5BB6\u957F") : "\u{1F4E4} " + escapeIslandText(m.senderName || "\u6211") + " \u2192 " + escapeIslandText(m.recipientName || "\u5BB6\u957F")) + '</strong><span class="mailbox-status-pill is-' + escapeIslandText(m.status) + '">' + st.icon + " " + escapeIslandText(st.label) + '</span></div><small class="growth-muted">' + escapeIslandText((m.date || "") + (m.remoteMessageId ? " \xB7 \u90AE\u4EF6ID " + m.remoteMessageId.slice(0, 24) : "")) + '</small><p class="mailbox-msg-body">' + escapeIslandText(m.body || "\uFF08\u8BED\u97F3/\u56FE\u7247\u6765\u4FE1\uFF09") + "</p>" + (m.errorMessage ? '<p class="batch-error">' + escapeIslandText(m.errorMessage) + "</p>" : "") + familyMailAttachmentsHtml(m) + '<div class="mailbox-msg-actions">' + (["queued", "failed"].includes(m.status) ? growthAction("\u7F16\u8F91\u90AE\u4EF6", "editQueuedFamilyMail(" + JSON.stringify(m.id) + ")", true) : "") + (["queued", "failed"].includes(m.status) ? growthAction("\u{1F504} \u7ECF\u4E2D\u7EE7\u53D1\u9001 / \u91CD\u8BD5", "dispatchLocalMailMessage(" + JSON.stringify(m.id) + ")") : "") + (canCreateBounty ? growthAction("\u2694\uFE0F \u6536\u5230\u60AC\u8D4F\u6765\u4FE1 \xB7 \u751F\u6210\u5951\u7EA6\u5E76\u63ED\u699C", "adoptBountyProposalFromMail(" + JSON.stringify(m.id) + ")") : "") + (canAdoptPrinciple ? growthAction("\u{1F91D} \u540C\u610F\u89C4\u8303\u7EA6\u5B9A \xB7 \u6536\u8FDB\u8003\u5BDF\u671F", "adoptPrincipleProposalFromMail(" + JSON.stringify(m.id) + ")") : "") + "</div></article>";
       }).join("") + "</div>";
     }
     host.innerHTML = statusBanner + (box.lastSyncError ? '<p class="batch-error">\u6700\u8FD1\u6536\u4FE1\u63D0\u793A\uFF1A' + escapeIslandText(box.lastSyncError) + "</p>" : "") + '<div class="mailbox-toolbar">' + growthAction("\u270D\uFE0F \u5199\u4E00\u5C01\u4FE1", "openComposeFamilyMail()") + growthAction("\u{1F504} \u6536\u53D6\u5BB6\u957F\u90AE\u4EF6", "syncFamilyMailboxInbox()", true) + growthAction("\u{1F4D8} \u53D1\u4EA4\u4E92\u683C\u5F0F\u7ED9\u5BB6\u957F", "openParentMailFormatGuide()", true) + growthAction("\u2699\uFE0F \u914D\u7F6E\u4E2D\u7EE7\u90AE\u7BB1", "openFamilyMailSettings()", true) + '</div><div class="mailbox-filter-tabs">' + tabs.map(([k, l]) => '<button type="button" class="modal-3d-btn parchment" aria-pressed="' + (familyMailUiState.filter === k) + '" onclick="setFamilyMailFilter(' + escapeIslandText(JSON.stringify(k)) + ')">' + escapeIslandText(l) + "</button>").join("") + '</div><div class="mailbox-split"><aside class="mailbox-thread-list">' + threadListHtml + '</aside><section class="mailbox-detail-pane">' + detailHtml + "</section></div>";
@@ -28367,15 +28498,29 @@ function bootPrototypeRuntime() {
       return false;
     if (!isMailFromConfiguredParent(msg))
       return false;
-    if (!bounty.submittedAt)
+    const msgTs = Date.parse(msg.receivedAt || msg.createdAt || "");
+    const subTs = Date.parse(bounty.submittedAt || "");
+    if (!Number.isFinite(msgTs) || !Number.isFinite(subTs) || msgTs + 999 < subTs)
       return false;
-    if (bounty.submittedMailId && msg.inReplyTo)
-      return msg.inReplyTo === bounty.submittedMailId;
+    if (bounty.submittedMailId && msg.inReplyTo) {
+      if (String(msg.inReplyTo).trim().split(/\s+/).includes(bounty.submittedMailId))
+        return true;
+      const quoted = familyMailboxState().messages.find((m) => m.remoteMessageId === msg.inReplyTo);
+      if (!quoted || quoted.direction === "outbound")
+        return false;
+    }
     if (bounty.submittedMailId && msg.references?.length)
       return msg.references.includes(bounty.submittedMailId);
-    const msgTs = Date.parse(msg.receivedAt || msg.createdAt || "");
-    const subTs = Date.parse(bounty.submittedAt);
-    return Number.isFinite(msgTs) && Number.isFinite(subTs) && msgTs >= subTs;
+    return true;
+  }
+  function latestBountyMailDecision(bounty, messages) {
+    const relevant = messages.filter((message) => isPostSubmissionBountyReply(bounty, message)).reverse().sort((first, second) => Date.parse(second.receivedAt || second.createdAt) - Date.parse(first.receivedAt || first.createdAt));
+    for (const message of relevant) {
+      const decision = parseBountyDecisionFromMail(message, bounty.reward);
+      if (decision.decision !== "undetermined")
+        return { message, decision };
+    }
+    return null;
   }
   function markBountyAchievedFromMail(messageId) {
     const state = getDomainState(), box = familyMailboxState(), msg = box.messages.find((m) => m.id === messageId);
@@ -28400,6 +28545,10 @@ function bootPrototypeRuntime() {
       return false;
     }
     const parsed = parseBountyDecisionFromMail(msg, bounty.reward);
+    if (latestBountyMailDecision(bounty, box.messages)?.message.id !== msg.id && parsed.decision !== "undetermined") {
+      showIslandToast("\u5BB6\u957F\u5DF2\u6709\u66F4\u65B0\u7684\u6838\u9A8C\u7ED3\u8BBA\uFF0C\u8BF7\u8FD4\u56DE\u60AC\u8D4F\u5951\u7EA6\u67E5\u770B\u3002");
+      return false;
+    }
     if (parsed.decision !== "approved") {
       showIslandToast(parsed.decision === "needs_work" ? "\u8FD9\u5C01\u5BB6\u957F\u6838\u9A8C\u90AE\u4EF6\u5224\u5B9A\u4E3A\u672A\u8FBE\u6807\uFF0C\u8BF7\u70B9\u51FB\u300C\u6807\u8BB0\u4E3A\u672A\u8FBE\u6807\u300D\u3002" : "\u8FD9\u5C01\u6765\u4FE1\u8FD8\u6CA1\u6709\u660E\u786E\u7684\u6838\u9A8C\u7ED3\u8BBA\u3002");
       return false;
@@ -28445,6 +28594,10 @@ function bootPrototypeRuntime() {
     const parsed = parseBountyDecisionFromMail(msg, bounty.reward);
     if (!isPostSubmissionBountyReply(bounty, msg)) {
       showIslandToast("\u8BF7\u5148\u63D0\u4EA4\u6210\u679C\u6C47\u603B\uFF0C\u518D\u4F7F\u7528\u5BB6\u957F\u5BF9\u672C\u6B21\u63D0\u4EA4\u7684\u6838\u9A8C\u56DE\u590D\u3002");
+      return false;
+    }
+    if (latestBountyMailDecision(bounty, box.messages)?.message.id !== msg.id && parsed.decision !== "undetermined") {
+      showIslandToast("\u5BB6\u957F\u5DF2\u6709\u66F4\u65B0\u7684\u6838\u9A8C\u7ED3\u8BBA\uFF0C\u8BF7\u8FD4\u56DE\u60AC\u8D4F\u5951\u7EA6\u67E5\u770B\u3002");
       return false;
     }
     if (parsed.decision !== "needs_work") {
@@ -28504,13 +28657,14 @@ function bootPrototypeRuntime() {
     if (bounty.status === "redeemed" && bounty.rewardReceivedAt)
       return true;
     const now = sentMsg?.sentAt || (/* @__PURE__ */ new Date()).toISOString();
+    const redeemedDate = domainDate2(new Date(now));
     const rewardLabel = bounty.awardedReward || bounty.reward || "\u7EA6\u5B9A\u5956\u52B1";
     const report = bountyProjectExecutionReport(bounty);
     bounty.status = "redeemed";
     bounty.rewardReceivedAt = now;
     bounty.rewardReceiptMailId = sentMsg?.remoteMessageId || sentMsg?.id || "";
     bounty.verifiedAt = bounty.verifiedAt || now;
-    bounty.verifiedDate = domainDate2();
+    bounty.verifiedDate = bounty.verifiedDate || domainDate2(new Date(bounty.verifiedAt));
     const existingRec = (state.records || []).find((r) => r.bountyId === bounty.id && r.validated === true);
     let recId = existingRec?.id || "";
     if (!existingRec) {
@@ -28526,7 +28680,7 @@ function bootPrototypeRuntime() {
         bountyId: bounty.id,
         scheduledDate: bounty.endDate,
         completedAt: now,
-        date: bounty.verifiedDate,
+        date: redeemedDate,
         title: bounty.title,
         media: report.media,
         focusSeconds: 0,
@@ -28544,7 +28698,7 @@ function bootPrototypeRuntime() {
         sourceProjectId: bounty.linkedProjectId || "",
         title: "\u{1F381} " + rewardLabel + " \xB7 " + bounty.title,
         reward: rewardLabel,
-        date: domainDate2(),
+        date: redeemedDate,
         projectType: bounty.pavilionId || "cultivation",
         projectName: bounty.linkedProjectTitle || bounty.title,
         projectTypeLabel: PAVILION_META[bounty.pavilionId]?.name || bounty.pavilionLabel || "\u4FEE\u8EAB\u9601",
@@ -28731,9 +28885,9 @@ function bootPrototypeRuntime() {
     }
     panel.hidden = false;
     const msgs = (box.messages || []).filter((m) => m.bountyId === b.id).sort((a, b2) => String(b2.createdAt || "").localeCompare(String(a.createdAt || "")));
-    const parentReplies = msgs.filter((m) => isPostSubmissionBountyReply(b, m));
-    const latestReply = parentReplies.find((m) => parseBountyDecisionFromMail(m, b.reward).decision !== "undetermined") || null;
-    const latestDecision = latestReply ? parseBountyDecisionFromMail(latestReply, b.reward) : null;
+    const verdict = latestBountyMailDecision(b, msgs);
+    const latestReply = verdict?.message;
+    const latestDecision = verdict?.decision;
     let decisionCardHtml = "";
     if (b.status === "redeemed") {
       decisionCardHtml = '<div class="bounty-award-box is-claimed"><h4>\u{1F3C6} \u60AC\u8D4F\u5951\u7EA6\u5DF2\u5706\u6EE1\u5B8C\u7ED3 \xB7 \u5956\u52B1\u5DF2\u7B7E\u6536\u5E76\u6C89\u6DC0\u5230\u6210\u5C31\u9986</h4><p>\u771F\u5B9E\u6536\u5230\u5956\u52B1\uFF1A<strong>' + escapeIslandText(b.awardedReward || b.reward) + "</strong></p><p>\u5BB6\u957F\u6838\u9A8C\u5BC4\u8BED\uFF1A" + escapeIslandText(b.parentComment || "\u5DF2\u6838\u9A8C\u8FBE\u6807") + "</p>" + (b.rewardReceiptMailId ? '<small class="growth-muted">\u6536\u5956\u56DE\u4FE1\u51ED\u8BC1\uFF1A' + escapeIslandText(b.rewardReceiptMailId) + "</small>" : "") + '<div class="mailbox-toolbar" style="margin-top:8px;">' + growthAction("\u{1F3C6} \u53BB\u6210\u5C31\u9986\u770B\u770B\u8FD9\u4EFD\u8363\u8A89", "closeBountyModal();enterSecondaryWorkspace('achieve','specialized')") + "</div></div>";
@@ -35314,6 +35468,20 @@ function bootPrototypeRuntime() {
     window2.syncFamilyMailboxInbox = syncFamilyMailboxInbox;
   if (typeof fetchFamilyMailboxInbox === "function")
     window2.fetchFamilyMailboxInbox = fetchFamilyMailboxInbox;
+  if (typeof normalizeFamilyMailAddress === "function")
+    window2.normalizeFamilyMailAddress = normalizeFamilyMailAddress;
+  if (typeof familyMailAccount === "function")
+    window2.familyMailAccount = familyMailAccount;
+  if (typeof familyMailAttachmentKey === "function")
+    window2.familyMailAttachmentKey = familyMailAttachmentKey;
+  if (typeof familyMailAttachmentList === "function")
+    window2.familyMailAttachmentList = familyMailAttachmentList;
+  if (typeof openFamilyMailAttachment === "function")
+    window2.openFamilyMailAttachment = openFamilyMailAttachment;
+  if (typeof saveFamilyMailAttachment === "function")
+    window2.saveFamilyMailAttachment = saveFamilyMailAttachment;
+  if (typeof familyMailAttachmentsHtml === "function")
+    window2.familyMailAttachmentsHtml = familyMailAttachmentsHtml;
   if (typeof refreshOpenMailViews === "function")
     window2.refreshOpenMailViews = refreshOpenMailViews;
   if (typeof renderFamilyMailDraftMedia === "function")
@@ -35366,6 +35534,8 @@ function bootPrototypeRuntime() {
     window2.acceptBountyAndComposeMail = acceptBountyAndComposeMail;
   if (typeof isPostSubmissionBountyReply === "function")
     window2.isPostSubmissionBountyReply = isPostSubmissionBountyReply;
+  if (typeof latestBountyMailDecision === "function")
+    window2.latestBountyMailDecision = latestBountyMailDecision;
   if (typeof markBountyAchievedFromMail === "function")
     window2.markBountyAchievedFromMail = markBountyAchievedFromMail;
   if (typeof markBountyUnmetFromMail === "function")
@@ -61299,6 +61469,7 @@ var YouthGrowthIslandPlugin = class extends import_obsidian29.Plugin {
       saveOutbox: () => this.vaultStorage.syncRuntimeToVault(),
       send: (payload) => this.mailRelay.send(payload),
       fetchInbox: (since) => this.mailRelay.fetchInbox(since),
+      fetchInboxAttachment: (attachment) => this.mailRelay.fetchInboxAttachment(attachment),
       openSettings: () => {
         try {
           const setting = this.app.setting;

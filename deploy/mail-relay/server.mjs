@@ -5,8 +5,9 @@ import nodemailer from 'nodemailer';
 import { ImapFlow } from 'imapflow';
 import { simpleParser } from 'mailparser';
 import { createRelayOutbox } from './outbox.mjs';
+import { inboxWindow, nextInboxCursor, inboxCandidateUids, describeInboxAttachment } from './inbox.mjs';
 
-const SERVER_VERSION = '1.2.0';
+const SERVER_VERSION = '1.3.0';
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0';
 const RELAY_TOKEN = String(process.env.RELAY_TOKEN || '').trim();
@@ -159,57 +160,72 @@ app.post('/api/mail/send', async (req, res) => {
   }
 });
 
+function parentAllowed(address, query) {
+  const from = String(address || '').trim().toLowerCase();
+  const filter = String(query.from || '').trim().toLowerCase();
+  return Boolean(from&&(!filter||from===filter)&&(!ALLOWED_PARENT_EMAILS.length||ALLOWED_PARENT_EMAILS.includes(from)));
+}
+
+function validateInboxAccount(query) {
+  const to = String(query.to || '').trim().toLowerCase();
+  if (to&&to!==MAIL_USER.toLowerCase()) throw Object.assign(new Error('孩子邮箱与中继登录邮箱不一致'),{status:400});
+}
+
+function withInbox(task) {
+  return runSerializedInbox(async () => {
+    const client = new ImapFlow({
+      host: IMAP_HOST,
+      port: IMAP_PORT,
+      secure: IMAP_SECURE,
+      auth: {user:MAIL_USER,pass:MAIL_PASS},
+      logger: false,
+      connectionTimeout:15000,
+      greetingTimeout:15000,
+      socketTimeout:30000,
+      clientInfo: {name:'youth-island-mail-relay',version:SERVER_VERSION,vendor:'LifelongIslander'}
+    });
+    await client.connect();
+    try {
+      // Required by 163 / 126 / Yeah.net IMAP servers before opening INBOX.
+      if (typeof client.id === 'function') {
+        await client.id({name:'youth-island-mail-relay',version:SERVER_VERSION}).catch(()=>{});
+      }
+      const lock = await client.getMailboxLock('INBOX');
+      try {
+        return await task(client);
+      } finally {
+        lock.release();
+      }
+    } finally {
+      await client.logout().catch(()=>{});
+    }
+  });
+}
+
 app.get('/api/mail/inbox', async (req, res) => {
   try {
-    const toFilter = String(req.query.to || '').trim().toLowerCase();
-    if (toFilter && toFilter !== MAIL_USER.toLowerCase()) return res.status(400).json({ok:false,error:'孩子邮箱与中继登录邮箱不一致'});
-    const fetchedAt = new Date().toISOString();
-    const messages = await runSerializedInbox(async () => {
-      const client = new ImapFlow({
-        host: IMAP_HOST,
-        port: IMAP_PORT,
-        secure: IMAP_SECURE,
-        auth: { user: MAIL_USER, pass: MAIL_PASS },
-        logger: false,
-        clientInfo: {
-          name: 'youth-island-mail-relay',
-          version: SERVER_VERSION,
-          vendor: 'LifelongIslander'
-        }
-      });
-
-      const fromFilter = String(req.query.from || '').trim().toLowerCase();
-      const sinceRaw = String(req.query.since || '').trim();
-      const parsedSince = sinceRaw && !Number.isNaN(Date.parse(sinceRaw)) ? Date.parse(sinceRaw) : NaN;
-      // Guard against client clocks ahead of server time & allow generous 24h overlap (client deduplicates by remoteMessageId)
-      const nowMs = Date.now();
-      const sinceDate = Number.isFinite(parsedSince) && parsedSince <= nowMs + 300000
-        ? new Date(parsedSince)
-        : new Date(nowMs - INBOX_DEFAULT_DAYS * 86400000);
-      const imapSinceDate = new Date(sinceDate.getTime() - 86400000);
-
-      await client.connect();
-      try {
-        // Required by 163 / 126 / Yeah.net IMAP servers before opening INBOX
-        if (typeof client.id === 'function') {
-          await client.id({ name: 'youth-island-mail-relay', version: SERVER_VERSION }).catch(() => {});
-        }
-        const lock = await client.getMailboxLock('INBOX');
-        try {
-          const collected = [];
-          for await (const msg of client.fetch({ since: imapSinceDate }, { uid: true, envelope: true, internalDate: true, source: true })) {
+    validateInboxAccount(req.query);
+    const result = await withInbox(async client => {
+      const page = inboxWindow(req.query, client.mailbox.uidValidity, client.mailbox.uidNext, INBOX_DEFAULT_DAYS);
+      const query = {since:new Date(Math.max(0, page.since - 86400000))};
+      if (req.query.from) query.from = String(req.query.from).trim();
+      const uids = page.high ? await client.search(query,{uid:true}) : [];
+      const paged = req.query.paged === '1';
+      const candidates = paged ? inboxCandidateUids(uids || [],page,INBOX_MAX_MESSAGES)
+        : (uids || []).filter(uid=>uid<=page.high).sort((a,b)=>a-b).slice(-INBOX_MAX_MESSAGES);
+      const batch = candidates.slice(0,INBOX_MAX_MESSAGES);
+      const messages = [];
+      if (batch.length) {
+          for await (const msg of client.fetch(batch.join(','), {uid:true,internalDate:true,source:true}, {uid:true})) {
             const parsed = await simpleParser(msg.source);
             const fromEntry = parsed.from?.value?.[0] || {};
             const fromAddr = String(fromEntry.address || '').trim();
-            const fromLower = fromAddr.toLowerCase();
-            if (fromFilter && fromLower !== fromFilter) continue;
-            if (ALLOWED_PARENT_EMAILS.length && !ALLOWED_PARENT_EMAILS.includes(fromLower)) continue;
-
-            const arrivalDate = msg.internalDate || parsed.date || new Date();
-            if (arrivalDate.getTime() < imapSinceDate.getTime()) continue;
+            if (!parentAllowed(fromAddr,req.query)) continue;
+            const arrivalDate = msg.internalDate || parsed.date || new Date(page.fetchedAt);
+            if (arrivalDate.getTime() < page.since) continue;
 
             const bodyText = (parsed.text || '').trim() || stripHtml(parsed.html || '');
-            collected.push({
+            messages.push({
               remoteMessageId: parsed.messageId || `<imap-uid-${msg.uid}@${IMAP_HOST}>`,
               inReplyTo: String(parsed.inReplyTo || ''),
               references: parsed.references || [],
@@ -218,23 +234,46 @@ app.get('/api/mail/inbox', async (req, res) => {
               senderName: String(fromEntry.name || '家长').trim() || '家长',
               subject: String(parsed.subject || '').trim(),
               text: bodyText,
-              receivedAt: arrivalDate.toISOString()
+              receivedAt: arrivalDate.toISOString(),
+              attachments: (parsed.attachments || []).map((attachment,index)=>({
+                ...describeInboxAttachment(attachment,index),uid:msg.uid,uidValidity:page.validity
+              }))
             });
           }
-          collected.sort((a, b) => a.receivedAt.localeCompare(b.receivedAt));
-          return collected.slice(-INBOX_MAX_MESSAGES);
-        } finally {
-          lock.release();
-        }
-      } finally {
-        await client.logout().catch(() => {});
       }
+      const nextCursor=candidates.length>batch.length?nextInboxCursor(page,batch.at(-1)):'';
+      return {messages,fetchedAt:new Date(page.fetchedAt).toISOString(),nextCursor};
     });
-
-    res.json({ ok: true, messages, fetchedAt });
+    res.json({ok:true,...result});
   } catch (err) {
     console.error('[INBOX ERROR]', err);
-    res.status(500).json({ ok: false, error: err?.message || 'IMAP fetch failed' });
+    res.status(err?.status || 500).json({ ok: false, error: err?.message || 'IMAP fetch failed' });
+  }
+});
+
+app.get('/api/mail/attachment', async (req,res) => {
+  try {
+    validateInboxAccount(req.query);
+    const uid = Number(req.query.uid), index = Number(req.query.index);
+    if (!Number.isSafeInteger(uid)||uid<=0||!Number.isSafeInteger(index)||index<0||!req.query.from) {
+      return res.status(400).json({ok:false,error:'邮件附件编号无效'});
+    }
+    const item = await withInbox(async client => {
+      if (String(client.mailbox.uidValidity)!==String(req.query.validity)) return null;
+      const message=await client.fetchOne(uid,{source:true},{uid:true});
+      if (!message?.source) return null;
+      const parsed=await simpleParser(message.source);
+      if (!parentAllowed(parsed.from?.value?.[0]?.address,req.query)) return null;
+      const attachment=parsed.attachments?.[index];
+      return attachment&&describeInboxAttachment(attachment,index).available?attachment:null;
+    });
+    if (!item) return res.status(404).json({ok:false,error:'无法取得这份原件，请在原邮件中查看'});
+    res.setHeader('Cache-Control','no-store');
+    res.setHeader('X-Content-Type-Options','nosniff');
+    res.type('application/octet-stream').send(item.content);
+  } catch (err) {
+    console.error('[ATTACHMENT ERROR]',err);
+    res.status(err?.status || 500).json({ok:false,error:err?.message || '读取原件失败'});
   }
 });
 

@@ -50,6 +50,7 @@ export default class YouthGrowthIslandPlugin extends Plugin {
       saveOutbox: () => this.vaultStorage.syncRuntimeToVault(),
       send: (payload: any) => this.mailRelay.send(payload),
       fetchInbox: (since?: string) => this.mailRelay.fetchInbox(since),
+      fetchInboxAttachment: (attachment: {uid:number;uidValidity:string;index:number}) => this.mailRelay.fetchInboxAttachment(attachment),
       openSettings: () => {
         try {
           const setting = (this.app as any).setting;

@@ -408,17 +408,44 @@ export default async function({evaluate,send,designMode}){
   await click('#bounty-action-accept-btn');
   check(await evaluate(`window.BOUNTY_STATE.status==='accepted'&&document.querySelector('#bounty-action-redeem-btn').hidden&&document.getElementById('family-mail-body')?.value.includes('独立完成观察项目')`),'accepting the contract opens the reply to the parent and keeps verification with the parent');
   await evaluate(`window.closeGrowthDialog('family-mail-compose')`);
-  check(await evaluate(`(()=>{const b=window.BOUNTY_STATE,state=window.getDomainState();const reply=(id,text,receivedAt=new Date().toISOString(),inReplyTo='')=>window.ingestRemoteInboxMessages(state,[{remoteMessageId:'<'+id+'@example.test>',from:'parent@example.test',to:'child@example.test',subject:'Re: 悬赏成果汇总 [YI-BOUNTY:'+b.id+']',text,receivedAt,inReplyTo}])[0];
+  check(await evaluate(`(()=>{const b=window.BOUNTY_STATE,state=window.getDomainState();const reply=(id,text,receivedAt=new Date().toISOString(),inReplyTo='',references=[])=>window.ingestRemoteInboxMessages(state,[{remoteMessageId:'<'+id+'@example.test>',from:'parent@example.test',to:'child@example.test',subject:'Re: 悬赏成果汇总 [YI-BOUNTY:'+b.id+']',text,receivedAt,inReplyTo,references}])[0];
     const prior=reply('phase-prior','核验未达标',new Date(Date.now()-30000).toISOString());if(window.markBountyUnmetFromMail(prior.id))return false;
     b.submittedAt=new Date().toISOString();b.submittedMailId='<phase-current@example.test>';const lateOld=reply('phase-old-reply','核验已达标',new Date().toISOString(),'<phase-obsolete@example.test>');const neutral=reply('phase-neutral','收到，今晚再看。');window.renderBountyMailPanel();
     if(window.markBountyAchievedFromMail(lateOld.id)||window.markBountyUnmetFromMail(prior.id)||window.markBountyAchievedFromMail(neutral.id)||window.markBountyUnmetFromMail(neutral.id)||document.querySelector('#bounty-mail-panel [onclick*="markBountyAchievedFromMail"],#bounty-mail-panel [onclick*="markBountyUnmetFromMail"]'))return false;
-    const verdict=reply('phase-verdict','本次核验已达标。\\n奖励：周末自然探索');return window.markBountyAchievedFromMail(verdict.id)&&b.status==='achieved'&&b.awardedReward==='周末自然探索';})()`),'only a post-submission parent verdict advances the contract, while acknowledgements leave it pending');
+    const early=reply('phase-early','本次核验已达标。',new Date(Date.now()+1000).toISOString());
+    const newest=reply('phase-later-denial','本次核验未达标。',new Date(Date.now()+2000).toISOString());
+    if(window.markBountyAchievedFromMail(early.id)||!window.isPostSubmissionBountyReply(b,newest))return false;
+    const verdict=reply('phase-verdict','本次核验已达标。\\n奖励：周末自然探索',new Date(Date.now()+3000).toISOString(),newest.remoteMessageId,[b.submittedMailId]);
+    return window.markBountyAchievedFromMail(verdict.id)&&b.status==='achieved'&&b.awardedReward==='周末自然探索';})()`),'latest explicit parent verdict wins, including a follow-up in the same submission chain');
+  check(await evaluate(`(()=>{const b=window.BOUNTY_STATE,state=window.getDomainState(),verified=window.domainShift(window.domainDate(),-1);
+    b.verifiedDate=verified;const sentAt=new Date().toISOString();
+      if(!window.finalizeBountyRewardReceived(b.id,{sentAt,remoteMessageId:'<phase-receipt@example.test>'}))return false;
+      return b.verifiedDate===verified&&b.status==='redeemed'&&state.records.find(r=>r.bountyId===b.id&&r.validated)?.date===window.domainDate(new Date(sentAt));})()`),'reward receipt archives its own local date while preserving the earlier parent verification date');
   check(await evaluate(`(async()=>{const previous=window.__islandMailRelay;let releaseInbox,calls=0,saves=0,sends=0;try {
     window.__islandMailRelay={getConfig:()=>({configured:true,childEmail:'child@example.test',parentEmail:'parent@example.test'}),saveOutbox:async()=>{saves++;return false;},send:async()=>{sends++;return {ok:true};},fetchInbox:async()=>{calls++;return new Promise(r=>releaseInbox=r);}};
     const p=window.syncFamilyMailboxInbox();const second=window.syncFamilyMailboxInbox();releaseInbox({ok:true,messages:[{remoteMessageId:'<wrong-from@test>',from:'somebody-else@example.test',subject:'家风：错误收件人'}]});const synced=await p;
     window.openComposeFamilyMail({subject:'本地保存失败测试',body:'这封信要保留在发件箱中'});const mail=await window.submitComposeFamilyMail();
     return p===second&&calls===1&&synced.added===0&&saves===1&&sends===0&&mail.status==='failed'&&mail.errorMessage.includes('暂存失败');
   }finally{window.__islandMailRelay=previous;window.closeGrowthDialog('family-mailbox-dialog');}})()`),'overlapping inbox requests share one fetch and a failed local save prevents any SMTP request');
+  check(await evaluate(`(async()=>{const previous=window.__islandMailRelay;const calls=[];let downloads=0;let parent='parent@example.test';
+    const bytes=Uint8Array.from(atob(${JSON.stringify(fs.readFileSync(png).toString('base64'))}),c=>c.charCodeAt(0)).buffer;
+    const remote={remoteMessageId:'<phase-photo-letter@example.test>',from:parent,subject:'照片来信',attachments:[
+      {uid:51,uidValidity:'18',index:0,name:'家长寄来的照片.png',mime:'image/png',size:bytes.byteLength,available:true},
+      {uid:51,uidValidity:'18',index:1,name:'试卷.pdf',mime:'application/pdf',size:100,available:false,reason:'请在原邮件中查看'}]};
+    try{
+      window.__islandMailRelay={getConfig:()=>({configured:true,childEmail:'child@example.test',parentEmail:parent,relayBaseUrl:'https://relay.example.test'}),fetchInbox:async since=>{calls.push(since);return {ok:true,fetchedAt:'2026-10-02T13:00:00.000Z',messages:[remote]};},
+        fetchInboxAttachment:async()=>{downloads++;return bytes;}};
+      if((await window.syncFamilyMailboxInbox()).added!==1)return false;
+      const message=window.ensureMailboxOnState(window.getDomainState()).messages.find(m=>m.remoteMessageId===remote.remoteMessageId);
+      window.openFamilyMailbox('all',message.threadId);
+      const pane=document.getElementById('family-mailbox-body');
+      if(!pane.textContent.includes('家长寄来的照片.png')||!pane.textContent.includes('试卷.pdf')||message.media.length!==0)return false;
+      const first=window.openFamilyMailAttachment(message.id,0),second=window.openFamilyMailAttachment(message.id,0);
+      if(first!==second||!await first||downloads!==1||!message.media[0]?.path)return false;
+      if((await window.syncFamilyMailboxInbox({silent:true})).added!==0||!calls[1]||!await window.openFamilyMailAttachment(message.id,0)||downloads!==1)return false;
+      parent='other-parent@example.test';
+      return (await window.syncFamilyMailboxInbox({silent:true})).added===0&&calls[2]==='';
+    }finally{window.__islandMailRelay=previous;window.closeNoteMediaPreviewModal();window.closeGrowthDialog('family-mailbox-dialog');}})()`),'parent attachment downloads into the Vault once, keeps unsupported files visible, and switching parent resets the sync checkpoint');
   await evaluate(`window.closeBountyModal();window.enterSecondaryWorkspace('note','specialized')`);
   check(await evaluate(`document.querySelectorAll('[data-picker-context="journal"] [type=file]').length===5&&!document.querySelector('#note-photo-file-input')&&!!document.querySelector('[data-picker-context="journal"] [data-media-source="recording"]')`),'journal offers gallery, separate photo/video capture and both audio selection and recording');
   await evaluate(`const panel=document.querySelector('[data-picker-context="journal"]').closest('details');if(panel)panel.open=true`);

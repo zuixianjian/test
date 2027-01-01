@@ -97,7 +97,7 @@ export function normalizeMailbox(value = {}) {
         if (th) th.category = 'bounty';
       } else if (hasLinkedBounty || isReply) {
         m.isNewBountyProposal = false;
-        if (!m.bountyId && (tags.bountyId || th?.bountyId)) m.bountyId = tags.bountyId || th.bountyId;
+        if (!m.bountyId && !m.replyLinked && (tags.bountyId || th?.bountyId)) m.bountyId = tags.bountyId || th.bountyId;
       }
       if (tags.isPrincipleProposal && !tags.principleId && !hasLinkedBounty && !isReply && !inAdoptedPrincipleThread) {
         m.isPrincipleProposal = true;
@@ -113,6 +113,7 @@ export function normalizeMailbox(value = {}) {
     threads,
     messages,
     lastFetchedAt: String(raw.lastFetchedAt || ''),
+    lastSyncAccount: String(raw.lastSyncAccount || ''),
     lastSyncError: String(raw.lastSyncError || ''),
     ...(raw.localConfig ? { localConfig: raw.localConfig } : {})
   };
@@ -288,17 +289,22 @@ export function markMailSendResult(state, localMessageId, result, at = new Date(
 export function ingestRemoteInboxMessages(state, remoteMessages = [], at = new Date().toISOString()) {
   const box = ensureMailboxOnState(state);
   const added = [];
+  const byId = new Map();
+  for (const message of box.messages) {
+    if (message.id) byId.set(message.id,message);
+    if (message.remoteMessageId) byId.set(message.remoteMessageId,message);
+  }
   for (const raw of Array.isArray(remoteMessages) ? remoteMessages : []) {
     if (!raw || typeof raw !== 'object') continue;
     const remoteId = String(raw.remoteMessageId || raw.messageId || raw.id || '').trim();
     if (!remoteId) continue;
-    if (box.messages.some(m => m.remoteMessageId === remoteId || m.id === remoteId)) continue;
+    if (byId.has(remoteId)) continue;
     const rawSubject = String(raw.subject || '来自家长的来信').trim();
     const rawBody = String(raw.text || raw.body || '').trim();
     const tags = extractMailTags(rawSubject, raw.metadata || {}, rawBody);
     const referenceIds = [raw.inReplyTo, ...(Array.isArray(raw.references) ? raw.references.slice().reverse() : [raw.references])]
       .flatMap(value => String(value || '').trim().split(/\s+/)).filter(Boolean);
-    const parentMsg = referenceIds.map(id => box.messages.find(m => m.remoteMessageId === id || m.id === id)).find(Boolean);
+    const parentMsg = referenceIds.map(id => byId.get(id)).find(Boolean);
     let thread = parentMsg ? box.threads.find(t => t.id === parentMsg.threadId) : null;
     if (!parentMsg && tags.threadId) {
       thread = box.threads.find(t => t.id === tags.threadId && (!tags.bountyId || t.bountyId === tags.bountyId));
@@ -342,6 +348,7 @@ export function ingestRemoteInboxMessages(state, remoteMessages = [], at = new D
       remoteMessageId: remoteId,
       threadId: thread.id,
       inReplyTo: String(raw.inReplyTo || ''),
+      replyLinked: Boolean(parentMsg),
       references: referenceIds,
       direction: 'inbound',
       status: 'received',
@@ -367,10 +374,13 @@ export function ingestRemoteInboxMessages(state, remoteMessages = [], at = new D
       read: false,
       adoptedForBountyId: '',
       media: Array.isArray(raw.media) ? raw.media : [],
+      inboundAttachments: Array.isArray(raw.inboundAttachments) ? raw.inboundAttachments : [],
       sourceRefs: [],
       metadata: {...raw.metadata, bountyId, threadId:thread.id}
     };
     box.messages.push(msg);
+    byId.set(remoteId,msg);
+    byId.set(msg.id,msg);
     thread.unreadCount = box.messages.filter(m => m.threadId === thread.id && m.direction === 'inbound' && !m.read).length;
     added.push(msg);
   }
@@ -422,16 +432,17 @@ export function parseBountyProposalFromMail(message) {
 }
 
 export function parseBountyDecisionFromMail(message, fallbackReward = '') {
-  const action = String(message?.action || message?.metadata?.action || '').toLowerCase();
   const fullText = String(message?.body || '').trim();
   const replyText = stripQuotedEmailReply(fullText);
   const subject = String(message?.displaySubject || message?.subject || '').trim();
-  const combined = /^\s*(?:Re|Fwd|Fw|回复|答复|转发)\s*[:：]/i.test(subject) || message?.inReplyTo
-    ? replyText : subject + '\n' + replyText;
-  const rejected = action === 'reject' || /(?:未达标|未完成|未通过|暂未达标|还没达标|需要补做|继续加油再试)/.test(combined);
+  const isReply = /^\s*(?:Re|Fwd|Fw|回复|答复|转发)\s*[:：]/i.test(subject) || message?.inReplyTo || message?.references?.length;
+  const action = (replyText.match(/^\s*\[YI-ACTION:(approve|reject)\]\s*$/im)?.[1]
+    || (!isReply && (message?.action || message?.metadata?.action)) || '').toLowerCase();
+  const combined = isReply ? replyText : subject + '\n' + replyText;
+  const rejected = action === 'reject' || /(?:^|[\n，,；;。！!])[ \t]*(?:(?:本次|这次|目前|暂时|还|尚)[ \t]*)?(?:(?:核验|验收|评估)(?:结果[ \t]*[:：])?)?[ \t]*(?:暂未|没|未|未能|没有)(?:达标|完成|通过)(?=$|[\s，,；;。！!])/m.test(combined);
   const rewardMatch = replyText.match(/(?:^|[\n，,。；;])\s*(?:发放奖励|奖励|心愿奖励|心愿)\s*[:：]\s*([^\n]+)/);
-  const approved = action === 'approve' || Boolean(rewardMatch) ||
-    /(?:已达标|核验通过|验收通过|评估通过|符合验收标准|做得(?:太|真|很)?(?:棒|好)|完成得(?:太|真|很)?(?:棒|好))/.test(combined);
+  const approved = action === 'approve' ||
+    /(?:^|[\n，,；;。！!])[ \t]*(?:(?:本次|这次)[ \t]*)?(?:(?:核验|验收|评估)(?:结果[ \t]*[:：])?[ \t]*已?通过|(?:(?:核验|验收|评估)(?:结果[ \t]*[:：])?)?[ \t]*已达标|符合验收标准)(?=$|[\s，,；;。！!])/m.test(combined);
   const awardedReward = (rewardMatch && rewardMatch[1].trim()) || fallbackReward || '家长邮件确认的荣誉与陪伴奖励';
   return {
     decision: rejected ? 'needs_work' : approved ? 'approved' : 'undetermined',

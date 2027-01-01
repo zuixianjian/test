@@ -36,6 +36,11 @@ export interface RelayInboxResponse {
   fetchedAt: string;
   error?: string;
 }
+interface RelayInboxAttachment {
+  uid: number;
+  uidValidity: string;
+  index: number;
+}
 
 export class MailRelayClient {
   constructor(private readonly getSettings: () => MailRelaySettings | undefined) {}
@@ -125,24 +130,31 @@ export class MailRelayClient {
     const fetchedAt = new Date().toISOString();
     try {
       const cfg = this.getPublicConfig();
-      const params = new URLSearchParams();
+      const params = new URLSearchParams({paged:"1"});
       if (since) params.set("since", since);
       if (cfg.childEmail) params.set("to", cfg.childEmail);
       if (cfg.parentEmail) params.set("from", cfg.parentEmail);
-      const url = `${this.baseUrl()}/api/mail/inbox${params.toString() ? `?${params.toString()}` : ""}`;
-      const res = await requestUrl({ url, method: "GET", headers: this.headers(), throw: false });
-      if (res.status < 200 || res.status >= 300) {
-        return { ok: false, messages: [], fetchedAt, error: `拉取收件箱失败：HTTP ${res.status}` };
-      }
-      const data = res.json || {};
-      if (data.ok !== true || !Array.isArray(data.messages)) {
-        return { ok: false, messages: [], fetchedAt, error: String(data.error || "中继返回拉取失败") };
-      }
-      return {
-        ok: true,
-        messages: data.messages,
-        fetchedAt: typeof data.fetchedAt === "string" && Number.isFinite(Date.parse(data.fetchedAt)) ? data.fetchedAt : fetchedAt,
-      };
+      const base = this.baseUrl(), headers = this.headers(), seenCursors = new Set<string>();
+      const messages: any[] = [];
+      let snapshot = "";
+      do {
+        const res = await requestUrl({ url: `${base}/api/mail/inbox?${params}`, method: "GET", headers, throw: false });
+        if (res.status < 200 || res.status >= 300) {
+          throw new Error(`拉取收件箱失败：HTTP ${res.status}`);
+        }
+        const data = res.json || {};
+        if (data.ok !== true || !Array.isArray(data.messages)) throw new Error(String(data.error || "中继返回拉取失败"));
+        messages.push(...data.messages);
+        if (!snapshot && typeof data.fetchedAt === "string" && Number.isFinite(Date.parse(data.fetchedAt))) snapshot = data.fetchedAt;
+        if (!data.nextCursor) break;
+        const cursor = data.nextCursor;
+        if (typeof cursor !== "string" || cursor.length > 120 || seenCursors.has(cursor) || seenCursors.size >= 2000) {
+          throw new Error("收件箱续页无效，本次收信未完成");
+        }
+        seenCursors.add(cursor);
+        params.set("cursor", cursor);
+      } while (true);
+      return { ok: true, messages, fetchedAt: snapshot || fetchedAt };
     } catch (error) {
       return {
         ok: false,
@@ -151,5 +163,19 @@ export class MailRelayClient {
         error: error instanceof Error ? error.message : String(error),
       };
     }
+  }
+
+  public async fetchInboxAttachment(attachment: RelayInboxAttachment): Promise<ArrayBuffer> {
+    const cfg = this.getPublicConfig();
+    const params = new URLSearchParams({
+      to: cfg.childEmail, from: cfg.parentEmail, uid: String(attachment.uid),
+      index: String(attachment.index), validity: attachment.uidValidity,
+    });
+    const url = `${this.baseUrl()}/api/mail/attachment?${params}`;
+    const res = await requestUrl({ url, method: "GET", headers: this.headers(), throw: false });
+    if (res.status < 200 || res.status >= 300) {
+      throw new Error(`读取原件失败（HTTP ${res.status}），请重试或在原邮件中查看。`);
+    }
+    return res.arrayBuffer;
   }
 }

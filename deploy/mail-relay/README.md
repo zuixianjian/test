@@ -1,10 +1,11 @@
 # 📮 终身岛民 · Linux 邮箱中继服务部署模板
 
-本目录提供开箱即用的 Linux 自建邮件中继服务（兼容 **QQ 邮箱 / 163 邮箱 / 阿里个人邮箱 / Gmail**），完整实现插件所需的 3 个标准接口：
+本目录提供 Linux 自建邮件中继服务（兼容 **QQ 邮箱 / 163 邮箱 / 阿里个人邮箱 / Gmail**）。
 
 - `GET /api/health`（健康检查）
 - `POST /api/mail/send`（SMTP 发信，支持照片/音频/视频附件）
-- `GET /api/mail/inbox`（IMAP 拉取家长来信，内置 163 邮箱 `IMAP ID` 兼容与并发串行保护）
+- `GET /api/mail/inbox`（分页收取家长来信和附件目录，保留 163 邮箱 `IMAP ID` 兼容）
+- `GET /api/mail/attachment`（获取单份来信原件，支持照片、视频和音频，最多 15 MiB）
 
 ---
 
@@ -13,6 +14,7 @@
 | 文件 | 用途 |
 |---|---|
 | `server.mjs` | 中继主程序（Express + Nodemailer + ImapFlow + Mailparser） |
+| `inbox.mjs` | 收件箱分页与原件目录 |
 | `outbox.mjs` | 按插件的本地邮件 ID 保存 SMTP 回执，重试时复用已保存的回执 |
 | `package.json` | 依赖声明（Node.js ≥ 18） |
 | `.env.example` | 环境变量模板（内置 QQ / 163 / 阿里邮箱预设） |
@@ -110,7 +112,7 @@ sudo journalctl -u island-mail-relay -f
 ```bash
 source .env
 
-# 1. 测试健康检查（应返回 {"ok":true,"serverVersion":"1.2.0",...}）
+# 1. 测试健康检查（应返回 {"ok":true,"serverVersion":"1.3.0",...}）
 curl -s -H "Authorization: Bearer ${RELAY_TOKEN}" "http://127.0.0.1:${PORT:-8787}/api/health"
 
 # 2. 测试拉取收件箱（应返回 {"ok":true,"messages":[...]}）
