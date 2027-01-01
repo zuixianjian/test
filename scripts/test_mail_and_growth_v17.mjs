@@ -108,7 +108,7 @@ const voiceNorm = savePersonalPrinciple(state, {
   statement: '',
   step: 'xiushen',
   media: [{ id: 'aud-1', name: 'rule.m4a', path: 'attachments/rule.m4a', type: 'audio' }]
-}, []);
+}, [], null, '2026-12-05T12:00:00.000Z');
 assert.equal(voiceNorm.media.length, 1);
 assert.ok(voiceNorm.statement.length > 0);
 

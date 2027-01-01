@@ -7,6 +7,7 @@ export default async function({evaluate,send,designMode}){
   const facts=await evaluate(`(async()=>{const s=window.getDomainState(),d=window.domainDate(),base={pavilion:'study',category:'学业攻坚',startDate:d,endDate:window.domainShift(d,2),completedDays:[]},values=[['planned',{}],['pending',{}],['future',{startDate:window.domainShift(d,40),endDate:window.domainShift(d,43)}],['exec',{}],['done',{}],['paused',{status:'paused'}],['ended',{status:'ended'}],['adjustment',{startDate:window.domainShift(d,-5),endDate:window.domainShift(d,-1)}],['archived',{}],['long',{startDate:window.domainShift(d,-900),endDate:window.domainShift(d,900)}],...Array.from({length:12},(_,i)=>['filler-'+i,{}]),['other',{pavilion:'dojo'}],['custom',{pavilion:'custom-project-scope'}]];
   PAVILION_META['custom-project-scope']={...PAVILION_META.study,name:'另一个同分类模块',cat:'学业攻坚',hasGantt:true};
   for(const [id,extra]of values){const p={...base,...extra,id:'projects-'+id,title:'探索 '+id,desc:'来自各自模块的真实规划说明'};s.projects.push(p);const nodes=id==='planned'?[]:[window.domainNode({id:p.id+'-node',nodeType:'drill',duration:0,evidenceType:'none',frequency:id==='exec'?'daily':'once',plannedDate:id==='adjustment'?p.startDate:id==='future'?p.startDate:d},p)];s.nodesByProject[p.id]=nodes;window.PROJECT_CANVAS_STORE[p.id]={nodes,edges:[]};}
+  const longTitle=s.projects.find(p=>p.id==='projects-adjustment');longTitle.title='长项目名称'.repeat(10);longTitle.desc='标题与说明很长时，仍能查看进度、状态并使用每个操作按钮。'.repeat(5);
   const png=Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a1ioAAAAASUVORK5CYII='),c=>c.charCodeAt(0)),media=await window.persistDomainMedia(new File([png],'探索过程.png',{type:'image/png'}));
   for(const id of ['exec','done','archived']){const r=window.triggerGlobalCheckinClosedLoop({taskInstanceId:'projects-'+id+'-node@'+d,reflection:'记录了亲自尝试的过程',focusSeconds:0,media:id==='exec'?[media]:[]});if(!r?.validated)throw Error('invalid fixture '+id);}
   window.toggleProjectArchive('projects-archived');window.closeGrowthDialog('project-archive-bridge');window.enterSecondaryWorkspace('study','gantt');window.__projectFacts=JSON.stringify(s.records);return {record:s.records.find(r=>r.projectId==='projects-exec').id,media:media.path};})()`);await pause();
@@ -38,7 +39,7 @@ export default async function({evaluate,send,designMode}){
     await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});await evaluate("window.filterGanttStatus('all');document.getElementById('gantt-table-rows').scrollTop=0;document.getElementById('gantt-timeline-col').scrollTop=0");await pause();
     const layout=await evaluate(`(()=>{const read=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,right:r.right,bottom:r.bottom};};return {width:${width},list:read(document.getElementById('gantt-table-col')),timeline:read(document.getElementById('gantt-timeline-col')),leftFirst:read(document.querySelector('.gantt-project-row')),rightFirst:read(document.querySelector('.gantt-timeline-row'))};})()`);geometry.push(layout);
     check(await evaluate("[...document.querySelectorAll('.gantt-project-row')].every(row=>[...row.querySelectorAll('button')].every(b=>{const a=b.getBoundingClientRect(),r=row.getBoundingClientRect();return a.left>=r.left&&a.right<=r.right+1&&a.top>=r.top&&a.bottom<=r.bottom+1&&a.width===34&&a.height===34}))"),width+'px keeps every 34px icon inside its project row horizontally and vertically');
-    check(layout.leftFirst.height===140&&await evaluate(`Array.from(document.querySelectorAll('.gantt-project-row')).every(row=>{
+    check(layout.leftFirst.height===104&&await evaluate(`Array.from(document.querySelectorAll('.gantt-project-row')).every(row=>{
       const bottom=row.getBoundingClientRect().bottom;
       return Array.from(row.children).every(column=>column.getBoundingClientRect().bottom<bottom);
     })`),width+'px compact rows contain project titles, progress, status details and actions');
@@ -52,9 +53,13 @@ export default async function({evaluate,send,designMode}){
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:false});await evaluate("window.setProjectWorkspaceView('list');document.getElementById('gantt-table-rows').scrollTop=0");await pause();
   check(await evaluate("(()=>{const e=document.getElementById('gantt-table-col'),r=e.getBoundingClientRect(),b=[...document.querySelectorAll('.gantt-project-row button')].filter(e=>e.getClientRects().length);return r.left>=0&&r.right<=innerWidth&&e.scrollWidth<=e.clientWidth&&b.every(e=>e.getBoundingClientRect().height===40&&e.getBoundingClientRect().width===40)})()"),'390px project list uses spaced 40px icon actions without horizontal clipping');
   check(await evaluate(`(() => {
-    const row=document.querySelector('.gantt-project-row'), style=getComputedStyle(row);
-    return style.paddingBlockStart==='10px'&&style.rowGap==='8px'&&row.scrollHeight<=row.clientHeight;
-  })()`),'390px project list reduces spacing while keeping its content-driven row height');
+    const row=document.querySelector('.gantt-project-row');
+    const longTitle=document.querySelector('.gantt-project-row[data-project-id=projects-adjustment] .project-row-title strong');
+    const titleStyle=getComputedStyle(longTitle);
+    return row.getBoundingClientRect().height<176&&row.scrollHeight<=row.clientHeight+1
+      &&longTitle.title==='长项目名称'.repeat(10)&&longTitle.title===longTitle.textContent
+      &&titleStyle.webkitLineClamp==='2'&&longTitle.getBoundingClientRect().height<=2*parseFloat(titleStyle.lineHeight)+1;
+  })()`),'390px project list uses less height and retains the full text of a long title');
   let image=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(out,mode+'-390-list.png'),Buffer.from(image.data,'base64'));await click('.project-mobile-views [data-project-view=timeline]');
   check(await evaluate("document.getElementById('gantt-table-col').getBoundingClientRect().width===0&&document.getElementById('gantt-timeline-col').getBoundingClientRect().width>300&&document.querySelector('.project-timeline-name').getBoundingClientRect().width===112"),'mobile timeline switch exposes the full viewport with sticky project labels');
   image=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(out,mode+'-390-timeline.png'),Buffer.from(image.data,'base64'));await send('Emulation.clearDeviceMetricsOverride');
