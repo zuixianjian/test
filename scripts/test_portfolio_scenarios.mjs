@@ -99,6 +99,13 @@ export default async function({evaluate,send,designMode}){
     await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
     const layout=await evaluate(`(()=>{const hall=document.getElementById('portfolio-hall'),day=hall.querySelector('.hall-day-entries');return {columns:getComputedStyle(day).gridTemplateColumns.split(' ').length,fits:hall.scrollWidth<=hall.clientWidth+1};})()`);
     check(layout.columns===columns&&layout.fits,width+'px timeline has '+columns+' columns in each date group and no horizontal overflow '+JSON.stringify(layout));
+    const sizes=await evaluate(`(()=>{const measure=selector=>[...document.querySelectorAll(selector)].map(card=>{const box=card.getBoundingClientRect();return [box.width,box.height];});
+      const collection=measure('.hall-collection-card');window.setSimpleHallView('achievements');const achievements=measure('.achievement-trophy-card');
+      const hasPhoto=!!document.querySelector('.achievement-trophy-card.has-photo'),noPhoto=!!document.querySelector('.achievement-trophy-card:not(.has-photo)');
+      window.setSimpleHallView('collection');
+      return {collection,achievements,hasPhoto,noPhoto};})()`);
+    const sameSize=list=>list.length>1&&list.every(([w,h])=>Math.abs(w-list[0][0])<0.1&&Math.abs(h-list[0][1])<0.1);
+    check(sizes.hasPhoto&&sizes.noPhoto&&sameSize(sizes.collection)&&sameSize(sizes.achievements),width+'px cards share one size across dates and attachment states '+JSON.stringify(sizes));
   }
   const click=async selector=>{await evaluate(`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:'center'})`);await new Promise(r=>setTimeout(r,150));const point=await evaluate(`(()=>{const r=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()`);await send('Input.dispatchMouseEvent',{type:'mousePressed',...point,button:'left',clickCount:1});await send('Input.dispatchMouseEvent',{type:'mouseReleased',...point,button:'left',clickCount:1});};
   await click('.portfolio-card .hall-compact-card');check(await evaluate(`document.getElementById('achievement-detail-modal').style.display==='flex'||!!document.getElementById('portfolio-entry-dialog')`),'native pointer opens a visible collection card');

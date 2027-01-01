@@ -12599,13 +12599,18 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root .hall-day-entries,
 .youth-island-plugin-root .simple-achievement-hall .portfolio-interest .portfolio-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; min-width:0; }
 .youth-island-plugin-root .simple-achievement-hall button.hall-compact-card{
-  display:grid; grid-template-columns:32px minmax(0,1fr) 8px; align-items:center;
-  width:100%; min-width:0; min-height:57px; gap:8px; padding:5px 9px; margin:0;
+  display:grid; grid-template-columns:var(--hall-cover-width) minmax(0,1fr) 8px; align-items:center;
+  width:100%; min-width:0; height:100%; min-height:0; gap:8px; padding:5px 9px 5px 5px; margin:0;
   border:1px solid #e5decb; border-radius:10px; box-shadow:none;
   background:var(--hall-paper); color:var(--hall-ink); text-align:left; font:inherit; cursor:pointer; scroll-margin-top:84px;
 }
+.youth-island-plugin-root .hall-day-entries,
+.youth-island-plugin-root .simple-achievement-hall .portfolio-interest .portfolio-grid{
+  --hall-cover-width:82px;
+  --hall-cover-height:58px;
+  grid-auto-rows:72px;
+}
 .youth-island-plugin-root .hall-compact-card{ --hall-accent:#385e44; --hall-tint:#e9f0e2; }
-.youth-island-plugin-root .simple-achievement-hall button.hall-compact-card.has-photo{ grid-template-columns:82px minmax(0,1fr) 8px; padding-left:5px; min-height:72px; }
 .youth-island-plugin-root .simple-achievement-hall button.hall-compact-card:hover{ border-color:#9baa8e; background:#fffef9; }
 .youth-island-plugin-root .simple-achievement-hall button.hall-compact-card.is-new{ outline:2px solid #b58a4a; outline-offset:1px; }
 .youth-island-plugin-root .hall-compact-card:is([data-achievement-category=dojo],[data-achievement-category=interest]){ --hall-accent:#8f471e; --hall-tint:#faebd9; }
@@ -12613,10 +12618,9 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root .hall-compact-card:is([data-achievement-category=cultivation],[data-achievement-category=relationships]){ --hall-accent:#68456b; --hall-tint:#f2eaf2; }
 .youth-island-plugin-root .hall-compact-card:is([data-achievement-category=highlight],[data-achievement-category=life]){ --hall-accent:#775612; --hall-tint:#fbefcd; }
 .youth-island-plugin-root .hall-card-cover{
-  position:relative; display:grid; place-items:center; width:32px; height:32px; overflow:hidden; border-radius:7px;
-  color:var(--hall-accent); background:var(--hall-tint); font-size:15px;
+  position:relative; display:grid; place-items:center; width:100%; height:var(--hall-cover-height); overflow:hidden; border-radius:7px;
+  color:var(--hall-accent); background:var(--hall-tint); font-size:19px;
 }
-.youth-island-plugin-root .has-photo .hall-card-cover{ width:82px; height:60px; }
 .youth-island-plugin-root .hall-card-cover img,
 .youth-island-plugin-root .hall-photo-preview img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
 .youth-island-plugin-root .hall-photo-count{
@@ -12678,13 +12682,17 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root .hall-days{ --axis-position:39px; }
 .youth-island-plugin-root .hall-day{ grid-template-columns:33px minmax(0,1fr); gap:15px; }
 .youth-island-plugin-root .hall-day-entries,
-.youth-island-plugin-root .simple-achievement-hall .portfolio-interest .portfolio-grid{ grid-template-columns:minmax(0,1fr); gap:5px; }
+.youth-island-plugin-root .simple-achievement-hall .portfolio-interest .portfolio-grid{
+    --hall-cover-width:69px;
+    --hall-cover-height:50px;
+    grid-template-columns:minmax(0,1fr);
+    grid-auto-rows:64px;
+    gap:5px;
+  }
 .youth-island-plugin-root .hall-date{ padding-inline:0; }
 .youth-island-plugin-root .hall-date strong{ font-size:14px; }
 .youth-island-plugin-root .hall-date::after{ right:-10px; }
-.youth-island-plugin-root .simple-achievement-hall button.hall-compact-card{ gap:7px; min-height:49px; }
-.youth-island-plugin-root .simple-achievement-hall button.hall-compact-card.has-photo{ grid-template-columns:69px minmax(0,1fr) 8px; min-height:64px; }
-.youth-island-plugin-root .has-photo .hall-card-cover{ width:69px; height:52px; }
+.youth-island-plugin-root .simple-achievement-hall button.hall-compact-card{ gap:7px; }
 }
 .youth-island-plugin-root #quick-focus-dialog .growth-sheet{ width:min(480px,100%); }
 .youth-island-plugin-root #quick-focus-dialog .growth-sheet-body{ padding:16px 20px; }

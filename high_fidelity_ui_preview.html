@@ -13672,13 +13672,17 @@ select.island-select-native { display:none!important; }
 .hall-day-entries,.simple-achievement-hall .portfolio-interest .portfolio-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; min-width:0; }
 
 .simple-achievement-hall button.hall-compact-card {
-  display:grid; grid-template-columns:32px minmax(0,1fr) 8px; align-items:center;
-  width:100%; min-width:0; min-height:57px; gap:8px; padding:5px 9px; margin:0;
+  display:grid; grid-template-columns:var(--hall-cover-width) minmax(0,1fr) 8px; align-items:center;
+  width:100%; min-width:0; height:100%; min-height:0; gap:8px; padding:5px 9px 5px 5px; margin:0;
   border:1px solid #e5decb; border-radius:10px; box-shadow:none;
   background:var(--hall-paper); color:var(--hall-ink); text-align:left; font:inherit; cursor:pointer; scroll-margin-top:84px;
 }
+.hall-day-entries,.simple-achievement-hall .portfolio-interest .portfolio-grid {
+  --hall-cover-width:82px;
+  --hall-cover-height:58px;
+  grid-auto-rows:72px;
+}
 .hall-compact-card { --hall-accent:#385e44; --hall-tint:#e9f0e2; }
-.simple-achievement-hall button.hall-compact-card.has-photo { grid-template-columns:82px minmax(0,1fr) 8px; padding-left:5px; min-height:72px; }
 .simple-achievement-hall button.hall-compact-card:hover { border-color:#9baa8e; background:#fffef9; }
 .simple-achievement-hall button.hall-compact-card.is-new { outline:2px solid #b58a4a; outline-offset:1px; }
 .hall-compact-card:is([data-achievement-category=dojo],[data-achievement-category=interest]) { --hall-accent:#8f471e; --hall-tint:#faebd9; }
@@ -13686,10 +13690,9 @@ select.island-select-native { display:none!important; }
 .hall-compact-card:is([data-achievement-category=cultivation],[data-achievement-category=relationships]) { --hall-accent:#68456b; --hall-tint:#f2eaf2; }
 .hall-compact-card:is([data-achievement-category=highlight],[data-achievement-category=life]) { --hall-accent:#775612; --hall-tint:#fbefcd; }
 .hall-card-cover {
-  position:relative; display:grid; place-items:center; width:32px; height:32px; overflow:hidden; border-radius:7px;
-  color:var(--hall-accent); background:var(--hall-tint); font-size:15px;
+  position:relative; display:grid; place-items:center; width:100%; height:var(--hall-cover-height); overflow:hidden; border-radius:7px;
+  color:var(--hall-accent); background:var(--hall-tint); font-size:19px;
 }
-.has-photo .hall-card-cover { width:82px; height:60px; }
 .hall-card-cover img,.hall-photo-preview img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
 .hall-photo-count {
   display:none; position:absolute; inset:auto 3px 3px auto; padding:1px 4px; border-radius:4px;
@@ -13750,13 +13753,17 @@ select.island-select-native { display:none!important; }
   .simple-achievement-hall .portfolio-search.portfolio-search-simple > .growth-field:first-child { grid-column:1/-1; margin-bottom:0; }
   .hall-days { --axis-position:39px; }
   .hall-day { grid-template-columns:33px minmax(0,1fr); gap:15px; }
-  .hall-day-entries,.simple-achievement-hall .portfolio-interest .portfolio-grid { grid-template-columns:minmax(0,1fr); gap:5px; }
+  .hall-day-entries,.simple-achievement-hall .portfolio-interest .portfolio-grid {
+    --hall-cover-width:69px;
+    --hall-cover-height:50px;
+    grid-template-columns:minmax(0,1fr);
+    grid-auto-rows:64px;
+    gap:5px;
+  }
   .hall-date { padding-inline:0; }
   .hall-date strong { font-size:14px; }
   .hall-date::after { right:-10px; }
-  .simple-achievement-hall button.hall-compact-card { gap:7px; min-height:49px; }
-  .simple-achievement-hall button.hall-compact-card.has-photo { grid-template-columns:69px minmax(0,1fr) 8px; min-height:64px; }
-  .has-photo .hall-card-cover { width:69px; height:52px; }
+  .simple-achievement-hall button.hall-compact-card { gap:7px; }
 }
 
 #quick-focus-dialog .growth-sheet { width:min(480px,100%); }
@@ -14177,7 +14184,7 @@ select.island-select-native { display:none!important; }
 </style>
 </head>
 <body>
-<div class="global-header product-contract-banner" data-product-contract="3">2.4.30 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
+<div class="global-header product-contract-banner" data-product-contract="3">2.4.31 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
   <!-- 顶部主控导航栏 (设备控制与主模态切换) -->
   <header class="global-header">
     <div class="system-title-group">
