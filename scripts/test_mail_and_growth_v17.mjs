@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { composeMailMessage, markMailSendResult, ingestRemoteInboxMessages, parseBountyProposalFromMail, parseBountyDecisionFromMail, parsePrincipleProposalFromMail, buildParentMailFormatGuide, mailCategoryMeta, normalizeMailbox } from '../src/core/mail.mjs';
+import { composeMailMessage, markMailSendResult, ingestRemoteInboxMessages, parseBountyProposalFromMail, parseBountyDecisionFromMail, parsePrincipleProposalFromMail, buildParentMailFormatGuide, mailCategoryMeta, normalizeMailbox, recoverInterruptedMail, reviseQueuedMailMessage } from '../src/core/mail.mjs';
 import { buildGrowthComparisons, generateGrowthYearbookMarkdown, normalizeGrowthState } from '../src/core/growth.mjs';
 import { savePersonalPrinciple } from '../src/core/principles.mjs';
 
@@ -149,6 +149,25 @@ assert.equal(quotedDecision.decision, 'approved');
 assert.equal(quotedDecision.awardedReward, '周末去动物园');
 assert.equal(parseBountyDecisionFromMail({subject:'Re: 悬赏成果汇报',body:'收到，晚上再看。'}).decision,'undetermined');
 assert.equal(parseBountyDecisionFromMail({subject:'Re: 悬赏成果汇报',body:'已读。\n\n------------------ 原始邮件 ------------------\n请回复已达标'}).decision,'undetermined');
+assert.equal(parseBountyDecisionFromMail({subject:'Re: 核验已达标',body:'> 核验已达标'}).decision,'undetermined');
+
+const threadsState={};
+const first=composeMailMessage(threadsState,{subject:'相同主题',body:'第一份',category:'principle'});
+const second=composeMailMessage(threadsState,{subject:'相同主题',body:'第二份'});
+markMailSendResult(threadsState,first.message.id,{ok:true,remoteMessageId:'<first@test>'});
+const [ambiguous, referenced, sameBounty] = ingestRemoteInboxMessages(threadsState,[
+  {remoteMessageId:'<ambiguous@test>',subject:'Re: 相同主题',text:'收到'},
+  {remoteMessageId:'<referenced@test>',subject:'家风：已收到',references:['<first@test>'],text:'收到'},
+  {remoteMessageId:'<wrong-tag@test>',subject:'Re: 相同主题 [YI-BOUNTY:another]',inReplyTo:'<first@test>',text:'已达标'}
+]);
+assert.ok(![first.thread.id,second.thread.id].includes(ambiguous.threadId));
+assert.equal(referenced.threadId,first.thread.id);
+assert.equal(referenced.category,'principle');assert.equal(referenced.isPrincipleProposal,false);
+assert.equal(sameBounty.threadId,first.thread.id);assert.equal(sameBounty.bountyId,'');
+const corrected=composeMailMessage(threadsState,{subject:'核验 [YI-BOUNTY:wrong]',body:'成果',bountyId:'right'}).message;
+assert.equal(corrected.subject,'核验 [YI-BOUNTY:right]');
+assert.equal(reviseQueuedMailMessage(threadsState,corrected.id,{subject:'修订 [YI-BOUNTY:wrong]',body:'成果'}).message.subject,'修订 [YI-BOUNTY:right]');
+corrected.status='sending';recoverInterruptedMail(threadsState);assert.equal(corrected.status,'failed');assert.match(corrected.errorMessage,/中断/);
 
 // 2f. Re: reply to existing 家风 thread must NOT create a duplicate principle proposal
 const replyState = { growth: { mailbox: normalizeMailbox({ threads: [{ id: 't-jf-1', subject: '家风：诚实守信', category: 'principle', status: 'open', unreadCount: 0 }], messages: [] }) } };

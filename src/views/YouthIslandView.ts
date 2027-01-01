@@ -325,6 +325,7 @@ export class YouthIslandView extends ItemView {
     }
     try {
       await (window as any).flushMediaBeforeClose?.();
+      await (window as any).flushFamilyMailBeforeClose?.();
       (window as any).checkpointIndependentFocus?.();
       (window as any).saveExecutionDraft?.();
       await this.plugin.vaultStorage.syncRuntimeToVault();

@@ -64,7 +64,7 @@ function principlePlanningPavilions(){
 function principleIncomingMailProposals(){
   if(typeof familyMailboxState!=='function')return [];
   const box=familyMailboxState();
-  return (box.messages||[]).filter(m=>m&&m.direction==='inbound'&&m.isPrincipleProposal&&!m.adoptedForPrincipleId);
+  return (box.messages||[]).filter(m=>typeof isMailFromConfiguredParent==='function'&&isMailFromConfiguredParent(m)&&m.isPrincipleProposal&&!m.adoptedForPrincipleId);
 }
 
 renderTreeSpecializedWorkspace=function(){
@@ -363,6 +363,7 @@ function adoptPrincipleProposalFromMail(messageId){
     const existing=principleItem(msg.adoptedForPrincipleId);
     if(existing){closeGrowthDialog('family-mailbox-dialog');openPersonalPrinciple(existing.id);return existing;}
   }
+  if(!msg.isPrincipleProposal||!isMailFromConfiguredParent(msg))return false;
   const parsed=parsePrincipleProposalFromMail(msg);
   let item;
   try{

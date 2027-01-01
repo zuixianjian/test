@@ -12450,64 +12450,167 @@ body.has-exec-fullscreen .youth-island-plugin-root .a-my-island-work-minimap{
 .youth-island-plugin-root .compact-record-dialog .growth-sheet{ height:calc(100dvh - 24px); max-height:calc(100dvh - 24px); }
 .youth-island-plugin-root .compact-record-dialog .growth-sheet-body{ padding:12px; }
 }
-.youth-island-plugin-root .simple-achievement-hall{ max-width:1040px; }
-.youth-island-plugin-root .simple-achievement-hall .achievement-honor-hero{ padding:24px 26px; border:2px solid #d5ae68; border-radius:22px; background:linear-gradient(135deg,#fff6d8 0%,#fffdf5 60%,#f5f9ec 100%); box-shadow:inset 0 0 0 3px #fffaf0,0 8px 24px #6b471b1c; }
-.youth-island-plugin-root .simple-achievement-hall .achievement-hero-copy{ min-width:0; flex:1; }
-.youth-island-plugin-root .simple-achievement-hall .achievement-honor-hero h1{ font-size:26px; color:#6b4419; margin:6px 0 8px; }
-.youth-island-plugin-root .simple-achievement-hall .achievement-honor-hero p{ color:#7a5f3c; font-size:13.5px; line-height:1.7; margin:0; }
-.youth-island-plugin-root .achievement-honor-kpis{ display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
-.youth-island-plugin-root .achievement-honor-kpis span{ display:inline-flex; align-items:center; gap:5px; padding:5px 12px; border-radius:999px; background:#fffdf7; border:1.5px solid #dec18b; color:#6d4c23; font-size:12.5px; font-weight:700; }
-.youth-island-plugin-root .achievement-honor-kpis strong{ font-size:15px; color:#a15d12; }
-.youth-island-plugin-root .simple-hall-tabs{ display:flex; flex-wrap:wrap; gap:8px; margin:16px 0 12px; }
-.youth-island-plugin-root .simple-hall-tabs button{ min-height:44px; font-weight:800; }
-.youth-island-plugin-root .simple-hall-tabs [aria-pressed=true]{ background:linear-gradient(155deg,#fff8e5,#ffe7bd 58%,#f7cd91)!important; border-color:#c18a3c!important; color:#5a3410!important; }
-.youth-island-plugin-root .achievement-filter-chips{ display:flex; flex-wrap:wrap; gap:8px; margin:0 0 14px; }
-.youth-island-plugin-root .achievement-filter-chip{ min-height:40px; padding:7px 14px; border-radius:999px; border:1.5px solid #dcc8a4; background:#fffdf7; color:#775b39; font:inherit; font-size:13px; font-weight:750; cursor:pointer; }
-.youth-island-plugin-root .achievement-filter-chip[aria-pressed=true]{ background:linear-gradient(180deg,#a6cd91,#8fbd75); border-color:#6d945c; color:#233b1d; box-shadow:0 2px 6px #4a6f3a30; }
-.youth-island-plugin-root .simple-hall-search{ display:grid; grid-template-columns:minmax(0,1fr) 210px; gap:14px; }
-.youth-island-plugin-root .simple-hall-search.is-single{ grid-template-columns:minmax(0,1fr); }
+.youth-island-plugin-root .simple-achievement-hall{
+  --hall-ink:#23392e;
+  --hall-muted:#515f50;
+  --hall-paper:#fffdf7;
+  --hall-line:#e1dbcb;
+  --hall-green:#325c45;
+  width:100%;
+  max-width:1040px;
+  color:var(--hall-ink);
+  container-type:inline-size;
+}
+.youth-island-plugin-root .simple-achievement-hall .achievement-honor-hero{
+  display:flex; flex-direction:row; align-items:center; justify-content:space-between; flex-wrap:wrap;
+  gap:10px 16px; min-height:84px; padding:12px 18px; border:1px solid #e7d7b7; border-radius:14px;
+  background:#fff9ea; box-shadow:0 3px 12px #6556370a;
+}
+.youth-island-plugin-root .simple-achievement-hall .achievement-honor-hero h1{ margin:0 0 3px; color:var(--hall-ink); font-size:27px; line-height:1.2; }
+.youth-island-plugin-root .simple-achievement-hall .achievement-honor-hero p{ color:var(--hall-muted); font-size:13px; line-height:1.45; }
+.youth-island-plugin-root .simple-achievement-hall .portfolio-hero-actions{ flex-direction:row; flex-wrap:wrap; }
+.youth-island-plugin-root .simple-achievement-hall .achievement-honor-hero .growth-button{ padding:6px 12px; font-size:13px; }
+.youth-island-plugin-root .simple-achievement-hall .achievement-honor-hero .growth-button:not(.is-secondary){ color:#fff; background:var(--hall-green); border-color:#294b37; box-shadow:none; }
+.youth-island-plugin-root .simple-hall-tabs-bar{
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  margin-top:8px; border-bottom:1px solid var(--hall-line); color:var(--hall-muted); font-size:12px;
+}
+.youth-island-plugin-root .simple-hall-tabs{ display:flex; align-items:stretch; gap:14px; }
+.youth-island-plugin-root .simple-achievement-hall .simple-hall-tabs button{
+  display:flex; align-items:center; gap:5px; min-height:44px; padding:0 2px;
+  border:0; border-bottom:2px solid transparent; border-radius:0; background:transparent;
+  color:var(--hall-muted); font:inherit; font-size:14px; white-space:nowrap; cursor:pointer;
+}
+.youth-island-plugin-root .simple-achievement-hall .simple-hall-tabs button[aria-pressed=true]{ border-bottom-color:var(--hall-green); color:var(--hall-green); font-weight:750; }
+.youth-island-plugin-root .simple-hall-total{ padding:2px 6px; border-radius:9px; background:#e7eee0; color:#345f48; font-size:11px; }
+.youth-island-plugin-root .simple-hall-tabs-bar > span{ white-space:nowrap; }
+.youth-island-plugin-root .simple-hall-filters{
+  display:grid; grid-template-columns:minmax(140px,1fr) minmax(105px,150px) minmax(105px,135px) auto;
+  gap:7px; align-items:center; margin:10px 0 13px;
+}
+.youth-island-plugin-root .simple-achievement-hall .simple-hall-filters input[type=search],
+.youth-island-plugin-root .simple-achievement-hall .simple-hall-filters .island-select-trigger,
+.youth-island-plugin-root .simple-achievement-hall .simple-hall-filters select{
+  min-width:0; min-height:41px; margin:0; padding:6px 10px;
+  border:1px solid #ded6c3; border-radius:9px; background:var(--hall-paper);
+  color:var(--hall-ink); font:inherit; font-size:13px;
+}
+.youth-island-plugin-root .simple-achievement-hall .simple-hall-filters input::placeholder{ color:var(--hall-muted); opacity:1; }
+.youth-island-plugin-root .simple-achievement-hall .simple-hall-filters button span{ min-width:0; }
+.youth-island-plugin-root #simple-hall-reset{
+  min-height:41px; padding:4px 8px; border:0; border-radius:7px;
+  background:var(--hall-paper); color:var(--hall-green); font:inherit; font-size:12px; white-space:nowrap; cursor:pointer;
+}
+.youth-island-plugin-root #simple-hall-message{ margin:6px 0; color:#376047; font-size:13px; font-weight:750; }
+.youth-island-plugin-root #simple-hall-message:empty{ display:none; }
+.youth-island-plugin-root .hall-visually-hidden{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.youth-island-plugin-root .simple-achievement-hall .hall-month{ margin:0 0 15px; }
+.youth-island-plugin-root .simple-achievement-hall .hall-month-heading{ display:flex; align-items:center; gap:9px; margin:0 0 8px; }
+.youth-island-plugin-root .simple-achievement-hall .hall-month-heading h2{ margin:0; padding:2px 5px; border-radius:4px; background:var(--hall-paper); color:var(--hall-ink); font-size:17px; line-height:1.35; }
+.youth-island-plugin-root .hall-month-heading span{ white-space:nowrap; padding:2px 4px; border-radius:4px; background:var(--hall-paper); color:var(--hall-muted); font-size:11px; }
+.youth-island-plugin-root .hall-month-heading::after{ content:""; height:1px; flex:1; background:#c8d0bd; }
+.youth-island-plugin-root .hall-days{ --axis-position:58px; position:relative; }
+.youth-island-plugin-root .hall-days::before{ content:""; position:absolute; inset:0 auto 0 var(--axis-position); width:1px; background:#a8b59c; }
+.youth-island-plugin-root .hall-day{ display:grid; grid-template-columns:46px minmax(0,1fr); gap:24px; margin-bottom:6px; }
+.youth-island-plugin-root .hall-date{
+  position:relative; justify-self:end; align-self:start; text-align:right; margin-top:6px; padding:3px 4px; border-radius:4px;
+  background:var(--hall-paper); color:var(--hall-muted); font-size:11px; line-height:15px; white-space:nowrap;
+}
+.youth-island-plugin-root .hall-date strong{ display:block; color:#3b5842; font-size:15px; line-height:19px; font-variant-numeric:tabular-nums; }
+.youth-island-plugin-root .hall-date::after{
+  content:""; position:absolute; right:-16px; top:15px; width:8px; height:8px;
+  border:2px solid #667f61; border-radius:50%; background:var(--hall-paper);
+}
+.youth-island-plugin-root .hall-day-entries,
+.youth-island-plugin-root .simple-achievement-hall .portfolio-interest .portfolio-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; min-width:0; }
+.youth-island-plugin-root .simple-achievement-hall button.hall-compact-card{
+  display:grid; grid-template-columns:32px minmax(0,1fr) 8px; align-items:center;
+  width:100%; min-width:0; min-height:57px; gap:8px; padding:5px 9px; margin:0;
+  border:1px solid #e5decb; border-radius:10px; box-shadow:none;
+  background:var(--hall-paper); color:var(--hall-ink); text-align:left; font:inherit; cursor:pointer; scroll-margin-top:84px;
+}
+.youth-island-plugin-root .hall-compact-card{ --hall-accent:#385e44; --hall-tint:#e9f0e2; }
+.youth-island-plugin-root .simple-achievement-hall button.hall-compact-card.has-photo{ grid-template-columns:82px minmax(0,1fr) 8px; padding-left:5px; min-height:72px; }
+.youth-island-plugin-root .simple-achievement-hall button.hall-compact-card:hover{ border-color:#9baa8e; background:#fffef9; }
+.youth-island-plugin-root .simple-achievement-hall button.hall-compact-card.is-new{ outline:2px solid #b58a4a; outline-offset:1px; }
+.youth-island-plugin-root .hall-compact-card:is([data-achievement-category=dojo],[data-achievement-category=interest]){ --hall-accent:#8f471e; --hall-tint:#faebd9; }
+.youth-island-plugin-root .hall-compact-card:is([data-achievement-category=cognition],[data-achievement-category=discovery]){ --hall-accent:#355a79; --hall-tint:#e9eff4; }
+.youth-island-plugin-root .hall-compact-card:is([data-achievement-category=cultivation],[data-achievement-category=relationships]){ --hall-accent:#68456b; --hall-tint:#f2eaf2; }
+.youth-island-plugin-root .hall-compact-card:is([data-achievement-category=highlight],[data-achievement-category=life]){ --hall-accent:#775612; --hall-tint:#fbefcd; }
+.youth-island-plugin-root .hall-card-cover{
+  position:relative; display:grid; place-items:center; width:32px; height:32px; overflow:hidden; border-radius:7px;
+  color:var(--hall-accent); background:var(--hall-tint); font-size:15px;
+}
+.youth-island-plugin-root .has-photo .hall-card-cover{ width:82px; height:60px; }
+.youth-island-plugin-root .hall-card-cover img,
+.youth-island-plugin-root .hall-photo-preview img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.youth-island-plugin-root .hall-photo-count{
+  display:none; position:absolute; inset:auto 3px 3px auto; padding:1px 4px; border-radius:4px;
+  background:#1c2621e0; color:white; font-size:10px; line-height:14px;
+}
+.youth-island-plugin-root .has-photo .hall-photo-count{ display:block; }
+.youth-island-plugin-root .hall-card-copy{ display:grid; min-width:0; gap:2px; }
+.youth-island-plugin-root .hall-card-copy > strong,
+.youth-island-plugin-root .hall-card-source{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.youth-island-plugin-root .hall-card-copy > strong{ font-size:14px; line-height:17px; }
+.youth-island-plugin-root .hall-card-source{ font-size:11px; line-height:14px; color:var(--hall-muted); }
+.youth-island-plugin-root .hall-card-meta{ display:flex; align-items:center; gap:6px; min-width:0; }
+.youth-island-plugin-root .hall-card-category{
+  padding:0 5px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; border-radius:4px;
+  background:var(--hall-tint); color:var(--hall-accent); font-size:10px; line-height:14px;
+}
+.youth-island-plugin-root .hall-card-files{ flex:none; font-size:11px; color:var(--hall-muted); white-space:nowrap; }
+.youth-island-plugin-root .hall-card-chevron{ justify-self:center; width:6px; height:6px; border-top:1.5px solid #687360; border-right:1.5px solid #687360; transform:rotate(45deg); }
+.youth-island-plugin-root .simple-achievement-hall .hall-collection-card{
+  display:flex; flex-direction:row; align-items:center; gap:0; box-shadow:none; border-radius:10px;
+  background:var(--hall-paper); border:1px solid #e5decb;
+}
+.youth-island-plugin-root .simple-achievement-hall .hall-collection-card .hall-compact-card{ flex:1; min-width:0; border:0; }
+.youth-island-plugin-root .hall-collection-card .portfolio-star{ flex:none; min-width:42px; min-height:44px; padding:2px; line-height:1; font-size:18px; }
+.youth-island-plugin-root .hall-collection-card .portfolio-check{ flex:none; min-width:33px; justify-content:center; }
+.youth-island-plugin-root .simple-achievement-hall .portfolio-search.portfolio-search-simple{ grid-template-columns:minmax(0,1fr) minmax(95px,135px) auto; gap:7px; }
+.youth-island-plugin-root .simple-hall-optional{ margin:12px 0; border-top:1px solid #e2d7c4; }
+.youth-island-plugin-root .simple-hall-optional summary{ display:list-item; min-height:44px; padding:12px 0; cursor:pointer; color:#665437; font-size:13px; font-weight:700; }
 .youth-island-plugin-root .manual-ach-media-box{ margin:10px 0; }
 .youth-island-plugin-root .manual-ach-media-list{ display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
 .youth-island-plugin-root .manual-ach-media-chip{ display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; background:#f7f2e5; border:1px solid #d9c39b; color:#5a4124; font-size:12px; }
 .youth-island-plugin-root .manual-ach-media-chip button{ border:0; background:transparent; color:#a34530; cursor:pointer; font-weight:800; padding:0 2px; min-height:24px; }
-.youth-island-plugin-root .simple-hall-search label{ display:flex; flex-direction:column; gap:7px; color:#866b46; font-size:13px; font-weight:700; }
-.youth-island-plugin-root .simple-hall-search :is(input,select){ width:100%; min-width:0; min-height:44px; padding:10px 12px; border:1.5px solid #d9c5a2; border-radius:12px; background:#fffef9; color:#5a4124; box-sizing:border-box; font:inherit; font-size:14px; }
-.youth-island-plugin-root .simple-hall-summary{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin:12px 0; font-size:12.5px; color:#8d7350; }
-.youth-island-plugin-root .simple-hall-summary [hidden]{ display:none!important; }
-.youth-island-plugin-root .achievement-trophy-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
-.youth-island-plugin-root .achievement-trophy-grid .achievement-empty-state{ grid-column:1 / -1; }
-.youth-island-plugin-root .achievement-trophy-card{ display:flex; flex-direction:column; gap:12px; padding:16px 18px; border:1.5px solid #dec9a2; border-radius:18px; background:linear-gradient(180deg,#fffef9,#fffaf0); box-shadow:0 4px 16px #5d3e1812; overflow:hidden; min-width:0; scroll-margin-top:84px; }
-.youth-island-plugin-root .achievement-trophy-card.is-goal_achieved{ border-color:#8cb87a; background:linear-gradient(180deg,#fcfff9,#fffdf5); }
-.youth-island-plugin-root .achievement-trophy-card.is-highlight{ border-color:#e2b86d; background:linear-gradient(180deg,#fffdf4,#fff8e6); }
-.youth-island-plugin-root .achievement-trophy-card.is-new{ border-color:#be8d48; box-shadow:0 0 0 3px #e6c89180; }
-.youth-island-plugin-root .achievement-card-top{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
-.youth-island-plugin-root .achievement-cat-badge{ padding:3px 9px; border-radius:999px; font-size:11px; font-weight:800; background:#fff3d1; border:1px solid #dfb668; color:#7a4a12; }
-.youth-island-plugin-root .achievement-trophy-card.is-goal_achieved .achievement-cat-badge{ background:#e8f6e1; border-color:#98c486; color:#2b5920; }
-.youth-island-plugin-root .achievement-pav-badge{ padding:3px 8px; border-radius:999px; font-size:11px; font-weight:700; background:#f6efe0; color:#775c3c; }
-.youth-island-plugin-root .achievement-date{ margin-left:auto; font-size:11.5px; color:#9a8262; font-weight:700; }
-.youth-island-plugin-root .achievement-card-media{ width:100%; height:150px; border-radius:12px; overflow:hidden; background:#f3ead7; border:1px solid #e4d4b7; }
-.youth-island-plugin-root .achievement-card-media img{ width:100%; height:100%; object-fit:cover; display:block; }
-.youth-island-plugin-root .achievement-card-crest{ display:flex; align-items:center; justify-content:center; height:74px; border-radius:12px; background:linear-gradient(135deg,#fff4cf,#f5f8ea); border:1px dashed #d8bf8c; font-size:34px; }
-.youth-island-plugin-root .achievement-card-body{ display:flex; flex-direction:column; gap:7px; flex:1; min-width:0; }
-.youth-island-plugin-root .achievement-card-body h2{ margin:0; font-size:17px; line-height:1.45; color:#4f3417; overflow-wrap:anywhere; }
-.youth-island-plugin-root .achievement-origin-line{ margin:0; font-size:12px; font-weight:750; color:#846842; }
-.youth-island-plugin-root .achievement-metrics-strip{ display:flex; flex-wrap:wrap; gap:6px; margin:2px 0; }
-.youth-island-plugin-root .achievement-metric-pill{ display:inline-block; padding:4px 9px; border-radius:8px; background:#edf8e7; border:1px solid #b5d8a5; color:#2c5a21; font-size:12px; font-weight:750; overflow-wrap:anywhere; }
-.youth-island-plugin-root .achievement-desc{ margin:0; font-size:13.5px; line-height:1.65; color:#6b5539; white-space:pre-wrap; overflow-wrap:anywhere; }
-.youth-island-plugin-root .simple-hall-media{ display:inline-block; font-size:12px; color:#8e724e; font-weight:700; }
-.youth-island-plugin-root .achievement-card-actions{ display:flex; flex-wrap:wrap; gap:8px; padding-top:10px; border-top:1px solid #ece0ca; }
-.youth-island-plugin-root .achievement-card-actions button{ margin:0; font-size:12.5px; min-height:40px; padding:7px 12px; }
-.youth-island-plugin-root .achievement-empty-actions{ display:flex; justify-content:center; flex-wrap:wrap; gap:10px; margin-top:14px; }
-.youth-island-plugin-root .simple-hall-optional{ margin:18px 0; border-top:1px solid #e2d7c4; padding-top:12px; }
-.youth-island-plugin-root .simple-hall-optional summary{ min-height:44px; line-height:44px; cursor:pointer; color:#8a704c; font-size:13px; font-weight:700; }
-.youth-island-plugin-root #simple-hall-message{ color:#3d6b2d; font-size:13px; font-weight:750; }
-@media(max-width:740px){
-.youth-island-plugin-root .simple-achievement-hall .achievement-honor-hero{ padding:18px; }
-.youth-island-plugin-root .simple-hall-search{ grid-template-columns:minmax(0,1fr); }
-.youth-island-plugin-root .achievement-trophy-grid{ grid-template-columns:minmax(0,1fr); }
-.youth-island-plugin-root .simple-hall-tabs button{ flex:1; }
+.youth-island-plugin-root #achievement-detail-modal .portfolio-modal-sheet{ max-width:540px; }
+.youth-island-plugin-root #achievement-detail-modal .portfolio-modal-sheet h2{ overflow-wrap:anywhere; }
+.youth-island-plugin-root .portfolio-detail .portfolio-story:first-child{ margin-top:0; }
+.youth-island-plugin-root .portfolio-detail .hall-detail-source{ margin:0; color:#4d5b4d; font-size:13px; overflow-wrap:anywhere; }
+.youth-island-plugin-root .hall-detail-metrics{ display:grid; gap:5px; margin:0; font-size:13px; }
+.youth-island-plugin-root .hall-detail-metrics > div{ display:flex; justify-content:space-between; flex-wrap:wrap; gap:5px 12px; padding:8px 10px; border-radius:8px; background:#e7eee0; overflow-wrap:anywhere; }
+.youth-island-plugin-root .hall-detail-metrics dd{ margin:0; color:#325c45; font-weight:700; }
+.youth-island-plugin-root .hall-photo-gallery{ display:flex; flex-wrap:wrap; gap:8px; }
+.youth-island-plugin-root .portfolio-detail .hall-photo-preview{
+  position:relative; width:103px; height:78px; overflow:hidden; padding:4px; border:1px solid #ddd4c0; border-radius:8px;
+  background:#f4efe1; color:#455b46; cursor:pointer; overflow-wrap:anywhere;
 }
-.youth-island-plugin-root #secondary-workspace-view .simple-achievement-hall button.modal-3d-btn{ box-shadow:var(--workbench-button-paper-shadow)!important; }
+.youth-island-plugin-root .portfolio-detail .hall-photo-preview:hover{ border-color:#698363; }
+.youth-island-plugin-root #note-preview-modal-body > img{ max-width:100%; object-fit:contain; }
+.youth-island-plugin-root #note-preview-modal-body > p{ font-size:13px; }
+
+@container (max-width:560px) {
+.youth-island-plugin-root .simple-achievement-hall .achievement-honor-hero{ padding:10px 12px; }
+.youth-island-plugin-root .simple-achievement-hall .achievement-honor-hero h1{ font-size:24px; }
+.youth-island-plugin-root .simple-hall-tabs{ gap:10px; }
+.youth-island-plugin-root .simple-achievement-hall .simple-hall-tabs button{ font-size:13px; }
+.youth-island-plugin-root .simple-hall-filters{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+.youth-island-plugin-root .simple-hall-filters input{ grid-column:1/-1; }
+.youth-island-plugin-root .simple-achievement-hall .portfolio-search.portfolio-search-simple{ grid-template-columns:minmax(0,1fr) auto; }
+.youth-island-plugin-root .simple-achievement-hall .portfolio-search.portfolio-search-simple > .growth-field:first-child{ grid-column:1/-1; margin-bottom:0; }
+.youth-island-plugin-root .hall-days{ --axis-position:39px; }
+.youth-island-plugin-root .hall-day{ grid-template-columns:33px minmax(0,1fr); gap:15px; }
+.youth-island-plugin-root .hall-day-entries,
+.youth-island-plugin-root .simple-achievement-hall .portfolio-interest .portfolio-grid{ grid-template-columns:minmax(0,1fr); gap:5px; }
+.youth-island-plugin-root .hall-date{ padding-inline:0; }
+.youth-island-plugin-root .hall-date strong{ font-size:14px; }
+.youth-island-plugin-root .hall-date::after{ right:-10px; }
+.youth-island-plugin-root .simple-achievement-hall button.hall-compact-card{ gap:7px; min-height:49px; }
+.youth-island-plugin-root .simple-achievement-hall button.hall-compact-card.has-photo{ grid-template-columns:69px minmax(0,1fr) 8px; min-height:64px; }
+.youth-island-plugin-root .has-photo .hall-card-cover{ width:69px; height:52px; }
+}
 .youth-island-plugin-root #quick-focus-dialog .growth-sheet{ width:min(480px,100%); }
 .youth-island-plugin-root #quick-focus-dialog .growth-sheet-body{ padding:16px 20px; }
 .youth-island-plugin-root #quick-focus-dialog .growth-sheet-body>p{ margin:8px 0; }

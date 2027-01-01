@@ -1,11 +1,13 @@
 services:
   mail-relay:
     build: .
-    image: youth-island-mail-relay:1.1.0
+    image: youth-island-mail-relay:1.2.0
     container_name: youth-island-mail-relay
     restart: unless-stopped
     env_file:
       - .env
+    volumes:
+      - mail_outbox:/app/.outbox
     ports:
       # 仅局域网或直接暴露端口时使用；若启用下方 Caddy HTTPS，可改为 "127.0.0.1:8787:8787"
       - "${PORT:-8787}:8787"
@@ -34,5 +36,6 @@ services:
       - mail-relay
 
 volumes:
+  mail_outbox:
   caddy_data:
   caddy_config:

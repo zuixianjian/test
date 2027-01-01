@@ -47,6 +47,7 @@ export default class YouthGrowthIslandPlugin extends Plugin {
         return this.mailRelay.getPublicConfig();
       },
       testConnection: () => this.mailRelay.testConnection(),
+      saveOutbox: () => this.vaultStorage.syncRuntimeToVault(),
       send: (payload: any) => this.mailRelay.send(payload),
       fetchInbox: (since?: string) => this.mailRelay.fetchInbox(since),
       openSettings: () => {
@@ -272,7 +273,7 @@ export default class YouthGrowthIslandPlugin extends Plugin {
   }
 
   public async onunload(): Promise<void> {
-    try { await (window as any).flushMediaBeforeClose?.(); (window as any).checkpointIndependentFocus?.(); await this.vaultStorage.syncRuntimeToVault(); }
+    try { await (window as any).flushMediaBeforeClose?.(); await (window as any).flushFamilyMailBeforeClose?.(); (window as any).checkpointIndependentFocus?.(); await this.vaultStorage.syncRuntimeToVault(); }
     catch (error) { console.error("[YouthIsland] 关闭前保存未完成", error); }
     finally {
       this.app.workspace.detachLeavesOfType(VIEW_TYPE_YOUTH_ISLAND);

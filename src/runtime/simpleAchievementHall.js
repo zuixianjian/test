@@ -1,7 +1,7 @@
 // Achievement Hall: showcases only true achievements categorized by Pavilion names + Life Highlights.
 // Supports manual creation and explicit precipitation from achieved goal evaluation cards.
 const simpleHallKindNames={study:'🏫 校史馆',dojo:'🥋 武道馆',cognition:'🧠 思辨馆',cultivation:'🏛️ 修身阁',highlight:'🌟 生活高光'};
-let simpleHall={view:'achievements',query:'',category:'all',page:0,message:''};
+let simpleHall={view:'achievements',query:'',category:'all',month:'all',page:0,message:''};
 let manualAchievementMedia=[];
 
 function achievementHallCategories(){
@@ -99,30 +99,24 @@ function allHallAchievements(){
   return list.sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.data.createdAt||b.data.updatedAt||'').localeCompare(String(a.data.createdAt||a.data.updatedAt||''))||a.key.localeCompare(b.key));
 }
 
-function simpleHallEntries(){
-  const all=allHallAchievements(),query=simpleHall.query.trim().toLocaleLowerCase();
-  return all.filter(e=>(simpleHall.category==='all'||e.category===simpleHall.category)&&(!query||e.searchText.toLocaleLowerCase().includes(query)));
+function simpleHallEntries(all=allHallAchievements()){
+  const query=simpleHall.query.trim().toLocaleLowerCase();
+  return all.filter(e=>(simpleHall.category==='all'||e.category===simpleHall.category)
+    &&(simpleHall.month==='all'||simpleHall.month===hallMonthKey(e.date))
+    &&(!query||e.searchText.toLocaleLowerCase().includes(query)));
 }
 
-function simpleHallHeader(){
-  const all=allHallAchievements(),cats=achievementHallCategories();
-  const counts=new Map(cats.map(c=>[c.id,0]));
-  for(const e of all)counts.set(e.category,(counts.get(e.category)||0)+1);
-  return '<header class="portfolio-hero achievement-honor-hero">'
-    +'<div class="achievement-hero-copy">'
-    +'<small>🏆 成就馆 · 荣耀成长档案</small>'
-    +'<h1>值得铭记的每一份成就</h1>'
-    +'<p>按各场馆与「生活高光」分类珍藏真正的荣誉：既可手动新增荣誉成就，也可在项目目标评估达成后点击「🏆 沉淀到成就馆」一键沉淀；日常打卡不混入成就馆。</p>'
-    +'<div class="achievement-honor-kpis">'
-    +'<span>🏆 <strong>'+all.length+'</strong> 全部成就</span>'
-    +cats.map(c=>'<span>'+escapeIslandText(c.icon)+' <strong>'+(counts.get(c.id)||0)+'</strong> '+escapeIslandText(c.name)+'</span>').join('')
-    +'</div></div>'
-    +'<div class="portfolio-hero-actions">'
-    +growthAction('＋ 新增荣誉成就','openManualAchievementModal()')
-    +'</div></header>'
-    +'<nav class="simple-hall-tabs" aria-label="成就馆分区">'
-    +[['achievements','🏆 荣誉成就 ('+all.length+')'],['collection','🗂️ 我的珍藏夹']].map(([key,label])=>'<button type="button" class="modal-3d-btn parchment" aria-pressed="'+(simpleHall.view===key)+'" onclick="setSimpleHallView(\''+key+'\')">'+label+'</button>').join('')
-    +'</nav>';
+function simpleHallHeader(total){
+  const isCollection=simpleHall.view==='collection';
+  return '<header class="portfolio-hero achievement-honor-hero"><div><h1>成就馆</h1><p>'
+    +(isCollection?'按记录日期回看珍藏':'按达成日期回看荣誉与生活高光')+'</p></div>'
+    +'<div class="portfolio-hero-actions">'+(isCollection
+      ?growthAction('＋ 新建珍藏','openRegisterAccidentalAchievementModal()')+growthAction('从已有记录收藏','openPortfolioSourcePicker()',true)
+      :growthAction('＋ 新增成就','openManualAchievementModal()'))+'</div></header>'
+    +'<div class="simple-hall-tabs-bar"><nav class="simple-hall-tabs" aria-label="成就馆分区">'
+    +[['achievements','荣誉成就 <span class="simple-hall-total" aria-label="'+total+' 条">'+total+'</span>'],['collection','我的珍藏夹']]
+      .map(([key,label])=>'<button type="button" aria-pressed="'+(simpleHall.view===key)+'" onclick="setSimpleHallView(\''+key+'\')">'+label+'</button>').join('')
+    +'</nav>'+(!isCollection||portfolioSession.view!=='interests'?'<span>最近在前</span>':'')+'</div>';
 }
 
 function openManualAchievementModal(presetCategory=''){
@@ -190,16 +184,7 @@ function submitManualAchievement(){
   manualAchievementMedia=[];
   closeGrowthDialog('manual-achievement-dialog');
   notifyIslandStateChanged();
-  simpleHall.view='achievements';
-  if(simpleHall.category!=='all'&&simpleHall.category!==category)simpleHall.category=category;
-  simpleHall.page=0;
-  simpleHall.message='🏆 已新增成就：《'+title+'》（'+catMeta.name+'）';
-  if(currentWsPavilion!=='achieve'){saveGrowthJournalDraft();enterSecondaryWorkspace('achieve','specialized');}
-  else updateAchieveWorkspaceLiveDOM();
-  requestAnimationFrame(()=>{
-    const row=[...document.querySelectorAll('.achievement-trophy-card')].find(e=>e.dataset.recordKey===recordKey);
-    row?.classList.add('is-new');row?.scrollIntoView({block:'nearest'});
-  });
+  revealHallAchievement(recordKey,'已新增成就《'+title+'》');
   showIslandToast('🏆 已将《'+title+'》存入成就馆「'+catMeta.name+'」分类！');
   return created;
 }
@@ -207,32 +192,39 @@ function submitManualAchievement(){
 const simpleHallLegacyRender=renderAchieveSpecializedWorkspace,simpleHallLegacyResults=renderPortfolioResults;
 renderAchieveSpecializedWorkspace=function(){
   if(!portfolioSession)simpleHallLegacyRender();
+  const all=allHallAchievements();
   if(simpleHall.view==='collection'){
     const legacy=simpleHallLegacyRender();
     const template=document.createElement('template');template.innerHTML=legacy;const hall=template.content.querySelector('#portfolio-hall');
     const hero=hall.querySelector('.portfolio-hero');
-    const tabs=document.createElement('template');tabs.innerHTML=simpleHallHeader();
-    hero.before(tabs.content.querySelector('.simple-hall-tabs'));
+    const header=document.createElement('template');header.innerHTML=simpleHallHeader(all.length);
+    hero.replaceWith(header.content);
     hall.classList.add('simple-achievement-hall');
+    const search=hall.querySelector('.portfolio-search'),monthOptions=[...new Set(currentPortfolioEntries().map(e=>hallMonthKey(e.date)))];
+    if(!monthOptions.includes(portfolioSession.filter.month))portfolioSession.filter.month='all';
+    const month=document.createElement('label');
+    month.className='growth-field hall-collection-month';
+    month.innerHTML='<span class="hall-visually-hidden">筛选月份</span><select id="portfolio-month" aria-label="筛选月份" onchange="applyPortfolioFilters()"><option value="all">全部时间</option>'
+      +monthOptions.map(m=>'<option value="'+m+'"'+(m===portfolioSession.filter.month?' selected':'')+'>'+hallMonthLabel(m)+'</option>').join('')+'</select>';
+    search.insertBefore(month,search.querySelector('.portfolio-favorite-filter'));
     const more=document.createElement('details');more.className='simple-hall-optional';more.innerHTML='<summary>筛选与整理（可选）</summary>';
     for(const selector of ['.portfolio-themes','.portfolio-date-filter','#portfolio-selection-tools']){const element=hall.querySelector(selector);if(element)more.appendChild(element);}
     hall.querySelector('#portfolio-results').before(more);return template.innerHTML;
   }
-  const all=allHallAchievements(),cats=achievementHallCategories();
-  const counts=new Map(cats.map(c=>[c.id,0]));
-  for(const e of all)counts.set(e.category,(counts.get(e.category)||0)+1);
+  const cats=achievementHallCategories();
+  const months=[...new Set(all.map(e=>hallMonthKey(e.date)))];
+  if(!months.includes(simpleHall.month))simpleHall.month='all';
+  if(!cats.some(c=>c.id===simpleHall.category))simpleHall.category='all';
   return '<section class="portfolio-hall simple-achievement-hall" id="portfolio-hall">'
-    +simpleHallHeader()
-    +'<div class="achievement-filter-chips" role="group" aria-label="按场馆与生活高光分类">'
-    +'<button type="button" class="achievement-filter-chip" aria-pressed="'+(simpleHall.category==='all')+'" onclick="setSimpleHallCategory(\'all\')">🏆 全部成就 ('+all.length+')</button>'
-    +cats.map(c=>'<button type="button" class="achievement-filter-chip" aria-pressed="'+(simpleHall.category===c.id)+'" onclick="setSimpleHallCategory('+escapeIslandText(JSON.stringify(c.id))+')">'+escapeIslandText(c.label)+' ('+(counts.get(c.id)||0)+')</button>').join('')
-    +'</div>'
-    +'<div class="simple-hall-search is-single">'
-    +'<label>搜索荣誉成就<input id="simple-hall-query" type="search" value="'+escapeIslandText(simpleHall.query)+'" placeholder="输入成就名称、来源项目、实测指标或日期" oninput="filterSimpleHall()"></label>'
-    +'</div>'
+    +simpleHallHeader(all.length)
+    +'<div class="simple-hall-filters" role="group" aria-label="筛选荣誉成就">'
+    +'<input id="simple-hall-query" type="search" aria-label="搜索成就" value="'+escapeIslandText(simpleHall.query)+'" placeholder="搜索名称、项目或关键词" oninput="filterSimpleHall()">'
+    +hallFilterSelect('simple-hall-category','筛选分类',[['all','全部分类'],...cats.map(c=>[c.id,c.label])],simpleHall.category)
+    +hallFilterSelect('simple-hall-month','筛选月份',[['all','全部时间'],...months.map(m=>[m,hallMonthLabel(m)])],simpleHall.month)
+    +'<button type="button" id="simple-hall-reset" onclick="resetSimpleHallFilters()" hidden>清空筛选</button></div>'
     +'<p id="simple-hall-message" role="status"></p>'
-    +'<div class="simple-hall-summary"><span id="simple-hall-count"></span><button type="button" class="modal-3d-btn parchment" id="simple-hall-reset" onclick="resetSimpleHallFilters()">清空筛选</button></div>'
-    +'<div id="simple-hall-results" class="achievement-trophy-grid"></div>'
+    +'<span id="simple-hall-count" class="hall-visually-hidden" role="status"></span>'
+    +'<div id="simple-hall-results"></div>'
     +'<div id="simple-hall-pagination" class="batch-pagination"></div>'
     +'<details class="simple-hall-optional"><summary>需要翻看全部日常打卡与历史记录？</summary>'
     +'<p class="growth-muted">日常练习打卡、随记和尝试记录保存在历史记录与各项目脑图中，需要发给家长时可以从这里挑选。</p>'
@@ -240,40 +232,27 @@ renderAchieveSpecializedWorkspace=function(){
     +'</details></section>';
 };
 
-function renderAchievementTrophyCard(e){
-  const cats=achievementHallCategories(),catMeta=cats.find(c=>c.id===e.category)||{icon:'🏆',name:e.data.projectTypeLabel||'荣誉成就',label:'🏆 荣誉成就'};
-  const cover=e.media.find(m=>m.type==='image'&&m.path),url=cover&&window.__islandAttachmentUrl?.(cover.path);
-  const metricsHtml=e.metrics.length
-    ?'<div class="achievement-metrics-strip">'+e.metrics.map(m=>'<span class="achievement-metric-pill">✅ '+escapeIslandText((m.name||'指标')+'：'+(m.actual??'已达标')+(m.target||m.targetValue?' / 目标 '+(m.target||m.targetValue):''))+'</span>').join('')+'</div>'
-    :'';
-  return '<article class="achievement-trophy-card is-'+(e.category==='highlight'?'highlight':'goal_achieved')+'" data-record-key="'+escapeIslandText(e.key)+'" data-achievement-category="'+escapeIslandText(e.category)+'">'
-    +'<div class="achievement-card-top">'
-    +'<span class="achievement-cat-badge">'+escapeIslandText(catMeta.label)+'</span>'
-    +(e.originTag!==catMeta.label?'<span class="achievement-pav-badge">'+escapeIslandText(e.originTag)+'</span>':'')
-    +'<small class="achievement-date">'+escapeIslandText(e.date||'日期待确认')+'</small>'
-    +'</div>'
-    +(url?'<div class="achievement-card-media"><img src="'+escapeIslandText(url)+'" alt="'+escapeIslandText(cover.name||e.title)+'" loading="lazy"></div>':'<div class="achievement-card-crest" aria-hidden="true"><span>'+escapeIslandText(catMeta.icon)+'</span></div>')
-    +'<div class="achievement-card-body">'
-    +'<h2>'+escapeIslandText(e.title)+'</h2>'
-    +(e.projectName?'<p class="achievement-origin-line">来源：'+escapeIslandText(e.projectName)+'</p>':'')
-    +metricsHtml
-    +'<p class="achievement-desc">'+escapeIslandText(e.body.slice(0,160)||'一份值得珍藏的荣誉成就！')+'</p>'
-    +(e.media.length?'<span class="simple-hall-media">📎 '+e.media.length+' 份原件物证</span>':'')
-    +'</div>'
-    +'<div class="achievement-card-actions">'
-    +growthAction('🔍 查看荣誉详情','openSimpleHallRecord('+JSON.stringify(e.key)+')',true)
-    +(e.sourceProjectId?growthAction('🧭 定位源项目','jumpFromAchieveToProjectWorkspace('+JSON.stringify(e.pavilionId)+','+JSON.stringify(e.id)+')',true):'')
-    +growthAction('📮 寄信分享','sharePortfolioKeysByMail('+JSON.stringify([e.key])+')',true)
-    +'</div></article>';
+function hallFilterSelect(id,label,options,value){
+  return '<select id="'+id+'" aria-label="'+label+'" onchange="filterSimpleHall()">'
+    +options.map(([key,name])=>'<option value="'+escapeIslandText(key)+'"'+(key===value?' selected':'')+'>'+escapeIslandText(name)+'</option>').join('')+'</select>';
+}
+function renderAchievementTrophyCard(entry,categories){
+  const category=categories.get(entry.category)||{icon:'🏆',name:entry.data.projectTypeLabel||'荣誉成就'};
+  const origin=entry.originTag.replace(/^\S+\s+/u,'');
+  const source=[...new Set([origin,entry.projectName].filter(Boolean))].join(' · ');
+  return hallCompactCard(entry,{category:entry.category,label:category.name,icon:category.icon,source,action:'openSimpleHallRecord'},'achievement-trophy-card');
 }
 
 function renderSimpleHallRecords(){
   const results=document.getElementById('simple-hall-results');if(!results)return;
-  const matches=simpleHallEntries(),pages=Math.max(1,Math.ceil(matches.length/12));simpleHall.page=Math.max(0,Math.min(simpleHall.page,pages-1));
-  const hasFilter=Boolean(simpleHall.query||simpleHall.category!=='all');
-  results.innerHTML=matches.slice(simpleHall.page*12,(simpleHall.page+1)*12).map(renderAchievementTrophyCard).join('')
-    ||'<div class="portfolio-empty achievement-empty-state"><span>🏆</span><h2>'+(hasFilter?'这个分类下还没有成就':'成就馆虚位以待')+'</h2><p>'+(hasFilter?'可以切换其他场馆分类，或者直接手动新增一条荣誉成就。':'日常打卡不会混入成就馆。你可以在这里手动新增荣誉成就；当某个项目的「🏁 目标评估」达成后，也可以点击评估卡片上的「🏆 沉淀到成就馆」按钮把它收入对应场馆分类！')+'</p><div class="achievement-empty-actions">'+growthAction('＋ 新增荣誉成就','openManualAchievementModal()')+(hasFilter?growthAction('查看全部成就','resetSimpleHallFilters()',true):'')+'</div></div>';
-  document.getElementById('simple-hall-count').textContent='共 '+matches.length+' 项荣誉成就 · 按达成日期从新到旧';
+  const matches=simpleHallEntries(),pages=Math.max(1,Math.ceil(matches.length/hallPageSize));
+  simpleHall.page=Math.max(0,Math.min(simpleHall.page,pages-1));
+  const hasFilter=Boolean(simpleHall.query.trim()||simpleHall.category!=='all'||simpleHall.month!=='all');
+  const categories=new Map(achievementHallCategories().map(c=>[c.id,c]));
+  results.innerHTML=renderHallTimeline(hallPageEntries(matches,simpleHall.page),entry=>renderAchievementTrophyCard(entry,categories),matches)
+    ||'<div class="portfolio-empty achievement-empty-state"><h2>'+(hasFilter?'没有符合条件的成就':'还没有荣誉成就')+'</h2><p>'+(hasFilter?'可以换一个关键词、分类或月份。':'可以手动新增成就，或在项目目标评估达成后将它收入成就馆。')+'</p></div>';
+  loadHallPhotos(results);
+  document.getElementById('simple-hall-count').textContent='共 '+matches.length+' 项荣誉成就';
   document.getElementById('simple-hall-message').textContent=simpleHall.message;
   document.getElementById('simple-hall-reset').hidden=!hasFilter;
   document.getElementById('simple-hall-pagination').innerHTML=pages>1?growthAction('上一页','pageSimpleHall(-1)',true)+'<span>第 '+(simpleHall.page+1)+' / '+pages+' 页</span>'+growthAction('下一页','pageSimpleHall(1)',true):'';
@@ -283,8 +262,13 @@ function renderSimpleHallRecords(){
 renderPortfolioResults=function(){if(simpleHall.view==='achievements')return renderSimpleHallRecords();return simpleHallLegacyResults();};
 function setSimpleHallCategory(cat){simpleHall.category=cat==='all'||achievementHallCategories().some(c=>c.id===cat)?cat:'all';simpleHall.page=0;simpleHall.message='';updateAchieveWorkspaceLiveDOM();}
 function setSimpleHallKind(kind){return setSimpleHallCategory(kind);}
-function filterSimpleHall(){simpleHall.query=document.getElementById('simple-hall-query')?.value||'';simpleHall.page=0;simpleHall.message='';renderSimpleHallRecords();}
-function resetSimpleHallFilters(){simpleHall.query='';simpleHall.category='all';simpleHall.page=0;updateAchieveWorkspaceLiveDOM();}
+function filterSimpleHall(){
+  simpleHall.query=document.getElementById('simple-hall-query').value;
+  simpleHall.category=document.getElementById('simple-hall-category').value;
+  simpleHall.month=document.getElementById('simple-hall-month').value;
+  simpleHall.page=0;simpleHall.message='';renderSimpleHallRecords();
+}
+function resetSimpleHallFilters(){simpleHall.query='';simpleHall.category='all';simpleHall.month='all';simpleHall.page=0;simpleHall.message='';updateAchieveWorkspaceLiveDOM();document.getElementById('simple-hall-query')?.focus();}
 function pageSimpleHall(delta){simpleHall.page+=delta;renderSimpleHallRecords();document.getElementById('simple-hall-results')?.scrollIntoView({block:'start'});}
 function setSimpleHallView(view){simpleHall.view=view==='collection'?'collection':'achievements';simpleHall.page=0;updateAchieveWorkspaceLiveDOM();}
 function openSimpleHallRecord(key){
@@ -293,7 +277,7 @@ function openSimpleHallRecord(key){
   if(kind==='journal'){const entry=currentHistoryEntries().find(e=>e.key===key);return entry?openGrowthJournalDate(entry.date):false;}
   return openManagedHistoryItem(key);
 }
-function resetSimpleHall(){simpleHall={view:'achievements',query:'',category:'all',page:0,message:''};if(portfolioSession){portfolioSession.view='all';portfolioSession.filter={query:'',theme:'all',moment:'all',favorite:false,from:'',to:''};portfolioSession.page=0;portfolioSession.selecting=false;portfolioSession.selected.clear();}}
+function resetSimpleHall(){simpleHall={view:'achievements',query:'',category:'all',month:'all',page:0,message:''};if(portfolioSession){portfolioSession.view='all';portfolioSession.filter={query:'',theme:'all',moment:'all',favorite:false,from:'',to:''};portfolioSession.page=0;portfolioSession.selecting=false;portfolioSession.selected.clear();}}
 const simpleHallEnter=enterSecondaryWorkspace;
 enterSecondaryWorkspace=function(id,...args){if(id==='achieve'){saveGrowthJournalDraft();resetSimpleHall();}return simpleHallEnter(id,...args);};
 const simpleHallChrome=installPortfolioChrome;
@@ -302,17 +286,38 @@ installPortfolioChrome=function(){
   if(currentWsPavilion!=='achieve')return;
   const action=document.getElementById('ws-top-action-btn');
   if(action){
-    action.title='手动新增一条荣誉成就';
+    const collection=simpleHall.view==='collection';
+    action.title=collection?'新建一条珍藏':'手动新增一条荣誉成就';
     action.removeAttribute('onclick');
-    action.onclick=()=>openManualAchievementModal();
+    action.onclick=collection?()=>openRegisterAccidentalAchievementModal():()=>openManualAchievementModal();
     const label=action.querySelector('.a-my-island-graph-tool-label');
-    if(label)label.textContent='新增成就';
+    if(label)label.textContent=collection?'新建珍藏':'新增成就';
   }
   const crumb=document.getElementById('ws-crumb-view-leaf');
   if(crumb)crumb.textContent=simpleHall.view==='achievements'?'荣誉成就馆':'我的珍藏夹';
 };
+function revealHallAchievement(key,message){
+  if(currentWsPavilion!=='achieve')enterSecondaryWorkspace('achieve','specialized');
+  resetSimpleHall();
+  const index=simpleHallEntries().findIndex(e=>e.key===key);
+  if(index>=0)simpleHall.page=Math.floor(index/hallPageSize);
+  simpleHall.message=message;
+  updateAchieveWorkspaceLiveDOM();
+  requestAnimationFrame(()=>{
+    const row=[...document.querySelectorAll('.achievement-trophy-card')].find(e=>e.dataset.recordKey===key);
+    row?.classList.add('is-new');row?.scrollIntoView({block:'nearest'});
+  });
+}
 const simpleHallSubmit=submitRegisterAccidentalAchievement;
-submitRegisterAccidentalAchievement=function(...args){const item=simpleHallSubmit(...args);if(item){item.createdAt=item.createdAt||new Date().toISOString();notifyIslandStateChanged();resetSimpleHall();simpleHall.message='🌟 已收入生活高光：'+item.title;const entries=simpleHallEntries(),index=entries.findIndex(e=>e.key==='highlight:'+item.id);if(index>=0)simpleHall.page=Math.floor(index/12);if(currentWsPavilion!=='achieve'){saveGrowthJournalDraft();simpleHallEnter('achieve','specialized');}else updateAchieveWorkspaceLiveDOM();requestAnimationFrame(()=>{const row=[...document.querySelectorAll('.achievement-trophy-card')].find(e=>e.dataset.recordKey==='highlight:'+item.id);row?.classList.add('is-new');row?.scrollIntoView({block:'nearest'});});}return item;};
+submitRegisterAccidentalAchievement=function(...args){
+  const item=simpleHallSubmit(...args);
+  if(item){
+    item.createdAt=item.createdAt||new Date().toISOString();
+    notifyIslandStateChanged();
+    revealHallAchievement('highlight:'+item.id,'已收入生活高光《'+item.title+'》');
+  }
+  return item;
+};
 const simpleHallConfigure=configurePortfolioMetadata;
 configurePortfolioMetadata=function(){simpleHallConfigure();const meta=PAVILION_META.achieve;if(meta){meta.specializedTitle='荣誉成就馆';meta.desc='按各场馆与生活高光分类，收录手动新增与目标评估达成沉淀的荣誉成就';}};
 configurePortfolioMetadata();

@@ -4,14 +4,16 @@ import express from 'express';
 import nodemailer from 'nodemailer';
 import { ImapFlow } from 'imapflow';
 import { simpleParser } from 'mailparser';
+import { createRelayOutbox } from './outbox.mjs';
 
-const SERVER_VERSION = '1.1.0';
+const SERVER_VERSION = '1.2.0';
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0';
 const RELAY_TOKEN = String(process.env.RELAY_TOKEN || '').trim();
 const MAX_BODY_MB = String(process.env.MAX_BODY_MB || '30mb');
 const INBOX_DEFAULT_DAYS = Math.max(1, Number(process.env.INBOX_DEFAULT_DAYS || 14));
 const INBOX_MAX_MESSAGES = Math.max(1, Math.min(200, Number(process.env.INBOX_MAX_MESSAGES || 50)));
+const sendOnce = createRelayOutbox(process.env.RELAY_OUTBOX_DIR || '.outbox');
 
 const SMTP_HOST = String(process.env.SMTP_HOST || '').trim();
 const SMTP_PORT = Number(process.env.SMTP_PORT || 465);
@@ -111,11 +113,14 @@ app.get('/api/health', (_req, res) => {
 
 app.post('/api/mail/send', async (req, res) => {
   try {
-    const { to, subject, text, html, inReplyTo, attachments = [] } = req.body || {};
+    const { messageId, from, to, subject, text, html, inReplyTo, attachments = [] } = req.body || {};
     const toAddr = String(to || '').trim();
     const subj = String(subject || '').trim();
     if (!toAddr || !subj) {
       return res.status(400).json({ ok: false, error: 'Missing required fields: to, subject' });
+    }
+    if (from && String(from).trim().toLowerCase() !== MAIL_USER.toLowerCase()) {
+      return res.status(400).json({ ok:false, error:'孩子邮箱与中继登录邮箱不一致' });
     }
     if (ALLOWED_PARENT_EMAILS.length && !ALLOWED_PARENT_EMAILS.includes(toAddr.toLowerCase())) {
       return res.status(403).json({ ok: false, error: 'Recipient is not in ALLOWED_PARENT_EMAILS' });
@@ -133,7 +138,7 @@ app.post('/api/mail/send', async (req, res) => {
           }))
       : [];
 
-    const info = await transporter.sendMail({
+    const mail = {
       from: fromHeader,
       to: toAddr,
       subject: subj,
@@ -141,21 +146,24 @@ app.post('/api/mail/send', async (req, res) => {
       ...(html ? { html: String(html) } : {}),
       ...(inReplyTo ? { inReplyTo: String(inReplyTo), references: String(inReplyTo) } : {}),
       attachments: mailAttachments
-    });
-
-    res.json({
-      ok: true,
-      remoteMessageId: info.messageId || `<local-${Date.now()}@relay>`,
-      sentAt: new Date().toISOString()
-    });
+    };
+    const send = async () => {
+      const info = await transporter.sendMail({ ...mail, ...(messageId ? {messageId:`<${messageId}@${MAIL_USER.split('@').at(-1)}>`} : {}) });
+      return {ok:true,remoteMessageId:info.messageId,sentAt:new Date().toISOString()};
+    };
+    const receipt = messageId ? await sendOnce(String(messageId), mail, send) : await send();
+    res.json(receipt);
   } catch (err) {
     console.error('[SEND ERROR]', err);
-    res.status(500).json({ ok: false, error: err?.message || 'SMTP send failed' });
+    res.status(err?.status || 500).json({ ok: false, error: err?.message || 'SMTP send failed' });
   }
 });
 
 app.get('/api/mail/inbox', async (req, res) => {
   try {
+    const toFilter = String(req.query.to || '').trim().toLowerCase();
+    if (toFilter && toFilter !== MAIL_USER.toLowerCase()) return res.status(400).json({ok:false,error:'孩子邮箱与中继登录邮箱不一致'});
+    const fetchedAt = new Date().toISOString();
     const messages = await runSerializedInbox(async () => {
       const client = new ImapFlow({
         host: IMAP_HOST,
@@ -198,18 +206,19 @@ app.get('/api/mail/inbox', async (req, res) => {
             if (ALLOWED_PARENT_EMAILS.length && !ALLOWED_PARENT_EMAILS.includes(fromLower)) continue;
 
             const arrivalDate = msg.internalDate || parsed.date || new Date();
-            if (Number.isFinite(parsedSince) && parsedSince <= nowMs + 300000 && arrivalDate.getTime() < sinceDate.getTime() - 86400000) continue;
+            if (arrivalDate.getTime() < imapSinceDate.getTime()) continue;
 
             const bodyText = (parsed.text || '').trim() || stripHtml(parsed.html || '');
             collected.push({
               remoteMessageId: parsed.messageId || `<imap-uid-${msg.uid}@${IMAP_HOST}>`,
               inReplyTo: String(parsed.inReplyTo || ''),
+              references: parsed.references || [],
               from: fromAddr,
               to: String(parsed.to?.value?.[0]?.address || MAIL_USER),
               senderName: String(fromEntry.name || '家长').trim() || '家长',
               subject: String(parsed.subject || '').trim(),
               text: bodyText,
-              receivedAt: (parsed.date || arrivalDate).toISOString()
+              receivedAt: arrivalDate.toISOString()
             });
           }
           collected.sort((a, b) => a.receivedAt.localeCompare(b.receivedAt));
@@ -222,7 +231,7 @@ app.get('/api/mail/inbox', async (req, res) => {
       }
     });
 
-    res.json({ ok: true, messages });
+    res.json({ ok: true, messages, fetchedAt });
   } catch (err) {
     console.error('[INBOX ERROR]', err);
     res.status(500).json({ ok: false, error: err?.message || 'IMAP fetch failed' });

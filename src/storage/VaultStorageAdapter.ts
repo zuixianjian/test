@@ -5,6 +5,7 @@ import { localDateKey, safeFileStem, validateVaultRoot } from "../core/GrowthMet
 import { executionMarkdown, familyMarkdown, familyMailThreadMarkdown, isNoteDate, planningMarkdown, projectNoteRelativePath, observationMarkdown, weekReviewMarkdown, personalPrincipleMarkdown, focusSessionMarkdown } from "./MarkdownExport";
 import { attachmentMarkdown } from "../core/domain.mjs";
 import { portfolioMarkdown } from "../core/portfolio.mjs";
+import { recoverInterruptedMail } from "../core/mail.mjs";
 
 const PAVILIONS: Record<string, string> = {
   study: "01_School_校史馆", dojo: "02_Dojo_武道馆",
@@ -263,6 +264,7 @@ export class VaultStorageAdapter {
         if (primary?.stores && Object.prototype.hasOwnProperty.call(primary.stores, key)) continue;
         const saved = await this.readLegacyProjection(path, Boolean(primary)); if (saved !== undefined) restore(key, saved);
       }
+      if (win.DOMAIN_STATE?.growth?.mailbox) recoverInterruptedMail(win.DOMAIN_STATE);
       this.hydrated = true;
       this.hydratedRoot = this.effectiveRoot();
     } catch (error) {

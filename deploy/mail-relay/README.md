@@ -13,6 +13,7 @@
 | 文件 | 用途 |
 |---|---|
 | `server.mjs` | 中继主程序（Express + Nodemailer + ImapFlow + Mailparser） |
+| `outbox.mjs` | 按插件的本地邮件 ID 保存 SMTP 回执，重试时复用已保存的回执 |
 | `package.json` | 依赖声明（Node.js ≥ 18） |
 | `.env.example` | 环境变量模板（内置 QQ / 163 / 阿里邮箱预设） |
 | `Dockerfile` & `docker-compose.yml` | Docker 一键容器化部署（含内置健康检查与可选 Caddy HTTPS） |
@@ -109,7 +110,7 @@ sudo journalctl -u island-mail-relay -f
 ```bash
 source .env
 
-# 1. 测试健康检查（应返回 {"ok":true,"serverVersion":"1.1.0",...}）
+# 1. 测试健康检查（应返回 {"ok":true,"serverVersion":"1.2.0",...}）
 curl -s -H "Authorization: Bearer ${RELAY_TOKEN}" "http://127.0.0.1:${PORT:-8787}/api/health"
 
 # 2. 测试拉取收件箱（应返回 {"ok":true,"messages":[...]}）
@@ -135,3 +136,4 @@ curl -s -H "Authorization: Bearer ${RELAY_TOKEN}" "http://127.0.0.1:${PORT:-8787
 - **防火墙未放行端口**：Ubuntu/Debian 执行 `sudo ufw allow 8787/tcp`（若用 Caddy 则放行 `80/tcp` 和 `443/tcp`）；云服务器还需在厂商控制台「安全组」放行对应端口。
 - **报 `535 Authentication failed`**：检查 `.env` 中的 `MAIL_PASS` 是否填成了邮箱登录密码，QQ/163 必须填写网页端生成的 **IMAP/SMTP 授权码**。
 - **收不到家长发来的家风/悬赏邮件**：检查家长发信地址是否与插件内配置的「家长电子邮箱」及 `.env` 中 `ALLOWED_PARENT_EMAILS` 一致；同时确认主题以 `家风：` / `家庭约定：` / `悬赏：` 开头。
+- **上次 SMTP 发信结果未确认**：中继已开始发送，未能确认最终结果。先核对收件箱与中继日志。Docker Compose 的 `mail_outbox` 卷、原生部署的 `.outbox` 目录（或 `RELAY_OUTBOX_DIR`）用于保存历史回执，升级时按原路径保留。插件更新由 BRAT 安装，中继需在服务器上单独更新。

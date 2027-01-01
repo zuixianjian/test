@@ -13,7 +13,8 @@ export default async function({evaluate,send,designMode}){
     const checks=[],check=(ok,label)=>{if(!ok)throw Error(label);checks.push(label);};
     const state=window.getDomainState(),today=window.domainDate(),close=()=>{document.querySelectorAll('.growth-modal').forEach(e=>window.closeGrowthDialog(e.id));window.closeAchievementDetailModal();window.closeRegisterAccidentalAchievementModal();};
     window.growthData().interfaceMode='full';window.installChildExperience();window.enterSecondaryWorkspace('achieve');
-    check(document.getElementById('portfolio-hall')?.textContent.includes('值得铭记的每一份成就'),'achievement hall opens its honor overview');
+    const hero=document.querySelector('#portfolio-hall .achievement-honor-hero');
+    check(hero.querySelector('h1').textContent==='成就馆'&&getComputedStyle(hero).backgroundImage==='none'&&!hero.querySelector('img'),'achievement hall opens with a plain header and no illustration');
     document.querySelector('.simple-hall-tabs [onclick*="collection"]').click();
     check(document.querySelector('.portfolio-views [onclick*="interests"]')&&document.querySelector('.portfolio-views [onclick*="changes"]')&&document.querySelector('#portfolio-hall [onclick="openPortfolioSourcePicker()"]')&&document.querySelector('#portfolio-hall [onclick="openRegisterAccidentalAchievementModal()"]'),'collection exposes browsing, interests, discoveries, and both add actions');
     check(document.querySelectorAll('.portfolio-themes button').length===7&&!document.querySelector('[data-portfolio-select]'),'six life themes and ordinary browsing appear before any selection controls');
@@ -21,6 +22,16 @@ export default async function({evaluate,send,designMode}){
     const verified={id:'portfolio-verified',date:today,title:'我找到了一种检查计算的方法',validated:true,outcome:'passed',metrics:[{name:'正确率',targetValue:'>=90',actual:'95',passed:true}],media:[]};state.records.push(verified);
     window.ACHIEVEMENT_STATE.cultivationItems.push({id:'portfolio-award',date:today,title:'学会检查自己的答案',sourceRecordId:verified.id,projectType:'study',metrics:[{name:'正确率',target:90,actual:95}],desc:'检查后发现了漏写的步骤',media:[]});
     window.ACHIEVEMENT_STATE.accidentalItems.push({id:'portfolio-legacy',date:window.domainShift(today,-1),title:'旧版生活记录',category:'life',desc:'原有经历保留',media:[]});
+    window.ACHIEVEMENT_STATE.accidentalItems.push({id:'portfolio-no-date',date:'2025-02-31',title:'没有日期的旧奖状',media:[]});
+    window.setSimpleHallView('achievements');
+    check(document.querySelector('.hall-day')?.dataset.hallDate===today&&document.querySelector('[data-hall-month=undated] h2')?.textContent==='日期待确认','date groups use calendar occurrences and move unreal dates to the end');
+    const setHonorFilter=(id,value)=>{const field=document.getElementById('simple-hall-'+id);field.value=value;field.dispatchEvent(new Event(id==='query'?'input':'change',{bubbles:true}));};
+    setHonorFilter('month','undated');setHonorFilter('category','highlight');
+    check(document.querySelectorAll('.achievement-trophy-card').length===1&&document.querySelector('.achievement-trophy-card').dataset.recordKey==='highlight:portfolio-no-date','month and pavilion filters work together for undated entries');
+    setHonorFilter('query','不存在的奖状');check(!document.querySelector('.achievement-trophy-card'),'keyword search combines with the date and category filters');
+    document.getElementById('simple-hall-reset').click();
+    check(document.querySelectorAll('.achievement-trophy-card').length===3,'one clear resets all achievement filters');
+    window.setSimpleHallView('collection');
     window.updateAchieveWorkspaceLiveDOM();check(document.querySelectorAll('.portfolio-card').length===2&&window.currentPortfolioEntries().find(e=>e.id==='portfolio-award').status==='passed','old achievements and highlights remain visible with real source verification');
     window.openRegisterAccidentalAchievementModal();check(document.getElementById('portfolio-highlight-moment').value==='remember'&&document.activeElement.id==='achieve-acc-title','new capture defaults to a memory and focuses its empty title');
     const png=Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a1ioAAAAASUVORK5CYII='),c=>c.charCodeAt(0)),input=document.querySelector('#register-accidental-achievement-modal [data-media-source="gallery"]');
@@ -28,6 +39,18 @@ export default async function({evaluate,send,designMode}){
     const wave=new Uint8Array(124),dv=new DataView(wave.buffer),str=(n,t)=>[...t].forEach((c,i)=>wave[n+i]=c.charCodeAt(0));str(0,'RIFF');dv.setUint32(4,116,true);str(8,'WAVE');str(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,8000,true);dv.setUint32(28,8000,true);dv.setUint16(32,1,true);dv.setUint16(34,8,true);str(36,'data');dv.setUint32(40,80,true);wave.fill(128,44);const audio=document.querySelector('#register-accidental-achievement-modal [data-media-source=audio]');Object.defineProperty(audio,'files',{value:[new File([wave],'试着说说我的想法.wav',{type:'audio/wav'})],configurable:true});await window.handleNativeMediaFiles(audio);check(window.getHighlightDraftMedia().some(m=>m.type==='audio'),'direct collection capture accepts a real audio original without requiring written reflection');
     document.getElementById('achieve-acc-title').value='画了一只还不太像的小猫';document.getElementById('achieve-acc-desc').value='我想试试用色块画小猫';document.getElementById('achieve-acc-date').value=today;document.getElementById('achieve-acc-category').value='interest';document.getElementById('portfolio-highlight-moment').value='trying';document.getElementById('portfolio-highlight-interest').value='画画';document.getElementById('portfolio-highlight-meaning').value='画出来的感觉让我很开心';
     const highlight=window.submitRegisterAccidentalAchievement(),highlightKey='highlight:'+highlight.id;
+    check(document.querySelectorAll('.hall-day:first-child .achievement-trophy-card').length>=2,'multiple achievements on the same day share a single date node');
+    const originalUrl=window.__islandAttachmentUrl;
+    if(window.__portfolioStorage)window.__islandAttachmentUrl=p=>p===highlight.media[0].path||p===highlight.media[1].path?'data:image/png;base64,'+btoa(String.fromCharCode(...png)):originalUrl(p);
+    window.updateAchieveWorkspaceLiveDOM();
+    const photoCard=document.querySelector('[data-record-key="'+highlightKey+'"]');
+    check(photoCard.classList.contains('has-photo')&&photoCard.querySelector('.hall-photo-count')?.textContent==='2 张','compact card takes its cover and photo count from saved attachments');
+    photoCard.click();
+    const gallery=document.querySelectorAll('#achievement-detail-modal .hall-photo-preview');
+    check(gallery.length===2&&document.querySelector('#achievement-detail-modal .growth-readonly-media')?.textContent.includes('试着说说我的想法.wav'),'detail shows both real photos plus the original audio separately');
+    gallery[0].click();await new Promise(resolve=>setTimeout(resolve,125));
+    check(document.querySelector('#note-preview-modal-body img')?.getAttribute('src')===window.__islandAttachmentUrl(highlight.media[0].path),'clicking a detail photo opens the original file');
+    window.closeNoteMediaPreviewModal();window.closeAchievementDetailModal();
     check(highlight.media.length===3&&window.currentPortfolioEntries().find(e=>e.key===highlightKey).interest==='画画','a new collection saves image and audio originals with personal interest metadata');
     check(window.currentPortfolioEntries().find(e=>e.key===highlightKey).status==='recorded'&&window.currentPortfolioEntries().find(e=>e.key===highlightKey).moment==='trying','self-authored moments stay distinct from verified execution status');
     window.openPortfolioMeaning(highlightKey);document.getElementById('portfolio-edit-title').value='用色块画了一只小猫';document.getElementById('portfolio-edit-meaning').value='长'.repeat(1001);check(!window.savePortfolioMeaning(highlightKey)&&highlight.title==='画了一只还不太像的小猫','invalid personal meaning cannot partially apply a raw memory correction');document.getElementById('portfolio-edit-meaning').value='我想继续试试颜色';check(window.savePortfolioMeaning(highlightKey)&&highlight.versions[0].title==='画了一只还不太像的小猫'&&highlight.media.length===3,'correcting a self-authored memory preserves its earlier full version and all originals');
@@ -72,8 +95,13 @@ export default async function({evaluate,send,designMode}){
   else{await evaluate('window.notifyIslandStateChanged();new Promise(r=>setTimeout(r,500))');await send('Page.reload');let ready=false;for(let i=0;i<65;i++){if(await evaluate('window.__YOUTH_ISLAND_DESIGN_READY__===true')){ready=true;break;}await new Promise(r=>setTimeout(r,100));}check(ready&&await evaluate(`window.currentPortfolioEntries().find(e=>e.key===${JSON.stringify(observed.key)}).reflections.length===1&&window.currentPortfolioEntries().find(e=>e.key===${JSON.stringify(observed.highlightKey)}).media.length===3`),'independent HTML reload preserves collection snapshots, annotations, reflections and original media');}
   await evaluate(`window.enterSecondaryWorkspace('achieve');window.setSimpleHallView('collection');window.setPortfolioTheme('all');window.setPortfolioView('all')`);
   if(designMode)await evaluate(`if(document.getElementById('ipad-wrapper').classList.contains('in-frame-mode'))window.toggleTabletFrameMode()`);
+  for(const [width,height,columns] of [[768,1024,2],[390,844,1]]){
+    await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+    const layout=await evaluate(`(()=>{const hall=document.getElementById('portfolio-hall'),day=hall.querySelector('.hall-day-entries');return {columns:getComputedStyle(day).gridTemplateColumns.split(' ').length,fits:hall.scrollWidth<=hall.clientWidth+1};})()`);
+    check(layout.columns===columns&&layout.fits,width+'px timeline has '+columns+' columns in each date group and no horizontal overflow '+JSON.stringify(layout));
+  }
   const click=async selector=>{await evaluate(`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:'center'})`);await new Promise(r=>setTimeout(r,150));const point=await evaluate(`(()=>{const r=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()`);await send('Input.dispatchMouseEvent',{type:'mousePressed',...point,button:'left',clickCount:1});await send('Input.dispatchMouseEvent',{type:'mouseReleased',...point,button:'left',clickCount:1});};
-  await click('.portfolio-card .portfolio-card-content>.growth-button');check(await evaluate(`document.getElementById('achievement-detail-modal').style.display==='flex'||!!document.getElementById('portfolio-entry-dialog')`),'native pointer opens a visible collection card');
+  await click('.portfolio-card .hall-compact-card');check(await evaluate(`document.getElementById('achievement-detail-modal').style.display==='flex'||!!document.getElementById('portfolio-entry-dialog')`),'native pointer opens a visible collection card');
   await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape'});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape'});check(await evaluate(`!document.getElementById('portfolio-entry-dialog')&&document.getElementById('achievement-detail-modal').style.display==='none'`),'Escape closes the actual collection detail dialog');
   await new Promise(r=>setTimeout(r,5500));
   check(await evaluate(`!document.querySelector('.portfolio-date-filter').open&&document.querySelector('.portfolio-date-filter').contains(document.getElementById('portfolio-moment'))`),'advanced reason and date filters are collapsed so browsing stays lightweight');

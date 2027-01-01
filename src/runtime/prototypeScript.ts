@@ -12588,12 +12588,12 @@ function stripQuotedEmailReply(rawText = '') {
     if (/^-{3,}\s*(?:原始邮件|Original Message)/i.test(trimmed)) break;
     if (/^在\s*\d{4}[-年/].*写道\s*[:：]?$/.test(trimmed)) break;
     if (/^On\s+.+wrote\s*[:：]?$/i.test(trimmed)) break;
-    if (/^(?:发件人|From|发送时间|Sent)\s*[:：]/i.test(trimmed) && kept.length > 0) break;
+    if (/^(?:发件人|From|发送时间|Sent)\s*[:：]/i.test(trimmed)) break;
     if (/^【(?:契约与关联项目|契约信息|目标达成情况|项目执行记录明细)】/.test(trimmed)) break;
     if (/^[>》]/.test(trimmed)) continue;
     kept.push(line);
   }
-  return kept.join('\n').trim() || String(rawText || '').trim();
+  return kept.join('\n').trim();
 }
 
 function normalizeMailbox(value = {}) {
@@ -12608,21 +12608,22 @@ function normalizeMailbox(value = {}) {
     if (m.direction === 'inbound' && !m.adoptedForPrincipleId && !m.adoptedForBountyId) {
       const th = threads.find(t => t && t.id === m.threadId);
       const tags = extractMailTags(m.subject || m.displaySubject || '', m.metadata || {}, m.body || '');
+      const isReply = tags.isReply || Boolean(m.inReplyTo || m.references?.length);
       const hasLinkedBounty = Boolean(tags.bountyId || m.bountyId || th?.bountyId);
       const inAdoptedPrincipleThread = Boolean(m.threadId && adoptedPrincipleThreads.has(m.threadId));
-      if (tags.isNewBountyProposal && !hasLinkedBounty && !tags.isReply) {
+      if (tags.isNewBountyProposal && !hasLinkedBounty && !isReply) {
         m.isNewBountyProposal = true;
         m.category = 'bounty';
         if (th) th.category = 'bounty';
-      } else if (hasLinkedBounty) {
+      } else if (hasLinkedBounty || isReply) {
         m.isNewBountyProposal = false;
         if (!m.bountyId && (tags.bountyId || th?.bountyId)) m.bountyId = tags.bountyId || th.bountyId;
       }
-      if (tags.isPrincipleProposal && !tags.principleId && !hasLinkedBounty && !tags.isReply && !inAdoptedPrincipleThread) {
+      if (tags.isPrincipleProposal && !tags.principleId && !hasLinkedBounty && !isReply && !inAdoptedPrincipleThread) {
         m.isPrincipleProposal = true;
         m.category = 'principle';
         if (th) th.category = 'principle';
-      } else if (tags.isReply || inAdoptedPrincipleThread) {
+      } else if (isReply || inAdoptedPrincipleThread) {
         m.isPrincipleProposal = false;
       }
     }
@@ -12678,10 +12679,8 @@ function extractMailTags(subject = '', metadata = {}, body = '') {
 }
 
 function buildTaggedMailSubject(subject, { bountyId = '' } = {}) {
-  const clean = String(subject || '').trim();
-  const tags = [];
-  if (bountyId && !clean.includes('[YI-BOUNTY:')) tags.push(`[YI-BOUNTY:${bountyId}]`);
-  return tags.length ? `${clean} ${tags.join(' ')}` : clean;
+  const clean = String(subject || '').replace(/\s*\[YI-[A-Z]+:[^\]]+\]/gi, '').trim();
+  return bountyId ? `${clean} [YI-BOUNTY:${bountyId}]` : clean;
 }
 
 function ensureMailboxOnState(state) {
@@ -12690,13 +12689,21 @@ function ensureMailboxOnState(state) {
   return state.growth.mailbox;
 }
 
+function recoverInterruptedMail(state) {
+  for (const message of ensureMailboxOnState(state).messages) {
+    if (message.direction !== 'outbound' || message.status !== 'sending') continue;
+    message.status = 'failed';
+    message.errorMessage = '上次发信中断，尚未收到中继回执。可在信箱重试同一封邮件。';
+  }
+}
+
 function mailDraftContent(input) {
   const subject = String(input.subject || '').trim();
   const body = String(input.body || '').trim();
   const media = Array.isArray(input.media) ? mailReportMedia(input.media) : [];
-  if (!subject || subject.length > 120) throw Error('请填写 1～120 字的邮件主题。');
+  const displaySubject = subject.replace(/\s*\[YI-[A-Z]+:[^\]]+\]/gi, '').trim();
+  if (!displaySubject || displaySubject.length > 120) throw Error('请填写 1～120 字的邮件主题。');
   if (!body && !media.length) throw Error('请写几句话，或附带照片、视频或录音后再发信。');
-  const displaySubject = subject.replace(/\s*\[YI-[A-Z]+:[^\]]+\]/gi, '').trim() || subject;
   return {subject,displaySubject,body,media};
 }
 
@@ -12721,12 +12728,14 @@ function composeMailMessage(state, input, at = new Date().toISOString()) {
   const bountyId = String(input.bountyId || '').trim();
   const sourceRefs = Array.isArray(input.sourceRefs) ? [...input.sourceRefs] : [];
   let thread = input.threadId ? box.threads.find(t => t.id === input.threadId) : null;
+  if (thread?.bountyId && bountyId && thread.bountyId !== bountyId) throw Error('邮件会话与悬赏契约不一致，请重新打开。');
   if (!thread && bountyId) thread = box.threads.find(t => t.bountyId === bountyId);
+  const messageCategory = bountyId || thread?.bountyId ? 'bounty' : thread?.category || category;
   if (!thread) {
     thread = {
       id: domainId('mail-thread'),
       subject: displaySubject,
-      category,
+      category: messageCategory,
       bountyId: bountyId || '',
       createdAt: at,
       updatedAt: at,
@@ -12749,7 +12758,7 @@ function composeMailMessage(state, input, at = new Date().toISOString()) {
     inReplyTo: String(input.inReplyTo || ''),
     direction: 'outbound',
     status: 'queued',
-    category,
+    category: messageCategory,
     bountyId: bountyId || thread.bountyId || '',
     action: String(input.action || ''),
     from: String(input.from || '').trim(),
@@ -12807,33 +12816,38 @@ function ingestRemoteInboxMessages(state, remoteMessages = [], at = new Date().t
     const rawSubject = String(raw.subject || '来自家长的来信').trim();
     const rawBody = String(raw.text || raw.body || '').trim();
     const tags = extractMailTags(rawSubject, raw.metadata || {}, rawBody);
-    let thread = null;
-    if (tags.threadId) thread = box.threads.find(t => t.id === tags.threadId);
-    if (!thread && tags.bountyId) thread = box.threads.find(t => t.bountyId === tags.bountyId);
-    if (!thread && raw.inReplyTo) {
-      const parentMsg = box.messages.find(m => m.remoteMessageId === raw.inReplyTo || m.id === raw.inReplyTo);
-      if (parentMsg) thread = box.threads.find(t => t.id === parentMsg.threadId);
+    const referenceIds = [raw.inReplyTo, ...(Array.isArray(raw.references) ? raw.references.slice().reverse() : [raw.references])]
+      .flatMap(value => String(value || '').trim().split(/\s+/)).filter(Boolean);
+    const parentMsg = referenceIds.map(id => box.messages.find(m => m.remoteMessageId === id || m.id === id)).find(Boolean);
+    let thread = parentMsg ? box.threads.find(t => t.id === parentMsg.threadId) : null;
+    if (!parentMsg && tags.threadId) {
+      thread = box.threads.find(t => t.id === tags.threadId && (!tags.bountyId || t.bountyId === tags.bountyId));
     }
+    if (!parentMsg && !thread && tags.bountyId) thread = box.threads.find(t => t.bountyId === tags.bountyId);
     const displaySubject = rawSubject.replace(/\s*\[YI-[A-Z]+:[^\]]+\]/gi, '').trim() || rawSubject;
-    if (!thread && /^\s*(?:Re|Fwd|回复|答复)\s*[:：]/i.test(displaySubject)) {
+    if (!parentMsg && !thread && !tags.bountyId && /^\s*(?:Re|回复|答复)\s*[:：]/i.test(displaySubject)) {
       const normalizedBase = displaySubject.replace(/^(?:\s*(?:Re|Fwd|回复|答复)\s*[:：]\s*)+/i, '').trim();
       if (normalizedBase) {
-        thread = box.threads.find(t => String(t.subject || '').replace(/^(?:\s*(?:Re|Fwd|回复|答复)\s*[:：]\s*)+/i, '').trim() === normalizedBase) || null;
+        const matches = box.threads.filter(t => String(t.subject || '').replace(/^(?:\s*(?:Re|回复|答复)\s*[:：]\s*)+/i, '').trim() === normalizedBase);
+        if (matches.length === 1) thread = matches[0];
       }
     }
-    const category = tags.bountyId || tags.isNewBountyProposal
+    const bountyId = parentMsg ? parentMsg.bountyId || thread?.bountyId || '' : tags.bountyId || thread?.bountyId || '';
+    const isReply = tags.isReply || referenceIds.length > 0;
+    const category = bountyId || (tags.isNewBountyProposal && !isReply)
       ? 'bounty'
-      : (tags.principleId || tags.isPrincipleProposal
+      : (thread?.category || (tags.principleId || (tags.isPrincipleProposal && !isReply)
         ? 'principle'
-        : normalizeMailCategory(raw.category));
+        : normalizeMailCategory(raw.category)));
     const receivedAt = String(raw.receivedAt || raw.date || at);
-    const validDate = /^\d{4}-\d{2}-\d{2}/.test(receivedAt) ? receivedAt.slice(0, 10) : domainDate(new Date(at));
+    const arrived = Date.parse(receivedAt);
+    const validDate = domainDate(new Date(Number.isFinite(arrived) ? arrived : at));
     if (!thread) {
       thread = {
-        id: tags.threadId || domainId('mail-thread'),
+        id: domainId('mail-thread'),
         subject: displaySubject,
         category,
-        bountyId: tags.bountyId || '',
+        bountyId,
         createdAt: receivedAt,
         updatedAt: receivedAt,
         unreadCount: 0
@@ -12841,20 +12855,21 @@ function ingestRemoteInboxMessages(state, remoteMessages = [], at = new Date().t
       box.threads.unshift(thread);
     } else {
       thread.updatedAt = receivedAt > String(thread.updatedAt || '') ? receivedAt : thread.updatedAt;
-      if (tags.bountyId && !thread.bountyId) thread.bountyId = tags.bountyId;
+      if (bountyId && !thread.bountyId) thread.bountyId = bountyId;
     }
     const msg = {
       id: domainId('mail-in'),
       remoteMessageId: remoteId,
       threadId: thread.id,
       inReplyTo: String(raw.inReplyTo || ''),
+      references: referenceIds,
       direction: 'inbound',
       status: 'received',
       category,
-      bountyId: tags.bountyId || thread.bountyId || '',
-      action: tags.action || (tags.isNewBountyProposal && !thread.bountyId ? 'publish' : (tags.isPrincipleProposal ? 'principle_propose' : '')),
-      isNewBountyProposal: Boolean(tags.isNewBountyProposal && !tags.bountyId && !thread.bountyId && !tags.isReply),
-      isPrincipleProposal: Boolean(tags.isPrincipleProposal && !tags.principleId && !tags.bountyId && !thread.bountyId && !tags.isReply),
+      bountyId,
+      action: tags.action || (!isReply && tags.isNewBountyProposal && !bountyId ? 'publish' : (!isReply && tags.isPrincipleProposal ? 'principle_propose' : '')),
+      isNewBountyProposal: Boolean(tags.isNewBountyProposal && !bountyId && !isReply),
+      isPrincipleProposal: Boolean(tags.isPrincipleProposal && !tags.principleId && !bountyId && !isReply),
       principleId: tags.principleId || '',
       adoptedForPrincipleId: '',
       from: String(raw.from || '').trim(),
@@ -12873,7 +12888,7 @@ function ingestRemoteInboxMessages(state, remoteMessages = [], at = new Date().t
       adoptedForBountyId: '',
       media: Array.isArray(raw.media) ? raw.media : [],
       sourceRefs: [],
-      metadata: raw.metadata || {}
+      metadata: {...raw.metadata, bountyId, threadId:thread.id}
     };
     box.messages.push(msg);
     thread.unreadCount = box.messages.filter(m => m.threadId === thread.id && m.direction === 'inbound' && !m.read).length;
@@ -12931,7 +12946,8 @@ function parseBountyDecisionFromMail(message, fallbackReward = '') {
   const fullText = String(message?.body || '').trim();
   const replyText = stripQuotedEmailReply(fullText);
   const subject = String(message?.displaySubject || message?.subject || '').trim();
-  const combined = subject + '\n' + replyText;
+  const combined = /^\s*(?:Re|Fwd|Fw|回复|答复|转发)\s*[:：]/i.test(subject) || message?.inReplyTo
+    ? replyText : subject + '\n' + replyText;
   const rejected = action === 'reject' || /(?:未达标|未完成|未通过|暂未达标|还没达标|需要补做|继续加油再试)/.test(combined);
   const rewardMatch = replyText.match(/(?:^|[\n，,。；;])\s*(?:发放奖励|奖励|心愿奖励|心愿)\s*[:：]\s*([^\n]+)/);
   const approved = action === 'approve' || Boolean(rewardMatch) ||
@@ -15035,10 +15051,24 @@ async function openDesignDatabase(){return new Promise((resolve,reject)=>{const 
 async function designData(key,value){const db=await openDesignDatabase();return new Promise((resolve,reject)=>{const transaction=db.transaction('data',value===undefined?'readonly':'readwrite'),store=transaction.objectStore('data'),request=value===undefined?store.get(key):store.put(value,key);request.onsuccess=()=>{if(value===undefined)resolve(request.result);};transaction.oncomplete=()=>{db.close();if(value!==undefined)resolve(value);};transaction.onerror=()=>{db.close();reject(transaction.error);};});}
 if(!window.__YOUTH_ISLAND_RUNTIME_BOOTED__){
   document.body.inert=true;window.__YOUTH_ISLAND_DESIGN_READY__=false;
-  window.__saveIslandAttachment=async file=>{const path='attachments/design/'+domainId('file')+'-'+file.name;await designData(path,file);return {path};};
   const designUrls=new Map();window.__islandAttachmentUrl=path=>designUrls.get(path)||'';
+  const designUrlReads=new Map();
+  window.__loadIslandAttachmentUrl=async path=>{
+    if(designUrls.has(path))return designUrls.get(path);
+    if(!designUrlReads.has(path))designUrlReads.set(path,designData(path).then(blob=>{
+      if(!(blob instanceof Blob))return '';
+      const url=URL.createObjectURL(blob);designUrls.set(path,url);return url;
+    }).finally(()=>designUrlReads.delete(path)));
+    return designUrlReads.get(path);
+  };
+  window.__saveIslandAttachment=async file=>{
+    const path='attachments/design/'+domainId('file')+'-'+file.name;
+    await designData(path,file);
+    if(file.type.startsWith('image/'))designUrls.set(path,URL.createObjectURL(file));
+    return {path};
+  };
   window.__readIslandAttachment=async path=>{const file=await designData(path);if(!file?.arrayBuffer)throw new Error('原件不存在');return new Uint8Array(await file.arrayBuffer());};
-  const originalOpenDomainMedia=openDomainMedia;openDomainMedia=async function(id){const media=allDomainMedia().find(m=>m.id===id);if(media&&media.type!=='board'&&!designUrls.has(media.path)){const blob=await designData(media.path);if(blob)designUrls.set(media.path,URL.createObjectURL(blob));}return originalOpenDomainMedia(id);};
+  const originalOpenDomainMedia=openDomainMedia;openDomainMedia=async function(id){const media=allDomainMedia().find(m=>m.id===id);if(media?.path&&media.type!=='board')await window.__loadIslandAttachmentUrl(media.path).catch(()=>{});return originalOpenDomainMedia(id);};
   setTimeout(async()=>{document.body.classList.add('youth-island-plugin-root');let canSave=true;try{const saved=await designData('state');if(saved){if(!Array.isArray(saved.projects)||saved.domain?.schemaVersion!==3||!saved.profile||!saved.canvas||!saved.note||!saved.achievements)throw new Error('Invalid preview data; auto-save paused');window.GANTT_PROJECTS.splice(0,window.GANTT_PROJECTS.length,...saved.projects);window.PROJECT_CANVAS_STORE=saved.canvas;window.USER_PROFILE_STATE=saved.profile;window.DOMAIN_STATE=saved.domain;window.NOTE_STATE=saved.note;window.ACHIEVEMENT_STATE=saved.achievements;window.INQUIRY_POOL_STATE=saved.inquiries;window.BOUNTY_STATE=saved.bounty;Object.assign(PAVILION_META,saved.topology||{});}else{window.INQUIRY_POOL_STATE=[];window.PROJECT_CANVAS_STORE={};window.currentTertiaryProjId=null;}}catch(error){canSave=false;showIslandToast('预览数据读取失败，自动保存已暂停：'+error.message);}restoreBusinessViews();document.body.inert=false;window.__YOUTH_ISLAND_DESIGN_READY__=true;window.addEventListener('youth-island:state-changed',()=>{if(!canSave)return;clearTimeout(window.__designSaveTimer);window.__designSaveTimer=setTimeout(()=>{captureDomainLayout();saveCurrentProjectCanvasSnapshot();designData('state',{topology:PAVILION_META,projects:window.GANTT_PROJECTS,canvas:window.PROJECT_CANVAS_STORE,profile:window.USER_PROFILE_STATE,domain:window.DOMAIN_STATE,note:window.NOTE_STATE,achievements:window.ACHIEVEMENT_STATE,inquiries:window.INQUIRY_POOL_STATE,bounty:window.BOUNTY_STATE}).catch(error=>showIslandToast('预览保存失败：'+error.message));},300);});},0);
 }
 
@@ -17280,6 +17310,14 @@ recalcAndRenderGlobalHUD=function(){growthHUD();document.querySelectorAll('.hud-
 
 // Real parent-child email interaction via user's self-hosted HTTP relay + Vault Markdown archive.
 let familyMailDraft = null, familyMailUiState = { filter: 'all', activeThreadId: '' }, familyMailPollTimer = null;
+const familyMailJobs = new Set();
+let familyMailClosing = false, familyMailInboxJob = null;
+
+async function flushFamilyMailBeforeClose() {
+  familyMailClosing = true;
+  clearInterval(familyMailPollTimer);
+  await Promise.allSettled([...familyMailJobs]);
+}
 
 function familyMailRelayBridge() { return window.__islandMailRelay || null; }
 function familyMailConfig() {
@@ -17430,6 +17468,8 @@ async function mailUint8ToBase64(bytes) {
 async function buildRelayAttachmentPayloads(mediaList = []) {
   const out = [];
   const limit = 15 * 1024 * 1024;
+  const totalLimit = 22 * 1024 * 1024;
+  let total = 0;
   for (const m of mailReportMedia(mediaList)) {
     const name = m.name || '未命名原件';
     if (Number(m.size) > limit) throw Error('附件「' + name + '」超过 15 MB。请在亲子信箱编辑邮件，移除该附件或换用较小的文件。');
@@ -17438,20 +17478,40 @@ async function buildRelayAttachmentPayloads(mediaList = []) {
     catch { throw Error('无法读取附件「' + name + '」。请在亲子信箱编辑邮件，重新添加原件。'); }
     if (bytes.byteLength > limit) throw Error('附件「' + name + '」超过 15 MB。请在亲子信箱编辑邮件，移除该附件或换用较小的文件。');
     if (!bytes.byteLength) throw Error('附件「' + name + '」内容为空。请在亲子信箱编辑邮件，重新添加原件。');
+    total += bytes.byteLength;
+    if (total > totalLimit) throw Error('本封邮件原件合计超过 22 MB。请在亲子信箱编辑附件，或将原件分封发送。');
     const mime = m.mime || (String(m.type).includes('/') ? m.type : 'application/octet-stream');
     out.push({id:m.id||'', name, mime, size:bytes.byteLength, contentBase64:await mailUint8ToBase64(bytes)});
   }
   return out;
 }
-async function dispatchLocalMailMessage(localMessageId) {
+function dispatchLocalMailMessage(localMessageId) {
+  if (familyMailClosing) return Promise.resolve(false);
+  const job = deliverFamilyMail(localMessageId);
+  familyMailJobs.add(job);
+  job.then(() => familyMailJobs.delete(job), () => familyMailJobs.delete(job));
+  return job;
+}
+async function deliverFamilyMail(localMessageId) {
   const state = getDomainState(), box = familyMailboxState(), msg = box.messages.find(m => m.id === localMessageId);
   if (!msg || !['queued', 'failed'].includes(msg.status)) return false;
+  const bounty = msg.bountyId && state.bounties.find(item => item.id === msg.bountyId);
+  const requiredStatus = msg.bountyId && { accept: 'accepted', submit: 'accepted', reward_received: 'achieved' }[msg.action];
+  if (requiredStatus && bounty?.status !== requiredStatus) {
+    markMailSendResult(state, localMessageId, {ok:false,error:'悬赏状态已变化，请回到契约确认最新进度。'});
+    notifyIslandStateChanged();refreshOpenMailViews();return false;
+  }
   const bridge = familyMailRelayBridge(), cfg = familyMailConfig();
   if (!bridge || typeof bridge.send !== 'function' || !cfg.configured) {
     markMailSendResult(state, localMessageId, { ok: false, error: '尚未配置自建邮件中继地址或收发邮箱，邮件已安全暂存本地，请配置后点「重试发送」。' });
     notifyIslandStateChanged();
     refreshOpenMailViews();
     return false;
+  }
+  if ((msg.from && msg.from.toLowerCase() !== cfg.childEmail.toLowerCase()) ||
+      (msg.to && msg.to.toLowerCase() !== cfg.parentEmail.toLowerCase())) {
+    markMailSendResult(state, localMessageId, {ok:false,error:'这封信的收发邮箱与当前配置不同，请核对后在信箱编辑保存。'});
+    notifyIslandStateChanged();refreshOpenMailViews();return false;
   }
   msg.status = 'sending';
   msg.from = msg.from || cfg.childEmail;
@@ -17460,6 +17520,7 @@ async function dispatchLocalMailMessage(localMessageId) {
   refreshOpenMailViews();
   let res;
   try {
+    if (bridge.saveOutbox && !await bridge.saveOutbox()) throw Error('邮件暂存失败，本次未发出。');
     const attachments = await buildRelayAttachmentPayloads(msg.media);
     res = await bridge.send({
       messageId: msg.id,
@@ -17476,17 +17537,20 @@ async function dispatchLocalMailMessage(localMessageId) {
   } catch (error) {
     res = {ok:false, error:error?.message || '中继服务未响应。'};
   }
-  markMailSendResult(state, localMessageId, res);
+  const delivered=markMailSendResult(state, localMessageId, res);
   if (res && res.ok) {
     if (msg.bountyId && msg.action === 'submit') {
       const linkedBounty = (state.bounties || []).find(b => b.id === msg.bountyId);
       if (linkedBounty && linkedBounty.status === 'accepted') {
-        linkedBounty.submittedAt = msg.sentAt || new Date().toISOString();
-        linkedBounty.submittedMailId = msg.remoteMessageId || msg.id;
+        const currentSubmission=Date.parse(linkedBounty.submittedAt||'');
+        if (!Number.isFinite(currentSubmission)||Date.parse(delivered.sentAt)>=currentSubmission) {
+          linkedBounty.submittedAt = delivered.sentAt;
+          linkedBounty.submittedMailId = delivered.remoteMessageId || delivered.id;
+        }
       }
     }
     if (msg.bountyId && msg.action === 'reward_received') {
-      finalizeBountyRewardReceived(msg.bountyId, msg);
+      finalizeBountyRewardReceived(msg.bountyId, delivered);
     }
     domainEvent('mail.sent', msg.id, '寄出一封亲子邮件《' + msg.displaySubject + '》', { threadId: msg.threadId, bountyId: msg.bountyId || null });
     if (msg.bountyId && document.getElementById('bounty-modal-backdrop')?.style.display !== 'none') {
@@ -17500,7 +17564,17 @@ async function dispatchLocalMailMessage(localMessageId) {
   refreshOpenMailViews();
   return !!(res && res.ok);
 }
-async function syncFamilyMailboxInbox(options = {}) {
+function syncFamilyMailboxInbox(options = {}) {
+  if (familyMailClosing) return Promise.resolve({ok:false,added:0});
+  if (familyMailInboxJob) return familyMailInboxJob;
+  const job = fetchFamilyMailboxInbox(options);
+  familyMailInboxJob = job;
+  familyMailJobs.add(job);
+  const done = () => {familyMailInboxJob=null;familyMailJobs.delete(job);};
+  job.then(done,done);
+  return job;
+}
+async function fetchFamilyMailboxInbox(options) {
   const bridge = familyMailRelayBridge(), cfg = familyMailConfig(), box = familyMailboxState();
   if (!bridge || typeof bridge.fetchInbox !== 'function' || !cfg.configured) {
     box.lastSyncError = '尚未配置自建邮件中继服务器地址或亲子邮箱。';
@@ -17514,15 +17588,20 @@ async function syncFamilyMailboxInbox(options = {}) {
     const parsedTs = Date.parse(box.lastFetchedAt);
     if (!Number.isNaN(parsedTs)) sinceParam = new Date(Math.min(Date.now(), parsedTs) - 86400000).toISOString();
   }
-  const res = await bridge.fetchInbox(sinceParam);
-  if (!res || !res.ok) {
-    box.lastSyncError = String(res?.error || '无法连接自建邮件中继服务器');
-    if (!options.silent) showIslandToast('收取邮件失败：' + box.lastSyncError);
+  let res;
+  try { res = await bridge.fetchInbox(sinceParam); }
+  catch (error) { res={ok:false,error:error?.message}; }
+  if (!res?.ok || !Array.isArray(res.messages)) {
+    familyMailboxState().lastSyncError = String(res?.error || '无法读取中继返回的来信列表');
+    if (!options.silent) showIslandToast('收取邮件失败：' + familyMailboxState().lastSyncError);
     notifyIslandStateChanged();
     refreshOpenMailViews();
     return { ok: false, added: 0 };
   }
-  const added = ingestRemoteInboxMessages(getDomainState(), res.messages || [], res.fetchedAt || new Date().toISOString());
+  if (cfg.childEmail!==familyMailConfig().childEmail||cfg.parentEmail!==familyMailConfig().parentEmail||cfg.relayBaseUrl!==familyMailConfig().relayBaseUrl) return {ok:false,added:0};
+  const parentEmail=String(cfg.parentEmail||'').trim().toLowerCase();
+  const received=res.messages.filter(m=>String(m?.from||'').trim().toLowerCase()===parentEmail);
+  const added = ingestRemoteInboxMessages(getDomainState(), received, res.fetchedAt || new Date().toISOString());
   for (const msg of added) {
     domainEvent('mail.received', msg.id, '收到家长来信《' + msg.displaySubject + '》', { threadId: msg.threadId, bountyId: msg.bountyId || null });
   }
@@ -17578,7 +17657,7 @@ function openComposeFamilyMail(preset = {}) {
     + '<label class="growth-field">信件分类<select id="family-mail-category"'+(familyMailDraft.existingMessageId?' disabled':'')+'>' + Object.entries(mailCategoryMeta).map(([k, v]) => '<option value="' + k + '"' + (familyMailDraft.category === k ? ' selected' : '') + '>' + escapeIslandText(v.icon + ' ' + v.label) + '</option>').join('') + '</select></label>'
     + '</div>'
     + growthInput('family-mail-body', '想和爸爸妈妈说的话（不会打字可以直接在下面录语音或拍照片）', familyMailDraft.body)
-    + '<section class="mail-compose-media"><h4>🎙️ 附带照片、视频或语音（选填）</h4><p class="growth-muted">单个附件最多 15 MB。可在下方查看和调整本次实际随信发送的文件。</p>' + mediaPickerControls('mail', 'image/*,video/*,audio/*') + '<div id="family-mail-draft-media"></div></section>'
+    + '<section class="mail-compose-media"><h4>🎙️ 附带照片、视频或语音（选填）</h4><p class="growth-muted">单个附件最多 15 MB，每封合计最多 22 MB。可在下方查看和调整随信发送的文件。</p>' + mediaPickerControls('mail', 'image/*,video/*,audio/*') + '<div id="family-mail-draft-media"></div></section>'
     + '<p id="family-mail-error" role="alert"></p>'
     + '<div class="mail-compose-actions">'
     + growthAction('📮 经邮件中继真实发送', 'submitComposeFamilyMail()')
@@ -17603,7 +17682,7 @@ async function submitComposeFamilyMail(saveOnly = false) {
       action: familyMailDraft.action,
       category,
       from: cfg.childEmail,
-      to: familyMailDraft.to || cfg.parentEmail,
+      to: cfg.parentEmail || familyMailDraft.to,
       senderName: cfg.childName,
       recipientName: cfg.parentName,
       subject,
@@ -17728,17 +17807,19 @@ function renderFamilyMailboxBody() {
   let detailHtml = '<div class="mailbox-empty-detail"><p>选择左侧一封书信查看完整往来记录，或写一封新信给爸爸妈妈。</p></div>';
   if (active) {
     const msgs = box.messages.filter(m => m.threadId === active.id).sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+    const replyTarget=msgs.findLast(m=>m.direction==='inbound'&&m.remoteMessageId);
+    const replySubject=/^\s*(?:Re|回复|答复)\s*[:：]/i.test(active.subject)?active.subject:'Re: '+active.subject;
     const linkedBounty = active.bountyId ? getDomainState().bounties.find(b => b.id === active.bountyId) : null;
     detailHtml = '<div class="mailbox-thread-detail">'
       + '<header class="mailbox-detail-head"><div><h3>' + escapeIslandText(active.subject) + '</h3><small>' + escapeIslandText((mailCategoryMeta[active.category]?.label || '亲子书信') + (linkedBounty ? ' · 关联悬赏《' + linkedBounty.title + '》' : '')) + '</small></div>'
       + '<div class="mailbox-detail-actions">'
       + (linkedBounty ? growthAction('⚔️ 打开悬赏契约', 'closeGrowthDialog(\'family-mailbox-dialog\');selectDomainBounty(' + JSON.stringify(linkedBounty.id) + ');openBountyModal()', true) : '')
-      + growthAction('↩️ 回信', 'openComposeFamilyMail(' + JSON.stringify({ threadId: active.id, bountyId: active.bountyId || '', category: active.category, subject: 'Re: ' + active.subject, inReplyTo: msgs.at(-1)?.remoteMessageId || '', dialogTitle: '↩️ 回复：' + active.subject }) + ')')
+      + growthAction('↩️ 回信', 'openComposeFamilyMail(' + JSON.stringify({ threadId: active.id, bountyId: active.bountyId || '', category: active.category, subject: replySubject, inReplyTo: replyTarget?.remoteMessageId || '', dialogTitle: '↩️ 回复：' + active.subject }) + ')')
       + '</div></header>'
       + msgs.map(m => {
         const st = mailStatusMeta[m.status] || { icon: '✉️', label: m.status };
-        const canCreateBounty = m.direction === 'inbound' && m.isNewBountyProposal && !m.adoptedForBountyId;
-        const canAdoptPrinciple = m.direction === 'inbound' && m.isPrincipleProposal && !m.adoptedForPrincipleId;
+        const canCreateBounty = isMailFromConfiguredParent(m) && m.isNewBountyProposal && !m.adoptedForBountyId;
+        const canAdoptPrinciple = isMailFromConfiguredParent(m) && m.isPrincipleProposal && !m.adoptedForPrincipleId;
         return '<article class="mailbox-msg-card is-' + escapeIslandText(m.direction) + '">'
           + '<div class="mailbox-msg-head"><strong>' + (m.direction === 'inbound' ? '📩 ' + escapeIslandText(m.senderName || '家长') : '📤 ' + escapeIslandText(m.senderName || '我') + ' → ' + escapeIslandText(m.recipientName || '家长')) + '</strong><span class="mailbox-status-pill is-' + escapeIslandText(m.status) + '">' + st.icon + ' ' + escapeIslandText(st.label) + '</span></div>'
           + '<small class="growth-muted">' + escapeIslandText((m.date || '') + (m.remoteMessageId ? ' · 邮件ID ' + m.remoteMessageId.slice(0, 24) : '')) + '</small>'
@@ -17962,7 +18043,7 @@ function submitBountySummaryEmail() {
 }
 function openBountySubmissionMail() {
   const b = window.BOUNTY_STATE;
-  if (!b) return false;
+  if (!b || b.status!=='accepted') return false;
   const report = bountyProjectExecutionReport(b);
   const summary = String(document.getElementById('bounty-child-summary-input')?.value ?? b.childSummary ?? '').trim();
   if (!report.media.length && !summary && !report.records.length) {
@@ -17985,7 +18066,7 @@ function openBountySubmissionMail() {
     ...projectMailReportLines(report),
     '',
     '请爸爸妈妈审阅后直接回复这封邮件（请保留主题中的 [YI-BOUNTY:...] 标识）：',
-    '1. 若核验已达标：回复鼓励寄语（可写一行“奖励：xxx”明确奖励），我会把悬赏标记为「已达标」，等真实收到奖励后再发信确认「奖励已收到」完结本次契约；',
+    '1. 若核验已达标：请写明“已达标”或“核验通过”，可另写一行“奖励：xxx”。我会确认核验结果，实际收到奖励后再回信签收；',
     '2. 若核验未达标：在回复中注明“未达标”及原因，本次悬赏将直接标记为「未达标」结案。'
   ];
   return openComposeFamilyMail({
@@ -18020,9 +18101,11 @@ function acceptBountyAndComposeMail() {
   });
 }
 function isPostSubmissionBountyReply(bounty, msg) {
-  if (!bounty || !msg || msg.direction !== 'inbound' || msg.isNewBountyProposal) return false;
+  if (!bounty || !msg || msg.direction !== 'inbound' || msg.isNewBountyProposal || msg.bountyId!==bounty.id) return false;
+  if (!isMailFromConfiguredParent(msg)) return false;
   if (!bounty.submittedAt) return false;
-  if (bounty.submittedMailId && msg.inReplyTo && msg.inReplyTo === bounty.submittedMailId) return true;
+  if (bounty.submittedMailId && msg.inReplyTo) return msg.inReplyTo===bounty.submittedMailId;
+  if (bounty.submittedMailId && msg.references?.length) return msg.references.includes(bounty.submittedMailId);
   const msgTs = Date.parse(msg.receivedAt || msg.createdAt || '');
   const subTs = Date.parse(bounty.submittedAt);
   return Number.isFinite(msgTs) && Number.isFinite(subTs) && msgTs>=subTs;
@@ -18109,18 +18192,18 @@ function markBountyUnmetFromMail(messageId) {
 }
 function openBountyRewardReceiptMail(bountyId = '') {
   const state = getDomainState();
-  const b = (bountyId ? state.bounties.find(x => x.id === bountyId) : null) || window.BOUNTY_STATE;
+  const b = bountyId ? state.bounties.find(x => x.id === bountyId) : window.BOUNTY_STATE;
   if (!b) return false;
   if (b.status !== 'achieved') { showIslandToast('只有「已达标」的悬赏契约才能发送奖励签收确认邮件。'); return false; }
   const rewardLabel = b.awardedReward || b.reward || '约定奖励';
   const existingThread = familyMailboxState().threads.find(t => t.bountyId === b.id);
-  const lastInbound = (familyMailboxState().messages || []).filter(m => m.bountyId === b.id && m.direction === 'inbound').at(-1);
+  const verdict = familyMailboxState().messages.find(m => m.bountyId === b.id && m.direction === 'inbound' && (m.remoteMessageId || m.id)===b.verifiedByEmailId);
   return openComposeFamilyMail({
     dialogTitle: '🎁 确认真实收到奖励 · 发信告知爸爸妈妈',
     category: 'bounty',
     bountyId: b.id,
     threadId: existingThread?.id || '',
-    inReplyTo: lastInbound?.remoteMessageId || '',
+    inReplyTo: verdict?.remoteMessageId || '',
     action: 'reward_received',
     subject: '奖励已收到 · 谢谢爸爸妈妈：' + b.title,
     body: '爸爸妈妈好！\n\n悬赏契约《' + b.title + '》核验达标后，我已经真实收到了奖励「' + rewardLabel + '」，非常开心，谢谢爸爸妈妈！\n本次悬赏契约到此圆满完成啦！'
@@ -18220,6 +18303,7 @@ function adoptBountyProposalFromMail(messageId) {
       return existing;
     }
   }
+  if (!msg.isNewBountyProposal || !isMailFromConfiguredParent(msg)) return false;
   const parsed = parseBountyProposalFromMail(msg);
   const today = domainDate();
   const bounty = {
@@ -18253,6 +18337,10 @@ function adoptBountyProposalFromMail(messageId) {
   showIslandToast('📩 已拆开爸爸妈妈的悬赏来信！点下方按钮即可接受挑战。');
   return bounty;
 }
+function isMailFromConfiguredParent(message) {
+  const parent=familyMailConfig().parentEmail;
+  return message?.direction==='inbound'&&(!parent||String(message.from||'').trim().toLowerCase()===parent.toLowerCase());
+}
 function renderBountyMailPanel() {
   const modal = document.getElementById('bounty-modal-backdrop');
   if (!modal) return;
@@ -18262,7 +18350,7 @@ function renderBountyMailPanel() {
 
   // 1. Incoming parent bounty proposal emails waiting to be unpacked
   const proposalsBox = document.getElementById('bounty-incoming-proposals');
-  const proposals = (box.messages || []).filter(m => m.direction === 'inbound' && m.isNewBountyProposal && !m.adoptedForBountyId);
+  const proposals = (box.messages || []).filter(m => isMailFromConfiguredParent(m) && m.isNewBountyProposal && !m.adoptedForBountyId);
   if (proposalsBox) {
     proposalsBox.hidden = !proposals.length;
     proposalsBox.innerHTML = proposals.length
@@ -18978,36 +19066,112 @@ closeGrowthDialog=function(id){if(id==='history-export-dialog'&&historyManagemen
 
 // Children's own collection: factual origins remain separate from personal meaning.
 let portfolioSession=null,portfolioSourceSession=null,portfolioBatchPreview=null;
+const hallPageSize=24;
+const hallWeekdays=new Intl.DateTimeFormat('zh-CN',{weekday:'short'});
 function portfolioData(){const s=window.ACHIEVEMENT_STATE;if(!s.portfolio||s.portfolio.schemaVersion!==1||!Array.isArray(s.portfolio.items)||!s.portfolio.notes||typeof s.portfolio.notes!=='object'||Array.isArray(s.portfolio.notes))s.portfolio=normalizePortfolio(s.portfolio);return s.portfolio;}
 function currentPortfolioEntries(){portfolioData();return portfolioEntries(window.ACHIEVEMENT_STATE,getDomainState());}
 function portfolioStatusText(entry){return entry.status==='passed'?'有已验收来源':entry.status==='attempted'?'真实尝试 · 尚未达标':entry.status==='manual'?'手动录入荣誉档案':entry.kind==='achievement'?'历史成果档案':entry.status==='legacy'?'历史记录 · 未核验':entry.kind==='collection'?'从已有记录收藏':'自己留下的经历';}
 function portfolioSelect(id,label,options,value){return '<label class="growth-field" for="'+id+'">'+label+'<select id="'+id+'">'+Object.entries(options).map(([key,name])=>'<option value="'+key+'"'+(key===value?' selected':'')+'>'+escapeIslandText(name)+'</option>').join('')+'</select></label>';}
+function hallMonthKey(date){return domainValidDate(date)?date.slice(0,7):'undated';}
+function hallMonthLabel(key){return key==='undated'?'日期待确认':key.slice(0,4)+' 年 '+Number(key.slice(5))+' 月';}
+function hallPageEntries(entries,page){return entries.slice(page*hallPageSize,(page+1)*hallPageSize);}
+function renderHallTimeline(entries,renderEntry,matches=entries){
+  const months=new Map(),totals=new Map();
+  for(const entry of matches){
+    const key=hallMonthKey(entry.date);
+    totals.set(key,(totals.get(key)||0)+1);
+  }
+  for(const entry of entries){
+    const month=hallMonthKey(entry.date),date=month==='undated'?'':entry.date;
+    if(!months.has(month))months.set(month,new Map());
+    const days=months.get(month);
+    if(!days.has(date))days.set(date,[]);
+    days.get(date).push(entry);
+  }
+  return Array.from(months,([month,days])=>'<section class="hall-month" data-hall-month="'+month+'">'
+    +'<header class="hall-month-heading"><h2>'+hallMonthLabel(month)+'</h2><span>'+totals.get(month)+' 条</span></header><div class="hall-days">'
+    +Array.from(days,([date,items])=>'<div class="hall-day" data-hall-date="'+date+'">'+(date
+      ?'<time class="hall-date" datetime="'+date+'"><strong>'+date.slice(8)+' 日</strong>'+hallWeekdays.format(new Date(date+'T12:00:00'))+'</time>'
+      :'<span class="hall-date" aria-hidden="true"><strong>—</strong></span>')
+      +'<div class="hall-day-entries">'+items.map(renderEntry).join('')+'</div></div>').join('')
+    +'</div></section>').join('');
+}
+function hallImageTag(path,url,removeOnError){
+  if(url)return '<img src="'+escapeIslandText(url)+'" alt="" loading="lazy" decoding="async" onerror="'+removeOnError+'">';
+  if(path&&window.__loadIslandAttachmentUrl)return '<img hidden data-hall-photo-path="'+escapeIslandText(path)+'" alt="" loading="lazy" decoding="async" onerror="'+removeOnError+'">';
+  return '';
+}
+function loadHallPhotos(container){
+  if(!window.__loadIslandAttachmentUrl)return;
+  for(const image of container?.querySelectorAll('[data-hall-photo-path]')||[]){
+    const path=image.dataset.hallPhotoPath;
+    delete image.dataset.hallPhotoPath;
+    window.__loadIslandAttachmentUrl(path).then(url=>{
+      if(!url||!image.isConnected)return;
+      image.src=url;
+      image.hidden=false;
+      image.closest('.hall-compact-card')?.classList.add('has-photo');
+    }).catch(()=>{});
+  }
+}
+function hallCompactCard(entry,{category,label,icon,source,action},className=''){
+  const photos=entry.media.filter(item=>item?.type==='image'&&item.path);
+  let url='';
+  for(const photo of photos){
+    url=window.__islandAttachmentUrl?.(photo.path);
+    if(url)break;
+  }
+  const sourceText=escapeIslandText(source);
+  return '<button type="button" class="hall-compact-card '+className+(url?' has-photo':'')+'" data-record-key="'+escapeIslandText(entry.key)
+    +'" data-achievement-category="'+escapeIslandText(category)+'" onclick="'+escapeIslandText(action+'('+JSON.stringify(entry.key)+')')+'">'
+    +'<span class="hall-card-cover" aria-hidden="true"><span>'+escapeIslandText(icon)+'</span>'
+    +hallImageTag(photos[0]?.path,url,"this.closest('.hall-compact-card').classList.remove('has-photo');this.remove()")
+    +(photos.length>1?'<span class="hall-photo-count">'+photos.length+' 张</span>':'')+'</span>'
+    +'<span class="hall-card-copy"><strong title="'+escapeIslandText(entry.title)+'">'+escapeIslandText(entry.title)+'</strong>'
+    +'<span class="hall-card-source" title="'+sourceText+'">'+sourceText+'</span>'
+    +'<span class="hall-card-meta"><span class="hall-card-category">'+escapeIslandText(label)+'</span>'
+    +(entry.media.length?'<span class="hall-card-files" aria-label="'+entry.media.length+' 份附件"><span aria-hidden="true">📎</span> '+entry.media.length+'</span>':'')
+    +'</span></span><span class="hall-card-chevron" aria-hidden="true"></span></button>';
+}
 function portfolioCard(entry){
-  const s=portfolioSession,meta=portfolioThemes[entry.theme],cover=entry.media.find(m=>m.type==='image'&&m.path),url=cover&&window.__islandAttachmentUrl?.(cover.path);
-  return '<article class="portfolio-card" data-portfolio-key="'+escapeIslandText(entry.key)+'" data-theme="'+entry.theme+'"><div class="portfolio-card-top">'+(s.selecting?'<label class="portfolio-check"><input type="checkbox" data-portfolio-select="'+escapeIslandText(entry.key)+'" aria-label="选择'+escapeIslandText(entry.title)+'"'+(s.selected.has(entry.key)?' checked':'')+' onchange="togglePortfolioSelection('+escapeIslandText(JSON.stringify(entry.key))+',this.checked)">选择</label>':'<span class="portfolio-theme-label">'+meta.icon+' '+meta.label+'</span>')+'<button type="button" class="portfolio-star" aria-label="'+(entry.favorite?'取消常看':'设为常看')+'：'+escapeIslandText(entry.title)+'" aria-pressed="'+entry.favorite+'" onclick="favoritePortfolioItem('+escapeIslandText(JSON.stringify(entry.key))+')">'+(entry.favorite?'♥':'♡')+'</button></div>'+(url?'<img class="portfolio-cover" src="'+escapeIslandText(url)+'" alt="'+escapeIslandText(cover.name)+'" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><div class="portfolio-card-symbol" aria-hidden="true" hidden>'+meta.icon+'</div>':'<div class="portfolio-card-symbol" aria-hidden="true">'+meta.icon+'</div>')+'<div class="portfolio-card-content"><small>'+escapeIslandText(entry.date)+' · '+escapeIslandText(portfolioMoments[entry.moment])+'</small><h3>'+escapeIslandText(entry.title)+'</h3><p>'+escapeIslandText((entry.meaning||entry.description||'这段经历，值得为自己留一页。').slice(0,140))+'</p><div class="portfolio-tags"><span>'+escapeIslandText(portfolioStatusText(entry))+'</span>'+(entry.interest?'<span>与 '+escapeIslandText(entry.interest)+' 有关</span>':'')+(entry.reflections.length?'<span>'+entry.reflections.length+' 次后来发现</span>':'')+'</div>'+growthAction('打开这页收藏','openPortfolioItem('+JSON.stringify(entry.key)+')',true)+'</div></article>';
+  const s=portfolioSession,meta=portfolioThemes[entry.theme],key=escapeIslandText(entry.key),title=escapeIslandText(entry.title);
+  const source=[portfolioStatusText(entry),entry.interest||portfolioMoments[entry.moment]].join(' · ');
+  return '<article class="portfolio-card hall-collection-card" data-portfolio-key="'+key+'" data-theme="'+entry.theme+'">'
+    +(s.selecting?'<label class="portfolio-check"><input type="checkbox" data-portfolio-select="'+key+'" aria-label="选择'+title+'"'+(s.selected.has(entry.key)?' checked':'')+' onchange="togglePortfolioSelection('+escapeIslandText(JSON.stringify(entry.key))+',this.checked)"></label>':'')
+    +hallCompactCard(entry,{category:entry.theme,label:meta.label,icon:meta.icon,source,action:'openPortfolioItem'})
+    +'<button type="button" class="portfolio-star" aria-label="'+(entry.favorite?'取消常看':'设为常看')+'：'+title+'" aria-pressed="'+entry.favorite+'" onclick="favoritePortfolioItem('+escapeIslandText(JSON.stringify(entry.key))+')">'+(entry.favorite?'♥':'♡')+'</button></article>';
 }
 renderAchieveSpecializedWorkspace=function(){
   portfolioData();if(!portfolioSession)portfolioSession={view:'all',filter:{query:'',theme:'all',moment:'all',favorite:false,from:'',to:''},selecting:false,selected:new Set(),page:0};
   const s=portfolioSession,entries=currentPortfolioEntries(),themes=Object.entries(portfolioThemes).filter(([key])=>key!=='other'||entries.some(e=>e.theme==='other'));
   return '<section class="portfolio-hall" id="portfolio-hall"><header class="portfolio-hero"><div><small>成就馆 · 每个人都有自己的节奏</small><h1>我的成长收藏</h1><p>收藏学会的本领、勇敢的尝试，和你喜欢的每一点变化。</p></div><div class="portfolio-hero-actions">'+growthAction('＋ 留住一件小事','openRegisterAccidentalAchievementModal()')+growthAction('从已有记录收藏','openPortfolioSourcePicker()',true)+'</div></header><nav class="portfolio-views" aria-label="收藏视图">'+[['all','我的收藏'],['interests','兴趣足迹'],['changes','后来的发现']].map(([key,label])=>'<button type="button" aria-pressed="'+(s.view===key)+'" onclick="setPortfolioView(\''+key+'\')">'+label+'</button>').join('')+'</nav><div class="portfolio-themes" aria-label="按生活主题找收藏"><button type="button" aria-pressed="'+(s.filter.theme==='all')+'" onclick="setPortfolioTheme(\'all\')">全部主题</button>'+themes.map(([key,meta])=>'<button type="button" aria-pressed="'+(s.filter.theme===key)+'" onclick="setPortfolioTheme(\''+key+'\')">'+meta.icon+' '+meta.label+'</button>').join('')+'</div><div class="portfolio-search"><label class="growth-field">找一件事<input type="search" id="portfolio-query" value="'+escapeIslandText(s.filter.query)+'" placeholder="名字、兴趣或自己写下的话" oninput="applyPortfolioFilters()"></label>'+portfolioSelect('portfolio-moment','收藏理由',{all:'全部理由',...portfolioMoments},s.filter.moment).replace('<select id="portfolio-moment">','<select id="portfolio-moment" onchange="applyPortfolioFilters()">')+'<button type="button" class="portfolio-favorite-filter" id="portfolio-favorites" aria-pressed="'+s.filter.favorite+'" onclick="togglePortfolioFavoriteFilter()">♡ 只看常看</button></div><details class="portfolio-date-filter"><summary>按时间找</summary><div class="growth-two-col">'+growthInput('portfolio-from','从哪一天',s.filter.from,'date').replace('<input ','<input onchange="applyPortfolioFilters()" ')+growthInput('portfolio-to','到哪一天',s.filter.to,'date').replace('<input ','<input onchange="applyPortfolioFilters()" ')+'</div></details><p id="portfolio-filter-error" role="alert"></p><div id="portfolio-selection-tools" class="portfolio-selection-tools"></div><div id="portfolio-results">'+portfolioResultsHtml()+'</div><div id="portfolio-page" class="batch-pagination"></div></section>';
 };
-function portfolioMatches(){const s=portfolioSession;if(s.filter.from&&s.filter.to&&s.filter.from>s.filter.to)return [];return filterPortfolio(currentPortfolioEntries(),s.filter).filter(e=>s.view!=='changes'||e.reflections.length);}
+function portfolioMatches(){
+  const s=portfolioSession;
+  if(s.filter.from&&s.filter.to&&s.filter.from>s.filter.to)return [];
+  return filterPortfolio(currentPortfolioEntries(),s.filter).filter(e=>
+    (!s.filter.month||s.filter.month==='all'||hallMonthKey(e.date)===s.filter.month)
+    &&(s.view!=='changes'||e.reflections.length));
+}
 function portfolioResultsHtml(){
   const matches=portfolioMatches(),s=portfolioSession;
-  const pages=Math.max(1,Math.ceil(matches.length/12));s.page=Math.min(s.page,pages-1);
-  const items=matches.slice(s.page*12,(s.page+1)*12);
+  const pages=Math.max(1,Math.ceil(matches.length/hallPageSize));s.page=Math.min(s.page,pages-1);
+  const items=hallPageEntries(matches,s.page);
   if(s.view==='interests'){
     const groups=interestFootprints(items);
     return groups.length?'<p class="portfolio-explain">这些名字由你自己填写。喜欢可以变化，也可以停一停、换个方向。</p>'+groups.map(g=>'<section class="portfolio-interest"><header><h2>'+escapeIslandText(g.name)+'</h2><span>'+g.items.length+' 页自己的经历</span></header><div class="portfolio-grid">'+g.items.map(portfolioCard).join('')+'</div></section>').join(''):'<div class="portfolio-empty"><span>🎨</span><h2>你最近喜欢什么？</h2><p>打开一条收藏，在“用自己的话记住”里填上兴趣名字，就能看到这件事一路留下的足迹。</p>'+growthAction('看看我的收藏',"setPortfolioView('all')",true)+'</div>';
   }
-  return items.length?'<div class="portfolio-grid">'+items.map(portfolioCard).join('')+'</div>':'<div class="portfolio-empty"><span>🌱</span><h2>'+(s.view==='changes'?'过些时候，再看看当时的自己':'每一件小事，都可以有它的一页')+'</h2><p>'+(s.view==='changes'?'打开收藏，写下“后来的发现”，这里会保留想法变化。':'可以留一句话、放一张照片，也可以从已有记录中选一件。没有符合筛选的收藏时，试着换个条件。')+'</p>'+growthAction('留住一件小事','openRegisterAccidentalAchievementModal()',true)+growthAction('从已有记录收藏','openPortfolioSourcePicker()',true)+'</div>';
+  return items.length?renderHallTimeline(items,portfolioCard,matches):'<div class="portfolio-empty"><span>🌱</span><h2>'+(s.view==='changes'?'过些时候，再看看当时的自己':'每一件小事，都可以有它的一页')+'</h2><p>'+(s.view==='changes'?'打开收藏，写下“后来的发现”，这里会保留想法变化。':'可以留一句话、放一张照片，也可以从已有记录中选一件。没有符合筛选的收藏时，试着换个条件。')+'</p>'+growthAction('留住一件小事','openRegisterAccidentalAchievementModal()',true)+growthAction('从已有记录收藏','openPortfolioSourcePicker()',true)+'</div>';
 }
 function renderPortfolioResults(){
   if(!document.getElementById('portfolio-results'))return;
-  const s=portfolioSession,matches=portfolioMatches();document.getElementById('portfolio-results').innerHTML=portfolioResultsHtml();
+  const s=portfolioSession,matches=portfolioMatches(),results=document.getElementById('portfolio-results');
+  results.innerHTML=portfolioResultsHtml();loadHallPhotos(results);
   document.getElementById('portfolio-filter-error').textContent=s.filter.from&&s.filter.to&&s.filter.from>s.filter.to?'起始日期不能晚于结束日期。':'';
   const tools=document.getElementById('portfolio-selection-tools');tools.innerHTML=(s.selecting?growthAction('全选当前页','selectPortfolioPage()',true)+growthAction('清空选择','clearPortfolioSelection()',true)+growthAction('批量整理','previewPortfolioBatch()',true)+growthAction('📮 发邮件给家长','sharePortfolioSelectionByMail()')+growthAction('退出选择','exitPortfolioSelection()',true):growthAction('选择与整理','enterPortfolioSelection()',true))+'<span role="status">'+(s.selecting?'已选 '+s.selected.size+' 项 · 最多500项':'找到 '+matches.length+' 页收藏')+'</span>'+(portfolioData().lastBatch?growthAction('撤销最近整理','undoPortfolioBatch()',true):'')+(portfolioData().lastRemoved?growthAction('撤销移出收藏','undoPortfolioRemoval()',true):'');
-  document.getElementById('portfolio-page').innerHTML=growthAction('上一页','setPortfolioPage(-1)',true)+'<span>第 '+(s.page+1)+' / '+Math.max(1,Math.ceil(matches.length/12))+' 页</span>'+growthAction('下一页','setPortfolioPage(1)',true);
+  const pages=Math.max(1,Math.ceil(matches.length/hallPageSize)),pager=document.getElementById('portfolio-page');
+  pager.innerHTML=pages>1?growthAction('上一页','setPortfolioPage(-1)',true)+'<span>第 '+(s.page+1)+' / '+pages+' 页</span>'+growthAction('下一页','setPortfolioPage(1)',true):'';
+  const buttons=pager.querySelectorAll('button');if(buttons.length){buttons[0].disabled=s.page===0;buttons[1].disabled=s.page===pages-1;}
 }
 const portfolioUpdateWorkspace=updateAchieveWorkspaceLiveDOM;
 updateAchieveWorkspaceLiveDOM=function(){portfolioUpdateWorkspace();installPortfolioChrome();renderPortfolioResults();};
@@ -19023,9 +19187,9 @@ function installPortfolioChrome(){
 }
 function setPortfolioView(view){if(!['all','interests','changes'].includes(view))return;portfolioSession.view=view;portfolioSession.page=0;portfolioSession.selected.clear();updateAchieveWorkspaceLiveDOM();}
 function setPortfolioTheme(theme){portfolioSession.filter.theme=theme;portfolioSession.page=0;portfolioSession.selected.clear();updateAchieveWorkspaceLiveDOM();}
-function applyPortfolioFilters(){const s=portfolioSession;s.filter={...s.filter,query:document.getElementById('portfolio-query').value,moment:document.getElementById('portfolio-moment').value,from:document.getElementById('portfolio-from').value,to:document.getElementById('portfolio-to').value};s.page=0;s.selected.clear();renderPortfolioResults();}
+function applyPortfolioFilters(){const s=portfolioSession;s.filter={...s.filter,query:document.getElementById('portfolio-query').value,moment:document.getElementById('portfolio-moment').value,from:document.getElementById('portfolio-from').value,to:document.getElementById('portfolio-to').value,month:document.getElementById('portfolio-month')?.value||'all'};s.page=0;s.selected.clear();renderPortfolioResults();}
 function togglePortfolioFavoriteFilter(){portfolioSession.filter.favorite=!portfolioSession.filter.favorite;portfolioSession.page=0;portfolioSession.selected.clear();document.getElementById('portfolio-favorites').setAttribute('aria-pressed',String(portfolioSession.filter.favorite));renderPortfolioResults();}
-function setPortfolioPage(delta){const s=portfolioSession;s.page=Math.max(0,Math.min(s.page+delta,Math.ceil(portfolioMatches().length/12)-1));renderPortfolioResults();document.querySelector('#portfolio-results button')?.focus();}
+function setPortfolioPage(delta){const s=portfolioSession;s.page=Math.max(0,Math.min(s.page+delta,Math.ceil(portfolioMatches().length/hallPageSize)-1));renderPortfolioResults();document.querySelector('#portfolio-results .hall-compact-card')?.focus();}
 function favoritePortfolioItem(key){const entry=currentPortfolioEntries().find(e=>e.key===key);if(!entry)return;annotatePortfolio(window.ACHIEVEMENT_STATE,getDomainState(),[key],{favorite:!entry.favorite});notifyIslandStateChanged();renderPortfolioResults();}
 function portfolioJournalSnapshot(data){
   return growthReadOnlyFields([['心情',data.mood],['精力',data.energy],['保存状态',data.draft?'草稿':'已保存']])
@@ -19059,8 +19223,44 @@ function portfolioSourceSnapshotHtml(entry){
     growthReadOnlyFields([['记录名称',snapshot.title],['记录类型',historyKindNames[kind]],['记录日期',snapshot.date||entry.sourceRef?.date]])+
     content+'</details>';
 }
-function portfolioDetailHtml(entry){
-  return '<article class="portfolio-detail"><p class="portfolio-detail-meta">'+escapeIslandText(entry.date+' · '+portfolioThemes[entry.theme].label+' · '+portfolioMoments[entry.moment])+'</p><h2>'+escapeIslandText(entry.title)+'</h2><p class="portfolio-source-state">'+escapeIslandText(portfolioStatusText(entry))+'</p><p class="portfolio-story">'+escapeIslandText(entry.description||'这次留住了影像。')+'</p>'+(entry.meaning?'<section><h3>我想记住</h3><p class="portfolio-story">'+escapeIslandText(entry.meaning)+'</p></section>':'')+(entry.interest?'<p>和我的兴趣“'+escapeIslandText(entry.interest)+'”有关</p>':'')+(entry.metrics.length?'<details><summary>当时记录的指标与结果</summary>'+entry.metrics.map(m=>'<p>'+escapeIslandText(m.name)+'：目标 '+escapeIslandText(m.target??m.targetValue??'未记录')+'；实际 '+escapeIslandText(m.actual??'未记录')+'</p>').join('')+'</details>':'')+'<div class="portfolio-detail-media">'+entry.media.map(m=>growthAction(m.name,'openDomainMedia('+JSON.stringify(m.id)+')',true)).join('')+'</div><div class="portfolio-detail-actions">'+growthAction('用自己的话记住','openPortfolioMeaning('+JSON.stringify(entry.key)+')')+growthAction('写下后来的发现','openPortfolioReflection('+JSON.stringify(entry.key)+')',true)+(entry.sourceRef?growthAction('查看原始记录','openPortfolioOriginal('+JSON.stringify(entry.key)+')',true):entry.sourceRecordId?growthAction('查看当时的执行记录','openDomainRecord('+JSON.stringify(entry.sourceRecordId)+')',true):'')+(entry.sourceProjectId?growthAction('回到源项目','jumpFromAchieveToProjectWorkspace('+JSON.stringify(entry.raw.projectType)+','+JSON.stringify(entry.id)+')',true):'')+growthAction('📮 发邮件给家长','sharePortfolioKeysByMail('+JSON.stringify([entry.key])+')',true)+(entry.kind==='collection'?growthAction('移出收藏','confirmPortfolioRemoval('+JSON.stringify(entry.key)+')',true):'')+'</div>'+(entry.reflections.length?'<section><h3>后来的发现</h3>'+entry.reflections.map(r=>'<article class="portfolio-reflection"><small>'+escapeIslandText(r.date)+'</small><p class="portfolio-story">'+escapeIslandText(r.noticed)+'</p>'+(r.next?'<p>接下来想试：'+escapeIslandText(r.next)+'</p>':'')+growthReadOnlyMedia(r.media)+'</article>').join('')+'</section>':'')+portfolioSourceSnapshotHtml(entry)+'</article>';
+function portfolioDetailMedia(items){
+  const photos=items.filter(item=>item?.id&&item.type==='image'&&item.path);
+  const other=items.filter(item=>item?.id&&!photos.includes(item));
+  return (photos.length?'<section><h3>照片 · '+photos.length+' 张</h3><div class="hall-photo-gallery">'+photos.map(photo=>{
+    const url=window.__islandAttachmentUrl?.(photo.path),name=escapeIslandText(photo.name||'照片');
+    return '<button type="button" class="hall-photo-preview" aria-label="查看原图 '+name+'" title="'+name+'" onclick="'
+      +escapeIslandText('openDomainMedia('+JSON.stringify(photo.id)+')')+'"><span>'+name+'</span>'
+      +hallImageTag(photo.path,url,'this.remove()')+'</button>';
+  }).join('')+'</div></section>':'')
+    +(other.length?'<section><h3>其他附件 · '+other.length+' 份</h3>'+growthReadOnlyMedia(other)+'</section>':'');
+}
+function portfolioDetailHtml(entry,showTitle=true){
+  const honorCategory=entry.kind==='highlight'?'生活高光':entry.raw.projectTypeLabel||PAVILION_META[entry.raw.projectType]?.name;
+  const meta=[domainValidDate(entry.date)?entry.date:'日期待确认',honorCategory||portfolioThemes[entry.theme].label].join(' · ');
+  const source=entry.raw.projectName||entry.raw.issuer||historyKindNames[entry.sourceRef?.kind];
+  const key=JSON.stringify(entry.key);
+  const canAnnotate=domainValidDate(entry.date);
+  return '<article class="portfolio-detail">'
+    +(showTitle?'<p class="portfolio-detail-meta">'+escapeIslandText(meta)+'</p><h2>'+escapeIslandText(entry.title)+'</h2>':'')
+    +(entry.description?'<p class="portfolio-story">'+escapeIslandText(entry.description)+'</p>':'')
+    +'<section><h3>来源</h3><p class="hall-detail-source">'+escapeIslandText([portfolioStatusText(entry),source].filter(Boolean).join(' · '))+'</p></section>'
+    +(entry.metrics.length?'<section><h3>验收指标</h3><dl class="hall-detail-metrics">'+entry.metrics.map(metric=>{
+      const target=metric.target??metric.targetValue,actual=metric.actual??metric.measurement;
+      const unit=metric.unit||'';
+      return '<div><dt>'+escapeIslandText(metric.name||'指标')+'</dt><dd>实测 '+escapeIslandText(growthMetricValue(actual,unit))
+        +'　目标 '+escapeIslandText(growthMetricValue(target,unit))+'</dd></div>';
+    }).join('')+'</dl></section>':'')
+    +portfolioDetailMedia(entry.media)
+    +(entry.meaning?'<section><h3>我想记住</h3><p class="portfolio-story">'+escapeIslandText(entry.meaning)+'</p></section>':'')
+    +(entry.interest?'<p>和我的兴趣“'+escapeIslandText(entry.interest)+'”有关</p>':'')
+    +'<div class="portfolio-detail-actions">'
+    +(entry.sourceProjectId?growthAction('定位源项目','jumpFromAchieveToProjectWorkspace('+JSON.stringify(entry.raw.projectType)+','+JSON.stringify(entry.id)+')',true):'')
+    +(canAnnotate?growthAction('寄信给家长','sharePortfolioKeysByMail('+JSON.stringify([entry.key])+')',true):'')
+    +(entry.sourceRef?growthAction('查看原始记录','openPortfolioOriginal('+key+')',true):entry.sourceRecordId?growthAction('查看当时的执行记录','openDomainRecord('+JSON.stringify(entry.sourceRecordId)+')',true):'')
+    +(canAnnotate?growthAction('用自己的话记住','openPortfolioMeaning('+key+')',true)+growthAction('写下后来的发现','openPortfolioReflection('+key+')',true):'')
+    +(entry.kind==='collection'?growthAction('移出收藏','confirmPortfolioRemoval('+key+')',true):'')+'</div>'
+    +(entry.reflections.length?'<section><h3>后来的发现</h3>'+entry.reflections.map(r=>'<article class="portfolio-reflection"><small>'+escapeIslandText(r.date)+'</small><p class="portfolio-story">'+escapeIslandText(r.noticed)+'</p>'+(r.next?'<p>接下来想试：'+escapeIslandText(r.next)+'</p>':'')+growthReadOnlyMedia(r.media)+'</article>').join('')+'</section>':'')
+    +portfolioSourceSnapshotHtml(entry)+'</article>';
 }
 renderAchievementModalBody=function(type,item){
   const kind=type==='cultivation'?'achievement':'highlight';
@@ -19069,9 +19269,13 @@ renderAchievementModalBody=function(type,item){
     const note=portfolioData().notes[kind+':'+item.id]||{};
     entry={key:kind+':'+item.id,id:item.id,kind,date:domainValidDate(item.date)?item.date:'日期待确认',title:String(item.title||'旧记录'),description:String(item.desc||item.description||''),theme:portfolioThemes[note.theme]?note.theme:portfolioDefaultTheme(item),moment:portfolioMoments[note.moment]?note.moment:'remember',interest:String(note.interest||''),meaning:String(note.meaning||''),favorite:!!note.favorite,reflections:Array.isArray(note.reflections)?note.reflections:[],versions:note.versions||[],media:item.media||[],metrics:item.metrics||[],sourceRef:null,sourceRecordId:item.sourceRecordId||null,sourceProjectId:item.sourceProjectId||null,sourceNodeId:item.sourceNodeId||null,sourceSnapshot:null,status:'legacy',raw:item,note};
   }
-  return entry?portfolioDetailHtml(entry):'<p>这条历史收藏暂时无法读取。</p>';
+  if(!entry)return '<p>这条历史收藏暂时无法读取。</p>';
+  document.getElementById('portfolio-detail-title').textContent=entry.title;
+  const category=kind==='highlight'?'生活高光':item.projectTypeLabel||PAVILION_META[item.projectType]?.name;
+  document.getElementById('portfolio-detail-caption').textContent=[entry.date,category].filter(Boolean).join(' · ');
+  return portfolioDetailHtml(entry,false);
 };
-function openPortfolioItem(key){const entry=currentPortfolioEntries().find(e=>e.key===key);if(!entry)return false;if(entry.kind==='achievement'||entry.kind==='highlight'){openAchievementDetailModal(entry.kind==='achievement'?'cultivation':'accidental',entry.id);return true;}growthDialog('portfolio-entry-dialog','看看当时的自己',portfolioDetailHtml(entry)).dataset.portfolioKey=key;return true;}
+function openPortfolioItem(key){const entry=currentPortfolioEntries().find(e=>e.key===key);if(!entry)return false;if(entry.kind==='achievement'||entry.kind==='highlight'){openAchievementDetailModal(entry.kind==='achievement'?'cultivation':'accidental',entry.id);return true;}const dialog=growthDialog('portfolio-entry-dialog','看看当时的自己',portfolioDetailHtml(entry));dialog.dataset.portfolioKey=key;loadHallPhotos(dialog);return true;}
 function openPortfolioOriginal(key){
   const entry=currentPortfolioEntries().find(item=>item.key===key),ref=entry?.sourceRef;
   if(!ref)return false;
@@ -19093,7 +19297,7 @@ function openPortfolioMeaning(key){const e=currentPortfolioEntries().find(e=>e.k
 function savePortfolioMeaning(key){try{const entry=currentPortfolioEntries().find(e=>e.key===key);if(entry?.kind==='highlight'){const patch={title:document.getElementById('portfolio-edit-title').value,date:document.getElementById('portfolio-edit-date').value,desc:document.getElementById('portfolio-edit-description').value},validation=JSON.parse(JSON.stringify(window.ACHIEVEMENT_STATE));revisePortfolioMemory(validation,entry.id,patch);annotatePortfolio(validation,getDomainState(),[key],{theme:document.getElementById('portfolio-edit-theme').value,moment:document.getElementById('portfolio-edit-moment').value,meaning:document.getElementById('portfolio-edit-meaning').value,interest:document.getElementById('portfolio-edit-interest').value});revisePortfolioMemory(window.ACHIEVEMENT_STATE,entry.id,patch);}annotatePortfolio(window.ACHIEVEMENT_STATE,getDomainState(),[key],{theme:document.getElementById('portfolio-edit-theme').value,moment:document.getElementById('portfolio-edit-moment').value,meaning:document.getElementById('portfolio-edit-meaning').value,interest:document.getElementById('portfolio-edit-interest').value});}catch(error){document.getElementById('portfolio-meaning-error').textContent=error.message;return false;}closeGrowthDialog('portfolio-meaning-dialog');notifyIslandStateChanged();updateAchieveWorkspaceLiveDOM();refreshOpenPortfolioItem(key);return true;}
 function openPortfolioReflection(key){const e=currentPortfolioEntries().find(e=>e.key===key);if(!e)return;growthDialog('portfolio-reflection-dialog','后来，你发现了什么？','<p>回看 '+escapeIslandText(e.date+' · '+e.title)+'</p>'+growthInput('portfolio-reflection-noticed','和那时相比，我现在有了什么发现？')+growthInput('portfolio-reflection-next','接下来想试什么，也可以先停一停（选填）')+recordDrawingControls('portfolio-reflection-boards')+'<p id="portfolio-reflection-error" role="alert"></p>'+growthAction('留下这次发现','savePortfolioReflection('+JSON.stringify(key)+')'));}
 function savePortfolioReflection(key){try{appendPortfolioReflection(window.ACHIEVEMENT_STATE,getDomainState(),key,document.getElementById('portfolio-reflection-noticed').value,document.getElementById('portfolio-reflection-next').value,undefined,recordDraftBoards('portfolio-reflection-boards'));}catch(error){document.getElementById('portfolio-reflection-error').textContent=error.message;return false;}closeGrowthDialog('portfolio-reflection-dialog');domainEvent('portfolio.reflected',key,'为一页收藏留下后来的发现');updateAchieveWorkspaceLiveDOM();refreshOpenPortfolioItem(key);return true;}
-function refreshOpenPortfolioItem(key){const e=currentPortfolioEntries().find(e=>e.key===key);if(!e)return;const body=document.getElementById('achievement-detail-modal-body');if(document.getElementById('achievement-detail-modal')?.style.display==='flex'&&window.activeDomainAchievementId===e.id)body.innerHTML=portfolioDetailHtml(e);const own=document.querySelector('#portfolio-entry-dialog .growth-sheet-body');if(own)own.innerHTML=portfolioDetailHtml(e);}
+function refreshOpenPortfolioItem(key){const e=currentPortfolioEntries().find(e=>e.key===key);if(!e)return;const body=document.getElementById('achievement-detail-modal-body');if(document.getElementById('achievement-detail-modal')?.style.display==='flex'&&window.activeDomainAchievementId===e.id){body.innerHTML=renderAchievementModalBody(e.kind==='achievement'?'cultivation':'accidental',e.raw);loadHallPhotos(body);}const own=document.querySelector('#portfolio-entry-dialog .growth-sheet-body');if(own){own.innerHTML=portfolioDetailHtml(e);loadHallPhotos(own);}}
 function openPortfolioSourcePicker(){portfolioSourceSession={query:'',kind:'all',page:0,preview:null};growthDialog('portfolio-source-dialog','从已有记录里，挑一件想留下的事','<p>收藏保留来源和当时内容。一次尝试也可以收藏，不会变成验收通过。</p><div class="growth-two-col"><label class="growth-field">搜索记录<input id="portfolio-source-query" type="search" oninput="filterPortfolioSources()"></label>'+portfolioSelect('portfolio-source-kind','记录类型',{all:'全部记录',observation:'观察与发现',record:'执行与尝试',journal:'每日随记',principle:'我的原则'},'all').replace('<select id="portfolio-source-kind">','<select id="portfolio-source-kind" onchange="filterPortfolioSources()">')+'</div><div id="portfolio-source-results"></div><div id="portfolio-source-pages" class="batch-pagination"></div>');renderPortfolioSources();}
 function portfolioSources(){const s=portfolioSourceSession;return filterHistoryEntries(currentHistoryEntries().filter(e=>['observation','record','journal','principle'].includes(e.kind)),{query:s.query,kind:s.kind});}
 function filterPortfolioSources(){Object.assign(portfolioSourceSession,{query:document.getElementById('portfolio-source-query').value,kind:document.getElementById('portfolio-source-kind').value,page:0});renderPortfolioSources();}
@@ -19105,7 +19309,7 @@ function enterPortfolioSelection(){portfolioSession.selecting=true;renderPortfol
 function exitPortfolioSelection(){portfolioSession.selecting=false;portfolioSession.selected.clear();renderPortfolioResults();}
 function clearPortfolioSelection(){portfolioSession.selected.clear();renderPortfolioResults();}
 function togglePortfolioSelection(key,checked){const s=portfolioSession;if(checked&&s.selected.size>=500){showIslandToast('一次最多选择500项，请分批整理。');renderPortfolioResults();return;}s.selected[checked?'add':'delete'](key);renderPortfolioResults();}
-function selectPortfolioPage(){const s=portfolioSession,matches=portfolioMatches(),items=matches.slice(s.page*12,(s.page+1)*12);if(new Set([...s.selected,...items.map(e=>e.key)]).size>500){showIslandToast('一次最多500项，请缩小筛选范围。');return false;}items.forEach(e=>s.selected.add(e.key));renderPortfolioResults();return true;}
+function selectPortfolioPage(){const s=portfolioSession,items=hallPageEntries(portfolioMatches(),s.page);if(new Set([...s.selected,...items.map(e=>e.key)]).size>500){showIslandToast('一次最多500项，请缩小筛选范围。');return false;}items.forEach(e=>s.selected.add(e.key));renderPortfolioResults();return true;}
 function portfolioNotesFingerprint(keys){const p=portfolioData();return JSON.stringify(keys.map(key=>({key,note:p.notes[key]||null,raw:currentPortfolioEntries().find(e=>e.key===key)?.raw||null})));}
 function previewPortfolioBatch(){const keys=[...portfolioSession.selected],entries=currentPortfolioEntries().filter(e=>keys.includes(e.key));if(!entries.length){showIslandToast('先选择想整理的收藏。');return false;}portfolioBatchPreview={keys,fingerprint:portfolioNotesFingerprint(keys)};growthDialog('portfolio-batch-dialog','整理这些收藏','<p>将处理 '+entries.length+' 页收藏，不改变原始记录、真实结果或媒体。</p><div class="batch-object-list">'+entries.map(e=>'<p>'+escapeIslandText(e.title)+'</p>').join('')+'</div>'+portfolioSelect('portfolio-batch-theme','统一主题',{'':'不修改主题',...Object.fromEntries(Object.entries(portfolioThemes).map(([k,v])=>[k,v.label]))},'')+portfolioSelect('portfolio-batch-favorite','常看设置',{'':'不修改常看',yes:'都设为常看',no:'都取消常看'},'')+'<p id="portfolio-batch-error" role="alert"></p>'+growthAction('确认整理','applyPortfolioBatch()'));return true;}
 function applyPortfolioBatch(){const preview=portfolioBatchPreview,error=document.getElementById('portfolio-batch-error');if(!preview||preview.fingerprint!==portfolioNotesFingerprint(preview.keys)){if(error)error.textContent='收藏内容已变化，请重新预览。';return false;}const theme=document.getElementById('portfolio-batch-theme').value,favorite=document.getElementById('portfolio-batch-favorite').value,patch={};if(theme)patch.theme=theme;if(favorite)patch.favorite=favorite==='yes';if(!Object.keys(patch).length){error.textContent='请选择要调整的主题或常看设置。';return false;}const p=portfolioData(),before=preview.keys.map(key=>({key,note:p.notes[key]?JSON.parse(JSON.stringify(p.notes[key])):null}));annotatePortfolio(window.ACHIEVEMENT_STATE,getDomainState(),preview.keys,patch);portfolioData().lastBatch={keys:preview.keys,before,after:portfolioNotesFingerprint(preview.keys)};closeGrowthDialog('portfolio-batch-dialog');portfolioBatchPreview=null;notifyIslandStateChanged();renderPortfolioResults();return true;}
@@ -19123,7 +19327,7 @@ const portfolioSubmitHighlight=submitRegisterAccidentalAchievement;
 submitRegisterAccidentalAchievement=function(){const values={theme:document.getElementById('achieve-acc-category').value,moment:document.getElementById('portfolio-highlight-moment').value,meaning:document.getElementById('portfolio-highlight-meaning').value,interest:document.getElementById('portfolio-highlight-interest').value};if(!portfolioThemes[values.theme]||!portfolioMoments[values.moment]||values.meaning.length>1000||values.interest.trim().length>24){showIslandToast('请检查主题、收藏理由和选填文字长度。');return false;}const item=portfolioSubmitHighlight();if(item){annotatePortfolio(window.ACHIEVEMENT_STATE,getDomainState(),['highlight:'+item.id],values);notifyIslandStateChanged();updateAchieveWorkspaceLiveDOM();}return item;};
 function installPortfolioModalKeys(id,close){const modal=document.getElementById(id);modal.__returnFocus=document.activeElement;modal.onkeydown=event=>{event.stopPropagation();if(event.key==='Escape'){event.preventDefault();close();return;}if(event.key==='Tab'){const controls=Array.from(modal.querySelectorAll('button,input,select,textarea,summary')).filter(e=>!e.disabled&&e.getClientRects().length),first=controls[0],last=controls.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}}};}
 const portfolioOpenDetail=openAchievementDetailModal;
-openAchievementDetailModal=function(...args){portfolioOpenDetail(...args);installPortfolioModalKeys('achievement-detail-modal',closeAchievementDetailModal);document.querySelector('#achievement-detail-modal button')?.focus();};
+openAchievementDetailModal=function(...args){portfolioOpenDetail(...args);const modal=document.getElementById('achievement-detail-modal');if(modal?.style.display!=='flex')return;loadHallPhotos(modal);installPortfolioModalKeys('achievement-detail-modal',closeAchievementDetailModal);modal.querySelector('button')?.focus();};
 const portfolioCloseDetail=closeAchievementDetailModal,portfolioCloseHighlight=closeRegisterAccidentalAchievementModal;
 closeAchievementDetailModal=function(){const focus=document.getElementById('achievement-detail-modal')?.__returnFocus;portfolioCloseDetail();focus?.isConnected&&focus.focus();};
 closeRegisterAccidentalAchievementModal=function(){const focus=document.getElementById('register-accidental-achievement-modal')?.__returnFocus;portfolioCloseHighlight();focus?.isConnected&&focus.focus();};
@@ -19261,7 +19465,7 @@ function principlePlanningPavilions(){
 function principleIncomingMailProposals(){
   if(typeof familyMailboxState!=='function')return [];
   const box=familyMailboxState();
-  return (box.messages||[]).filter(m=>m&&m.direction==='inbound'&&m.isPrincipleProposal&&!m.adoptedForPrincipleId);
+  return (box.messages||[]).filter(m=>typeof isMailFromConfiguredParent==='function'&&isMailFromConfiguredParent(m)&&m.isPrincipleProposal&&!m.adoptedForPrincipleId);
 }
 
 renderTreeSpecializedWorkspace=function(){
@@ -19560,6 +19764,7 @@ function adoptPrincipleProposalFromMail(messageId){
     const existing=principleItem(msg.adoptedForPrincipleId);
     if(existing){closeGrowthDialog('family-mailbox-dialog');openPersonalPrinciple(existing.id);return existing;}
   }
+  if(!msg.isPrincipleProposal||!isMailFromConfiguredParent(msg))return false;
   const parsed=parsePrincipleProposalFromMail(msg);
   let item;
   try{
@@ -20260,7 +20465,7 @@ showWeekTaskDetail=function(...args){const result=compactWeekDetail(...args),mod
 // Achievement Hall: showcases only true achievements categorized by Pavilion names + Life Highlights.
 // Supports manual creation and explicit precipitation from achieved goal evaluation cards.
 const simpleHallKindNames={study:'🏫 校史馆',dojo:'🥋 武道馆',cognition:'🧠 思辨馆',cultivation:'🏛️ 修身阁',highlight:'🌟 生活高光'};
-let simpleHall={view:'achievements',query:'',category:'all',page:0,message:''};
+let simpleHall={view:'achievements',query:'',category:'all',month:'all',page:0,message:''};
 let manualAchievementMedia=[];
 
 function achievementHallCategories(){
@@ -20358,30 +20563,24 @@ function allHallAchievements(){
   return list.sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.data.createdAt||b.data.updatedAt||'').localeCompare(String(a.data.createdAt||a.data.updatedAt||''))||a.key.localeCompare(b.key));
 }
 
-function simpleHallEntries(){
-  const all=allHallAchievements(),query=simpleHall.query.trim().toLocaleLowerCase();
-  return all.filter(e=>(simpleHall.category==='all'||e.category===simpleHall.category)&&(!query||e.searchText.toLocaleLowerCase().includes(query)));
+function simpleHallEntries(all=allHallAchievements()){
+  const query=simpleHall.query.trim().toLocaleLowerCase();
+  return all.filter(e=>(simpleHall.category==='all'||e.category===simpleHall.category)
+    &&(simpleHall.month==='all'||simpleHall.month===hallMonthKey(e.date))
+    &&(!query||e.searchText.toLocaleLowerCase().includes(query)));
 }
 
-function simpleHallHeader(){
-  const all=allHallAchievements(),cats=achievementHallCategories();
-  const counts=new Map(cats.map(c=>[c.id,0]));
-  for(const e of all)counts.set(e.category,(counts.get(e.category)||0)+1);
-  return '<header class="portfolio-hero achievement-honor-hero">'
-    +'<div class="achievement-hero-copy">'
-    +'<small>🏆 成就馆 · 荣耀成长档案</small>'
-    +'<h1>值得铭记的每一份成就</h1>'
-    +'<p>按各场馆与「生活高光」分类珍藏真正的荣誉：既可手动新增荣誉成就，也可在项目目标评估达成后点击「🏆 沉淀到成就馆」一键沉淀；日常打卡不混入成就馆。</p>'
-    +'<div class="achievement-honor-kpis">'
-    +'<span>🏆 <strong>'+all.length+'</strong> 全部成就</span>'
-    +cats.map(c=>'<span>'+escapeIslandText(c.icon)+' <strong>'+(counts.get(c.id)||0)+'</strong> '+escapeIslandText(c.name)+'</span>').join('')
-    +'</div></div>'
-    +'<div class="portfolio-hero-actions">'
-    +growthAction('＋ 新增荣誉成就','openManualAchievementModal()')
-    +'</div></header>'
-    +'<nav class="simple-hall-tabs" aria-label="成就馆分区">'
-    +[['achievements','🏆 荣誉成就 ('+all.length+')'],['collection','🗂️ 我的珍藏夹']].map(([key,label])=>'<button type="button" class="modal-3d-btn parchment" aria-pressed="'+(simpleHall.view===key)+'" onclick="setSimpleHallView(\''+key+'\')">'+label+'</button>').join('')
-    +'</nav>';
+function simpleHallHeader(total){
+  const isCollection=simpleHall.view==='collection';
+  return '<header class="portfolio-hero achievement-honor-hero"><div><h1>成就馆</h1><p>'
+    +(isCollection?'按记录日期回看珍藏':'按达成日期回看荣誉与生活高光')+'</p></div>'
+    +'<div class="portfolio-hero-actions">'+(isCollection
+      ?growthAction('＋ 新建珍藏','openRegisterAccidentalAchievementModal()')+growthAction('从已有记录收藏','openPortfolioSourcePicker()',true)
+      :growthAction('＋ 新增成就','openManualAchievementModal()'))+'</div></header>'
+    +'<div class="simple-hall-tabs-bar"><nav class="simple-hall-tabs" aria-label="成就馆分区">'
+    +[['achievements','荣誉成就 <span class="simple-hall-total" aria-label="'+total+' 条">'+total+'</span>'],['collection','我的珍藏夹']]
+      .map(([key,label])=>'<button type="button" aria-pressed="'+(simpleHall.view===key)+'" onclick="setSimpleHallView(\''+key+'\')">'+label+'</button>').join('')
+    +'</nav>'+(!isCollection||portfolioSession.view!=='interests'?'<span>最近在前</span>':'')+'</div>';
 }
 
 function openManualAchievementModal(presetCategory=''){
@@ -20449,16 +20648,7 @@ function submitManualAchievement(){
   manualAchievementMedia=[];
   closeGrowthDialog('manual-achievement-dialog');
   notifyIslandStateChanged();
-  simpleHall.view='achievements';
-  if(simpleHall.category!=='all'&&simpleHall.category!==category)simpleHall.category=category;
-  simpleHall.page=0;
-  simpleHall.message='🏆 已新增成就：《'+title+'》（'+catMeta.name+'）';
-  if(currentWsPavilion!=='achieve'){saveGrowthJournalDraft();enterSecondaryWorkspace('achieve','specialized');}
-  else updateAchieveWorkspaceLiveDOM();
-  requestAnimationFrame(()=>{
-    const row=[...document.querySelectorAll('.achievement-trophy-card')].find(e=>e.dataset.recordKey===recordKey);
-    row?.classList.add('is-new');row?.scrollIntoView({block:'nearest'});
-  });
+  revealHallAchievement(recordKey,'已新增成就《'+title+'》');
   showIslandToast('🏆 已将《'+title+'》存入成就馆「'+catMeta.name+'」分类！');
   return created;
 }
@@ -20466,32 +20656,39 @@ function submitManualAchievement(){
 const simpleHallLegacyRender=renderAchieveSpecializedWorkspace,simpleHallLegacyResults=renderPortfolioResults;
 renderAchieveSpecializedWorkspace=function(){
   if(!portfolioSession)simpleHallLegacyRender();
+  const all=allHallAchievements();
   if(simpleHall.view==='collection'){
     const legacy=simpleHallLegacyRender();
     const template=document.createElement('template');template.innerHTML=legacy;const hall=template.content.querySelector('#portfolio-hall');
     const hero=hall.querySelector('.portfolio-hero');
-    const tabs=document.createElement('template');tabs.innerHTML=simpleHallHeader();
-    hero.before(tabs.content.querySelector('.simple-hall-tabs'));
+    const header=document.createElement('template');header.innerHTML=simpleHallHeader(all.length);
+    hero.replaceWith(header.content);
     hall.classList.add('simple-achievement-hall');
+    const search=hall.querySelector('.portfolio-search'),monthOptions=[...new Set(currentPortfolioEntries().map(e=>hallMonthKey(e.date)))];
+    if(!monthOptions.includes(portfolioSession.filter.month))portfolioSession.filter.month='all';
+    const month=document.createElement('label');
+    month.className='growth-field hall-collection-month';
+    month.innerHTML='<span class="hall-visually-hidden">筛选月份</span><select id="portfolio-month" aria-label="筛选月份" onchange="applyPortfolioFilters()"><option value="all">全部时间</option>'
+      +monthOptions.map(m=>'<option value="'+m+'"'+(m===portfolioSession.filter.month?' selected':'')+'>'+hallMonthLabel(m)+'</option>').join('')+'</select>';
+    search.insertBefore(month,search.querySelector('.portfolio-favorite-filter'));
     const more=document.createElement('details');more.className='simple-hall-optional';more.innerHTML='<summary>筛选与整理（可选）</summary>';
     for(const selector of ['.portfolio-themes','.portfolio-date-filter','#portfolio-selection-tools']){const element=hall.querySelector(selector);if(element)more.appendChild(element);}
     hall.querySelector('#portfolio-results').before(more);return template.innerHTML;
   }
-  const all=allHallAchievements(),cats=achievementHallCategories();
-  const counts=new Map(cats.map(c=>[c.id,0]));
-  for(const e of all)counts.set(e.category,(counts.get(e.category)||0)+1);
+  const cats=achievementHallCategories();
+  const months=[...new Set(all.map(e=>hallMonthKey(e.date)))];
+  if(!months.includes(simpleHall.month))simpleHall.month='all';
+  if(!cats.some(c=>c.id===simpleHall.category))simpleHall.category='all';
   return '<section class="portfolio-hall simple-achievement-hall" id="portfolio-hall">'
-    +simpleHallHeader()
-    +'<div class="achievement-filter-chips" role="group" aria-label="按场馆与生活高光分类">'
-    +'<button type="button" class="achievement-filter-chip" aria-pressed="'+(simpleHall.category==='all')+'" onclick="setSimpleHallCategory(\'all\')">🏆 全部成就 ('+all.length+')</button>'
-    +cats.map(c=>'<button type="button" class="achievement-filter-chip" aria-pressed="'+(simpleHall.category===c.id)+'" onclick="setSimpleHallCategory('+escapeIslandText(JSON.stringify(c.id))+')">'+escapeIslandText(c.label)+' ('+(counts.get(c.id)||0)+')</button>').join('')
-    +'</div>'
-    +'<div class="simple-hall-search is-single">'
-    +'<label>搜索荣誉成就<input id="simple-hall-query" type="search" value="'+escapeIslandText(simpleHall.query)+'" placeholder="输入成就名称、来源项目、实测指标或日期" oninput="filterSimpleHall()"></label>'
-    +'</div>'
+    +simpleHallHeader(all.length)
+    +'<div class="simple-hall-filters" role="group" aria-label="筛选荣誉成就">'
+    +'<input id="simple-hall-query" type="search" aria-label="搜索成就" value="'+escapeIslandText(simpleHall.query)+'" placeholder="搜索名称、项目或关键词" oninput="filterSimpleHall()">'
+    +hallFilterSelect('simple-hall-category','筛选分类',[['all','全部分类'],...cats.map(c=>[c.id,c.label])],simpleHall.category)
+    +hallFilterSelect('simple-hall-month','筛选月份',[['all','全部时间'],...months.map(m=>[m,hallMonthLabel(m)])],simpleHall.month)
+    +'<button type="button" id="simple-hall-reset" onclick="resetSimpleHallFilters()" hidden>清空筛选</button></div>'
     +'<p id="simple-hall-message" role="status"></p>'
-    +'<div class="simple-hall-summary"><span id="simple-hall-count"></span><button type="button" class="modal-3d-btn parchment" id="simple-hall-reset" onclick="resetSimpleHallFilters()">清空筛选</button></div>'
-    +'<div id="simple-hall-results" class="achievement-trophy-grid"></div>'
+    +'<span id="simple-hall-count" class="hall-visually-hidden" role="status"></span>'
+    +'<div id="simple-hall-results"></div>'
     +'<div id="simple-hall-pagination" class="batch-pagination"></div>'
     +'<details class="simple-hall-optional"><summary>需要翻看全部日常打卡与历史记录？</summary>'
     +'<p class="growth-muted">日常练习打卡、随记和尝试记录保存在历史记录与各项目脑图中，需要发给家长时可以从这里挑选。</p>'
@@ -20499,40 +20696,27 @@ renderAchieveSpecializedWorkspace=function(){
     +'</details></section>';
 };
 
-function renderAchievementTrophyCard(e){
-  const cats=achievementHallCategories(),catMeta=cats.find(c=>c.id===e.category)||{icon:'🏆',name:e.data.projectTypeLabel||'荣誉成就',label:'🏆 荣誉成就'};
-  const cover=e.media.find(m=>m.type==='image'&&m.path),url=cover&&window.__islandAttachmentUrl?.(cover.path);
-  const metricsHtml=e.metrics.length
-    ?'<div class="achievement-metrics-strip">'+e.metrics.map(m=>'<span class="achievement-metric-pill">✅ '+escapeIslandText((m.name||'指标')+'：'+(m.actual??'已达标')+(m.target||m.targetValue?' / 目标 '+(m.target||m.targetValue):''))+'</span>').join('')+'</div>'
-    :'';
-  return '<article class="achievement-trophy-card is-'+(e.category==='highlight'?'highlight':'goal_achieved')+'" data-record-key="'+escapeIslandText(e.key)+'" data-achievement-category="'+escapeIslandText(e.category)+'">'
-    +'<div class="achievement-card-top">'
-    +'<span class="achievement-cat-badge">'+escapeIslandText(catMeta.label)+'</span>'
-    +(e.originTag!==catMeta.label?'<span class="achievement-pav-badge">'+escapeIslandText(e.originTag)+'</span>':'')
-    +'<small class="achievement-date">'+escapeIslandText(e.date||'日期待确认')+'</small>'
-    +'</div>'
-    +(url?'<div class="achievement-card-media"><img src="'+escapeIslandText(url)+'" alt="'+escapeIslandText(cover.name||e.title)+'" loading="lazy"></div>':'<div class="achievement-card-crest" aria-hidden="true"><span>'+escapeIslandText(catMeta.icon)+'</span></div>')
-    +'<div class="achievement-card-body">'
-    +'<h2>'+escapeIslandText(e.title)+'</h2>'
-    +(e.projectName?'<p class="achievement-origin-line">来源：'+escapeIslandText(e.projectName)+'</p>':'')
-    +metricsHtml
-    +'<p class="achievement-desc">'+escapeIslandText(e.body.slice(0,160)||'一份值得珍藏的荣誉成就！')+'</p>'
-    +(e.media.length?'<span class="simple-hall-media">📎 '+e.media.length+' 份原件物证</span>':'')
-    +'</div>'
-    +'<div class="achievement-card-actions">'
-    +growthAction('🔍 查看荣誉详情','openSimpleHallRecord('+JSON.stringify(e.key)+')',true)
-    +(e.sourceProjectId?growthAction('🧭 定位源项目','jumpFromAchieveToProjectWorkspace('+JSON.stringify(e.pavilionId)+','+JSON.stringify(e.id)+')',true):'')
-    +growthAction('📮 寄信分享','sharePortfolioKeysByMail('+JSON.stringify([e.key])+')',true)
-    +'</div></article>';
+function hallFilterSelect(id,label,options,value){
+  return '<select id="'+id+'" aria-label="'+label+'" onchange="filterSimpleHall()">'
+    +options.map(([key,name])=>'<option value="'+escapeIslandText(key)+'"'+(key===value?' selected':'')+'>'+escapeIslandText(name)+'</option>').join('')+'</select>';
+}
+function renderAchievementTrophyCard(entry,categories){
+  const category=categories.get(entry.category)||{icon:'🏆',name:entry.data.projectTypeLabel||'荣誉成就'};
+  const origin=entry.originTag.replace(/^\S+\s+/u,'');
+  const source=[...new Set([origin,entry.projectName].filter(Boolean))].join(' · ');
+  return hallCompactCard(entry,{category:entry.category,label:category.name,icon:category.icon,source,action:'openSimpleHallRecord'},'achievement-trophy-card');
 }
 
 function renderSimpleHallRecords(){
   const results=document.getElementById('simple-hall-results');if(!results)return;
-  const matches=simpleHallEntries(),pages=Math.max(1,Math.ceil(matches.length/12));simpleHall.page=Math.max(0,Math.min(simpleHall.page,pages-1));
-  const hasFilter=Boolean(simpleHall.query||simpleHall.category!=='all');
-  results.innerHTML=matches.slice(simpleHall.page*12,(simpleHall.page+1)*12).map(renderAchievementTrophyCard).join('')
-    ||'<div class="portfolio-empty achievement-empty-state"><span>🏆</span><h2>'+(hasFilter?'这个分类下还没有成就':'成就馆虚位以待')+'</h2><p>'+(hasFilter?'可以切换其他场馆分类，或者直接手动新增一条荣誉成就。':'日常打卡不会混入成就馆。你可以在这里手动新增荣誉成就；当某个项目的「🏁 目标评估」达成后，也可以点击评估卡片上的「🏆 沉淀到成就馆」按钮把它收入对应场馆分类！')+'</p><div class="achievement-empty-actions">'+growthAction('＋ 新增荣誉成就','openManualAchievementModal()')+(hasFilter?growthAction('查看全部成就','resetSimpleHallFilters()',true):'')+'</div></div>';
-  document.getElementById('simple-hall-count').textContent='共 '+matches.length+' 项荣誉成就 · 按达成日期从新到旧';
+  const matches=simpleHallEntries(),pages=Math.max(1,Math.ceil(matches.length/hallPageSize));
+  simpleHall.page=Math.max(0,Math.min(simpleHall.page,pages-1));
+  const hasFilter=Boolean(simpleHall.query.trim()||simpleHall.category!=='all'||simpleHall.month!=='all');
+  const categories=new Map(achievementHallCategories().map(c=>[c.id,c]));
+  results.innerHTML=renderHallTimeline(hallPageEntries(matches,simpleHall.page),entry=>renderAchievementTrophyCard(entry,categories),matches)
+    ||'<div class="portfolio-empty achievement-empty-state"><h2>'+(hasFilter?'没有符合条件的成就':'还没有荣誉成就')+'</h2><p>'+(hasFilter?'可以换一个关键词、分类或月份。':'可以手动新增成就，或在项目目标评估达成后将它收入成就馆。')+'</p></div>';
+  loadHallPhotos(results);
+  document.getElementById('simple-hall-count').textContent='共 '+matches.length+' 项荣誉成就';
   document.getElementById('simple-hall-message').textContent=simpleHall.message;
   document.getElementById('simple-hall-reset').hidden=!hasFilter;
   document.getElementById('simple-hall-pagination').innerHTML=pages>1?growthAction('上一页','pageSimpleHall(-1)',true)+'<span>第 '+(simpleHall.page+1)+' / '+pages+' 页</span>'+growthAction('下一页','pageSimpleHall(1)',true):'';
@@ -20542,8 +20726,13 @@ function renderSimpleHallRecords(){
 renderPortfolioResults=function(){if(simpleHall.view==='achievements')return renderSimpleHallRecords();return simpleHallLegacyResults();};
 function setSimpleHallCategory(cat){simpleHall.category=cat==='all'||achievementHallCategories().some(c=>c.id===cat)?cat:'all';simpleHall.page=0;simpleHall.message='';updateAchieveWorkspaceLiveDOM();}
 function setSimpleHallKind(kind){return setSimpleHallCategory(kind);}
-function filterSimpleHall(){simpleHall.query=document.getElementById('simple-hall-query')?.value||'';simpleHall.page=0;simpleHall.message='';renderSimpleHallRecords();}
-function resetSimpleHallFilters(){simpleHall.query='';simpleHall.category='all';simpleHall.page=0;updateAchieveWorkspaceLiveDOM();}
+function filterSimpleHall(){
+  simpleHall.query=document.getElementById('simple-hall-query').value;
+  simpleHall.category=document.getElementById('simple-hall-category').value;
+  simpleHall.month=document.getElementById('simple-hall-month').value;
+  simpleHall.page=0;simpleHall.message='';renderSimpleHallRecords();
+}
+function resetSimpleHallFilters(){simpleHall.query='';simpleHall.category='all';simpleHall.month='all';simpleHall.page=0;simpleHall.message='';updateAchieveWorkspaceLiveDOM();document.getElementById('simple-hall-query')?.focus();}
 function pageSimpleHall(delta){simpleHall.page+=delta;renderSimpleHallRecords();document.getElementById('simple-hall-results')?.scrollIntoView({block:'start'});}
 function setSimpleHallView(view){simpleHall.view=view==='collection'?'collection':'achievements';simpleHall.page=0;updateAchieveWorkspaceLiveDOM();}
 function openSimpleHallRecord(key){
@@ -20552,7 +20741,7 @@ function openSimpleHallRecord(key){
   if(kind==='journal'){const entry=currentHistoryEntries().find(e=>e.key===key);return entry?openGrowthJournalDate(entry.date):false;}
   return openManagedHistoryItem(key);
 }
-function resetSimpleHall(){simpleHall={view:'achievements',query:'',category:'all',page:0,message:''};if(portfolioSession){portfolioSession.view='all';portfolioSession.filter={query:'',theme:'all',moment:'all',favorite:false,from:'',to:''};portfolioSession.page=0;portfolioSession.selecting=false;portfolioSession.selected.clear();}}
+function resetSimpleHall(){simpleHall={view:'achievements',query:'',category:'all',month:'all',page:0,message:''};if(portfolioSession){portfolioSession.view='all';portfolioSession.filter={query:'',theme:'all',moment:'all',favorite:false,from:'',to:''};portfolioSession.page=0;portfolioSession.selecting=false;portfolioSession.selected.clear();}}
 const simpleHallEnter=enterSecondaryWorkspace;
 enterSecondaryWorkspace=function(id,...args){if(id==='achieve'){saveGrowthJournalDraft();resetSimpleHall();}return simpleHallEnter(id,...args);};
 const simpleHallChrome=installPortfolioChrome;
@@ -20561,17 +20750,38 @@ installPortfolioChrome=function(){
   if(currentWsPavilion!=='achieve')return;
   const action=document.getElementById('ws-top-action-btn');
   if(action){
-    action.title='手动新增一条荣誉成就';
+    const collection=simpleHall.view==='collection';
+    action.title=collection?'新建一条珍藏':'手动新增一条荣誉成就';
     action.removeAttribute('onclick');
-    action.onclick=()=>openManualAchievementModal();
+    action.onclick=collection?()=>openRegisterAccidentalAchievementModal():()=>openManualAchievementModal();
     const label=action.querySelector('.a-my-island-graph-tool-label');
-    if(label)label.textContent='新增成就';
+    if(label)label.textContent=collection?'新建珍藏':'新增成就';
   }
   const crumb=document.getElementById('ws-crumb-view-leaf');
   if(crumb)crumb.textContent=simpleHall.view==='achievements'?'荣誉成就馆':'我的珍藏夹';
 };
+function revealHallAchievement(key,message){
+  if(currentWsPavilion!=='achieve')enterSecondaryWorkspace('achieve','specialized');
+  resetSimpleHall();
+  const index=simpleHallEntries().findIndex(e=>e.key===key);
+  if(index>=0)simpleHall.page=Math.floor(index/hallPageSize);
+  simpleHall.message=message;
+  updateAchieveWorkspaceLiveDOM();
+  requestAnimationFrame(()=>{
+    const row=[...document.querySelectorAll('.achievement-trophy-card')].find(e=>e.dataset.recordKey===key);
+    row?.classList.add('is-new');row?.scrollIntoView({block:'nearest'});
+  });
+}
 const simpleHallSubmit=submitRegisterAccidentalAchievement;
-submitRegisterAccidentalAchievement=function(...args){const item=simpleHallSubmit(...args);if(item){item.createdAt=item.createdAt||new Date().toISOString();notifyIslandStateChanged();resetSimpleHall();simpleHall.message='🌟 已收入生活高光：'+item.title;const entries=simpleHallEntries(),index=entries.findIndex(e=>e.key==='highlight:'+item.id);if(index>=0)simpleHall.page=Math.floor(index/12);if(currentWsPavilion!=='achieve'){saveGrowthJournalDraft();simpleHallEnter('achieve','specialized');}else updateAchieveWorkspaceLiveDOM();requestAnimationFrame(()=>{const row=[...document.querySelectorAll('.achievement-trophy-card')].find(e=>e.dataset.recordKey==='highlight:'+item.id);row?.classList.add('is-new');row?.scrollIntoView({block:'nearest'});});}return item;};
+submitRegisterAccidentalAchievement=function(...args){
+  const item=simpleHallSubmit(...args);
+  if(item){
+    item.createdAt=item.createdAt||new Date().toISOString();
+    notifyIslandStateChanged();
+    revealHallAchievement('highlight:'+item.id,'已收入生活高光《'+item.title+'》');
+  }
+  return item;
+};
 const simpleHallConfigure=configurePortfolioMetadata;
 configurePortfolioMetadata=function(){simpleHallConfigure();const meta=PAVILION_META.achieve;if(meta){meta.specializedTitle='荣誉成就馆';meta.desc='按各场馆与生活高光分类，收录手动新增与目标评估达成沉淀的荣誉成就';}};
 configurePortfolioMetadata();
@@ -22168,6 +22378,7 @@ function removeCheckinDrawing(id){
   if (typeof extractMailTags === "function") (window as any).extractMailTags = extractMailTags;
   if (typeof buildTaggedMailSubject === "function") (window as any).buildTaggedMailSubject = buildTaggedMailSubject;
   if (typeof ensureMailboxOnState === "function") (window as any).ensureMailboxOnState = ensureMailboxOnState;
+  if (typeof recoverInterruptedMail === "function") (window as any).recoverInterruptedMail = recoverInterruptedMail;
   if (typeof mailDraftContent === "function") (window as any).mailDraftContent = mailDraftContent;
   if (typeof reviseQueuedMailMessage === "function") (window as any).reviseQueuedMailMessage = reviseQueuedMailMessage;
   if (typeof composeMailMessage === "function") (window as any).composeMailMessage = composeMailMessage;
@@ -22469,6 +22680,7 @@ function removeCheckinDrawing(id){
   if (typeof confirmFamilyRepair === "function") (window as any).confirmFamilyRepair = confirmFamilyRepair;
   if (typeof openGrowthProjectEnd === "function") (window as any).openGrowthProjectEnd = openGrowthProjectEnd;
   if (typeof setGrowthProjectStatus === "function") (window as any).setGrowthProjectStatus = setGrowthProjectStatus;
+  if (typeof flushFamilyMailBeforeClose === "function") (window as any).flushFamilyMailBeforeClose = flushFamilyMailBeforeClose;
   if (typeof familyMailRelayBridge === "function") (window as any).familyMailRelayBridge = familyMailRelayBridge;
   if (typeof familyMailConfig === "function") (window as any).familyMailConfig = familyMailConfig;
   if (typeof familyMailboxState === "function") (window as any).familyMailboxState = familyMailboxState;
@@ -22482,7 +22694,9 @@ function removeCheckinDrawing(id){
   if (typeof mailUint8ToBase64 === "function") (window as any).mailUint8ToBase64 = mailUint8ToBase64;
   if (typeof buildRelayAttachmentPayloads === "function") (window as any).buildRelayAttachmentPayloads = buildRelayAttachmentPayloads;
   if (typeof dispatchLocalMailMessage === "function") (window as any).dispatchLocalMailMessage = dispatchLocalMailMessage;
+  if (typeof deliverFamilyMail === "function") (window as any).deliverFamilyMail = deliverFamilyMail;
   if (typeof syncFamilyMailboxInbox === "function") (window as any).syncFamilyMailboxInbox = syncFamilyMailboxInbox;
+  if (typeof fetchFamilyMailboxInbox === "function") (window as any).fetchFamilyMailboxInbox = fetchFamilyMailboxInbox;
   if (typeof refreshOpenMailViews === "function") (window as any).refreshOpenMailViews = refreshOpenMailViews;
   if (typeof renderFamilyMailDraftMedia === "function") (window as any).renderFamilyMailDraftMedia = renderFamilyMailDraftMedia;
   if (typeof removeFamilyMailDraftMedia === "function") (window as any).removeFamilyMailDraftMedia = removeFamilyMailDraftMedia;
@@ -22516,6 +22730,7 @@ function removeCheckinDrawing(id){
   if (typeof claimBountyRewardFromMail === "function") (window as any).claimBountyRewardFromMail = claimBountyRewardFromMail;
   if (typeof adoptParentReplyForBounty === "function") (window as any).adoptParentReplyForBounty = adoptParentReplyForBounty;
   if (typeof adoptBountyProposalFromMail === "function") (window as any).adoptBountyProposalFromMail = adoptBountyProposalFromMail;
+  if (typeof isMailFromConfiguredParent === "function") (window as any).isMailFromConfiguredParent = isMailFromConfiguredParent;
   if (typeof renderBountyMailPanel === "function") (window as any).renderBountyMailPanel = renderBountyMailPanel;
   if (typeof openShareItemByMail === "function") (window as any).openShareItemByMail = openShareItemByMail;
   if (typeof managementData === "function") (window as any).managementData = managementData;
@@ -22575,6 +22790,13 @@ function removeCheckinDrawing(id){
   if (typeof currentPortfolioEntries === "function") (window as any).currentPortfolioEntries = currentPortfolioEntries;
   if (typeof portfolioStatusText === "function") (window as any).portfolioStatusText = portfolioStatusText;
   if (typeof portfolioSelect === "function") (window as any).portfolioSelect = portfolioSelect;
+  if (typeof hallMonthKey === "function") (window as any).hallMonthKey = hallMonthKey;
+  if (typeof hallMonthLabel === "function") (window as any).hallMonthLabel = hallMonthLabel;
+  if (typeof hallPageEntries === "function") (window as any).hallPageEntries = hallPageEntries;
+  if (typeof renderHallTimeline === "function") (window as any).renderHallTimeline = renderHallTimeline;
+  if (typeof hallImageTag === "function") (window as any).hallImageTag = hallImageTag;
+  if (typeof loadHallPhotos === "function") (window as any).loadHallPhotos = loadHallPhotos;
+  if (typeof hallCompactCard === "function") (window as any).hallCompactCard = hallCompactCard;
   if (typeof portfolioCard === "function") (window as any).portfolioCard = portfolioCard;
   if (typeof portfolioMatches === "function") (window as any).portfolioMatches = portfolioMatches;
   if (typeof portfolioResultsHtml === "function") (window as any).portfolioResultsHtml = portfolioResultsHtml;
@@ -22588,6 +22810,7 @@ function removeCheckinDrawing(id){
   if (typeof favoritePortfolioItem === "function") (window as any).favoritePortfolioItem = favoritePortfolioItem;
   if (typeof portfolioJournalSnapshot === "function") (window as any).portfolioJournalSnapshot = portfolioJournalSnapshot;
   if (typeof portfolioSourceSnapshotHtml === "function") (window as any).portfolioSourceSnapshotHtml = portfolioSourceSnapshotHtml;
+  if (typeof portfolioDetailMedia === "function") (window as any).portfolioDetailMedia = portfolioDetailMedia;
   if (typeof portfolioDetailHtml === "function") (window as any).portfolioDetailHtml = portfolioDetailHtml;
   if (typeof openPortfolioItem === "function") (window as any).openPortfolioItem = openPortfolioItem;
   if (typeof openPortfolioOriginal === "function") (window as any).openPortfolioOriginal = openPortfolioOriginal;
@@ -22722,6 +22945,7 @@ function removeCheckinDrawing(id){
   if (typeof removeManualAchievementMedia === "function") (window as any).removeManualAchievementMedia = removeManualAchievementMedia;
   if (typeof renderManualAchievementMediaList === "function") (window as any).renderManualAchievementMediaList = renderManualAchievementMediaList;
   if (typeof submitManualAchievement === "function") (window as any).submitManualAchievement = submitManualAchievement;
+  if (typeof hallFilterSelect === "function") (window as any).hallFilterSelect = hallFilterSelect;
   if (typeof renderAchievementTrophyCard === "function") (window as any).renderAchievementTrophyCard = renderAchievementTrophyCard;
   if (typeof renderSimpleHallRecords === "function") (window as any).renderSimpleHallRecords = renderSimpleHallRecords;
   if (typeof setSimpleHallCategory === "function") (window as any).setSimpleHallCategory = setSimpleHallCategory;
@@ -22732,6 +22956,7 @@ function removeCheckinDrawing(id){
   if (typeof setSimpleHallView === "function") (window as any).setSimpleHallView = setSimpleHallView;
   if (typeof openSimpleHallRecord === "function") (window as any).openSimpleHallRecord = openSimpleHallRecord;
   if (typeof resetSimpleHall === "function") (window as any).resetSimpleHall = resetSimpleHall;
+  if (typeof revealHallAchievement === "function") (window as any).revealHallAchievement = revealHallAchievement;
   if (typeof independentFocusDraft === "function") (window as any).independentFocusDraft = independentFocusDraft;
   if (typeof independentFocusElapsed === "function") (window as any).independentFocusElapsed = independentFocusElapsed;
   if (typeof independentFocusClock === "function") (window as any).independentFocusClock = independentFocusClock;

@@ -1,5 +1,13 @@
 // Real parent-child email interaction via user's self-hosted HTTP relay + Vault Markdown archive.
 let familyMailDraft = null, familyMailUiState = { filter: 'all', activeThreadId: '' }, familyMailPollTimer = null;
+const familyMailJobs = new Set();
+let familyMailClosing = false, familyMailInboxJob = null;
+
+async function flushFamilyMailBeforeClose() {
+  familyMailClosing = true;
+  clearInterval(familyMailPollTimer);
+  await Promise.allSettled([...familyMailJobs]);
+}
 
 function familyMailRelayBridge() { return window.__islandMailRelay || null; }
 function familyMailConfig() {
@@ -150,6 +158,8 @@ async function mailUint8ToBase64(bytes) {
 async function buildRelayAttachmentPayloads(mediaList = []) {
   const out = [];
   const limit = 15 * 1024 * 1024;
+  const totalLimit = 22 * 1024 * 1024;
+  let total = 0;
   for (const m of mailReportMedia(mediaList)) {
     const name = m.name || '未命名原件';
     if (Number(m.size) > limit) throw Error('附件「' + name + '」超过 15 MB。请在亲子信箱编辑邮件，移除该附件或换用较小的文件。');
@@ -158,20 +168,40 @@ async function buildRelayAttachmentPayloads(mediaList = []) {
     catch { throw Error('无法读取附件「' + name + '」。请在亲子信箱编辑邮件，重新添加原件。'); }
     if (bytes.byteLength > limit) throw Error('附件「' + name + '」超过 15 MB。请在亲子信箱编辑邮件，移除该附件或换用较小的文件。');
     if (!bytes.byteLength) throw Error('附件「' + name + '」内容为空。请在亲子信箱编辑邮件，重新添加原件。');
+    total += bytes.byteLength;
+    if (total > totalLimit) throw Error('本封邮件原件合计超过 22 MB。请在亲子信箱编辑附件，或将原件分封发送。');
     const mime = m.mime || (String(m.type).includes('/') ? m.type : 'application/octet-stream');
     out.push({id:m.id||'', name, mime, size:bytes.byteLength, contentBase64:await mailUint8ToBase64(bytes)});
   }
   return out;
 }
-async function dispatchLocalMailMessage(localMessageId) {
+function dispatchLocalMailMessage(localMessageId) {
+  if (familyMailClosing) return Promise.resolve(false);
+  const job = deliverFamilyMail(localMessageId);
+  familyMailJobs.add(job);
+  job.then(() => familyMailJobs.delete(job), () => familyMailJobs.delete(job));
+  return job;
+}
+async function deliverFamilyMail(localMessageId) {
   const state = getDomainState(), box = familyMailboxState(), msg = box.messages.find(m => m.id === localMessageId);
   if (!msg || !['queued', 'failed'].includes(msg.status)) return false;
+  const bounty = msg.bountyId && state.bounties.find(item => item.id === msg.bountyId);
+  const requiredStatus = msg.bountyId && { accept: 'accepted', submit: 'accepted', reward_received: 'achieved' }[msg.action];
+  if (requiredStatus && bounty?.status !== requiredStatus) {
+    markMailSendResult(state, localMessageId, {ok:false,error:'悬赏状态已变化，请回到契约确认最新进度。'});
+    notifyIslandStateChanged();refreshOpenMailViews();return false;
+  }
   const bridge = familyMailRelayBridge(), cfg = familyMailConfig();
   if (!bridge || typeof bridge.send !== 'function' || !cfg.configured) {
     markMailSendResult(state, localMessageId, { ok: false, error: '尚未配置自建邮件中继地址或收发邮箱，邮件已安全暂存本地，请配置后点「重试发送」。' });
     notifyIslandStateChanged();
     refreshOpenMailViews();
     return false;
+  }
+  if ((msg.from && msg.from.toLowerCase() !== cfg.childEmail.toLowerCase()) ||
+      (msg.to && msg.to.toLowerCase() !== cfg.parentEmail.toLowerCase())) {
+    markMailSendResult(state, localMessageId, {ok:false,error:'这封信的收发邮箱与当前配置不同，请核对后在信箱编辑保存。'});
+    notifyIslandStateChanged();refreshOpenMailViews();return false;
   }
   msg.status = 'sending';
   msg.from = msg.from || cfg.childEmail;
@@ -180,6 +210,7 @@ async function dispatchLocalMailMessage(localMessageId) {
   refreshOpenMailViews();
   let res;
   try {
+    if (bridge.saveOutbox && !await bridge.saveOutbox()) throw Error('邮件暂存失败，本次未发出。');
     const attachments = await buildRelayAttachmentPayloads(msg.media);
     res = await bridge.send({
       messageId: msg.id,
@@ -196,17 +227,20 @@ async function dispatchLocalMailMessage(localMessageId) {
   } catch (error) {
     res = {ok:false, error:error?.message || '中继服务未响应。'};
   }
-  markMailSendResult(state, localMessageId, res);
+  const delivered=markMailSendResult(state, localMessageId, res);
   if (res && res.ok) {
     if (msg.bountyId && msg.action === 'submit') {
       const linkedBounty = (state.bounties || []).find(b => b.id === msg.bountyId);
       if (linkedBounty && linkedBounty.status === 'accepted') {
-        linkedBounty.submittedAt = msg.sentAt || new Date().toISOString();
-        linkedBounty.submittedMailId = msg.remoteMessageId || msg.id;
+        const currentSubmission=Date.parse(linkedBounty.submittedAt||'');
+        if (!Number.isFinite(currentSubmission)||Date.parse(delivered.sentAt)>=currentSubmission) {
+          linkedBounty.submittedAt = delivered.sentAt;
+          linkedBounty.submittedMailId = delivered.remoteMessageId || delivered.id;
+        }
       }
     }
     if (msg.bountyId && msg.action === 'reward_received') {
-      finalizeBountyRewardReceived(msg.bountyId, msg);
+      finalizeBountyRewardReceived(msg.bountyId, delivered);
     }
     domainEvent('mail.sent', msg.id, '寄出一封亲子邮件《' + msg.displaySubject + '》', { threadId: msg.threadId, bountyId: msg.bountyId || null });
     if (msg.bountyId && document.getElementById('bounty-modal-backdrop')?.style.display !== 'none') {
@@ -220,7 +254,17 @@ async function dispatchLocalMailMessage(localMessageId) {
   refreshOpenMailViews();
   return !!(res && res.ok);
 }
-async function syncFamilyMailboxInbox(options = {}) {
+function syncFamilyMailboxInbox(options = {}) {
+  if (familyMailClosing) return Promise.resolve({ok:false,added:0});
+  if (familyMailInboxJob) return familyMailInboxJob;
+  const job = fetchFamilyMailboxInbox(options);
+  familyMailInboxJob = job;
+  familyMailJobs.add(job);
+  const done = () => {familyMailInboxJob=null;familyMailJobs.delete(job);};
+  job.then(done,done);
+  return job;
+}
+async function fetchFamilyMailboxInbox(options) {
   const bridge = familyMailRelayBridge(), cfg = familyMailConfig(), box = familyMailboxState();
   if (!bridge || typeof bridge.fetchInbox !== 'function' || !cfg.configured) {
     box.lastSyncError = '尚未配置自建邮件中继服务器地址或亲子邮箱。';
@@ -234,15 +278,20 @@ async function syncFamilyMailboxInbox(options = {}) {
     const parsedTs = Date.parse(box.lastFetchedAt);
     if (!Number.isNaN(parsedTs)) sinceParam = new Date(Math.min(Date.now(), parsedTs) - 86400000).toISOString();
   }
-  const res = await bridge.fetchInbox(sinceParam);
-  if (!res || !res.ok) {
-    box.lastSyncError = String(res?.error || '无法连接自建邮件中继服务器');
-    if (!options.silent) showIslandToast('收取邮件失败：' + box.lastSyncError);
+  let res;
+  try { res = await bridge.fetchInbox(sinceParam); }
+  catch (error) { res={ok:false,error:error?.message}; }
+  if (!res?.ok || !Array.isArray(res.messages)) {
+    familyMailboxState().lastSyncError = String(res?.error || '无法读取中继返回的来信列表');
+    if (!options.silent) showIslandToast('收取邮件失败：' + familyMailboxState().lastSyncError);
     notifyIslandStateChanged();
     refreshOpenMailViews();
     return { ok: false, added: 0 };
   }
-  const added = ingestRemoteInboxMessages(getDomainState(), res.messages || [], res.fetchedAt || new Date().toISOString());
+  if (cfg.childEmail!==familyMailConfig().childEmail||cfg.parentEmail!==familyMailConfig().parentEmail||cfg.relayBaseUrl!==familyMailConfig().relayBaseUrl) return {ok:false,added:0};
+  const parentEmail=String(cfg.parentEmail||'').trim().toLowerCase();
+  const received=res.messages.filter(m=>String(m?.from||'').trim().toLowerCase()===parentEmail);
+  const added = ingestRemoteInboxMessages(getDomainState(), received, res.fetchedAt || new Date().toISOString());
   for (const msg of added) {
     domainEvent('mail.received', msg.id, '收到家长来信《' + msg.displaySubject + '》', { threadId: msg.threadId, bountyId: msg.bountyId || null });
   }
@@ -298,7 +347,7 @@ function openComposeFamilyMail(preset = {}) {
     + '<label class="growth-field">信件分类<select id="family-mail-category"'+(familyMailDraft.existingMessageId?' disabled':'')+'>' + Object.entries(mailCategoryMeta).map(([k, v]) => '<option value="' + k + '"' + (familyMailDraft.category === k ? ' selected' : '') + '>' + escapeIslandText(v.icon + ' ' + v.label) + '</option>').join('') + '</select></label>'
     + '</div>'
     + growthInput('family-mail-body', '想和爸爸妈妈说的话（不会打字可以直接在下面录语音或拍照片）', familyMailDraft.body)
-    + '<section class="mail-compose-media"><h4>🎙️ 附带照片、视频或语音（选填）</h4><p class="growth-muted">单个附件最多 15 MB。可在下方查看和调整本次实际随信发送的文件。</p>' + mediaPickerControls('mail', 'image/*,video/*,audio/*') + '<div id="family-mail-draft-media"></div></section>'
+    + '<section class="mail-compose-media"><h4>🎙️ 附带照片、视频或语音（选填）</h4><p class="growth-muted">单个附件最多 15 MB，每封合计最多 22 MB。可在下方查看和调整随信发送的文件。</p>' + mediaPickerControls('mail', 'image/*,video/*,audio/*') + '<div id="family-mail-draft-media"></div></section>'
     + '<p id="family-mail-error" role="alert"></p>'
     + '<div class="mail-compose-actions">'
     + growthAction('📮 经邮件中继真实发送', 'submitComposeFamilyMail()')
@@ -323,7 +372,7 @@ async function submitComposeFamilyMail(saveOnly = false) {
       action: familyMailDraft.action,
       category,
       from: cfg.childEmail,
-      to: familyMailDraft.to || cfg.parentEmail,
+      to: cfg.parentEmail || familyMailDraft.to,
       senderName: cfg.childName,
       recipientName: cfg.parentName,
       subject,
@@ -448,17 +497,19 @@ function renderFamilyMailboxBody() {
   let detailHtml = '<div class="mailbox-empty-detail"><p>选择左侧一封书信查看完整往来记录，或写一封新信给爸爸妈妈。</p></div>';
   if (active) {
     const msgs = box.messages.filter(m => m.threadId === active.id).sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+    const replyTarget=msgs.findLast(m=>m.direction==='inbound'&&m.remoteMessageId);
+    const replySubject=/^\s*(?:Re|回复|答复)\s*[:：]/i.test(active.subject)?active.subject:'Re: '+active.subject;
     const linkedBounty = active.bountyId ? getDomainState().bounties.find(b => b.id === active.bountyId) : null;
     detailHtml = '<div class="mailbox-thread-detail">'
       + '<header class="mailbox-detail-head"><div><h3>' + escapeIslandText(active.subject) + '</h3><small>' + escapeIslandText((mailCategoryMeta[active.category]?.label || '亲子书信') + (linkedBounty ? ' · 关联悬赏《' + linkedBounty.title + '》' : '')) + '</small></div>'
       + '<div class="mailbox-detail-actions">'
       + (linkedBounty ? growthAction('⚔️ 打开悬赏契约', 'closeGrowthDialog(\'family-mailbox-dialog\');selectDomainBounty(' + JSON.stringify(linkedBounty.id) + ');openBountyModal()', true) : '')
-      + growthAction('↩️ 回信', 'openComposeFamilyMail(' + JSON.stringify({ threadId: active.id, bountyId: active.bountyId || '', category: active.category, subject: 'Re: ' + active.subject, inReplyTo: msgs.at(-1)?.remoteMessageId || '', dialogTitle: '↩️ 回复：' + active.subject }) + ')')
+      + growthAction('↩️ 回信', 'openComposeFamilyMail(' + JSON.stringify({ threadId: active.id, bountyId: active.bountyId || '', category: active.category, subject: replySubject, inReplyTo: replyTarget?.remoteMessageId || '', dialogTitle: '↩️ 回复：' + active.subject }) + ')')
       + '</div></header>'
       + msgs.map(m => {
         const st = mailStatusMeta[m.status] || { icon: '✉️', label: m.status };
-        const canCreateBounty = m.direction === 'inbound' && m.isNewBountyProposal && !m.adoptedForBountyId;
-        const canAdoptPrinciple = m.direction === 'inbound' && m.isPrincipleProposal && !m.adoptedForPrincipleId;
+        const canCreateBounty = isMailFromConfiguredParent(m) && m.isNewBountyProposal && !m.adoptedForBountyId;
+        const canAdoptPrinciple = isMailFromConfiguredParent(m) && m.isPrincipleProposal && !m.adoptedForPrincipleId;
         return '<article class="mailbox-msg-card is-' + escapeIslandText(m.direction) + '">'
           + '<div class="mailbox-msg-head"><strong>' + (m.direction === 'inbound' ? '📩 ' + escapeIslandText(m.senderName || '家长') : '📤 ' + escapeIslandText(m.senderName || '我') + ' → ' + escapeIslandText(m.recipientName || '家长')) + '</strong><span class="mailbox-status-pill is-' + escapeIslandText(m.status) + '">' + st.icon + ' ' + escapeIslandText(st.label) + '</span></div>'
           + '<small class="growth-muted">' + escapeIslandText((m.date || '') + (m.remoteMessageId ? ' · 邮件ID ' + m.remoteMessageId.slice(0, 24) : '')) + '</small>'
@@ -682,7 +733,7 @@ function submitBountySummaryEmail() {
 }
 function openBountySubmissionMail() {
   const b = window.BOUNTY_STATE;
-  if (!b) return false;
+  if (!b || b.status!=='accepted') return false;
   const report = bountyProjectExecutionReport(b);
   const summary = String(document.getElementById('bounty-child-summary-input')?.value ?? b.childSummary ?? '').trim();
   if (!report.media.length && !summary && !report.records.length) {
@@ -705,7 +756,7 @@ function openBountySubmissionMail() {
     ...projectMailReportLines(report),
     '',
     '请爸爸妈妈审阅后直接回复这封邮件（请保留主题中的 [YI-BOUNTY:...] 标识）：',
-    '1. 若核验已达标：回复鼓励寄语（可写一行“奖励：xxx”明确奖励），我会把悬赏标记为「已达标」，等真实收到奖励后再发信确认「奖励已收到」完结本次契约；',
+    '1. 若核验已达标：请写明“已达标”或“核验通过”，可另写一行“奖励：xxx”。我会确认核验结果，实际收到奖励后再回信签收；',
     '2. 若核验未达标：在回复中注明“未达标”及原因，本次悬赏将直接标记为「未达标」结案。'
   ];
   return openComposeFamilyMail({
@@ -740,9 +791,11 @@ function acceptBountyAndComposeMail() {
   });
 }
 function isPostSubmissionBountyReply(bounty, msg) {
-  if (!bounty || !msg || msg.direction !== 'inbound' || msg.isNewBountyProposal) return false;
+  if (!bounty || !msg || msg.direction !== 'inbound' || msg.isNewBountyProposal || msg.bountyId!==bounty.id) return false;
+  if (!isMailFromConfiguredParent(msg)) return false;
   if (!bounty.submittedAt) return false;
-  if (bounty.submittedMailId && msg.inReplyTo && msg.inReplyTo === bounty.submittedMailId) return true;
+  if (bounty.submittedMailId && msg.inReplyTo) return msg.inReplyTo===bounty.submittedMailId;
+  if (bounty.submittedMailId && msg.references?.length) return msg.references.includes(bounty.submittedMailId);
   const msgTs = Date.parse(msg.receivedAt || msg.createdAt || '');
   const subTs = Date.parse(bounty.submittedAt);
   return Number.isFinite(msgTs) && Number.isFinite(subTs) && msgTs>=subTs;
@@ -829,18 +882,18 @@ function markBountyUnmetFromMail(messageId) {
 }
 function openBountyRewardReceiptMail(bountyId = '') {
   const state = getDomainState();
-  const b = (bountyId ? state.bounties.find(x => x.id === bountyId) : null) || window.BOUNTY_STATE;
+  const b = bountyId ? state.bounties.find(x => x.id === bountyId) : window.BOUNTY_STATE;
   if (!b) return false;
   if (b.status !== 'achieved') { showIslandToast('只有「已达标」的悬赏契约才能发送奖励签收确认邮件。'); return false; }
   const rewardLabel = b.awardedReward || b.reward || '约定奖励';
   const existingThread = familyMailboxState().threads.find(t => t.bountyId === b.id);
-  const lastInbound = (familyMailboxState().messages || []).filter(m => m.bountyId === b.id && m.direction === 'inbound').at(-1);
+  const verdict = familyMailboxState().messages.find(m => m.bountyId === b.id && m.direction === 'inbound' && (m.remoteMessageId || m.id)===b.verifiedByEmailId);
   return openComposeFamilyMail({
     dialogTitle: '🎁 确认真实收到奖励 · 发信告知爸爸妈妈',
     category: 'bounty',
     bountyId: b.id,
     threadId: existingThread?.id || '',
-    inReplyTo: lastInbound?.remoteMessageId || '',
+    inReplyTo: verdict?.remoteMessageId || '',
     action: 'reward_received',
     subject: '奖励已收到 · 谢谢爸爸妈妈：' + b.title,
     body: '爸爸妈妈好！\n\n悬赏契约《' + b.title + '》核验达标后，我已经真实收到了奖励「' + rewardLabel + '」，非常开心，谢谢爸爸妈妈！\n本次悬赏契约到此圆满完成啦！'
@@ -940,6 +993,7 @@ function adoptBountyProposalFromMail(messageId) {
       return existing;
     }
   }
+  if (!msg.isNewBountyProposal || !isMailFromConfiguredParent(msg)) return false;
   const parsed = parseBountyProposalFromMail(msg);
   const today = domainDate();
   const bounty = {
@@ -973,6 +1027,10 @@ function adoptBountyProposalFromMail(messageId) {
   showIslandToast('📩 已拆开爸爸妈妈的悬赏来信！点下方按钮即可接受挑战。');
   return bounty;
 }
+function isMailFromConfiguredParent(message) {
+  const parent=familyMailConfig().parentEmail;
+  return message?.direction==='inbound'&&(!parent||String(message.from||'').trim().toLowerCase()===parent.toLowerCase());
+}
 function renderBountyMailPanel() {
   const modal = document.getElementById('bounty-modal-backdrop');
   if (!modal) return;
@@ -982,7 +1040,7 @@ function renderBountyMailPanel() {
 
   // 1. Incoming parent bounty proposal emails waiting to be unpacked
   const proposalsBox = document.getElementById('bounty-incoming-proposals');
-  const proposals = (box.messages || []).filter(m => m.direction === 'inbound' && m.isNewBountyProposal && !m.adoptedForBountyId);
+  const proposals = (box.messages || []).filter(m => isMailFromConfiguredParent(m) && m.isNewBountyProposal && !m.adoptedForBountyId);
   if (proposalsBox) {
     proposalsBox.hidden = !proposals.length;
     proposalsBox.innerHTML = proposals.length

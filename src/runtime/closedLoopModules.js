@@ -131,9 +131,23 @@ async function openDesignDatabase(){return new Promise((resolve,reject)=>{const 
 async function designData(key,value){const db=await openDesignDatabase();return new Promise((resolve,reject)=>{const transaction=db.transaction('data',value===undefined?'readonly':'readwrite'),store=transaction.objectStore('data'),request=value===undefined?store.get(key):store.put(value,key);request.onsuccess=()=>{if(value===undefined)resolve(request.result);};transaction.oncomplete=()=>{db.close();if(value!==undefined)resolve(value);};transaction.onerror=()=>{db.close();reject(transaction.error);};});}
 if(!window.__YOUTH_ISLAND_RUNTIME_BOOTED__){
   document.body.inert=true;window.__YOUTH_ISLAND_DESIGN_READY__=false;
-  window.__saveIslandAttachment=async file=>{const path='attachments/design/'+domainId('file')+'-'+file.name;await designData(path,file);return {path};};
   const designUrls=new Map();window.__islandAttachmentUrl=path=>designUrls.get(path)||'';
+  const designUrlReads=new Map();
+  window.__loadIslandAttachmentUrl=async path=>{
+    if(designUrls.has(path))return designUrls.get(path);
+    if(!designUrlReads.has(path))designUrlReads.set(path,designData(path).then(blob=>{
+      if(!(blob instanceof Blob))return '';
+      const url=URL.createObjectURL(blob);designUrls.set(path,url);return url;
+    }).finally(()=>designUrlReads.delete(path)));
+    return designUrlReads.get(path);
+  };
+  window.__saveIslandAttachment=async file=>{
+    const path='attachments/design/'+domainId('file')+'-'+file.name;
+    await designData(path,file);
+    if(file.type.startsWith('image/'))designUrls.set(path,URL.createObjectURL(file));
+    return {path};
+  };
   window.__readIslandAttachment=async path=>{const file=await designData(path);if(!file?.arrayBuffer)throw new Error('原件不存在');return new Uint8Array(await file.arrayBuffer());};
-  const originalOpenDomainMedia=openDomainMedia;openDomainMedia=async function(id){const media=allDomainMedia().find(m=>m.id===id);if(media&&media.type!=='board'&&!designUrls.has(media.path)){const blob=await designData(media.path);if(blob)designUrls.set(media.path,URL.createObjectURL(blob));}return originalOpenDomainMedia(id);};
+  const originalOpenDomainMedia=openDomainMedia;openDomainMedia=async function(id){const media=allDomainMedia().find(m=>m.id===id);if(media?.path&&media.type!=='board')await window.__loadIslandAttachmentUrl(media.path).catch(()=>{});return originalOpenDomainMedia(id);};
   setTimeout(async()=>{document.body.classList.add('youth-island-plugin-root');let canSave=true;try{const saved=await designData('state');if(saved){if(!Array.isArray(saved.projects)||saved.domain?.schemaVersion!==3||!saved.profile||!saved.canvas||!saved.note||!saved.achievements)throw new Error('Invalid preview data; auto-save paused');window.GANTT_PROJECTS.splice(0,window.GANTT_PROJECTS.length,...saved.projects);window.PROJECT_CANVAS_STORE=saved.canvas;window.USER_PROFILE_STATE=saved.profile;window.DOMAIN_STATE=saved.domain;window.NOTE_STATE=saved.note;window.ACHIEVEMENT_STATE=saved.achievements;window.INQUIRY_POOL_STATE=saved.inquiries;window.BOUNTY_STATE=saved.bounty;Object.assign(PAVILION_META,saved.topology||{});}else{window.INQUIRY_POOL_STATE=[];window.PROJECT_CANVAS_STORE={};window.currentTertiaryProjId=null;}}catch(error){canSave=false;showIslandToast('预览数据读取失败，自动保存已暂停：'+error.message);}restoreBusinessViews();document.body.inert=false;window.__YOUTH_ISLAND_DESIGN_READY__=true;window.addEventListener('youth-island:state-changed',()=>{if(!canSave)return;clearTimeout(window.__designSaveTimer);window.__designSaveTimer=setTimeout(()=>{captureDomainLayout();saveCurrentProjectCanvasSnapshot();designData('state',{topology:PAVILION_META,projects:window.GANTT_PROJECTS,canvas:window.PROJECT_CANVAS_STORE,profile:window.USER_PROFILE_STATE,domain:window.DOMAIN_STATE,note:window.NOTE_STATE,achievements:window.ACHIEVEMENT_STATE,inquiries:window.INQUIRY_POOL_STATE,bounty:window.BOUNTY_STATE}).catch(error=>showIslandToast('预览保存失败：'+error.message));},300);});},0);
 }

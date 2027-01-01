@@ -5,7 +5,8 @@ WORKDIR /app
 COPY package.json ./
 RUN npm install --omit=dev && npm cache clean --force
 
-COPY server.mjs ./
+COPY server.mjs outbox.mjs ./
+RUN mkdir /app/.outbox && chown node:node /app/.outbox
 
 USER node
 

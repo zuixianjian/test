@@ -420,6 +420,165 @@ function portfolioMarkdown(achievements, state = {}) {
   return "# \u6211\u7684\u6210\u957F\u6536\u85CF\n\n\u8FD9\u91CC\u4FDD\u5B58\u5DF2\u53D1\u751F\u7684\u7ECF\u5386\u548C\u672C\u4EBA\u5199\u4E0B\u7684\u7406\u89E3\uFF0C\u4E0D\u4F5C\u6392\u540D\u6216\u80FD\u529B\u8BC4\u5206\u3002\n\n" + portfolioEntries(achievements, state).map((e) => "## " + e.date + " \xB7 " + e.title + "\n\n" + portfolioThemes[e.theme].label + " \xB7 " + portfolioMoments[e.moment] + " \xB7 " + (e.status === "passed" ? "\u6709\u5DF2\u9A8C\u6536\u6765\u6E90" : e.status === "attempted" ? "\u4E00\u6B21\u771F\u5B9E\u5C1D\u8BD5\uFF0C\u672A\u8FBE\u6807" : e.status === "manual" ? "\u624B\u52A8\u5F55\u5165\u8363\u8A89\u6863\u6848" : e.kind === "achievement" ? "\u5386\u53F2\u6210\u679C\u6863\u6848" : "\u672C\u4EBA\u6536\u85CF\u7684\u7ECF\u5386") + "\n\n" + e.description + "\n\n\u6211\u60F3\u8BB0\u4F4F\uFF1A" + (e.meaning || "\u672A\u586B\u5199") + "\n\n\u5174\u8DA3\uFF1A" + (e.interest || "\u672A\u6807\u8BB0") + "\n\n\u6765\u6E90\uFF1A" + JSON.stringify(e.sourceRef || { sourceRecordId: e.sourceRecordId, sourceProjectId: e.sourceProjectId, sourceNodeId: e.sourceNodeId }) + "\n\n" + e.reflections.map((r) => "### " + r.date + " \u540E\u6765\u7684\u53D1\u73B0\n\n" + r.noticed + "\n\n\u63A5\u4E0B\u6765\uFF1A" + r.next + "\n\n" + (r.media || []).map(attachmentMarkdown).join("\n")).join("\n\n") + "\n\n" + e.media.map(attachmentMarkdown).join("\n") + "\n\n<!-- portfolio-key: " + e.key + " -->").join("\n\n---\n\n");
 }
 
+// src/core/mail.mjs
+function normalizeMailCategory(value = "") {
+  const key = String(value || "").trim();
+  return key === "bounty" || key === "principle" ? key : "share";
+}
+function normalizeMailbox(value = {}) {
+  const raw = value && typeof value === "object" ? value : {};
+  const threads = Array.isArray(raw.threads) ? raw.threads : [];
+  const messages = Array.isArray(raw.messages) ? raw.messages : [];
+  for (const t2 of threads) {
+    if (t2 && typeof t2 === "object")
+      t2.category = normalizeMailCategory(t2.category);
+  }
+  const adoptedPrincipleThreads = new Set(messages.filter((m) => m && m.adoptedForPrincipleId && m.threadId).map((m) => m.threadId));
+  for (const m of messages) {
+    if (!m || typeof m !== "object")
+      continue;
+    m.category = normalizeMailCategory(m.category);
+    if (m.direction === "inbound" && !m.adoptedForPrincipleId && !m.adoptedForBountyId) {
+      const th = threads.find((t2) => t2 && t2.id === m.threadId);
+      const tags = extractMailTags(m.subject || m.displaySubject || "", m.metadata || {}, m.body || "");
+      const isReply = tags.isReply || Boolean(m.inReplyTo || m.references?.length);
+      const hasLinkedBounty = Boolean(tags.bountyId || m.bountyId || th?.bountyId);
+      const inAdoptedPrincipleThread = Boolean(m.threadId && adoptedPrincipleThreads.has(m.threadId));
+      if (tags.isNewBountyProposal && !hasLinkedBounty && !isReply) {
+        m.isNewBountyProposal = true;
+        m.category = "bounty";
+        if (th)
+          th.category = "bounty";
+      } else if (hasLinkedBounty || isReply) {
+        m.isNewBountyProposal = false;
+        if (!m.bountyId && (tags.bountyId || th?.bountyId))
+          m.bountyId = tags.bountyId || th.bountyId;
+      }
+      if (tags.isPrincipleProposal && !tags.principleId && !hasLinkedBounty && !isReply && !inAdoptedPrincipleThread) {
+        m.isPrincipleProposal = true;
+        m.category = "principle";
+        if (th)
+          th.category = "principle";
+      } else if (isReply || inAdoptedPrincipleThread) {
+        m.isPrincipleProposal = false;
+      }
+    }
+  }
+  return {
+    schemaVersion: 1,
+    threads,
+    messages,
+    lastFetchedAt: String(raw.lastFetchedAt || ""),
+    lastSyncError: String(raw.lastSyncError || ""),
+    ...raw.localConfig ? { localConfig: raw.localConfig } : {}
+  };
+}
+function extractMailTags(subject = "", metadata = {}, body = "") {
+  const text = String(subject || "").trim();
+  const isReply = /^(?:\s*(?:Re|Fwd|Fw|回复|答复|转发)\s*[:：]\s*)+/i.test(text);
+  const normalizedSubject = text.replace(/^(?:\s*(?:Re|Fwd|Fw|Subject|主题|标题|回复|答复|转发)\s*[:：]\s*)+/i, "").replace(/^[\s🏮⚔️📜📌✨🌟]+/u, "").trim();
+  const firstBodyLine = String(body || "").split(/\r?\n/).map((s) => s.trim()).find(Boolean) || "";
+  const normalizedBodyHead = firstBodyLine.replace(/^(?:\s*(?:Subject|主题|标题)\s*[:：]\s*)+/i, "").replace(/^[\s🏮⚔️📜📌✨🌟]+/u, "").trim();
+  const bountyMatch = text.match(/\[YI-BOUNTY:([A-Za-z0-9_-]+)\]/i);
+  const principleMatch = text.match(/\[YI-PRINCIPLE:([A-Za-z0-9_-]+)\]/i);
+  const threadMatch = text.match(/\[YI-THREAD:([A-Za-z0-9_-]+)\]/i);
+  const actionMatch = text.match(/\[YI-ACTION:([a-z_-]+)\]/i);
+  const bountyId = String(metadata?.bountyId || (bountyMatch ? bountyMatch[1] : "")).trim();
+  const principleId = String(metadata?.principleId || (principleMatch ? principleMatch[1] : "")).trim();
+  const threadId = String(metadata?.threadId || (threadMatch ? threadMatch[1] : "")).trim();
+  const action = String(metadata?.action || (actionMatch ? actionMatch[1] : "")).trim().toLowerCase();
+  const bountyPrefixRe = /^(?:[【\[]\s*(?:悬赏|亲子挑战)\s*[】\]]|(?:悬赏|亲子挑战)\s*[:：])/;
+  const principlePrefixRe = /^(?:[【\[]\s*(?:家风传承|家风传递|家风|家庭约定|约定|行为规范|规范)\s*[】\]]|(?:家风传承|家风传递|家风|家庭约定|约定|行为规范|规范)\s*[:：])/;
+  const isNewBountyProposal = bountyId.toUpperCase() === "NEW" || action === "publish" || !isReply && (bountyPrefixRe.test(normalizedSubject) || !bountyId && bountyPrefixRe.test(normalizedBodyHead));
+  const isPrincipleProposal = !isNewBountyProposal && !bountyId && (principleId.toUpperCase() === "NEW" || action === "principle_propose" || !isReply && (principlePrefixRe.test(normalizedSubject) || principlePrefixRe.test(normalizedBodyHead)));
+  return {
+    bountyId: bountyId.toUpperCase() === "NEW" ? "" : bountyId,
+    principleId: principleId.toUpperCase() === "NEW" ? "" : principleId,
+    threadId,
+    action,
+    isReply,
+    isNewBountyProposal,
+    isPrincipleProposal
+  };
+}
+function ensureMailboxOnState(state) {
+  state.growth = state.growth || {};
+  state.growth.mailbox = normalizeMailbox(state.growth.mailbox);
+  return state.growth.mailbox;
+}
+function recoverInterruptedMail(state) {
+  for (const message of ensureMailboxOnState(state).messages) {
+    if (message.direction !== "outbound" || message.status !== "sending")
+      continue;
+    message.status = "failed";
+    message.errorMessage = "\u4E0A\u6B21\u53D1\u4FE1\u4E2D\u65AD\uFF0C\u5C1A\u672A\u6536\u5230\u4E2D\u7EE7\u56DE\u6267\u3002\u53EF\u5728\u4FE1\u7BB1\u91CD\u8BD5\u540C\u4E00\u5C01\u90AE\u4EF6\u3002";
+  }
+}
+function buildParentMailFormatGuide(cfg = {}) {
+  const childName = String(cfg?.childName || "\u5C0F\u5C9B\u6C11").trim() || "\u5C0F\u5C9B\u6C11";
+  const parentName = String(cfg?.parentName || "\u7238\u7238\u5988\u5988").trim() || "\u7238\u7238\u5988\u5988";
+  const childEmail = String(cfg?.childEmail || "\uFF08\u5B69\u5B50\u90AE\u7BB1\uFF09").trim() || "\uFF08\u5B69\u5B50\u90AE\u7BB1\uFF09";
+  const parentEmail = String(cfg?.parentEmail || "\uFF08\u5BB6\u957F\u90AE\u7BB1\uFF09").trim() || "\uFF08\u5BB6\u957F\u90AE\u7BB1\uFF09";
+  const subject = "\u{1F4D8} \u7EC8\u8EAB\u5C9B\u6C11 \xB7 \u5BB6\u957F\u90AE\u4EF6\u4EA4\u4E92\u683C\u5F0F\u624B\u518C\uFF08\u5EFA\u8BAE\u661F\u6807\u6536\u85CF\uFF09";
+  const body = [
+    `${parentName}\u60A8\u597D\uFF01`,
+    "",
+    `\u8FD9\u662F\u4E00\u4EFD\u300A\u7EC8\u8EAB\u5C9B\u6C11\u300B\u4EB2\u5B50\u90AE\u4EF6\u4EA4\u4E92\u683C\u5F0F\u624B\u518C\uFF0C\u5EFA\u8BAE\u60A8\u5728\u90AE\u7BB1\u4E2D\u661F\u6807\u7F6E\u9876\u3002\u5E73\u65F6\u53EA\u9700\u7528\u60A8\u7684\u7ED1\u5B9A\u90AE\u7BB1\uFF08${parentEmail}\uFF09\u7ED9${childName}\u7684\u90AE\u7BB1\uFF08${childEmail}\uFF09\u53D1\u4FE1\u6216\u76F4\u63A5\u56DE\u590D\uFF0C\u7CFB\u7EDF\u5C31\u4F1A\u81EA\u52A8\u8BC6\u522B\u5E76\u8FDB\u5165\u5BF9\u5E94\u6210\u957F\u6D41\u7A0B\u3002`,
+    "",
+    "========================================",
+    "\u4E00\u3001\u{1F3EE} \u53D1\u9001\u300C\u5BB6\u98CE\u4F20\u627F / \u5BB6\u5EAD\u7EA6\u5B9A\u300D",
+    "========================================",
+    "\u3010\u7528\u9014\u3011\u53D1\u7ED9\u5B69\u5B50\u540E\u8FDB\u5165\u300C\u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303 \u2192 \u7B2C9\u76EE \u5BB6\u98CE\u4F20\u627F\u300D\u8003\u5BDF\u671F\uFF0C\u7531\u5B69\u5B50\u5728\u4FEE\u8EAB\u9601\u5B89\u6392\u957F\u671F\u89C4\u8303\u9A8C\u8BC1\uFF08\u76EE\u6807 \u2192 \u957F\u671F\u8DF5\u884C \u2192 \u8FBE\u6807\u8BC4\u4F30 \u2192 \u590D\u76D8\uFF09\uFF0C\u8FBE\u6807\u540E\u6C89\u6DC0\u4E3A\u6B63\u5F0F\u884C\u4E3A\u89C4\u8303\u3002",
+    "\u3010\u4E3B\u9898\u524D\u7F00\u3011\u4EE5\u300C\u5BB6\u98CE\uFF1A\u300D\u300C\u5BB6\u98CE\u4F20\u627F\uFF1A\u300D\u300C\u5BB6\u5EAD\u7EA6\u5B9A\uFF1A\u300D\u6216\u300C\u7EA6\u5B9A\uFF1A\u300D\u5F00\u5934",
+    "\uFF08\u82E5\u5E0C\u671B\u5F52\u5165\u300A\u5927\u5B66\u300B\u516B\u76EE\u5176\u4ED6\u7EF4\u5EA6\uFF0C\u4E3B\u9898\u53EF\u7528\u300C\u89C4\u8303\uFF1A\u300D\uFF0C\u5E76\u5728\u6B63\u6587\u5199\u4E00\u884C\u300C\u7EF4\u5EA6\uFF1A\u683C\u7269 / \u81F4\u77E5 / \u8BDA\u610F / \u6B63\u5FC3 / \u4FEE\u8EAB / \u9F50\u5BB6 / \u6CBB\u56FD / \u5E73\u5929\u4E0B\u300D\uFF09",
+    "",
+    "\u3010\u76F4\u63A5\u590D\u5236\u6A21\u677F\u3011",
+    "\u4E3B\u9898\uFF1A\u5BB6\u98CE\uFF1A\u8BDA\u5B9E\u5B88\u4FE1\uFF0C\u7B54\u5E94\u7684\u4E8B\u8BA4\u771F\u505A\u5230",
+    "",
+    "\u5185\u5BB9\uFF1A\u7B54\u5E94\u7238\u7238\u5988\u5988\u548C\u540C\u5B66\u7684\u4E8B\u8BA4\u771F\u505A\u5230\uFF0C\u9047\u5230\u56F0\u96BE\u63D0\u524D\u6C9F\u901A\u3002",
+    "\u539F\u56E0\uFF1A\u8BDA\u5B9E\u5B88\u4FE1\u662F\u6211\u4EEC\u5BB6\u6700\u73CD\u8D35\u7684\u5BB6\u98CE\uFF0C\u5E0C\u671B\u4F60\u5728\u65E5\u5E38\u751F\u6D3B\u4E2D\u957F\u671F\u8DF5\u884C\u3002",
+    "",
+    "========================================",
+    "\u4E8C\u3001\u2694\uFE0F \u53D1\u5E03\u300C\u4EB2\u5B50\u60AC\u8D4F\u6311\u6218\u300D\u4E0E\u9A8C\u6536\u53D1\u5956",
+    "========================================",
+    "\u30101. \u5BB6\u957F\u53D1\u699C\u3011\u4E3B\u9898\u4EE5\u300C\u60AC\u8D4F\uFF1A\u300D\u6216\u300C\u4EB2\u5B50\u6311\u6218\uFF1A\u300D\u5F00\u5934",
+    "",
+    "\u3010\u76F4\u63A5\u590D\u5236\u6A21\u677F\u3011",
+    "\u4E3B\u9898\uFF1A\u60AC\u8D4F\uFF1A\u8FDE\u7EED7\u5929\u72EC\u7ACB\u6574\u7406\u4E66\u684C\u548C\u4E66\u5305",
+    "",
+    "\u9A8C\u6536\u6807\u51C6\uFF1A\u6BCF\u5929\u7761\u524D\u81EA\u5DF1\u6574\u7406\u4E66\u684C\u548C\u4E66\u5305\uFF0C\u5E76\u62CD\u7167\u7559\u75D5",
+    "\u5FC3\u613F\u5956\u52B1\uFF1A\u5468\u672B\u5168\u5BB6\u53BB\u81EA\u7136\u535A\u7269\u9986\u7814\u5B66",
+    "\u671F\u9650\uFF1A7\u5929",
+    "\u573A\u9986\uFF1A\u4FEE\u8EAB\u9601",
+    "",
+    "\uFF08\u8BF4\u660E\uFF1A\u573A\u9986\u53EF\u586B \u6821\u53F2\u9986 / \u6B66\u9053\u9986 / \u601D\u8FA8\u9986 / \u4FEE\u8EAB\u9601\uFF0C\u4E0D\u586B\u9ED8\u8BA4 \u4FEE\u8EAB\u9601\uFF1B\u671F\u9650\u4E0D\u586B\u9ED8\u8BA4 7\u5929\uFF09",
+    "",
+    "\u30102. \u5B69\u5B50\u9879\u76EE\u7ED3\u675F\u540E\u6C47\u603B\u53D1\u7ED9\u60A8\uFF0C\u8BF7\u76F4\u63A5\u300C\u56DE\u590D\u300D\u6838\u9A8C\u3011",
+    "\u5B69\u5B50\u4F1A\u5728\u5BF9\u5E94\u573A\u9986\u5B8C\u6210\u9879\u76EE\u89C4\u5212\u4E0E\u6267\u884C\uFF0C\u7ED3\u675F\u540E\u5C06\u9879\u76EE\u6267\u884C\u8BB0\u5F55\u4E0E\u76EE\u6807\u8FBE\u6210\u60C5\u51B5\u6C47\u603B\u53D1\u7ED9\u60A8\uFF0C\u8BF7\u5728\u539F\u90AE\u4EF6\u4E0A\u76F4\u63A5\u70B9\u300C\u56DE\u590D\u300D\uFF08\u8BF7\u4FDD\u7559\u539F\u4E3B\u9898\u4E2D\u7684 [YI-BOUNTY:...] \u6807\u8BC6\uFF09\uFF1A",
+    "",
+    "- \u6838\u9A8C\u5DF2\u8FBE\u6807\uFF1A\u8BF7\u660E\u786E\u5199\u300C\u5DF2\u8FBE\u6807\u300D\u6216\u300C\u6838\u9A8C\u901A\u8FC7\u300D\uFF0C\u53EF\u4EE5\u9644\u4E0A\u9F13\u52B1\u5BC4\u8BED\u3002\u5982\u9700\u8C03\u6574\u5956\u52B1\uFF0C\u53E6\u8D77\u4E00\u884C\u5199\u300C\u5956\u52B1\uFF1Axxx\u300D\u3002\u771F\u5B9E\u53D1\u653E\u5956\u52B1\u540E\uFF0C\u5B69\u5B50\u4F1A\u56DE\u4FE1\u786E\u8BA4\u6536\u5230\uFF1A",
+    "  \u5B9D\u8D1D\u505A\u5F97\u592A\u68D2\u5566\uFF01\u9879\u76EE\u6267\u884C\u975E\u5E38\u624E\u5B9E\uFF0C\u6838\u9A8C\u5DF2\u8FBE\u6807\uFF01",
+    "  \u5956\u52B1\uFF1A\u5468\u672B\u5168\u5BB6\u53BB\u81EA\u7136\u535A\u7269\u9986\u7814\u5B66",
+    "",
+    "- \u6838\u9A8C\u672A\u8FBE\u6807\uFF1A\u6B63\u6587\u4E2D\u5305\u542B\u300C\u672A\u8FBE\u6807\u300D\u300C\u672A\u5B8C\u6210\u300D\u6216\u300C\u672A\u901A\u8FC7\u300D\u5E76\u5199\u660E\u539F\u56E0\uFF0C\u5B69\u5B50\u7AEF\u5C06\u628A\u672C\u6B21\u60AC\u8D4F\u5951\u7EA6\u6807\u8BB0\u4E3A\u300C\u274C \u672A\u8FBE\u6807\u300D\u7ED3\u6848\uFF1A",
+    "  \u672C\u6B21\u76EE\u6807\u672A\u8FBE\u6807\uFF0C\u518D\u603B\u7ED3\u4E00\u4E0B\u539F\u56E0\uFF0C\u4E0B\u6B21\u6211\u4EEC\u91CD\u65B0\u7ACB\u7EA6\u6311\u6218\uFF01",
+    "",
+    "========================================",
+    "\u4E09\u3001\u{1F48C} \u65E5\u5E38\u4EB2\u5B50\u5BB6\u4E66\u4E0E\u56DE\u590D\u5B69\u5B50\u7684\u5206\u4EAB",
+    "========================================",
+    "- \u5199\u65E5\u5E38\u5BB6\u4E66\uFF1A\u76F4\u63A5\u7ED9\u5B69\u5B50\u90AE\u7BB1\u53D1\u4FE1\uFF0C\u4E0D\u52A0\u4E0A\u8FF0\u7279\u6B8A\u524D\u7F00\u5373\u53EF\uFF0C\u5B69\u5B50\u5728\u300C\u{1F4EE} \u4EB2\u5B50\u4FE1\u7BB1\u300D\u67E5\u6536\u9605\u8BFB\u3002",
+    "- \u56DE\u590D\u5B69\u5B50\u5206\u4EAB\uFF1A\u5B69\u5B50\u628A\u6210\u957F\u8BB0\u5F55\u3001\u884C\u4E3A\u89C4\u8303\u8FDB\u5C55\u6216\u9879\u76EE\u7ED3\u4E1A\u559C\u8BAF\u53D1\u7ED9\u60A8\u65F6\uFF0C\u76F4\u63A5\u70B9\u300C\u56DE\u590D\u300D\u5373\u53EF\u81EA\u52A8\u5F52\u5165\u540C\u4E00\u5BF9\u8BDD\u3002",
+    "",
+    "========================================",
+    "\u{1F4CC} \u4F7F\u7528\u5C0F\u8D34\u58EB",
+    "========================================",
+    `1. \u8BF7\u52A1\u5FC5\u4F7F\u7528\u7ED1\u5B9A\u5BB6\u957F\u90AE\u7BB1\uFF08${parentEmail}\uFF09\u53D1\u4FE1\u81F3\uFF08${childEmail}\uFF09\uFF0C\u4E2D\u7EE7\u670D\u52A1\u624D\u80FD\u51C6\u786E\u8BC6\u522B\u6536\u53D6\u3002`,
+    "2. \u56DE\u590D\u60AC\u8D4F\u4EA4\u5377\u90AE\u4EF6\u65F6\uFF0C\u8BF7\u4E0D\u8981\u5220\u6389\u4E3B\u9898\u672B\u5C3E\u7684 [YI-BOUNTY:...] \u6807\u7B7E\uFF1B\u666E\u901A\u5BB6\u4E66\u76F4\u63A5\u56DE\u590D\u5373\u53EF\u3002",
+    "3. \u5BB6\u957F\u6765\u4FE1\u4E2D\u7684\u6587\u5B57\u9F13\u52B1\u3001\u6838\u9A8C\u7ED3\u8BBA\u548C\u5BB6\u98CE\u5EFA\u8BAE\uFF0C\u5B69\u5B50\u5747\u53EF\u5728\u5E73\u677F\u7AEF\u76F4\u63A5\u67E5\u770B\uFF08\u5B69\u5B50\u53D1\u51FA\u7684\u7167\u7247\u3001\u8BED\u97F3\u4E0E\u89C6\u9891\u9644\u4EF6\u5BB6\u957F\u53EF\u5728\u90AE\u7BB1\u5185\u67E5\u6536\uFF09\u3002"
+  ].join("\n");
+  return { subject, body, category: "share" };
+}
+
 // src/storage/VaultStorageAdapter.ts
 var PAVILIONS = {
   study: "01_School_\u6821\u53F2\u9986",
@@ -738,6 +897,8 @@ var VaultStorageAdapter = class {
         if (saved !== void 0)
           restore(key, saved);
       }
+      if (win.DOMAIN_STATE?.growth?.mailbox)
+        recoverInterruptedMail(win.DOMAIN_STATE);
       this.hydrated = true;
       this.hydratedRoot = this.effectiveRoot();
     } catch (error) {
@@ -1187,8 +1348,12 @@ var MailRelayClient = class {
         return { ok: false, detail: `\u4E2D\u7EE7\u8FD4\u56DE\u72B6\u6001\u7801 HTTP ${res.status}` };
       }
       const data = res.json || {};
-      if (data.ok === false)
-        return { ok: false, detail: String(data.error || "\u4E2D\u7EE7\u5065\u5EB7\u68C0\u67E5\u8FD4\u56DE\u5931\u8D25") };
+      if (data.ok !== true)
+        return { ok: false, detail: String(data.error || "\u5730\u5740\u672A\u8FD4\u56DE\u90AE\u4EF6\u4E2D\u7EE7\u5065\u5EB7\u68C0\u67E5\u7ED3\u679C") };
+      const config = this.getPublicConfig();
+      if (data.mailUser && config.childEmail && String(data.mailUser).toLowerCase() !== config.childEmail.toLowerCase()) {
+        return { ok: false, detail: "\u5B69\u5B50\u90AE\u7BB1\u4E0E\u4E2D\u7EE7\u670D\u52A1\u767B\u5F55\u7684\u90AE\u7BB1\u4E0D\u4E00\u81F4" };
+      }
       return {
         ok: true,
         detail: `\u8FDE\u63A5\u6210\u529F${data.serverVersion ? `\uFF08v${data.serverVersion}\uFF09` : ""}`,
@@ -1247,13 +1412,13 @@ var MailRelayClient = class {
         return { ok: false, messages: [], fetchedAt, error: `\u62C9\u53D6\u6536\u4EF6\u7BB1\u5931\u8D25\uFF1AHTTP ${res.status}` };
       }
       const data = res.json || {};
-      if (data.ok === false) {
+      if (data.ok !== true || !Array.isArray(data.messages)) {
         return { ok: false, messages: [], fetchedAt, error: String(data.error || "\u4E2D\u7EE7\u8FD4\u56DE\u62C9\u53D6\u5931\u8D25") };
       }
       return {
         ok: true,
-        messages: Array.isArray(data.messages) ? data.messages : [],
-        fetchedAt
+        messages: data.messages,
+        fetchedAt: typeof data.fetchedAt === "string" && Number.isFinite(Date.parse(data.fetchedAt)) ? data.fetchedAt : fetchedAt
       };
     } catch (error) {
       return {
@@ -1270,7 +1435,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.26 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.27 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -4239,9 +4404,8 @@ var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-pr
 <!-- ===================================================================== -->
 <div id="achievement-detail-modal" class="portfolio-modal" role="dialog" aria-modal="true" aria-labelledby="portfolio-detail-title" style="display:none;">
   <div class="portfolio-modal-sheet">
-    <header><div><small>\u6210\u5C31\u9986 \xB7 \u6211\u7684\u6210\u957F\u6536\u85CF</small><h2 id="portfolio-detail-title">\u770B\u770B\u5F53\u65F6\u7684\u81EA\u5DF1</h2></div><button type="button" class="growth-button is-secondary" onclick="closeAchievementDetailModal()">\u5173\u95ED</button></header>
+    <header><div><small id="portfolio-detail-caption"></small><h2 id="portfolio-detail-title">\u6210\u5C31\u8BE6\u60C5</h2></div><button type="button" class="growth-button is-secondary" onclick="closeAchievementDetailModal()">\u5173\u95ED</button></header>
     <div id="achievement-detail-modal-body" class="portfolio-modal-body"></div>
-    <footer><span>\u6BCF\u4E2A\u4EBA\u90FD\u6709\u81EA\u5DF1\u7684\u8282\u594F\u3002</span><button type="button" class="growth-button is-secondary" onclick="closeAchievementDetailModal()">\u8FD4\u56DE\u6536\u85CF</button></footer>
   </div>
 </div>`;
 
@@ -18559,7 +18723,7 @@ function bootPrototypeRuntime() {
     principle: { icon: "\u{1F4DC}", label: "\u884C\u4E3A\u89C4\u8303\u4E0E\u5BB6\u98CE" },
     share: { icon: "\u{1F48C}", label: "\u6210\u957F\u5BB6\u4E66" }
   };
-  function normalizeMailCategory(value = "") {
+  function normalizeMailCategory2(value = "") {
     const key = String(value || "").trim();
     return key === "bounty" || key === "principle" ? key : "share";
   }
@@ -18581,7 +18745,7 @@ function bootPrototypeRuntime() {
         break;
       if (/^On\s+.+wrote\s*[:：]?$/i.test(trimmed))
         break;
-      if (/^(?:发件人|From|发送时间|Sent)\s*[:：]/i.test(trimmed) && kept.length > 0)
+      if (/^(?:发件人|From|发送时间|Sent)\s*[:：]/i.test(trimmed))
         break;
       if (/^【(?:契约与关联项目|契约信息|目标达成情况|项目执行记录明细)】/.test(trimmed))
         break;
@@ -18589,42 +18753,43 @@ function bootPrototypeRuntime() {
         continue;
       kept.push(line);
     }
-    return kept.join("\n").trim() || String(rawText || "").trim();
+    return kept.join("\n").trim();
   }
-  function normalizeMailbox(value = {}) {
+  function normalizeMailbox2(value = {}) {
     const raw = value && typeof value === "object" ? value : {};
     const threads = Array.isArray(raw.threads) ? raw.threads : [];
     const messages = Array.isArray(raw.messages) ? raw.messages : [];
     for (const t2 of threads) {
       if (t2 && typeof t2 === "object")
-        t2.category = normalizeMailCategory(t2.category);
+        t2.category = normalizeMailCategory2(t2.category);
     }
     const adoptedPrincipleThreads = new Set(messages.filter((m) => m && m.adoptedForPrincipleId && m.threadId).map((m) => m.threadId));
     for (const m of messages) {
       if (!m || typeof m !== "object")
         continue;
-      m.category = normalizeMailCategory(m.category);
+      m.category = normalizeMailCategory2(m.category);
       if (m.direction === "inbound" && !m.adoptedForPrincipleId && !m.adoptedForBountyId) {
         const th = threads.find((t2) => t2 && t2.id === m.threadId);
-        const tags = extractMailTags(m.subject || m.displaySubject || "", m.metadata || {}, m.body || "");
+        const tags = extractMailTags2(m.subject || m.displaySubject || "", m.metadata || {}, m.body || "");
+        const isReply = tags.isReply || Boolean(m.inReplyTo || m.references?.length);
         const hasLinkedBounty = Boolean(tags.bountyId || m.bountyId || th?.bountyId);
         const inAdoptedPrincipleThread = Boolean(m.threadId && adoptedPrincipleThreads.has(m.threadId));
-        if (tags.isNewBountyProposal && !hasLinkedBounty && !tags.isReply) {
+        if (tags.isNewBountyProposal && !hasLinkedBounty && !isReply) {
           m.isNewBountyProposal = true;
           m.category = "bounty";
           if (th)
             th.category = "bounty";
-        } else if (hasLinkedBounty) {
+        } else if (hasLinkedBounty || isReply) {
           m.isNewBountyProposal = false;
           if (!m.bountyId && (tags.bountyId || th?.bountyId))
             m.bountyId = tags.bountyId || th.bountyId;
         }
-        if (tags.isPrincipleProposal && !tags.principleId && !hasLinkedBounty && !tags.isReply && !inAdoptedPrincipleThread) {
+        if (tags.isPrincipleProposal && !tags.principleId && !hasLinkedBounty && !isReply && !inAdoptedPrincipleThread) {
           m.isPrincipleProposal = true;
           m.category = "principle";
           if (th)
             th.category = "principle";
-        } else if (tags.isReply || inAdoptedPrincipleThread) {
+        } else if (isReply || inAdoptedPrincipleThread) {
           m.isPrincipleProposal = false;
         }
       }
@@ -18638,7 +18803,7 @@ function bootPrototypeRuntime() {
       ...raw.localConfig ? { localConfig: raw.localConfig } : {}
     };
   }
-  function extractMailTags(subject = "", metadata = {}, body = "") {
+  function extractMailTags2(subject = "", metadata = {}, body = "") {
     const text = String(subject || "").trim();
     const isReply = /^(?:\s*(?:Re|Fwd|Fw|回复|答复|转发)\s*[:：]\s*)+/i.test(text);
     const normalizedSubject = text.replace(/^(?:\s*(?:Re|Fwd|Fw|Subject|主题|标题|回复|答复|转发)\s*[:：]\s*)+/i, "").replace(/^[\s🏮⚔️📜📌✨🌟]+/u, "").trim();
@@ -18667,30 +18832,35 @@ function bootPrototypeRuntime() {
     };
   }
   function buildTaggedMailSubject(subject, { bountyId = "" } = {}) {
-    const clean = String(subject || "").trim();
-    const tags = [];
-    if (bountyId && !clean.includes("[YI-BOUNTY:"))
-      tags.push(`[YI-BOUNTY:${bountyId}]`);
-    return tags.length ? `${clean} ${tags.join(" ")}` : clean;
+    const clean = String(subject || "").replace(/\s*\[YI-[A-Z]+:[^\]]+\]/gi, "").trim();
+    return bountyId ? `${clean} [YI-BOUNTY:${bountyId}]` : clean;
   }
-  function ensureMailboxOnState(state) {
+  function ensureMailboxOnState2(state) {
     state.growth = state.growth || {};
-    state.growth.mailbox = normalizeMailbox(state.growth.mailbox);
+    state.growth.mailbox = normalizeMailbox2(state.growth.mailbox);
     return state.growth.mailbox;
+  }
+  function recoverInterruptedMail2(state) {
+    for (const message of ensureMailboxOnState2(state).messages) {
+      if (message.direction !== "outbound" || message.status !== "sending")
+        continue;
+      message.status = "failed";
+      message.errorMessage = "\u4E0A\u6B21\u53D1\u4FE1\u4E2D\u65AD\uFF0C\u5C1A\u672A\u6536\u5230\u4E2D\u7EE7\u56DE\u6267\u3002\u53EF\u5728\u4FE1\u7BB1\u91CD\u8BD5\u540C\u4E00\u5C01\u90AE\u4EF6\u3002";
+    }
   }
   function mailDraftContent(input) {
     const subject = String(input.subject || "").trim();
     const body = String(input.body || "").trim();
     const media = Array.isArray(input.media) ? mailReportMedia(input.media) : [];
-    if (!subject || subject.length > 120)
+    const displaySubject = subject.replace(/\s*\[YI-[A-Z]+:[^\]]+\]/gi, "").trim();
+    if (!displaySubject || displaySubject.length > 120)
       throw Error("\u8BF7\u586B\u5199 1\uFF5E120 \u5B57\u7684\u90AE\u4EF6\u4E3B\u9898\u3002");
     if (!body && !media.length)
       throw Error("\u8BF7\u5199\u51E0\u53E5\u8BDD\uFF0C\u6216\u9644\u5E26\u7167\u7247\u3001\u89C6\u9891\u6216\u5F55\u97F3\u540E\u518D\u53D1\u4FE1\u3002");
-    const displaySubject = subject.replace(/\s*\[YI-[A-Z]+:[^\]]+\]/gi, "").trim() || subject;
     return { subject, displaySubject, body, media };
   }
   function reviseQueuedMailMessage(state, id, input, at = (/* @__PURE__ */ new Date()).toISOString()) {
-    const box = ensureMailboxOnState(state);
+    const box = ensureMailboxOnState2(state);
     const message = box.messages.find((item) => item.id === id);
     if (!message || message.direction !== "outbound" || !["queued", "failed"].includes(message.status))
       throw Error("\u90AE\u4EF6\u72B6\u6001\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u6253\u5F00\u3002");
@@ -18708,18 +18878,21 @@ function bootPrototypeRuntime() {
   }
   function composeMailMessage(state, input, at = (/* @__PURE__ */ new Date()).toISOString()) {
     const { subject, displaySubject, body, media } = mailDraftContent(input);
-    const box = ensureMailboxOnState(state);
-    const category = normalizeMailCategory(input.category);
+    const box = ensureMailboxOnState2(state);
+    const category = normalizeMailCategory2(input.category);
     const bountyId = String(input.bountyId || "").trim();
     const sourceRefs = Array.isArray(input.sourceRefs) ? [...input.sourceRefs] : [];
     let thread = input.threadId ? box.threads.find((t2) => t2.id === input.threadId) : null;
+    if (thread?.bountyId && bountyId && thread.bountyId !== bountyId)
+      throw Error("\u90AE\u4EF6\u4F1A\u8BDD\u4E0E\u60AC\u8D4F\u5951\u7EA6\u4E0D\u4E00\u81F4\uFF0C\u8BF7\u91CD\u65B0\u6253\u5F00\u3002");
     if (!thread && bountyId)
       thread = box.threads.find((t2) => t2.bountyId === bountyId);
+    const messageCategory = bountyId || thread?.bountyId ? "bounty" : thread?.category || category;
     if (!thread) {
       thread = {
         id: domainId2("mail-thread"),
         subject: displaySubject,
-        category,
+        category: messageCategory,
         bountyId: bountyId || "",
         createdAt: at,
         updatedAt: at,
@@ -18743,7 +18916,7 @@ function bootPrototypeRuntime() {
       inReplyTo: String(input.inReplyTo || ""),
       direction: "outbound",
       status: "queued",
-      category,
+      category: messageCategory,
       bountyId: bountyId || thread.bountyId || "",
       action: String(input.action || ""),
       from: String(input.from || "").trim(),
@@ -18772,7 +18945,7 @@ function bootPrototypeRuntime() {
     return { thread, message };
   }
   function markMailSendResult(state, localMessageId, result, at = (/* @__PURE__ */ new Date()).toISOString()) {
-    const box = ensureMailboxOnState(state);
+    const box = ensureMailboxOnState2(state);
     const msg = box.messages.find((m) => m.id === localMessageId);
     if (!msg)
       return null;
@@ -18791,7 +18964,7 @@ function bootPrototypeRuntime() {
     return msg;
   }
   function ingestRemoteInboxMessages(state, remoteMessages = [], at = (/* @__PURE__ */ new Date()).toISOString()) {
-    const box = ensureMailboxOnState(state);
+    const box = ensureMailboxOnState2(state);
     const added = [];
     for (const raw of Array.isArray(remoteMessages) ? remoteMessages : []) {
       if (!raw || typeof raw !== "object")
@@ -18803,33 +18976,36 @@ function bootPrototypeRuntime() {
         continue;
       const rawSubject = String(raw.subject || "\u6765\u81EA\u5BB6\u957F\u7684\u6765\u4FE1").trim();
       const rawBody = String(raw.text || raw.body || "").trim();
-      const tags = extractMailTags(rawSubject, raw.metadata || {}, rawBody);
-      let thread = null;
-      if (tags.threadId)
-        thread = box.threads.find((t2) => t2.id === tags.threadId);
-      if (!thread && tags.bountyId)
-        thread = box.threads.find((t2) => t2.bountyId === tags.bountyId);
-      if (!thread && raw.inReplyTo) {
-        const parentMsg = box.messages.find((m) => m.remoteMessageId === raw.inReplyTo || m.id === raw.inReplyTo);
-        if (parentMsg)
-          thread = box.threads.find((t2) => t2.id === parentMsg.threadId);
+      const tags = extractMailTags2(rawSubject, raw.metadata || {}, rawBody);
+      const referenceIds = [raw.inReplyTo, ...Array.isArray(raw.references) ? raw.references.slice().reverse() : [raw.references]].flatMap((value) => String(value || "").trim().split(/\s+/)).filter(Boolean);
+      const parentMsg = referenceIds.map((id) => box.messages.find((m) => m.remoteMessageId === id || m.id === id)).find(Boolean);
+      let thread = parentMsg ? box.threads.find((t2) => t2.id === parentMsg.threadId) : null;
+      if (!parentMsg && tags.threadId) {
+        thread = box.threads.find((t2) => t2.id === tags.threadId && (!tags.bountyId || t2.bountyId === tags.bountyId));
       }
+      if (!parentMsg && !thread && tags.bountyId)
+        thread = box.threads.find((t2) => t2.bountyId === tags.bountyId);
       const displaySubject = rawSubject.replace(/\s*\[YI-[A-Z]+:[^\]]+\]/gi, "").trim() || rawSubject;
-      if (!thread && /^\s*(?:Re|Fwd|回复|答复)\s*[:：]/i.test(displaySubject)) {
+      if (!parentMsg && !thread && !tags.bountyId && /^\s*(?:Re|回复|答复)\s*[:：]/i.test(displaySubject)) {
         const normalizedBase = displaySubject.replace(/^(?:\s*(?:Re|Fwd|回复|答复)\s*[:：]\s*)+/i, "").trim();
         if (normalizedBase) {
-          thread = box.threads.find((t2) => String(t2.subject || "").replace(/^(?:\s*(?:Re|Fwd|回复|答复)\s*[:：]\s*)+/i, "").trim() === normalizedBase) || null;
+          const matches = box.threads.filter((t2) => String(t2.subject || "").replace(/^(?:\s*(?:Re|回复|答复)\s*[:：]\s*)+/i, "").trim() === normalizedBase);
+          if (matches.length === 1)
+            thread = matches[0];
         }
       }
-      const category = tags.bountyId || tags.isNewBountyProposal ? "bounty" : tags.principleId || tags.isPrincipleProposal ? "principle" : normalizeMailCategory(raw.category);
+      const bountyId = parentMsg ? parentMsg.bountyId || thread?.bountyId || "" : tags.bountyId || thread?.bountyId || "";
+      const isReply = tags.isReply || referenceIds.length > 0;
+      const category = bountyId || tags.isNewBountyProposal && !isReply ? "bounty" : thread?.category || (tags.principleId || tags.isPrincipleProposal && !isReply ? "principle" : normalizeMailCategory2(raw.category));
       const receivedAt = String(raw.receivedAt || raw.date || at);
-      const validDate = /^\d{4}-\d{2}-\d{2}/.test(receivedAt) ? receivedAt.slice(0, 10) : domainDate2(new Date(at));
+      const arrived = Date.parse(receivedAt);
+      const validDate = domainDate2(new Date(Number.isFinite(arrived) ? arrived : at));
       if (!thread) {
         thread = {
-          id: tags.threadId || domainId2("mail-thread"),
+          id: domainId2("mail-thread"),
           subject: displaySubject,
           category,
-          bountyId: tags.bountyId || "",
+          bountyId,
           createdAt: receivedAt,
           updatedAt: receivedAt,
           unreadCount: 0
@@ -18837,21 +19013,22 @@ function bootPrototypeRuntime() {
         box.threads.unshift(thread);
       } else {
         thread.updatedAt = receivedAt > String(thread.updatedAt || "") ? receivedAt : thread.updatedAt;
-        if (tags.bountyId && !thread.bountyId)
-          thread.bountyId = tags.bountyId;
+        if (bountyId && !thread.bountyId)
+          thread.bountyId = bountyId;
       }
       const msg = {
         id: domainId2("mail-in"),
         remoteMessageId: remoteId,
         threadId: thread.id,
         inReplyTo: String(raw.inReplyTo || ""),
+        references: referenceIds,
         direction: "inbound",
         status: "received",
         category,
-        bountyId: tags.bountyId || thread.bountyId || "",
-        action: tags.action || (tags.isNewBountyProposal && !thread.bountyId ? "publish" : tags.isPrincipleProposal ? "principle_propose" : ""),
-        isNewBountyProposal: Boolean(tags.isNewBountyProposal && !tags.bountyId && !thread.bountyId && !tags.isReply),
-        isPrincipleProposal: Boolean(tags.isPrincipleProposal && !tags.principleId && !tags.bountyId && !thread.bountyId && !tags.isReply),
+        bountyId,
+        action: tags.action || (!isReply && tags.isNewBountyProposal && !bountyId ? "publish" : !isReply && tags.isPrincipleProposal ? "principle_propose" : ""),
+        isNewBountyProposal: Boolean(tags.isNewBountyProposal && !bountyId && !isReply),
+        isPrincipleProposal: Boolean(tags.isPrincipleProposal && !tags.principleId && !bountyId && !isReply),
         principleId: tags.principleId || "",
         adoptedForPrincipleId: "",
         from: String(raw.from || "").trim(),
@@ -18870,7 +19047,7 @@ function bootPrototypeRuntime() {
         adoptedForBountyId: "",
         media: Array.isArray(raw.media) ? raw.media : [],
         sourceRefs: [],
-        metadata: raw.metadata || {}
+        metadata: { ...raw.metadata, bountyId, threadId: thread.id }
       };
       box.messages.push(msg);
       thread.unreadCount = box.messages.filter((m) => m.threadId === thread.id && m.direction === "inbound" && !m.read).length;
@@ -18882,7 +19059,7 @@ function bootPrototypeRuntime() {
     return added;
   }
   function markThreadRead(state, threadId) {
-    const box = ensureMailboxOnState(state);
+    const box = ensureMailboxOnState2(state);
     for (const m of box.messages) {
       if (m.threadId === threadId && m.direction === "inbound")
         m.read = true;
@@ -18922,7 +19099,7 @@ function bootPrototypeRuntime() {
     const fullText = String(message?.body || "").trim();
     const replyText = stripQuotedEmailReply(fullText);
     const subject = String(message?.displaySubject || message?.subject || "").trim();
-    const combined = subject + "\n" + replyText;
+    const combined = /^\s*(?:Re|Fwd|Fw|回复|答复|转发)\s*[:：]/i.test(subject) || message?.inReplyTo ? replyText : subject + "\n" + replyText;
     const rejected = action === "reject" || /(?:未达标|未完成|未通过|暂未达标|还没达标|需要补做|继续加油再试)/.test(combined);
     const rewardMatch = replyText.match(/(?:^|[\n，,。；;])\s*(?:发放奖励|奖励|心愿奖励|心愿)\s*[:：]\s*([^\n]+)/);
     const approved = action === "approve" || Boolean(rewardMatch) || /(?:已达标|核验通过|验收通过|评估通过|符合验收标准|做得(?:太|真|很)?(?:棒|好)|完成得(?:太|真|很)?(?:棒|好))/.test(combined);
@@ -19068,7 +19245,7 @@ function bootPrototypeRuntime() {
       focusSessions: Array.isArray(value.focusSessions) ? value.focusSessions : [],
       weeklyReviews: Array.isArray(value.weeklyReviews) ? value.weeklyReviews : [],
       principles: Array.isArray(value.principles) ? value.principles : [],
-      mailbox: normalizeMailbox(value.mailbox),
+      mailbox: normalizeMailbox2(value.mailbox),
       draft: value.draft || null
     };
   }
@@ -22899,13 +23076,29 @@ function bootPrototypeRuntime() {
   if (!window2.__YOUTH_ISLAND_RUNTIME_BOOTED__) {
     document.body.inert = true;
     window2.__YOUTH_ISLAND_DESIGN_READY__ = false;
+    const designUrls = /* @__PURE__ */ new Map();
+    window2.__islandAttachmentUrl = (path) => designUrls.get(path) || "";
+    const designUrlReads = /* @__PURE__ */ new Map();
+    window2.__loadIslandAttachmentUrl = async (path) => {
+      if (designUrls.has(path))
+        return designUrls.get(path);
+      if (!designUrlReads.has(path))
+        designUrlReads.set(path, designData(path).then((blob) => {
+          if (!(blob instanceof Blob))
+            return "";
+          const url = URL.createObjectURL(blob);
+          designUrls.set(path, url);
+          return url;
+        }).finally(() => designUrlReads.delete(path)));
+      return designUrlReads.get(path);
+    };
     window2.__saveIslandAttachment = async (file) => {
       const path = "attachments/design/" + domainId2("file") + "-" + file.name;
       await designData(path, file);
+      if (file.type.startsWith("image/"))
+        designUrls.set(path, URL.createObjectURL(file));
       return { path };
     };
-    const designUrls = /* @__PURE__ */ new Map();
-    window2.__islandAttachmentUrl = (path) => designUrls.get(path) || "";
     window2.__readIslandAttachment = async (path) => {
       const file = await designData(path);
       if (!file?.arrayBuffer)
@@ -22915,11 +23108,9 @@ function bootPrototypeRuntime() {
     const originalOpenDomainMedia = openDomainMedia;
     openDomainMedia = async function(id) {
       const media = allDomainMedia().find((m) => m.id === id);
-      if (media && media.type !== "board" && !designUrls.has(media.path)) {
-        const blob = await designData(media.path);
-        if (blob)
-          designUrls.set(media.path, URL.createObjectURL(blob));
-      }
+      if (media?.path && media.type !== "board")
+        await window2.__loadIslandAttachmentUrl(media.path).catch(() => {
+        });
       return originalOpenDomainMedia(id);
     };
     setTimeout2(async () => {
@@ -27347,6 +27538,13 @@ function bootPrototypeRuntime() {
     document.querySelectorAll(".hud-stat-item.rate").forEach((el) => el.title = "\u4ECA\u5929\u7684\u4EFB\u52A1\u8FDB\u5C55\uFF0C\u4E0E\u54C1\u5FB7\u548C\u5386\u53F2\u8FDD\u7EA6\u65E0\u5173\uFF1B\u70B9\u51FB\u5171\u540C\u7EA6\u5B9A");
   };
   let familyMailDraft = null, familyMailUiState = { filter: "all", activeThreadId: "" }, familyMailPollTimer = null;
+  const familyMailJobs = /* @__PURE__ */ new Set();
+  let familyMailClosing = false, familyMailInboxJob = null;
+  async function flushFamilyMailBeforeClose() {
+    familyMailClosing = true;
+    clearInterval(familyMailPollTimer);
+    await Promise.allSettled([...familyMailJobs]);
+  }
   function familyMailRelayBridge() {
     return window2.__islandMailRelay || null;
   }
@@ -27370,7 +27568,7 @@ function bootPrototypeRuntime() {
     };
   }
   function familyMailboxState() {
-    return ensureMailboxOnState(getDomainState());
+    return ensureMailboxOnState2(getDomainState());
   }
   function familyMailUnreadCount() {
     return (familyMailboxState().messages || []).filter((m) => m.direction === "inbound" && !m.read).length;
@@ -27506,6 +27704,8 @@ function bootPrototypeRuntime() {
   async function buildRelayAttachmentPayloads(mediaList = []) {
     const out = [];
     const limit = 15 * 1024 * 1024;
+    const totalLimit = 22 * 1024 * 1024;
+    let total = 0;
     for (const m of mailReportMedia(mediaList)) {
       const name = m.name || "\u672A\u547D\u540D\u539F\u4EF6";
       if (Number(m.size) > limit)
@@ -27520,18 +27720,43 @@ function bootPrototypeRuntime() {
         throw Error("\u9644\u4EF6\u300C" + name + "\u300D\u8D85\u8FC7 15 MB\u3002\u8BF7\u5728\u4EB2\u5B50\u4FE1\u7BB1\u7F16\u8F91\u90AE\u4EF6\uFF0C\u79FB\u9664\u8BE5\u9644\u4EF6\u6216\u6362\u7528\u8F83\u5C0F\u7684\u6587\u4EF6\u3002");
       if (!bytes.byteLength)
         throw Error("\u9644\u4EF6\u300C" + name + "\u300D\u5185\u5BB9\u4E3A\u7A7A\u3002\u8BF7\u5728\u4EB2\u5B50\u4FE1\u7BB1\u7F16\u8F91\u90AE\u4EF6\uFF0C\u91CD\u65B0\u6DFB\u52A0\u539F\u4EF6\u3002");
+      total += bytes.byteLength;
+      if (total > totalLimit)
+        throw Error("\u672C\u5C01\u90AE\u4EF6\u539F\u4EF6\u5408\u8BA1\u8D85\u8FC7 22 MB\u3002\u8BF7\u5728\u4EB2\u5B50\u4FE1\u7BB1\u7F16\u8F91\u9644\u4EF6\uFF0C\u6216\u5C06\u539F\u4EF6\u5206\u5C01\u53D1\u9001\u3002");
       const mime = m.mime || (String(m.type).includes("/") ? m.type : "application/octet-stream");
       out.push({ id: m.id || "", name, mime, size: bytes.byteLength, contentBase64: await mailUint8ToBase64(bytes) });
     }
     return out;
   }
-  async function dispatchLocalMailMessage(localMessageId) {
+  function dispatchLocalMailMessage(localMessageId) {
+    if (familyMailClosing)
+      return Promise.resolve(false);
+    const job = deliverFamilyMail(localMessageId);
+    familyMailJobs.add(job);
+    job.then(() => familyMailJobs.delete(job), () => familyMailJobs.delete(job));
+    return job;
+  }
+  async function deliverFamilyMail(localMessageId) {
     const state = getDomainState(), box = familyMailboxState(), msg = box.messages.find((m) => m.id === localMessageId);
     if (!msg || !["queued", "failed"].includes(msg.status))
       return false;
+    const bounty = msg.bountyId && state.bounties.find((item) => item.id === msg.bountyId);
+    const requiredStatus = msg.bountyId && { accept: "accepted", submit: "accepted", reward_received: "achieved" }[msg.action];
+    if (requiredStatus && bounty?.status !== requiredStatus) {
+      markMailSendResult(state, localMessageId, { ok: false, error: "\u60AC\u8D4F\u72B6\u6001\u5DF2\u53D8\u5316\uFF0C\u8BF7\u56DE\u5230\u5951\u7EA6\u786E\u8BA4\u6700\u65B0\u8FDB\u5EA6\u3002" });
+      notifyIslandStateChanged();
+      refreshOpenMailViews();
+      return false;
+    }
     const bridge = familyMailRelayBridge(), cfg = familyMailConfig();
     if (!bridge || typeof bridge.send !== "function" || !cfg.configured) {
       markMailSendResult(state, localMessageId, { ok: false, error: "\u5C1A\u672A\u914D\u7F6E\u81EA\u5EFA\u90AE\u4EF6\u4E2D\u7EE7\u5730\u5740\u6216\u6536\u53D1\u90AE\u7BB1\uFF0C\u90AE\u4EF6\u5DF2\u5B89\u5168\u6682\u5B58\u672C\u5730\uFF0C\u8BF7\u914D\u7F6E\u540E\u70B9\u300C\u91CD\u8BD5\u53D1\u9001\u300D\u3002" });
+      notifyIslandStateChanged();
+      refreshOpenMailViews();
+      return false;
+    }
+    if (msg.from && msg.from.toLowerCase() !== cfg.childEmail.toLowerCase() || msg.to && msg.to.toLowerCase() !== cfg.parentEmail.toLowerCase()) {
+      markMailSendResult(state, localMessageId, { ok: false, error: "\u8FD9\u5C01\u4FE1\u7684\u6536\u53D1\u90AE\u7BB1\u4E0E\u5F53\u524D\u914D\u7F6E\u4E0D\u540C\uFF0C\u8BF7\u6838\u5BF9\u540E\u5728\u4FE1\u7BB1\u7F16\u8F91\u4FDD\u5B58\u3002" });
       notifyIslandStateChanged();
       refreshOpenMailViews();
       return false;
@@ -27543,6 +27768,8 @@ function bootPrototypeRuntime() {
     refreshOpenMailViews();
     let res;
     try {
+      if (bridge.saveOutbox && !await bridge.saveOutbox())
+        throw Error("\u90AE\u4EF6\u6682\u5B58\u5931\u8D25\uFF0C\u672C\u6B21\u672A\u53D1\u51FA\u3002");
       const attachments = await buildRelayAttachmentPayloads(msg.media);
       res = await bridge.send({
         messageId: msg.id,
@@ -27559,17 +27786,20 @@ function bootPrototypeRuntime() {
     } catch (error) {
       res = { ok: false, error: error?.message || "\u4E2D\u7EE7\u670D\u52A1\u672A\u54CD\u5E94\u3002" };
     }
-    markMailSendResult(state, localMessageId, res);
+    const delivered = markMailSendResult(state, localMessageId, res);
     if (res && res.ok) {
       if (msg.bountyId && msg.action === "submit") {
         const linkedBounty = (state.bounties || []).find((b) => b.id === msg.bountyId);
         if (linkedBounty && linkedBounty.status === "accepted") {
-          linkedBounty.submittedAt = msg.sentAt || (/* @__PURE__ */ new Date()).toISOString();
-          linkedBounty.submittedMailId = msg.remoteMessageId || msg.id;
+          const currentSubmission = Date.parse(linkedBounty.submittedAt || "");
+          if (!Number.isFinite(currentSubmission) || Date.parse(delivered.sentAt) >= currentSubmission) {
+            linkedBounty.submittedAt = delivered.sentAt;
+            linkedBounty.submittedMailId = delivered.remoteMessageId || delivered.id;
+          }
         }
       }
       if (msg.bountyId && msg.action === "reward_received") {
-        finalizeBountyRewardReceived(msg.bountyId, msg);
+        finalizeBountyRewardReceived(msg.bountyId, delivered);
       }
       domainEvent("mail.sent", msg.id, "\u5BC4\u51FA\u4E00\u5C01\u4EB2\u5B50\u90AE\u4EF6\u300A" + msg.displaySubject + "\u300B", { threadId: msg.threadId, bountyId: msg.bountyId || null });
       if (msg.bountyId && document.getElementById("bounty-modal-backdrop")?.style.display !== "none") {
@@ -27583,7 +27813,22 @@ function bootPrototypeRuntime() {
     refreshOpenMailViews();
     return !!(res && res.ok);
   }
-  async function syncFamilyMailboxInbox(options = {}) {
+  function syncFamilyMailboxInbox(options = {}) {
+    if (familyMailClosing)
+      return Promise.resolve({ ok: false, added: 0 });
+    if (familyMailInboxJob)
+      return familyMailInboxJob;
+    const job = fetchFamilyMailboxInbox(options);
+    familyMailInboxJob = job;
+    familyMailJobs.add(job);
+    const done = () => {
+      familyMailInboxJob = null;
+      familyMailJobs.delete(job);
+    };
+    job.then(done, done);
+    return job;
+  }
+  async function fetchFamilyMailboxInbox(options) {
     const bridge = familyMailRelayBridge(), cfg = familyMailConfig(), box = familyMailboxState();
     if (!bridge || typeof bridge.fetchInbox !== "function" || !cfg.configured) {
       box.lastSyncError = "\u5C1A\u672A\u914D\u7F6E\u81EA\u5EFA\u90AE\u4EF6\u4E2D\u7EE7\u670D\u52A1\u5668\u5730\u5740\u6216\u4EB2\u5B50\u90AE\u7BB1\u3002";
@@ -27598,16 +27843,25 @@ function bootPrototypeRuntime() {
       if (!Number.isNaN(parsedTs))
         sinceParam = new Date(Math.min(Date.now(), parsedTs) - 864e5).toISOString();
     }
-    const res = await bridge.fetchInbox(sinceParam);
-    if (!res || !res.ok) {
-      box.lastSyncError = String(res?.error || "\u65E0\u6CD5\u8FDE\u63A5\u81EA\u5EFA\u90AE\u4EF6\u4E2D\u7EE7\u670D\u52A1\u5668");
+    let res;
+    try {
+      res = await bridge.fetchInbox(sinceParam);
+    } catch (error) {
+      res = { ok: false, error: error?.message };
+    }
+    if (!res?.ok || !Array.isArray(res.messages)) {
+      familyMailboxState().lastSyncError = String(res?.error || "\u65E0\u6CD5\u8BFB\u53D6\u4E2D\u7EE7\u8FD4\u56DE\u7684\u6765\u4FE1\u5217\u8868");
       if (!options.silent)
-        showIslandToast("\u6536\u53D6\u90AE\u4EF6\u5931\u8D25\uFF1A" + box.lastSyncError);
+        showIslandToast("\u6536\u53D6\u90AE\u4EF6\u5931\u8D25\uFF1A" + familyMailboxState().lastSyncError);
       notifyIslandStateChanged();
       refreshOpenMailViews();
       return { ok: false, added: 0 };
     }
-    const added = ingestRemoteInboxMessages(getDomainState(), res.messages || [], res.fetchedAt || (/* @__PURE__ */ new Date()).toISOString());
+    if (cfg.childEmail !== familyMailConfig().childEmail || cfg.parentEmail !== familyMailConfig().parentEmail || cfg.relayBaseUrl !== familyMailConfig().relayBaseUrl)
+      return { ok: false, added: 0 };
+    const parentEmail = String(cfg.parentEmail || "").trim().toLowerCase();
+    const received = res.messages.filter((m) => String(m?.from || "").trim().toLowerCase() === parentEmail);
+    const added = ingestRemoteInboxMessages(getDomainState(), received, res.fetchedAt || (/* @__PURE__ */ new Date()).toISOString());
     for (const msg of added) {
       domainEvent("mail.received", msg.id, "\u6536\u5230\u5BB6\u957F\u6765\u4FE1\u300A" + msg.displaySubject + "\u300B", { threadId: msg.threadId, bountyId: msg.bountyId || null });
     }
@@ -27666,7 +27920,7 @@ function bootPrototypeRuntime() {
     growthDialog(
       "family-mail-compose",
       preset.dialogTitle || "\u270D\uFE0F \u7ED9\u7238\u7238\u5988\u5988\u5199\u4E00\u5C01\u4FE1",
-      cfgBanner + '<div class="growth-two-col"><label class="growth-field">\u4FE1\u4EF6\u4E3B\u9898<input id="family-mail-subject" type="text" maxlength="120" value="' + escapeIslandText(familyMailDraft.subject) + '" placeholder="\u4F8B\u5982\uFF1A\u4ECA\u5929\u5B66\u4F1A\u7684\u65B0\u672C\u9886 / \u60AC\u8D4F\u4EA4\u5377\u5566"></label><label class="growth-field">\u4FE1\u4EF6\u5206\u7C7B<select id="family-mail-category"' + (familyMailDraft.existingMessageId ? " disabled" : "") + ">" + Object.entries(mailCategoryMeta).map(([k, v]) => '<option value="' + k + '"' + (familyMailDraft.category === k ? " selected" : "") + ">" + escapeIslandText(v.icon + " " + v.label) + "</option>").join("") + "</select></label></div>" + growthInput("family-mail-body", "\u60F3\u548C\u7238\u7238\u5988\u5988\u8BF4\u7684\u8BDD\uFF08\u4E0D\u4F1A\u6253\u5B57\u53EF\u4EE5\u76F4\u63A5\u5728\u4E0B\u9762\u5F55\u8BED\u97F3\u6216\u62CD\u7167\u7247\uFF09", familyMailDraft.body) + '<section class="mail-compose-media"><h4>\u{1F399}\uFE0F \u9644\u5E26\u7167\u7247\u3001\u89C6\u9891\u6216\u8BED\u97F3\uFF08\u9009\u586B\uFF09</h4><p class="growth-muted">\u5355\u4E2A\u9644\u4EF6\u6700\u591A 15 MB\u3002\u53EF\u5728\u4E0B\u65B9\u67E5\u770B\u548C\u8C03\u6574\u672C\u6B21\u5B9E\u9645\u968F\u4FE1\u53D1\u9001\u7684\u6587\u4EF6\u3002</p>' + mediaPickerControls("mail", "image/*,video/*,audio/*") + '<div id="family-mail-draft-media"></div></section><p id="family-mail-error" role="alert"></p><div class="mail-compose-actions">' + growthAction("\u{1F4EE} \u7ECF\u90AE\u4EF6\u4E2D\u7EE7\u771F\u5B9E\u53D1\u9001", "submitComposeFamilyMail()") + growthAction("\u5148\u5B58\u672C\u5730\u6682\u4E0D\u53D1", "submitComposeFamilyMail(true)", true) + "</div>"
+      cfgBanner + '<div class="growth-two-col"><label class="growth-field">\u4FE1\u4EF6\u4E3B\u9898<input id="family-mail-subject" type="text" maxlength="120" value="' + escapeIslandText(familyMailDraft.subject) + '" placeholder="\u4F8B\u5982\uFF1A\u4ECA\u5929\u5B66\u4F1A\u7684\u65B0\u672C\u9886 / \u60AC\u8D4F\u4EA4\u5377\u5566"></label><label class="growth-field">\u4FE1\u4EF6\u5206\u7C7B<select id="family-mail-category"' + (familyMailDraft.existingMessageId ? " disabled" : "") + ">" + Object.entries(mailCategoryMeta).map(([k, v]) => '<option value="' + k + '"' + (familyMailDraft.category === k ? " selected" : "") + ">" + escapeIslandText(v.icon + " " + v.label) + "</option>").join("") + "</select></label></div>" + growthInput("family-mail-body", "\u60F3\u548C\u7238\u7238\u5988\u5988\u8BF4\u7684\u8BDD\uFF08\u4E0D\u4F1A\u6253\u5B57\u53EF\u4EE5\u76F4\u63A5\u5728\u4E0B\u9762\u5F55\u8BED\u97F3\u6216\u62CD\u7167\u7247\uFF09", familyMailDraft.body) + '<section class="mail-compose-media"><h4>\u{1F399}\uFE0F \u9644\u5E26\u7167\u7247\u3001\u89C6\u9891\u6216\u8BED\u97F3\uFF08\u9009\u586B\uFF09</h4><p class="growth-muted">\u5355\u4E2A\u9644\u4EF6\u6700\u591A 15 MB\uFF0C\u6BCF\u5C01\u5408\u8BA1\u6700\u591A 22 MB\u3002\u53EF\u5728\u4E0B\u65B9\u67E5\u770B\u548C\u8C03\u6574\u968F\u4FE1\u53D1\u9001\u7684\u6587\u4EF6\u3002</p>' + mediaPickerControls("mail", "image/*,video/*,audio/*") + '<div id="family-mail-draft-media"></div></section><p id="family-mail-error" role="alert"></p><div class="mail-compose-actions">' + growthAction("\u{1F4EE} \u7ECF\u90AE\u4EF6\u4E2D\u7EE7\u771F\u5B9E\u53D1\u9001", "submitComposeFamilyMail()") + growthAction("\u5148\u5B58\u672C\u5730\u6682\u4E0D\u53D1", "submitComposeFamilyMail(true)", true) + "</div>"
     );
     renderFamilyMailDraftMedia();
     return true;
@@ -27691,7 +27945,7 @@ function bootPrototypeRuntime() {
         action: familyMailDraft.action,
         category,
         from: cfg.childEmail,
-        to: familyMailDraft.to || cfg.parentEmail,
+        to: cfg.parentEmail || familyMailDraft.to,
         senderName: cfg.childName,
         recipientName: cfg.parentName,
         subject,
@@ -27823,11 +28077,13 @@ function bootPrototypeRuntime() {
     let detailHtml = '<div class="mailbox-empty-detail"><p>\u9009\u62E9\u5DE6\u4FA7\u4E00\u5C01\u4E66\u4FE1\u67E5\u770B\u5B8C\u6574\u5F80\u6765\u8BB0\u5F55\uFF0C\u6216\u5199\u4E00\u5C01\u65B0\u4FE1\u7ED9\u7238\u7238\u5988\u5988\u3002</p></div>';
     if (active) {
       const msgs = box.messages.filter((m) => m.threadId === active.id).sort((a, b) => String(a.createdAt || "").localeCompare(String(b.createdAt || "")));
+      const replyTarget = msgs.findLast((m) => m.direction === "inbound" && m.remoteMessageId);
+      const replySubject = /^\s*(?:Re|回复|答复)\s*[:：]/i.test(active.subject) ? active.subject : "Re: " + active.subject;
       const linkedBounty = active.bountyId ? getDomainState().bounties.find((b) => b.id === active.bountyId) : null;
-      detailHtml = '<div class="mailbox-thread-detail"><header class="mailbox-detail-head"><div><h3>' + escapeIslandText(active.subject) + "</h3><small>" + escapeIslandText((mailCategoryMeta[active.category]?.label || "\u4EB2\u5B50\u4E66\u4FE1") + (linkedBounty ? " \xB7 \u5173\u8054\u60AC\u8D4F\u300A" + linkedBounty.title + "\u300B" : "")) + '</small></div><div class="mailbox-detail-actions">' + (linkedBounty ? growthAction("\u2694\uFE0F \u6253\u5F00\u60AC\u8D4F\u5951\u7EA6", "closeGrowthDialog('family-mailbox-dialog');selectDomainBounty(" + JSON.stringify(linkedBounty.id) + ");openBountyModal()", true) : "") + growthAction("\u21A9\uFE0F \u56DE\u4FE1", "openComposeFamilyMail(" + JSON.stringify({ threadId: active.id, bountyId: active.bountyId || "", category: active.category, subject: "Re: " + active.subject, inReplyTo: msgs.at(-1)?.remoteMessageId || "", dialogTitle: "\u21A9\uFE0F \u56DE\u590D\uFF1A" + active.subject }) + ")") + "</div></header>" + msgs.map((m) => {
+      detailHtml = '<div class="mailbox-thread-detail"><header class="mailbox-detail-head"><div><h3>' + escapeIslandText(active.subject) + "</h3><small>" + escapeIslandText((mailCategoryMeta[active.category]?.label || "\u4EB2\u5B50\u4E66\u4FE1") + (linkedBounty ? " \xB7 \u5173\u8054\u60AC\u8D4F\u300A" + linkedBounty.title + "\u300B" : "")) + '</small></div><div class="mailbox-detail-actions">' + (linkedBounty ? growthAction("\u2694\uFE0F \u6253\u5F00\u60AC\u8D4F\u5951\u7EA6", "closeGrowthDialog('family-mailbox-dialog');selectDomainBounty(" + JSON.stringify(linkedBounty.id) + ");openBountyModal()", true) : "") + growthAction("\u21A9\uFE0F \u56DE\u4FE1", "openComposeFamilyMail(" + JSON.stringify({ threadId: active.id, bountyId: active.bountyId || "", category: active.category, subject: replySubject, inReplyTo: replyTarget?.remoteMessageId || "", dialogTitle: "\u21A9\uFE0F \u56DE\u590D\uFF1A" + active.subject }) + ")") + "</div></header>" + msgs.map((m) => {
         const st = mailStatusMeta[m.status] || { icon: "\u2709\uFE0F", label: m.status };
-        const canCreateBounty = m.direction === "inbound" && m.isNewBountyProposal && !m.adoptedForBountyId;
-        const canAdoptPrinciple = m.direction === "inbound" && m.isPrincipleProposal && !m.adoptedForPrincipleId;
+        const canCreateBounty = isMailFromConfiguredParent(m) && m.isNewBountyProposal && !m.adoptedForBountyId;
+        const canAdoptPrinciple = isMailFromConfiguredParent(m) && m.isPrincipleProposal && !m.adoptedForPrincipleId;
         return '<article class="mailbox-msg-card is-' + escapeIslandText(m.direction) + '"><div class="mailbox-msg-head"><strong>' + (m.direction === "inbound" ? "\u{1F4E9} " + escapeIslandText(m.senderName || "\u5BB6\u957F") : "\u{1F4E4} " + escapeIslandText(m.senderName || "\u6211") + " \u2192 " + escapeIslandText(m.recipientName || "\u5BB6\u957F")) + '</strong><span class="mailbox-status-pill is-' + escapeIslandText(m.status) + '">' + st.icon + " " + escapeIslandText(st.label) + '</span></div><small class="growth-muted">' + escapeIslandText((m.date || "") + (m.remoteMessageId ? " \xB7 \u90AE\u4EF6ID " + m.remoteMessageId.slice(0, 24) : "")) + '</small><p class="mailbox-msg-body">' + escapeIslandText(m.body || "\uFF08\u8BED\u97F3/\u56FE\u7247\u6765\u4FE1\uFF09") + "</p>" + (m.errorMessage ? '<p class="batch-error">' + escapeIslandText(m.errorMessage) + "</p>" : "") + ((m.media || []).length ? '<div class="mailbox-msg-media">' + m.media.map((f) => growthAction("\u{1F4CE} " + f.name, "openDomainMedia(" + JSON.stringify(f.id) + ")", true)).join("") + "</div>" : "") + '<div class="mailbox-msg-actions">' + (["queued", "failed"].includes(m.status) ? growthAction("\u7F16\u8F91\u90AE\u4EF6", "editQueuedFamilyMail(" + JSON.stringify(m.id) + ")", true) : "") + (["queued", "failed"].includes(m.status) ? growthAction("\u{1F504} \u7ECF\u4E2D\u7EE7\u53D1\u9001 / \u91CD\u8BD5", "dispatchLocalMailMessage(" + JSON.stringify(m.id) + ")") : "") + (canCreateBounty ? growthAction("\u2694\uFE0F \u6536\u5230\u60AC\u8D4F\u6765\u4FE1 \xB7 \u751F\u6210\u5951\u7EA6\u5E76\u63ED\u699C", "adoptBountyProposalFromMail(" + JSON.stringify(m.id) + ")") : "") + (canAdoptPrinciple ? growthAction("\u{1F91D} \u540C\u610F\u89C4\u8303\u7EA6\u5B9A \xB7 \u6536\u8FDB\u8003\u5BDF\u671F", "adoptPrincipleProposalFromMail(" + JSON.stringify(m.id) + ")") : "") + "</div></article>";
       }).join("") + "</div>";
     }
@@ -28045,7 +28301,7 @@ function bootPrototypeRuntime() {
   }
   function openBountySubmissionMail() {
     const b = window2.BOUNTY_STATE;
-    if (!b)
+    if (!b || b.status !== "accepted")
       return false;
     const report = bountyProjectExecutionReport(b);
     const summary = String(document.getElementById("bounty-child-summary-input")?.value ?? b.childSummary ?? "").trim();
@@ -28069,7 +28325,7 @@ function bootPrototypeRuntime() {
       ...projectMailReportLines(report),
       "",
       "\u8BF7\u7238\u7238\u5988\u5988\u5BA1\u9605\u540E\u76F4\u63A5\u56DE\u590D\u8FD9\u5C01\u90AE\u4EF6\uFF08\u8BF7\u4FDD\u7559\u4E3B\u9898\u4E2D\u7684 [YI-BOUNTY:...] \u6807\u8BC6\uFF09\uFF1A",
-      "1. \u82E5\u6838\u9A8C\u5DF2\u8FBE\u6807\uFF1A\u56DE\u590D\u9F13\u52B1\u5BC4\u8BED\uFF08\u53EF\u5199\u4E00\u884C\u201C\u5956\u52B1\uFF1Axxx\u201D\u660E\u786E\u5956\u52B1\uFF09\uFF0C\u6211\u4F1A\u628A\u60AC\u8D4F\u6807\u8BB0\u4E3A\u300C\u5DF2\u8FBE\u6807\u300D\uFF0C\u7B49\u771F\u5B9E\u6536\u5230\u5956\u52B1\u540E\u518D\u53D1\u4FE1\u786E\u8BA4\u300C\u5956\u52B1\u5DF2\u6536\u5230\u300D\u5B8C\u7ED3\u672C\u6B21\u5951\u7EA6\uFF1B",
+      "1. \u82E5\u6838\u9A8C\u5DF2\u8FBE\u6807\uFF1A\u8BF7\u5199\u660E\u201C\u5DF2\u8FBE\u6807\u201D\u6216\u201C\u6838\u9A8C\u901A\u8FC7\u201D\uFF0C\u53EF\u53E6\u5199\u4E00\u884C\u201C\u5956\u52B1\uFF1Axxx\u201D\u3002\u6211\u4F1A\u786E\u8BA4\u6838\u9A8C\u7ED3\u679C\uFF0C\u5B9E\u9645\u6536\u5230\u5956\u52B1\u540E\u518D\u56DE\u4FE1\u7B7E\u6536\uFF1B",
       "2. \u82E5\u6838\u9A8C\u672A\u8FBE\u6807\uFF1A\u5728\u56DE\u590D\u4E2D\u6CE8\u660E\u201C\u672A\u8FBE\u6807\u201D\u53CA\u539F\u56E0\uFF0C\u672C\u6B21\u60AC\u8D4F\u5C06\u76F4\u63A5\u6807\u8BB0\u4E3A\u300C\u672A\u8FBE\u6807\u300D\u7ED3\u6848\u3002"
     ];
     return openComposeFamilyMail({
@@ -28107,12 +28363,16 @@ function bootPrototypeRuntime() {
     });
   }
   function isPostSubmissionBountyReply(bounty, msg) {
-    if (!bounty || !msg || msg.direction !== "inbound" || msg.isNewBountyProposal)
+    if (!bounty || !msg || msg.direction !== "inbound" || msg.isNewBountyProposal || msg.bountyId !== bounty.id)
+      return false;
+    if (!isMailFromConfiguredParent(msg))
       return false;
     if (!bounty.submittedAt)
       return false;
-    if (bounty.submittedMailId && msg.inReplyTo && msg.inReplyTo === bounty.submittedMailId)
-      return true;
+    if (bounty.submittedMailId && msg.inReplyTo)
+      return msg.inReplyTo === bounty.submittedMailId;
+    if (bounty.submittedMailId && msg.references?.length)
+      return msg.references.includes(bounty.submittedMailId);
     const msgTs = Date.parse(msg.receivedAt || msg.createdAt || "");
     const subTs = Date.parse(bounty.submittedAt);
     return Number.isFinite(msgTs) && Number.isFinite(subTs) && msgTs >= subTs;
@@ -28215,7 +28475,7 @@ function bootPrototypeRuntime() {
   }
   function openBountyRewardReceiptMail(bountyId = "") {
     const state = getDomainState();
-    const b = (bountyId ? state.bounties.find((x) => x.id === bountyId) : null) || window2.BOUNTY_STATE;
+    const b = bountyId ? state.bounties.find((x) => x.id === bountyId) : window2.BOUNTY_STATE;
     if (!b)
       return false;
     if (b.status !== "achieved") {
@@ -28224,13 +28484,13 @@ function bootPrototypeRuntime() {
     }
     const rewardLabel = b.awardedReward || b.reward || "\u7EA6\u5B9A\u5956\u52B1";
     const existingThread = familyMailboxState().threads.find((t2) => t2.bountyId === b.id);
-    const lastInbound = (familyMailboxState().messages || []).filter((m) => m.bountyId === b.id && m.direction === "inbound").at(-1);
+    const verdict = familyMailboxState().messages.find((m) => m.bountyId === b.id && m.direction === "inbound" && (m.remoteMessageId || m.id) === b.verifiedByEmailId);
     return openComposeFamilyMail({
       dialogTitle: "\u{1F381} \u786E\u8BA4\u771F\u5B9E\u6536\u5230\u5956\u52B1 \xB7 \u53D1\u4FE1\u544A\u77E5\u7238\u7238\u5988\u5988",
       category: "bounty",
       bountyId: b.id,
       threadId: existingThread?.id || "",
-      inReplyTo: lastInbound?.remoteMessageId || "",
+      inReplyTo: verdict?.remoteMessageId || "",
       action: "reward_received",
       subject: "\u5956\u52B1\u5DF2\u6536\u5230 \xB7 \u8C22\u8C22\u7238\u7238\u5988\u5988\uFF1A" + b.title,
       body: "\u7238\u7238\u5988\u5988\u597D\uFF01\n\n\u60AC\u8D4F\u5951\u7EA6\u300A" + b.title + "\u300B\u6838\u9A8C\u8FBE\u6807\u540E\uFF0C\u6211\u5DF2\u7ECF\u771F\u5B9E\u6536\u5230\u4E86\u5956\u52B1\u300C" + rewardLabel + "\u300D\uFF0C\u975E\u5E38\u5F00\u5FC3\uFF0C\u8C22\u8C22\u7238\u7238\u5988\u5988\uFF01\n\u672C\u6B21\u60AC\u8D4F\u5951\u7EA6\u5230\u6B64\u5706\u6EE1\u5B8C\u6210\u5566\uFF01"
@@ -28337,6 +28597,8 @@ function bootPrototypeRuntime() {
         return existing;
       }
     }
+    if (!msg.isNewBountyProposal || !isMailFromConfiguredParent(msg))
+      return false;
     const parsed = parseBountyProposalFromMail(msg);
     const today = domainDate2();
     const bounty = {
@@ -28374,6 +28636,10 @@ function bootPrototypeRuntime() {
     showIslandToast("\u{1F4E9} \u5DF2\u62C6\u5F00\u7238\u7238\u5988\u5988\u7684\u60AC\u8D4F\u6765\u4FE1\uFF01\u70B9\u4E0B\u65B9\u6309\u94AE\u5373\u53EF\u63A5\u53D7\u6311\u6218\u3002");
     return bounty;
   }
+  function isMailFromConfiguredParent(message) {
+    const parent = familyMailConfig().parentEmail;
+    return message?.direction === "inbound" && (!parent || String(message.from || "").trim().toLowerCase() === parent.toLowerCase());
+  }
   function renderBountyMailPanel() {
     const modal = document.getElementById("bounty-modal-backdrop");
     if (!modal)
@@ -28383,7 +28649,7 @@ function bootPrototypeRuntime() {
       return;
     const box = familyMailboxState(), cfg = familyMailConfig();
     const proposalsBox = document.getElementById("bounty-incoming-proposals");
-    const proposals = (box.messages || []).filter((m) => m.direction === "inbound" && m.isNewBountyProposal && !m.adoptedForBountyId);
+    const proposals = (box.messages || []).filter((m) => isMailFromConfiguredParent(m) && m.isNewBountyProposal && !m.adoptedForBountyId);
     if (proposalsBox) {
       proposalsBox.hidden = !proposals.length;
       proposalsBox.innerHTML = proposals.length ? "<h3>\u{1F4E9} \u7238\u7238\u5988\u5988\u53D1\u6765\u4E86\u65B0\u7684\u60AC\u8D4F\u5951\u7EA6\uFF08" + proposals.length + " \u5C01\uFF09</h3>" + proposals.map((m) => {
@@ -29526,6 +29792,8 @@ function bootPrototypeRuntime() {
     return managementCloseDialog(id);
   };
   let portfolioSession = null, portfolioSourceSession = null, portfolioBatchPreview = null;
+  const hallPageSize = 24;
+  const hallWeekdays = new Intl.DateTimeFormat("zh-CN", { weekday: "short" });
   function portfolioData() {
     const s = window2.ACHIEVEMENT_STATE;
     if (!s.portfolio || s.portfolio.schemaVersion !== 1 || !Array.isArray(s.portfolio.items) || !s.portfolio.notes || typeof s.portfolio.notes !== "object" || Array.isArray(s.portfolio.notes))
@@ -29542,9 +29810,70 @@ function bootPrototypeRuntime() {
   function portfolioSelect(id, label, options, value) {
     return '<label class="growth-field" for="' + id + '">' + label + '<select id="' + id + '">' + Object.entries(options).map(([key, name]) => '<option value="' + key + '"' + (key === value ? " selected" : "") + ">" + escapeIslandText(name) + "</option>").join("") + "</select></label>";
   }
+  function hallMonthKey(date) {
+    return domainValidDate2(date) ? date.slice(0, 7) : "undated";
+  }
+  function hallMonthLabel(key) {
+    return key === "undated" ? "\u65E5\u671F\u5F85\u786E\u8BA4" : key.slice(0, 4) + " \u5E74 " + Number(key.slice(5)) + " \u6708";
+  }
+  function hallPageEntries(entries, page) {
+    return entries.slice(page * hallPageSize, (page + 1) * hallPageSize);
+  }
+  function renderHallTimeline(entries, renderEntry, matches = entries) {
+    const months = /* @__PURE__ */ new Map(), totals = /* @__PURE__ */ new Map();
+    for (const entry of matches) {
+      const key = hallMonthKey(entry.date);
+      totals.set(key, (totals.get(key) || 0) + 1);
+    }
+    for (const entry of entries) {
+      const month = hallMonthKey(entry.date), date = month === "undated" ? "" : entry.date;
+      if (!months.has(month))
+        months.set(month, /* @__PURE__ */ new Map());
+      const days = months.get(month);
+      if (!days.has(date))
+        days.set(date, []);
+      days.get(date).push(entry);
+    }
+    return Array.from(months, ([month, days]) => '<section class="hall-month" data-hall-month="' + month + '"><header class="hall-month-heading"><h2>' + hallMonthLabel(month) + "</h2><span>" + totals.get(month) + ' \u6761</span></header><div class="hall-days">' + Array.from(days, ([date, items]) => '<div class="hall-day" data-hall-date="' + date + '">' + (date ? '<time class="hall-date" datetime="' + date + '"><strong>' + date.slice(8) + " \u65E5</strong>" + hallWeekdays.format(/* @__PURE__ */ new Date(date + "T12:00:00")) + "</time>" : '<span class="hall-date" aria-hidden="true"><strong>\u2014</strong></span>') + '<div class="hall-day-entries">' + items.map(renderEntry).join("") + "</div></div>").join("") + "</div></section>").join("");
+  }
+  function hallImageTag(path, url, removeOnError) {
+    if (url)
+      return '<img src="' + escapeIslandText(url) + '" alt="" loading="lazy" decoding="async" onerror="' + removeOnError + '">';
+    if (path && window2.__loadIslandAttachmentUrl)
+      return '<img hidden data-hall-photo-path="' + escapeIslandText(path) + '" alt="" loading="lazy" decoding="async" onerror="' + removeOnError + '">';
+    return "";
+  }
+  function loadHallPhotos(container) {
+    if (!window2.__loadIslandAttachmentUrl)
+      return;
+    for (const image of container?.querySelectorAll("[data-hall-photo-path]") || []) {
+      const path = image.dataset.hallPhotoPath;
+      delete image.dataset.hallPhotoPath;
+      window2.__loadIslandAttachmentUrl(path).then((url) => {
+        if (!url || !image.isConnected)
+          return;
+        image.src = url;
+        image.hidden = false;
+        image.closest(".hall-compact-card")?.classList.add("has-photo");
+      }).catch(() => {
+      });
+    }
+  }
+  function hallCompactCard(entry, { category, label, icon, source, action }, className = "") {
+    const photos = entry.media.filter((item) => item?.type === "image" && item.path);
+    let url = "";
+    for (const photo of photos) {
+      url = window2.__islandAttachmentUrl?.(photo.path);
+      if (url)
+        break;
+    }
+    const sourceText = escapeIslandText(source);
+    return '<button type="button" class="hall-compact-card ' + className + (url ? " has-photo" : "") + '" data-record-key="' + escapeIslandText(entry.key) + '" data-achievement-category="' + escapeIslandText(category) + '" onclick="' + escapeIslandText(action + "(" + JSON.stringify(entry.key) + ")") + '"><span class="hall-card-cover" aria-hidden="true"><span>' + escapeIslandText(icon) + "</span>" + hallImageTag(photos[0]?.path, url, "this.closest('.hall-compact-card').classList.remove('has-photo');this.remove()") + (photos.length > 1 ? '<span class="hall-photo-count">' + photos.length + " \u5F20</span>" : "") + '</span><span class="hall-card-copy"><strong title="' + escapeIslandText(entry.title) + '">' + escapeIslandText(entry.title) + '</strong><span class="hall-card-source" title="' + sourceText + '">' + sourceText + '</span><span class="hall-card-meta"><span class="hall-card-category">' + escapeIslandText(label) + "</span>" + (entry.media.length ? '<span class="hall-card-files" aria-label="' + entry.media.length + ' \u4EFD\u9644\u4EF6"><span aria-hidden="true">\u{1F4CE}</span> ' + entry.media.length + "</span>" : "") + '</span></span><span class="hall-card-chevron" aria-hidden="true"></span></button>';
+  }
   function portfolioCard(entry) {
-    const s = portfolioSession, meta = portfolioThemes2[entry.theme], cover = entry.media.find((m) => m.type === "image" && m.path), url = cover && window2.__islandAttachmentUrl?.(cover.path);
-    return '<article class="portfolio-card" data-portfolio-key="' + escapeIslandText(entry.key) + '" data-theme="' + entry.theme + '"><div class="portfolio-card-top">' + (s.selecting ? '<label class="portfolio-check"><input type="checkbox" data-portfolio-select="' + escapeIslandText(entry.key) + '" aria-label="\u9009\u62E9' + escapeIslandText(entry.title) + '"' + (s.selected.has(entry.key) ? " checked" : "") + ' onchange="togglePortfolioSelection(' + escapeIslandText(JSON.stringify(entry.key)) + ',this.checked)">\u9009\u62E9</label>' : '<span class="portfolio-theme-label">' + meta.icon + " " + meta.label + "</span>") + '<button type="button" class="portfolio-star" aria-label="' + (entry.favorite ? "\u53D6\u6D88\u5E38\u770B" : "\u8BBE\u4E3A\u5E38\u770B") + "\uFF1A" + escapeIslandText(entry.title) + '" aria-pressed="' + entry.favorite + '" onclick="favoritePortfolioItem(' + escapeIslandText(JSON.stringify(entry.key)) + ')">' + (entry.favorite ? "\u2665" : "\u2661") + "</button></div>" + (url ? '<img class="portfolio-cover" src="' + escapeIslandText(url) + '" alt="' + escapeIslandText(cover.name) + '" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><div class="portfolio-card-symbol" aria-hidden="true" hidden>' + meta.icon + "</div>" : '<div class="portfolio-card-symbol" aria-hidden="true">' + meta.icon + "</div>") + '<div class="portfolio-card-content"><small>' + escapeIslandText(entry.date) + " \xB7 " + escapeIslandText(portfolioMoments2[entry.moment]) + "</small><h3>" + escapeIslandText(entry.title) + "</h3><p>" + escapeIslandText((entry.meaning || entry.description || "\u8FD9\u6BB5\u7ECF\u5386\uFF0C\u503C\u5F97\u4E3A\u81EA\u5DF1\u7559\u4E00\u9875\u3002").slice(0, 140)) + '</p><div class="portfolio-tags"><span>' + escapeIslandText(portfolioStatusText(entry)) + "</span>" + (entry.interest ? "<span>\u4E0E " + escapeIslandText(entry.interest) + " \u6709\u5173</span>" : "") + (entry.reflections.length ? "<span>" + entry.reflections.length + " \u6B21\u540E\u6765\u53D1\u73B0</span>" : "") + "</div>" + growthAction("\u6253\u5F00\u8FD9\u9875\u6536\u85CF", "openPortfolioItem(" + JSON.stringify(entry.key) + ")", true) + "</div></article>";
+    const s = portfolioSession, meta = portfolioThemes2[entry.theme], key = escapeIslandText(entry.key), title = escapeIslandText(entry.title);
+    const source = [portfolioStatusText(entry), entry.interest || portfolioMoments2[entry.moment]].join(" \xB7 ");
+    return '<article class="portfolio-card hall-collection-card" data-portfolio-key="' + key + '" data-theme="' + entry.theme + '">' + (s.selecting ? '<label class="portfolio-check"><input type="checkbox" data-portfolio-select="' + key + '" aria-label="\u9009\u62E9' + title + '"' + (s.selected.has(entry.key) ? " checked" : "") + ' onchange="togglePortfolioSelection(' + escapeIslandText(JSON.stringify(entry.key)) + ',this.checked)"></label>' : "") + hallCompactCard(entry, { category: entry.theme, label: meta.label, icon: meta.icon, source, action: "openPortfolioItem" }) + '<button type="button" class="portfolio-star" aria-label="' + (entry.favorite ? "\u53D6\u6D88\u5E38\u770B" : "\u8BBE\u4E3A\u5E38\u770B") + "\uFF1A" + title + '" aria-pressed="' + entry.favorite + '" onclick="favoritePortfolioItem(' + escapeIslandText(JSON.stringify(entry.key)) + ')">' + (entry.favorite ? "\u2665" : "\u2661") + "</button></article>";
   }
   renderAchieveSpecializedWorkspace = function() {
     portfolioData();
@@ -29557,28 +29886,35 @@ function bootPrototypeRuntime() {
     const s = portfolioSession;
     if (s.filter.from && s.filter.to && s.filter.from > s.filter.to)
       return [];
-    return filterPortfolio(currentPortfolioEntries(), s.filter).filter((e) => s.view !== "changes" || e.reflections.length);
+    return filterPortfolio(currentPortfolioEntries(), s.filter).filter((e) => (!s.filter.month || s.filter.month === "all" || hallMonthKey(e.date) === s.filter.month) && (s.view !== "changes" || e.reflections.length));
   }
   function portfolioResultsHtml() {
     const matches = portfolioMatches(), s = portfolioSession;
-    const pages = Math.max(1, Math.ceil(matches.length / 12));
+    const pages = Math.max(1, Math.ceil(matches.length / hallPageSize));
     s.page = Math.min(s.page, pages - 1);
-    const items = matches.slice(s.page * 12, (s.page + 1) * 12);
+    const items = hallPageEntries(matches, s.page);
     if (s.view === "interests") {
       const groups = interestFootprints(items);
       return groups.length ? '<p class="portfolio-explain">\u8FD9\u4E9B\u540D\u5B57\u7531\u4F60\u81EA\u5DF1\u586B\u5199\u3002\u559C\u6B22\u53EF\u4EE5\u53D8\u5316\uFF0C\u4E5F\u53EF\u4EE5\u505C\u4E00\u505C\u3001\u6362\u4E2A\u65B9\u5411\u3002</p>' + groups.map((g) => '<section class="portfolio-interest"><header><h2>' + escapeIslandText(g.name) + "</h2><span>" + g.items.length + ' \u9875\u81EA\u5DF1\u7684\u7ECF\u5386</span></header><div class="portfolio-grid">' + g.items.map(portfolioCard).join("") + "</div></section>").join("") : '<div class="portfolio-empty"><span>\u{1F3A8}</span><h2>\u4F60\u6700\u8FD1\u559C\u6B22\u4EC0\u4E48\uFF1F</h2><p>\u6253\u5F00\u4E00\u6761\u6536\u85CF\uFF0C\u5728\u201C\u7528\u81EA\u5DF1\u7684\u8BDD\u8BB0\u4F4F\u201D\u91CC\u586B\u4E0A\u5174\u8DA3\u540D\u5B57\uFF0C\u5C31\u80FD\u770B\u5230\u8FD9\u4EF6\u4E8B\u4E00\u8DEF\u7559\u4E0B\u7684\u8DB3\u8FF9\u3002</p>' + growthAction("\u770B\u770B\u6211\u7684\u6536\u85CF", "setPortfolioView('all')", true) + "</div>";
     }
-    return items.length ? '<div class="portfolio-grid">' + items.map(portfolioCard).join("") + "</div>" : '<div class="portfolio-empty"><span>\u{1F331}</span><h2>' + (s.view === "changes" ? "\u8FC7\u4E9B\u65F6\u5019\uFF0C\u518D\u770B\u770B\u5F53\u65F6\u7684\u81EA\u5DF1" : "\u6BCF\u4E00\u4EF6\u5C0F\u4E8B\uFF0C\u90FD\u53EF\u4EE5\u6709\u5B83\u7684\u4E00\u9875") + "</h2><p>" + (s.view === "changes" ? "\u6253\u5F00\u6536\u85CF\uFF0C\u5199\u4E0B\u201C\u540E\u6765\u7684\u53D1\u73B0\u201D\uFF0C\u8FD9\u91CC\u4F1A\u4FDD\u7559\u60F3\u6CD5\u53D8\u5316\u3002" : "\u53EF\u4EE5\u7559\u4E00\u53E5\u8BDD\u3001\u653E\u4E00\u5F20\u7167\u7247\uFF0C\u4E5F\u53EF\u4EE5\u4ECE\u5DF2\u6709\u8BB0\u5F55\u4E2D\u9009\u4E00\u4EF6\u3002\u6CA1\u6709\u7B26\u5408\u7B5B\u9009\u7684\u6536\u85CF\u65F6\uFF0C\u8BD5\u7740\u6362\u4E2A\u6761\u4EF6\u3002") + "</p>" + growthAction("\u7559\u4F4F\u4E00\u4EF6\u5C0F\u4E8B", "openRegisterAccidentalAchievementModal()", true) + growthAction("\u4ECE\u5DF2\u6709\u8BB0\u5F55\u6536\u85CF", "openPortfolioSourcePicker()", true) + "</div>";
+    return items.length ? renderHallTimeline(items, portfolioCard, matches) : '<div class="portfolio-empty"><span>\u{1F331}</span><h2>' + (s.view === "changes" ? "\u8FC7\u4E9B\u65F6\u5019\uFF0C\u518D\u770B\u770B\u5F53\u65F6\u7684\u81EA\u5DF1" : "\u6BCF\u4E00\u4EF6\u5C0F\u4E8B\uFF0C\u90FD\u53EF\u4EE5\u6709\u5B83\u7684\u4E00\u9875") + "</h2><p>" + (s.view === "changes" ? "\u6253\u5F00\u6536\u85CF\uFF0C\u5199\u4E0B\u201C\u540E\u6765\u7684\u53D1\u73B0\u201D\uFF0C\u8FD9\u91CC\u4F1A\u4FDD\u7559\u60F3\u6CD5\u53D8\u5316\u3002" : "\u53EF\u4EE5\u7559\u4E00\u53E5\u8BDD\u3001\u653E\u4E00\u5F20\u7167\u7247\uFF0C\u4E5F\u53EF\u4EE5\u4ECE\u5DF2\u6709\u8BB0\u5F55\u4E2D\u9009\u4E00\u4EF6\u3002\u6CA1\u6709\u7B26\u5408\u7B5B\u9009\u7684\u6536\u85CF\u65F6\uFF0C\u8BD5\u7740\u6362\u4E2A\u6761\u4EF6\u3002") + "</p>" + growthAction("\u7559\u4F4F\u4E00\u4EF6\u5C0F\u4E8B", "openRegisterAccidentalAchievementModal()", true) + growthAction("\u4ECE\u5DF2\u6709\u8BB0\u5F55\u6536\u85CF", "openPortfolioSourcePicker()", true) + "</div>";
   }
   function renderPortfolioResults() {
     if (!document.getElementById("portfolio-results"))
       return;
-    const s = portfolioSession, matches = portfolioMatches();
-    document.getElementById("portfolio-results").innerHTML = portfolioResultsHtml();
+    const s = portfolioSession, matches = portfolioMatches(), results = document.getElementById("portfolio-results");
+    results.innerHTML = portfolioResultsHtml();
+    loadHallPhotos(results);
     document.getElementById("portfolio-filter-error").textContent = s.filter.from && s.filter.to && s.filter.from > s.filter.to ? "\u8D77\u59CB\u65E5\u671F\u4E0D\u80FD\u665A\u4E8E\u7ED3\u675F\u65E5\u671F\u3002" : "";
     const tools = document.getElementById("portfolio-selection-tools");
     tools.innerHTML = (s.selecting ? growthAction("\u5168\u9009\u5F53\u524D\u9875", "selectPortfolioPage()", true) + growthAction("\u6E05\u7A7A\u9009\u62E9", "clearPortfolioSelection()", true) + growthAction("\u6279\u91CF\u6574\u7406", "previewPortfolioBatch()", true) + growthAction("\u{1F4EE} \u53D1\u90AE\u4EF6\u7ED9\u5BB6\u957F", "sharePortfolioSelectionByMail()") + growthAction("\u9000\u51FA\u9009\u62E9", "exitPortfolioSelection()", true) : growthAction("\u9009\u62E9\u4E0E\u6574\u7406", "enterPortfolioSelection()", true)) + '<span role="status">' + (s.selecting ? "\u5DF2\u9009 " + s.selected.size + " \u9879 \xB7 \u6700\u591A500\u9879" : "\u627E\u5230 " + matches.length + " \u9875\u6536\u85CF") + "</span>" + (portfolioData().lastBatch ? growthAction("\u64A4\u9500\u6700\u8FD1\u6574\u7406", "undoPortfolioBatch()", true) : "") + (portfolioData().lastRemoved ? growthAction("\u64A4\u9500\u79FB\u51FA\u6536\u85CF", "undoPortfolioRemoval()", true) : "");
-    document.getElementById("portfolio-page").innerHTML = growthAction("\u4E0A\u4E00\u9875", "setPortfolioPage(-1)", true) + "<span>\u7B2C " + (s.page + 1) + " / " + Math.max(1, Math.ceil(matches.length / 12)) + " \u9875</span>" + growthAction("\u4E0B\u4E00\u9875", "setPortfolioPage(1)", true);
+    const pages = Math.max(1, Math.ceil(matches.length / hallPageSize)), pager = document.getElementById("portfolio-page");
+    pager.innerHTML = pages > 1 ? growthAction("\u4E0A\u4E00\u9875", "setPortfolioPage(-1)", true) + "<span>\u7B2C " + (s.page + 1) + " / " + pages + " \u9875</span>" + growthAction("\u4E0B\u4E00\u9875", "setPortfolioPage(1)", true) : "";
+    const buttons = pager.querySelectorAll("button");
+    if (buttons.length) {
+      buttons[0].disabled = s.page === 0;
+      buttons[1].disabled = s.page === pages - 1;
+    }
   }
   const portfolioUpdateWorkspace = updateAchieveWorkspaceLiveDOM;
   updateAchieveWorkspaceLiveDOM = function() {
@@ -29631,7 +29967,7 @@ function bootPrototypeRuntime() {
   }
   function applyPortfolioFilters() {
     const s = portfolioSession;
-    s.filter = { ...s.filter, query: document.getElementById("portfolio-query").value, moment: document.getElementById("portfolio-moment").value, from: document.getElementById("portfolio-from").value, to: document.getElementById("portfolio-to").value };
+    s.filter = { ...s.filter, query: document.getElementById("portfolio-query").value, moment: document.getElementById("portfolio-moment").value, from: document.getElementById("portfolio-from").value, to: document.getElementById("portfolio-to").value, month: document.getElementById("portfolio-month")?.value || "all" };
     s.page = 0;
     s.selected.clear();
     renderPortfolioResults();
@@ -29645,9 +29981,9 @@ function bootPrototypeRuntime() {
   }
   function setPortfolioPage(delta) {
     const s = portfolioSession;
-    s.page = Math.max(0, Math.min(s.page + delta, Math.ceil(portfolioMatches().length / 12) - 1));
+    s.page = Math.max(0, Math.min(s.page + delta, Math.ceil(portfolioMatches().length / hallPageSize) - 1));
     renderPortfolioResults();
-    document.querySelector("#portfolio-results button")?.focus();
+    document.querySelector("#portfolio-results .hall-compact-card")?.focus();
   }
   function favoritePortfolioItem(key) {
     const entry = currentPortfolioEntries().find((e) => e.key === key);
@@ -29686,8 +30022,25 @@ function bootPrototypeRuntime() {
       content = '<p class="growth-story">' + escapeIslandText(snapshot.body || entry.description || "\u5F53\u65F6\u6CA1\u6709\u4FDD\u5B58\u66F4\u591A\u5185\u5BB9\u3002") + "</p>";
     return '<details class="growth-readonly-details portfolio-source-snapshot"><summary>\u6536\u85CF\u65F6\u7684\u6765\u6E90\u4E0E\u5185\u5BB9</summary>' + growthReadOnlyFields([["\u8BB0\u5F55\u540D\u79F0", snapshot.title], ["\u8BB0\u5F55\u7C7B\u578B", historyKindNames[kind]], ["\u8BB0\u5F55\u65E5\u671F", snapshot.date || entry.sourceRef?.date]]) + content + "</details>";
   }
-  function portfolioDetailHtml(entry) {
-    return '<article class="portfolio-detail"><p class="portfolio-detail-meta">' + escapeIslandText(entry.date + " \xB7 " + portfolioThemes2[entry.theme].label + " \xB7 " + portfolioMoments2[entry.moment]) + "</p><h2>" + escapeIslandText(entry.title) + '</h2><p class="portfolio-source-state">' + escapeIslandText(portfolioStatusText(entry)) + '</p><p class="portfolio-story">' + escapeIslandText(entry.description || "\u8FD9\u6B21\u7559\u4F4F\u4E86\u5F71\u50CF\u3002") + "</p>" + (entry.meaning ? '<section><h3>\u6211\u60F3\u8BB0\u4F4F</h3><p class="portfolio-story">' + escapeIslandText(entry.meaning) + "</p></section>" : "") + (entry.interest ? "<p>\u548C\u6211\u7684\u5174\u8DA3\u201C" + escapeIslandText(entry.interest) + "\u201D\u6709\u5173</p>" : "") + (entry.metrics.length ? "<details><summary>\u5F53\u65F6\u8BB0\u5F55\u7684\u6307\u6807\u4E0E\u7ED3\u679C</summary>" + entry.metrics.map((m) => "<p>" + escapeIslandText(m.name) + "\uFF1A\u76EE\u6807 " + escapeIslandText(m.target ?? m.targetValue ?? "\u672A\u8BB0\u5F55") + "\uFF1B\u5B9E\u9645 " + escapeIslandText(m.actual ?? "\u672A\u8BB0\u5F55") + "</p>").join("") + "</details>" : "") + '<div class="portfolio-detail-media">' + entry.media.map((m) => growthAction(m.name, "openDomainMedia(" + JSON.stringify(m.id) + ")", true)).join("") + '</div><div class="portfolio-detail-actions">' + growthAction("\u7528\u81EA\u5DF1\u7684\u8BDD\u8BB0\u4F4F", "openPortfolioMeaning(" + JSON.stringify(entry.key) + ")") + growthAction("\u5199\u4E0B\u540E\u6765\u7684\u53D1\u73B0", "openPortfolioReflection(" + JSON.stringify(entry.key) + ")", true) + (entry.sourceRef ? growthAction("\u67E5\u770B\u539F\u59CB\u8BB0\u5F55", "openPortfolioOriginal(" + JSON.stringify(entry.key) + ")", true) : entry.sourceRecordId ? growthAction("\u67E5\u770B\u5F53\u65F6\u7684\u6267\u884C\u8BB0\u5F55", "openDomainRecord(" + JSON.stringify(entry.sourceRecordId) + ")", true) : "") + (entry.sourceProjectId ? growthAction("\u56DE\u5230\u6E90\u9879\u76EE", "jumpFromAchieveToProjectWorkspace(" + JSON.stringify(entry.raw.projectType) + "," + JSON.stringify(entry.id) + ")", true) : "") + growthAction("\u{1F4EE} \u53D1\u90AE\u4EF6\u7ED9\u5BB6\u957F", "sharePortfolioKeysByMail(" + JSON.stringify([entry.key]) + ")", true) + (entry.kind === "collection" ? growthAction("\u79FB\u51FA\u6536\u85CF", "confirmPortfolioRemoval(" + JSON.stringify(entry.key) + ")", true) : "") + "</div>" + (entry.reflections.length ? "<section><h3>\u540E\u6765\u7684\u53D1\u73B0</h3>" + entry.reflections.map((r) => '<article class="portfolio-reflection"><small>' + escapeIslandText(r.date) + '</small><p class="portfolio-story">' + escapeIslandText(r.noticed) + "</p>" + (r.next ? "<p>\u63A5\u4E0B\u6765\u60F3\u8BD5\uFF1A" + escapeIslandText(r.next) + "</p>" : "") + growthReadOnlyMedia(r.media) + "</article>").join("") + "</section>" : "") + portfolioSourceSnapshotHtml(entry) + "</article>";
+  function portfolioDetailMedia(items) {
+    const photos = items.filter((item) => item?.id && item.type === "image" && item.path);
+    const other = items.filter((item) => item?.id && !photos.includes(item));
+    return (photos.length ? "<section><h3>\u7167\u7247 \xB7 " + photos.length + ' \u5F20</h3><div class="hall-photo-gallery">' + photos.map((photo) => {
+      const url = window2.__islandAttachmentUrl?.(photo.path), name = escapeIslandText(photo.name || "\u7167\u7247");
+      return '<button type="button" class="hall-photo-preview" aria-label="\u67E5\u770B\u539F\u56FE ' + name + '" title="' + name + '" onclick="' + escapeIslandText("openDomainMedia(" + JSON.stringify(photo.id) + ")") + '"><span>' + name + "</span>" + hallImageTag(photo.path, url, "this.remove()") + "</button>";
+    }).join("") + "</div></section>" : "") + (other.length ? "<section><h3>\u5176\u4ED6\u9644\u4EF6 \xB7 " + other.length + " \u4EFD</h3>" + growthReadOnlyMedia(other) + "</section>" : "");
+  }
+  function portfolioDetailHtml(entry, showTitle = true) {
+    const honorCategory = entry.kind === "highlight" ? "\u751F\u6D3B\u9AD8\u5149" : entry.raw.projectTypeLabel || PAVILION_META[entry.raw.projectType]?.name;
+    const meta = [domainValidDate2(entry.date) ? entry.date : "\u65E5\u671F\u5F85\u786E\u8BA4", honorCategory || portfolioThemes2[entry.theme].label].join(" \xB7 ");
+    const source = entry.raw.projectName || entry.raw.issuer || historyKindNames[entry.sourceRef?.kind];
+    const key = JSON.stringify(entry.key);
+    const canAnnotate = domainValidDate2(entry.date);
+    return '<article class="portfolio-detail">' + (showTitle ? '<p class="portfolio-detail-meta">' + escapeIslandText(meta) + "</p><h2>" + escapeIslandText(entry.title) + "</h2>" : "") + (entry.description ? '<p class="portfolio-story">' + escapeIslandText(entry.description) + "</p>" : "") + '<section><h3>\u6765\u6E90</h3><p class="hall-detail-source">' + escapeIslandText([portfolioStatusText(entry), source].filter(Boolean).join(" \xB7 ")) + "</p></section>" + (entry.metrics.length ? '<section><h3>\u9A8C\u6536\u6307\u6807</h3><dl class="hall-detail-metrics">' + entry.metrics.map((metric) => {
+      const target = metric.target ?? metric.targetValue, actual = metric.actual ?? metric.measurement;
+      const unit = metric.unit || "";
+      return "<div><dt>" + escapeIslandText(metric.name || "\u6307\u6807") + "</dt><dd>\u5B9E\u6D4B " + escapeIslandText(growthMetricValue(actual, unit)) + "\u3000\u76EE\u6807 " + escapeIslandText(growthMetricValue(target, unit)) + "</dd></div>";
+    }).join("") + "</dl></section>" : "") + portfolioDetailMedia(entry.media) + (entry.meaning ? '<section><h3>\u6211\u60F3\u8BB0\u4F4F</h3><p class="portfolio-story">' + escapeIslandText(entry.meaning) + "</p></section>" : "") + (entry.interest ? "<p>\u548C\u6211\u7684\u5174\u8DA3\u201C" + escapeIslandText(entry.interest) + "\u201D\u6709\u5173</p>" : "") + '<div class="portfolio-detail-actions">' + (entry.sourceProjectId ? growthAction("\u5B9A\u4F4D\u6E90\u9879\u76EE", "jumpFromAchieveToProjectWorkspace(" + JSON.stringify(entry.raw.projectType) + "," + JSON.stringify(entry.id) + ")", true) : "") + (canAnnotate ? growthAction("\u5BC4\u4FE1\u7ED9\u5BB6\u957F", "sharePortfolioKeysByMail(" + JSON.stringify([entry.key]) + ")", true) : "") + (entry.sourceRef ? growthAction("\u67E5\u770B\u539F\u59CB\u8BB0\u5F55", "openPortfolioOriginal(" + key + ")", true) : entry.sourceRecordId ? growthAction("\u67E5\u770B\u5F53\u65F6\u7684\u6267\u884C\u8BB0\u5F55", "openDomainRecord(" + JSON.stringify(entry.sourceRecordId) + ")", true) : "") + (canAnnotate ? growthAction("\u7528\u81EA\u5DF1\u7684\u8BDD\u8BB0\u4F4F", "openPortfolioMeaning(" + key + ")", true) + growthAction("\u5199\u4E0B\u540E\u6765\u7684\u53D1\u73B0", "openPortfolioReflection(" + key + ")", true) : "") + (entry.kind === "collection" ? growthAction("\u79FB\u51FA\u6536\u85CF", "confirmPortfolioRemoval(" + key + ")", true) : "") + "</div>" + (entry.reflections.length ? "<section><h3>\u540E\u6765\u7684\u53D1\u73B0</h3>" + entry.reflections.map((r) => '<article class="portfolio-reflection"><small>' + escapeIslandText(r.date) + '</small><p class="portfolio-story">' + escapeIslandText(r.noticed) + "</p>" + (r.next ? "<p>\u63A5\u4E0B\u6765\u60F3\u8BD5\uFF1A" + escapeIslandText(r.next) + "</p>" : "") + growthReadOnlyMedia(r.media) + "</article>").join("") + "</section>" : "") + portfolioSourceSnapshotHtml(entry) + "</article>";
   }
   renderAchievementModalBody = function(type, item) {
     const kind = type === "cultivation" ? "achievement" : "highlight";
@@ -29696,7 +30049,12 @@ function bootPrototypeRuntime() {
       const note = portfolioData().notes[kind + ":" + item.id] || {};
       entry = { key: kind + ":" + item.id, id: item.id, kind, date: domainValidDate2(item.date) ? item.date : "\u65E5\u671F\u5F85\u786E\u8BA4", title: String(item.title || "\u65E7\u8BB0\u5F55"), description: String(item.desc || item.description || ""), theme: portfolioThemes2[note.theme] ? note.theme : portfolioDefaultTheme2(item), moment: portfolioMoments2[note.moment] ? note.moment : "remember", interest: String(note.interest || ""), meaning: String(note.meaning || ""), favorite: !!note.favorite, reflections: Array.isArray(note.reflections) ? note.reflections : [], versions: note.versions || [], media: item.media || [], metrics: item.metrics || [], sourceRef: null, sourceRecordId: item.sourceRecordId || null, sourceProjectId: item.sourceProjectId || null, sourceNodeId: item.sourceNodeId || null, sourceSnapshot: null, status: "legacy", raw: item, note };
     }
-    return entry ? portfolioDetailHtml(entry) : "<p>\u8FD9\u6761\u5386\u53F2\u6536\u85CF\u6682\u65F6\u65E0\u6CD5\u8BFB\u53D6\u3002</p>";
+    if (!entry)
+      return "<p>\u8FD9\u6761\u5386\u53F2\u6536\u85CF\u6682\u65F6\u65E0\u6CD5\u8BFB\u53D6\u3002</p>";
+    document.getElementById("portfolio-detail-title").textContent = entry.title;
+    const category = kind === "highlight" ? "\u751F\u6D3B\u9AD8\u5149" : item.projectTypeLabel || PAVILION_META[item.projectType]?.name;
+    document.getElementById("portfolio-detail-caption").textContent = [entry.date, category].filter(Boolean).join(" \xB7 ");
+    return portfolioDetailHtml(entry, false);
   };
   function openPortfolioItem(key) {
     const entry = currentPortfolioEntries().find((e) => e.key === key);
@@ -29706,7 +30064,9 @@ function bootPrototypeRuntime() {
       openAchievementDetailModal(entry.kind === "achievement" ? "cultivation" : "accidental", entry.id);
       return true;
     }
-    growthDialog("portfolio-entry-dialog", "\u770B\u770B\u5F53\u65F6\u7684\u81EA\u5DF1", portfolioDetailHtml(entry)).dataset.portfolioKey = key;
+    const dialog = growthDialog("portfolio-entry-dialog", "\u770B\u770B\u5F53\u65F6\u7684\u81EA\u5DF1", portfolioDetailHtml(entry));
+    dialog.dataset.portfolioKey = key;
+    loadHallPhotos(dialog);
     return true;
   }
   function openPortfolioOriginal(key) {
@@ -29783,11 +30143,15 @@ function bootPrototypeRuntime() {
     if (!e)
       return;
     const body = document.getElementById("achievement-detail-modal-body");
-    if (document.getElementById("achievement-detail-modal")?.style.display === "flex" && window2.activeDomainAchievementId === e.id)
-      body.innerHTML = portfolioDetailHtml(e);
+    if (document.getElementById("achievement-detail-modal")?.style.display === "flex" && window2.activeDomainAchievementId === e.id) {
+      body.innerHTML = renderAchievementModalBody(e.kind === "achievement" ? "cultivation" : "accidental", e.raw);
+      loadHallPhotos(body);
+    }
     const own = document.querySelector("#portfolio-entry-dialog .growth-sheet-body");
-    if (own)
+    if (own) {
       own.innerHTML = portfolioDetailHtml(e);
+      loadHallPhotos(own);
+    }
   }
   function openPortfolioSourcePicker() {
     portfolioSourceSession = { query: "", kind: "all", page: 0, preview: null };
@@ -29859,7 +30223,7 @@ function bootPrototypeRuntime() {
     renderPortfolioResults();
   }
   function selectPortfolioPage() {
-    const s = portfolioSession, matches = portfolioMatches(), items = matches.slice(s.page * 12, (s.page + 1) * 12);
+    const s = portfolioSession, items = hallPageEntries(portfolioMatches(), s.page);
     if ((/* @__PURE__ */ new Set([...s.selected, ...items.map((e) => e.key)])).size > 500) {
       showIslandToast("\u4E00\u6B21\u6700\u591A500\u9879\uFF0C\u8BF7\u7F29\u5C0F\u7B5B\u9009\u8303\u56F4\u3002");
       return false;
@@ -30038,8 +30402,12 @@ function bootPrototypeRuntime() {
   const portfolioOpenDetail = openAchievementDetailModal;
   openAchievementDetailModal = function(...args) {
     portfolioOpenDetail(...args);
+    const modal = document.getElementById("achievement-detail-modal");
+    if (modal?.style.display !== "flex")
+      return;
+    loadHallPhotos(modal);
     installPortfolioModalKeys("achievement-detail-modal", closeAchievementDetailModal);
-    document.querySelector("#achievement-detail-modal button")?.focus();
+    modal.querySelector("button")?.focus();
   };
   const portfolioCloseDetail = closeAchievementDetailModal, portfolioCloseHighlight = closeRegisterAccidentalAchievementModal;
   closeAchievementDetailModal = function() {
@@ -30365,7 +30733,7 @@ function bootPrototypeRuntime() {
     if (typeof familyMailboxState !== "function")
       return [];
     const box = familyMailboxState();
-    return (box.messages || []).filter((m) => m && m.direction === "inbound" && m.isPrincipleProposal && !m.adoptedForPrincipleId);
+    return (box.messages || []).filter((m) => typeof isMailFromConfiguredParent === "function" && isMailFromConfiguredParent(m) && m.isPrincipleProposal && !m.adoptedForPrincipleId);
   }
   renderTreeSpecializedWorkspace = function() {
     return '<section id="principles-workspace" class="principles-workspace"><header class="principles-book-hero">  <div class="principles-book-hero-copy">    <div class="principles-book-eyebrow"><span>\u{1F4DC} \u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303</span><span class="principles-vermilion-seal">\u516B\u76EE\u5F52\u5B97 \xB7 \u5BB6\u98CE\u4F20\u627F</span></div>    <h2>\u6211\u7684\u884C\u4E3A\u89C4\u8303\u6CD5\u5178</h2>    <p>\u672C\u6A21\u5757\u4E0D\u76F4\u63A5\u51ED\u7A7A\u65B0\u5EFA\uFF0C\u53EA\u6536\u5F55\u4E24\u7C7B\u771F\u5B9E\u6765\u6E90\uFF1A<strong>\u2460 \u89C4\u5212\u6A21\u5757\u590D\u76D8/\u7ECF\u5386\u6C89\u6DC0</strong>\u3001<strong>\u2461 \u5BB6\u957F\u90AE\u4EF6\u5171\u540C\u7EA6\u5B9A</strong>\u3002\u6BCF\u6761\u89C4\u8303\u521D\u6B21\u8FDB\u5165\u5747\u4E3A<strong>\u8003\u5BDF\u671F</strong>\uFF0C\u901A\u8FC7\u5B9E\u8DF5\u9A8C\u8BC1\u540E\u65B9\u53EF\u8F6C\u5165<strong>\u6B63\u5F0F\u884C\u4E3A\u89C4\u8303\u76EE\u5F55</strong>\u3002</p>  </div>  <div class="principles-book-hero-actions">' + principleButton("\u{1F504} \u6536\u53D6\u5BB6\u957F\u89C4\u8303\u90AE\u4EF6", "syncFamilyMailboxInbox({refreshPrinciples:true})", true) + '  </div></header><div id="principles-incoming-mail"></div><div id="principles-stage-bar" class="principles-stage-bar" role="tablist" aria-label="\u884C\u4E3A\u89C4\u8303\u76EE\u5F55\u72B6\u6001"></div><div id="principles-origin-strip" class="principles-origin-strip" role="group" aria-label="\u6309\u5F62\u6210\u6765\u6E90\u7B5B\u9009"></div><nav id="daxue-eight-tabs" class="principles-eight-tabs" aria-label="\u5206\u7C7B\u7EF4\u5EA6\u5BFC\u822A"></nav><div id="principle-list"></div><div id="principle-pages" class="batch-pagination"></div><details class="principle-classic-fold" style="margin-top:16px;"><summary>\u{1F4D6} \u5982\u4F55\u83B7\u5F97\u65B0\u7684\u884C\u4E3A\u89C4\u8303\u4E0E\u5BB6\u98CE\uFF1F\uFF08\u4EC5\u4E24\u7C7B\u6765\u6E90 \xB7 \u5148\u8003\u5BDF\u540E\u8F6C\u6B63\uFF09</summary>  <p class="growth-muted">1. <strong>\u89C4\u5212\u89C6\u56FE\u6A21\u5757\u6C89\u6DC0</strong>\uFF1A\u8FDB\u5165\u4EFB\u610F\u573A\u9986\u9879\u76EE\u7684\u8111\u56FE\uFF0C\u5728 <strong>\u{1F4DD} \u8BC4\u4F30\u590D\u76D8</strong> \u5361\u7247\u4E0A\u70B9\u300C\u{1F4DC} \u6C89\u6DC0\u5230\u884C\u4E3A\u89C4\u8303\u300D\uFF08\u6216\u9879\u76EE\u7ED3\u4E1A/\u6267\u884C\u8BB0\u5F55\u8BE6\u60C5\u4E2D\u5F52\u7EB3\uFF09\u3002<br>  2. <strong>\u5BB6\u957F\u90AE\u4EF6\u7EA6\u5B9A</strong>\uFF1A\u5BB6\u957F\u901A\u8FC7\u90AE\u7BB1\u7ED9\u5B69\u5B50\u53D1\u4FE1\uFF0C\u4E3B\u9898\u4EE5 <code>\u5BB6\u98CE\uFF1A</code> \u6216 <code>\u89C4\u8303\uFF1A</code> \u5F00\u5934\uFF08\u4F8B\u5982 <code>\u5BB6\u98CE\uFF1A\u8BDA\u5B9E\u5B88\u4FE1\u3001\u7B54\u5E94\u4E86\u5C31\u505A\u5230</code>\uFF09\uFF0C\u5B69\u5B50\u6536\u53D6\u90AE\u4EF6\u8FBE\u6210\u7EA6\u5B9A\u540E\u81EA\u52A8\u8FDB\u5165\u8003\u5BDF\u671F\u3002<br>  3. <strong>\u8003\u5BDF\u671F \u2192 \u6B63\u5F0F\u76EE\u5F55</strong>\uFF1A\u5728\u8003\u5BDF\u671F\u89C4\u8303\u8BE6\u60C5\u9875\u5B89\u6392\u4FEE\u8EAB\u9601\u56DB\u6B65\u9A8C\u8BC1\u8111\u56FE\uFF08\u76EE\u6807 \u2192 \u957F\u671F\u8DF5\u884C \u2192 \u8BC4\u4F30\u8FBE\u6807 \u2192 \u590D\u76D8\uFF09\uFF0C\u5168\u90E8\u8FBE\u6807\u540E\u5373\u53EF\u8F6C\u5165\u6B63\u5F0F\u884C\u4E3A\u89C4\u8303\u76EE\u5F55\u3002</p></details><footer class="principles-footer-bar">' + principleButton("\u{1F50D} \u300A\u5927\u5B66\u300B\u4E09\u7EB2\u516B\u76EE\u4E0E\u5BB6\u98CE\u5BFC\u8BFB", "openPrincipleClassicsGuide()", true) + "</footer></section>";
@@ -30604,6 +30972,8 @@ function bootPrototypeRuntime() {
         return existing;
       }
     }
+    if (!msg.isPrincipleProposal || !isMailFromConfiguredParent(msg))
+      return false;
     const parsed = parsePrincipleProposalFromMail(msg);
     let item;
     try {
@@ -31743,7 +32113,7 @@ function bootPrototypeRuntime() {
     return result;
   };
   const simpleHallKindNames = { study: "\u{1F3EB} \u6821\u53F2\u9986", dojo: "\u{1F94B} \u6B66\u9053\u9986", cognition: "\u{1F9E0} \u601D\u8FA8\u9986", cultivation: "\u{1F3DB}\uFE0F \u4FEE\u8EAB\u9601", highlight: "\u{1F31F} \u751F\u6D3B\u9AD8\u5149" };
-  let simpleHall = { view: "achievements", query: "", category: "all", page: 0, message: "" };
+  let simpleHall = { view: "achievements", query: "", category: "all", month: "all", page: 0, message: "" };
   let manualAchievementMedia = [];
   function achievementHallCategories() {
     const cats = [];
@@ -31857,16 +32227,13 @@ function bootPrototypeRuntime() {
     }
     return list.sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.data.createdAt || b.data.updatedAt || "").localeCompare(String(a.data.createdAt || a.data.updatedAt || "")) || a.key.localeCompare(b.key));
   }
-  function simpleHallEntries() {
-    const all = allHallAchievements(), query = simpleHall.query.trim().toLocaleLowerCase();
-    return all.filter((e) => (simpleHall.category === "all" || e.category === simpleHall.category) && (!query || e.searchText.toLocaleLowerCase().includes(query)));
+  function simpleHallEntries(all = allHallAchievements()) {
+    const query = simpleHall.query.trim().toLocaleLowerCase();
+    return all.filter((e) => (simpleHall.category === "all" || e.category === simpleHall.category) && (simpleHall.month === "all" || simpleHall.month === hallMonthKey(e.date)) && (!query || e.searchText.toLocaleLowerCase().includes(query)));
   }
-  function simpleHallHeader() {
-    const all = allHallAchievements(), cats = achievementHallCategories();
-    const counts = new Map(cats.map((c) => [c.id, 0]));
-    for (const e of all)
-      counts.set(e.category, (counts.get(e.category) || 0) + 1);
-    return '<header class="portfolio-hero achievement-honor-hero"><div class="achievement-hero-copy"><small>\u{1F3C6} \u6210\u5C31\u9986 \xB7 \u8363\u8000\u6210\u957F\u6863\u6848</small><h1>\u503C\u5F97\u94ED\u8BB0\u7684\u6BCF\u4E00\u4EFD\u6210\u5C31</h1><p>\u6309\u5404\u573A\u9986\u4E0E\u300C\u751F\u6D3B\u9AD8\u5149\u300D\u5206\u7C7B\u73CD\u85CF\u771F\u6B63\u7684\u8363\u8A89\uFF1A\u65E2\u53EF\u624B\u52A8\u65B0\u589E\u8363\u8A89\u6210\u5C31\uFF0C\u4E5F\u53EF\u5728\u9879\u76EE\u76EE\u6807\u8BC4\u4F30\u8FBE\u6210\u540E\u70B9\u51FB\u300C\u{1F3C6} \u6C89\u6DC0\u5230\u6210\u5C31\u9986\u300D\u4E00\u952E\u6C89\u6DC0\uFF1B\u65E5\u5E38\u6253\u5361\u4E0D\u6DF7\u5165\u6210\u5C31\u9986\u3002</p><div class="achievement-honor-kpis"><span>\u{1F3C6} <strong>' + all.length + "</strong> \u5168\u90E8\u6210\u5C31</span>" + cats.map((c) => "<span>" + escapeIslandText(c.icon) + " <strong>" + (counts.get(c.id) || 0) + "</strong> " + escapeIslandText(c.name) + "</span>").join("") + '</div></div><div class="portfolio-hero-actions">' + growthAction("\uFF0B \u65B0\u589E\u8363\u8A89\u6210\u5C31", "openManualAchievementModal()") + '</div></header><nav class="simple-hall-tabs" aria-label="\u6210\u5C31\u9986\u5206\u533A">' + [["achievements", "\u{1F3C6} \u8363\u8A89\u6210\u5C31 (" + all.length + ")"], ["collection", "\u{1F5C2}\uFE0F \u6211\u7684\u73CD\u85CF\u5939"]].map(([key, label]) => '<button type="button" class="modal-3d-btn parchment" aria-pressed="' + (simpleHall.view === key) + `" onclick="setSimpleHallView('` + key + `')">` + label + "</button>").join("") + "</nav>";
+  function simpleHallHeader(total) {
+    const isCollection = simpleHall.view === "collection";
+    return '<header class="portfolio-hero achievement-honor-hero"><div><h1>\u6210\u5C31\u9986</h1><p>' + (isCollection ? "\u6309\u8BB0\u5F55\u65E5\u671F\u56DE\u770B\u73CD\u85CF" : "\u6309\u8FBE\u6210\u65E5\u671F\u56DE\u770B\u8363\u8A89\u4E0E\u751F\u6D3B\u9AD8\u5149") + '</p></div><div class="portfolio-hero-actions">' + (isCollection ? growthAction("\uFF0B \u65B0\u5EFA\u73CD\u85CF", "openRegisterAccidentalAchievementModal()") + growthAction("\u4ECE\u5DF2\u6709\u8BB0\u5F55\u6536\u85CF", "openPortfolioSourcePicker()", true) : growthAction("\uFF0B \u65B0\u589E\u6210\u5C31", "openManualAchievementModal()")) + '</div></header><div class="simple-hall-tabs-bar"><nav class="simple-hall-tabs" aria-label="\u6210\u5C31\u9986\u5206\u533A">' + [["achievements", '\u8363\u8A89\u6210\u5C31 <span class="simple-hall-total" aria-label="' + total + ' \u6761">' + total + "</span>"], ["collection", "\u6211\u7684\u73CD\u85CF\u5939"]].map(([key, label]) => '<button type="button" aria-pressed="' + (simpleHall.view === key) + `" onclick="setSimpleHallView('` + key + `')">` + label + "</button>").join("") + "</nav>" + (!isCollection || portfolioSession.view !== "interests" ? "<span>\u6700\u8FD1\u5728\u524D</span>" : "") + "</div>";
   }
   function openManualAchievementModal(presetCategory = "") {
     const cats = achievementHallCategories();
@@ -31940,21 +32307,7 @@ function bootPrototypeRuntime() {
     manualAchievementMedia = [];
     closeGrowthDialog("manual-achievement-dialog");
     notifyIslandStateChanged();
-    simpleHall.view = "achievements";
-    if (simpleHall.category !== "all" && simpleHall.category !== category)
-      simpleHall.category = category;
-    simpleHall.page = 0;
-    simpleHall.message = "\u{1F3C6} \u5DF2\u65B0\u589E\u6210\u5C31\uFF1A\u300A" + title + "\u300B\uFF08" + catMeta.name + "\uFF09";
-    if (currentWsPavilion !== "achieve") {
-      saveGrowthJournalDraft();
-      enterSecondaryWorkspace("achieve", "specialized");
-    } else
-      updateAchieveWorkspaceLiveDOM();
-    requestAnimationFrame2(() => {
-      const row = [...document.querySelectorAll(".achievement-trophy-card")].find((e) => e.dataset.recordKey === recordKey);
-      row?.classList.add("is-new");
-      row?.scrollIntoView({ block: "nearest" });
-    });
+    revealHallAchievement(recordKey, "\u5DF2\u65B0\u589E\u6210\u5C31\u300A" + title + "\u300B");
     showIslandToast("\u{1F3C6} \u5DF2\u5C06\u300A" + title + "\u300B\u5B58\u5165\u6210\u5C31\u9986\u300C" + catMeta.name + "\u300D\u5206\u7C7B\uFF01");
     return created;
   }
@@ -31962,16 +32315,24 @@ function bootPrototypeRuntime() {
   renderAchieveSpecializedWorkspace = function() {
     if (!portfolioSession)
       simpleHallLegacyRender();
+    const all = allHallAchievements();
     if (simpleHall.view === "collection") {
       const legacy = simpleHallLegacyRender();
       const template = document.createElement("template");
       template.innerHTML = legacy;
       const hall = template.content.querySelector("#portfolio-hall");
       const hero = hall.querySelector(".portfolio-hero");
-      const tabs = document.createElement("template");
-      tabs.innerHTML = simpleHallHeader();
-      hero.before(tabs.content.querySelector(".simple-hall-tabs"));
+      const header = document.createElement("template");
+      header.innerHTML = simpleHallHeader(all.length);
+      hero.replaceWith(header.content);
       hall.classList.add("simple-achievement-hall");
+      const search = hall.querySelector(".portfolio-search"), monthOptions = [...new Set(currentPortfolioEntries().map((e) => hallMonthKey(e.date)))];
+      if (!monthOptions.includes(portfolioSession.filter.month))
+        portfolioSession.filter.month = "all";
+      const month = document.createElement("label");
+      month.className = "growth-field hall-collection-month";
+      month.innerHTML = '<span class="hall-visually-hidden">\u7B5B\u9009\u6708\u4EFD</span><select id="portfolio-month" aria-label="\u7B5B\u9009\u6708\u4EFD" onchange="applyPortfolioFilters()"><option value="all">\u5168\u90E8\u65F6\u95F4</option>' + monthOptions.map((m) => '<option value="' + m + '"' + (m === portfolioSession.filter.month ? " selected" : "") + ">" + hallMonthLabel(m) + "</option>").join("") + "</select>";
+      search.insertBefore(month, search.querySelector(".portfolio-favorite-filter"));
       const more = document.createElement("details");
       more.className = "simple-hall-optional";
       more.innerHTML = "<summary>\u7B5B\u9009\u4E0E\u6574\u7406\uFF08\u53EF\u9009\uFF09</summary>";
@@ -31983,27 +32344,34 @@ function bootPrototypeRuntime() {
       hall.querySelector("#portfolio-results").before(more);
       return template.innerHTML;
     }
-    const all = allHallAchievements(), cats = achievementHallCategories();
-    const counts = new Map(cats.map((c) => [c.id, 0]));
-    for (const e of all)
-      counts.set(e.category, (counts.get(e.category) || 0) + 1);
-    return '<section class="portfolio-hall simple-achievement-hall" id="portfolio-hall">' + simpleHallHeader() + '<div class="achievement-filter-chips" role="group" aria-label="\u6309\u573A\u9986\u4E0E\u751F\u6D3B\u9AD8\u5149\u5206\u7C7B"><button type="button" class="achievement-filter-chip" aria-pressed="' + (simpleHall.category === "all") + `" onclick="setSimpleHallCategory('all')">\u{1F3C6} \u5168\u90E8\u6210\u5C31 (` + all.length + ")</button>" + cats.map((c) => '<button type="button" class="achievement-filter-chip" aria-pressed="' + (simpleHall.category === c.id) + '" onclick="setSimpleHallCategory(' + escapeIslandText(JSON.stringify(c.id)) + ')">' + escapeIslandText(c.label) + " (" + (counts.get(c.id) || 0) + ")</button>").join("") + '</div><div class="simple-hall-search is-single"><label>\u641C\u7D22\u8363\u8A89\u6210\u5C31<input id="simple-hall-query" type="search" value="' + escapeIslandText(simpleHall.query) + '" placeholder="\u8F93\u5165\u6210\u5C31\u540D\u79F0\u3001\u6765\u6E90\u9879\u76EE\u3001\u5B9E\u6D4B\u6307\u6807\u6216\u65E5\u671F" oninput="filterSimpleHall()"></label></div><p id="simple-hall-message" role="status"></p><div class="simple-hall-summary"><span id="simple-hall-count"></span><button type="button" class="modal-3d-btn parchment" id="simple-hall-reset" onclick="resetSimpleHallFilters()">\u6E05\u7A7A\u7B5B\u9009</button></div><div id="simple-hall-results" class="achievement-trophy-grid"></div><div id="simple-hall-pagination" class="batch-pagination"></div><details class="simple-hall-optional"><summary>\u9700\u8981\u7FFB\u770B\u5168\u90E8\u65E5\u5E38\u6253\u5361\u4E0E\u5386\u53F2\u8BB0\u5F55\uFF1F</summary><p class="growth-muted">\u65E5\u5E38\u7EC3\u4E60\u6253\u5361\u3001\u968F\u8BB0\u548C\u5C1D\u8BD5\u8BB0\u5F55\u4FDD\u5B58\u5728\u5386\u53F2\u8BB0\u5F55\u4E0E\u5404\u9879\u76EE\u8111\u56FE\u4E2D\uFF0C\u9700\u8981\u53D1\u7ED9\u5BB6\u957F\u65F6\u53EF\u4EE5\u4ECE\u8FD9\u91CC\u6311\u9009\u3002</p>' + growthAction("\u{1F4EE} \u6253\u5F00\u5168\u90E8\u5386\u53F2\u8BB0\u5F55\u5E76\u5BC4\u4FE1\u7ED9\u5BB6\u957F", "openGrowthHistory()", true) + "</details></section>";
+    const cats = achievementHallCategories();
+    const months = [...new Set(all.map((e) => hallMonthKey(e.date)))];
+    if (!months.includes(simpleHall.month))
+      simpleHall.month = "all";
+    if (!cats.some((c) => c.id === simpleHall.category))
+      simpleHall.category = "all";
+    return '<section class="portfolio-hall simple-achievement-hall" id="portfolio-hall">' + simpleHallHeader(all.length) + '<div class="simple-hall-filters" role="group" aria-label="\u7B5B\u9009\u8363\u8A89\u6210\u5C31"><input id="simple-hall-query" type="search" aria-label="\u641C\u7D22\u6210\u5C31" value="' + escapeIslandText(simpleHall.query) + '" placeholder="\u641C\u7D22\u540D\u79F0\u3001\u9879\u76EE\u6216\u5173\u952E\u8BCD" oninput="filterSimpleHall()">' + hallFilterSelect("simple-hall-category", "\u7B5B\u9009\u5206\u7C7B", [["all", "\u5168\u90E8\u5206\u7C7B"], ...cats.map((c) => [c.id, c.label])], simpleHall.category) + hallFilterSelect("simple-hall-month", "\u7B5B\u9009\u6708\u4EFD", [["all", "\u5168\u90E8\u65F6\u95F4"], ...months.map((m) => [m, hallMonthLabel(m)])], simpleHall.month) + '<button type="button" id="simple-hall-reset" onclick="resetSimpleHallFilters()" hidden>\u6E05\u7A7A\u7B5B\u9009</button></div><p id="simple-hall-message" role="status"></p><span id="simple-hall-count" class="hall-visually-hidden" role="status"></span><div id="simple-hall-results"></div><div id="simple-hall-pagination" class="batch-pagination"></div><details class="simple-hall-optional"><summary>\u9700\u8981\u7FFB\u770B\u5168\u90E8\u65E5\u5E38\u6253\u5361\u4E0E\u5386\u53F2\u8BB0\u5F55\uFF1F</summary><p class="growth-muted">\u65E5\u5E38\u7EC3\u4E60\u6253\u5361\u3001\u968F\u8BB0\u548C\u5C1D\u8BD5\u8BB0\u5F55\u4FDD\u5B58\u5728\u5386\u53F2\u8BB0\u5F55\u4E0E\u5404\u9879\u76EE\u8111\u56FE\u4E2D\uFF0C\u9700\u8981\u53D1\u7ED9\u5BB6\u957F\u65F6\u53EF\u4EE5\u4ECE\u8FD9\u91CC\u6311\u9009\u3002</p>' + growthAction("\u{1F4EE} \u6253\u5F00\u5168\u90E8\u5386\u53F2\u8BB0\u5F55\u5E76\u5BC4\u4FE1\u7ED9\u5BB6\u957F", "openGrowthHistory()", true) + "</details></section>";
   };
-  function renderAchievementTrophyCard(e) {
-    const cats = achievementHallCategories(), catMeta = cats.find((c) => c.id === e.category) || { icon: "\u{1F3C6}", name: e.data.projectTypeLabel || "\u8363\u8A89\u6210\u5C31", label: "\u{1F3C6} \u8363\u8A89\u6210\u5C31" };
-    const cover = e.media.find((m) => m.type === "image" && m.path), url = cover && window2.__islandAttachmentUrl?.(cover.path);
-    const metricsHtml = e.metrics.length ? '<div class="achievement-metrics-strip">' + e.metrics.map((m) => '<span class="achievement-metric-pill">\u2705 ' + escapeIslandText((m.name || "\u6307\u6807") + "\uFF1A" + (m.actual ?? "\u5DF2\u8FBE\u6807") + (m.target || m.targetValue ? " / \u76EE\u6807 " + (m.target || m.targetValue) : "")) + "</span>").join("") + "</div>" : "";
-    return '<article class="achievement-trophy-card is-' + (e.category === "highlight" ? "highlight" : "goal_achieved") + '" data-record-key="' + escapeIslandText(e.key) + '" data-achievement-category="' + escapeIslandText(e.category) + '"><div class="achievement-card-top"><span class="achievement-cat-badge">' + escapeIslandText(catMeta.label) + "</span>" + (e.originTag !== catMeta.label ? '<span class="achievement-pav-badge">' + escapeIslandText(e.originTag) + "</span>" : "") + '<small class="achievement-date">' + escapeIslandText(e.date || "\u65E5\u671F\u5F85\u786E\u8BA4") + "</small></div>" + (url ? '<div class="achievement-card-media"><img src="' + escapeIslandText(url) + '" alt="' + escapeIslandText(cover.name || e.title) + '" loading="lazy"></div>' : '<div class="achievement-card-crest" aria-hidden="true"><span>' + escapeIslandText(catMeta.icon) + "</span></div>") + '<div class="achievement-card-body"><h2>' + escapeIslandText(e.title) + "</h2>" + (e.projectName ? '<p class="achievement-origin-line">\u6765\u6E90\uFF1A' + escapeIslandText(e.projectName) + "</p>" : "") + metricsHtml + '<p class="achievement-desc">' + escapeIslandText(e.body.slice(0, 160) || "\u4E00\u4EFD\u503C\u5F97\u73CD\u85CF\u7684\u8363\u8A89\u6210\u5C31\uFF01") + "</p>" + (e.media.length ? '<span class="simple-hall-media">\u{1F4CE} ' + e.media.length + " \u4EFD\u539F\u4EF6\u7269\u8BC1</span>" : "") + '</div><div class="achievement-card-actions">' + growthAction("\u{1F50D} \u67E5\u770B\u8363\u8A89\u8BE6\u60C5", "openSimpleHallRecord(" + JSON.stringify(e.key) + ")", true) + (e.sourceProjectId ? growthAction("\u{1F9ED} \u5B9A\u4F4D\u6E90\u9879\u76EE", "jumpFromAchieveToProjectWorkspace(" + JSON.stringify(e.pavilionId) + "," + JSON.stringify(e.id) + ")", true) : "") + growthAction("\u{1F4EE} \u5BC4\u4FE1\u5206\u4EAB", "sharePortfolioKeysByMail(" + JSON.stringify([e.key]) + ")", true) + "</div></article>";
+  function hallFilterSelect(id, label, options, value) {
+    return '<select id="' + id + '" aria-label="' + label + '" onchange="filterSimpleHall()">' + options.map(([key, name]) => '<option value="' + escapeIslandText(key) + '"' + (key === value ? " selected" : "") + ">" + escapeIslandText(name) + "</option>").join("") + "</select>";
+  }
+  function renderAchievementTrophyCard(entry, categories) {
+    const category = categories.get(entry.category) || { icon: "\u{1F3C6}", name: entry.data.projectTypeLabel || "\u8363\u8A89\u6210\u5C31" };
+    const origin = entry.originTag.replace(/^\S+\s+/u, "");
+    const source = [...new Set([origin, entry.projectName].filter(Boolean))].join(" \xB7 ");
+    return hallCompactCard(entry, { category: entry.category, label: category.name, icon: category.icon, source, action: "openSimpleHallRecord" }, "achievement-trophy-card");
   }
   function renderSimpleHallRecords() {
     const results = document.getElementById("simple-hall-results");
     if (!results)
       return;
-    const matches = simpleHallEntries(), pages = Math.max(1, Math.ceil(matches.length / 12));
+    const matches = simpleHallEntries(), pages = Math.max(1, Math.ceil(matches.length / hallPageSize));
     simpleHall.page = Math.max(0, Math.min(simpleHall.page, pages - 1));
-    const hasFilter = Boolean(simpleHall.query || simpleHall.category !== "all");
-    results.innerHTML = matches.slice(simpleHall.page * 12, (simpleHall.page + 1) * 12).map(renderAchievementTrophyCard).join("") || '<div class="portfolio-empty achievement-empty-state"><span>\u{1F3C6}</span><h2>' + (hasFilter ? "\u8FD9\u4E2A\u5206\u7C7B\u4E0B\u8FD8\u6CA1\u6709\u6210\u5C31" : "\u6210\u5C31\u9986\u865A\u4F4D\u4EE5\u5F85") + "</h2><p>" + (hasFilter ? "\u53EF\u4EE5\u5207\u6362\u5176\u4ED6\u573A\u9986\u5206\u7C7B\uFF0C\u6216\u8005\u76F4\u63A5\u624B\u52A8\u65B0\u589E\u4E00\u6761\u8363\u8A89\u6210\u5C31\u3002" : "\u65E5\u5E38\u6253\u5361\u4E0D\u4F1A\u6DF7\u5165\u6210\u5C31\u9986\u3002\u4F60\u53EF\u4EE5\u5728\u8FD9\u91CC\u624B\u52A8\u65B0\u589E\u8363\u8A89\u6210\u5C31\uFF1B\u5F53\u67D0\u4E2A\u9879\u76EE\u7684\u300C\u{1F3C1} \u76EE\u6807\u8BC4\u4F30\u300D\u8FBE\u6210\u540E\uFF0C\u4E5F\u53EF\u4EE5\u70B9\u51FB\u8BC4\u4F30\u5361\u7247\u4E0A\u7684\u300C\u{1F3C6} \u6C89\u6DC0\u5230\u6210\u5C31\u9986\u300D\u6309\u94AE\u628A\u5B83\u6536\u5165\u5BF9\u5E94\u573A\u9986\u5206\u7C7B\uFF01") + '</p><div class="achievement-empty-actions">' + growthAction("\uFF0B \u65B0\u589E\u8363\u8A89\u6210\u5C31", "openManualAchievementModal()") + (hasFilter ? growthAction("\u67E5\u770B\u5168\u90E8\u6210\u5C31", "resetSimpleHallFilters()", true) : "") + "</div></div>";
-    document.getElementById("simple-hall-count").textContent = "\u5171 " + matches.length + " \u9879\u8363\u8A89\u6210\u5C31 \xB7 \u6309\u8FBE\u6210\u65E5\u671F\u4ECE\u65B0\u5230\u65E7";
+    const hasFilter = Boolean(simpleHall.query.trim() || simpleHall.category !== "all" || simpleHall.month !== "all");
+    const categories = new Map(achievementHallCategories().map((c) => [c.id, c]));
+    results.innerHTML = renderHallTimeline(hallPageEntries(matches, simpleHall.page), (entry) => renderAchievementTrophyCard(entry, categories), matches) || '<div class="portfolio-empty achievement-empty-state"><h2>' + (hasFilter ? "\u6CA1\u6709\u7B26\u5408\u6761\u4EF6\u7684\u6210\u5C31" : "\u8FD8\u6CA1\u6709\u8363\u8A89\u6210\u5C31") + "</h2><p>" + (hasFilter ? "\u53EF\u4EE5\u6362\u4E00\u4E2A\u5173\u952E\u8BCD\u3001\u5206\u7C7B\u6216\u6708\u4EFD\u3002" : "\u53EF\u4EE5\u624B\u52A8\u65B0\u589E\u6210\u5C31\uFF0C\u6216\u5728\u9879\u76EE\u76EE\u6807\u8BC4\u4F30\u8FBE\u6210\u540E\u5C06\u5B83\u6536\u5165\u6210\u5C31\u9986\u3002") + "</p></div>";
+    loadHallPhotos(results);
+    document.getElementById("simple-hall-count").textContent = "\u5171 " + matches.length + " \u9879\u8363\u8A89\u6210\u5C31";
     document.getElementById("simple-hall-message").textContent = simpleHall.message;
     document.getElementById("simple-hall-reset").hidden = !hasFilter;
     document.getElementById("simple-hall-pagination").innerHTML = pages > 1 ? growthAction("\u4E0A\u4E00\u9875", "pageSimpleHall(-1)", true) + "<span>\u7B2C " + (simpleHall.page + 1) + " / " + pages + " \u9875</span>" + growthAction("\u4E0B\u4E00\u9875", "pageSimpleHall(1)", true) : "";
@@ -32028,7 +32396,9 @@ function bootPrototypeRuntime() {
     return setSimpleHallCategory(kind);
   }
   function filterSimpleHall() {
-    simpleHall.query = document.getElementById("simple-hall-query")?.value || "";
+    simpleHall.query = document.getElementById("simple-hall-query").value;
+    simpleHall.category = document.getElementById("simple-hall-category").value;
+    simpleHall.month = document.getElementById("simple-hall-month").value;
     simpleHall.page = 0;
     simpleHall.message = "";
     renderSimpleHallRecords();
@@ -32036,8 +32406,11 @@ function bootPrototypeRuntime() {
   function resetSimpleHallFilters() {
     simpleHall.query = "";
     simpleHall.category = "all";
+    simpleHall.month = "all";
     simpleHall.page = 0;
+    simpleHall.message = "";
     updateAchieveWorkspaceLiveDOM();
+    document.getElementById("simple-hall-query")?.focus();
   }
   function pageSimpleHall(delta) {
     simpleHall.page += delta;
@@ -32062,7 +32435,7 @@ function bootPrototypeRuntime() {
     return openManagedHistoryItem(key);
   }
   function resetSimpleHall() {
-    simpleHall = { view: "achievements", query: "", category: "all", page: 0, message: "" };
+    simpleHall = { view: "achievements", query: "", category: "all", month: "all", page: 0, message: "" };
     if (portfolioSession) {
       portfolioSession.view = "all";
       portfolioSession.filter = { query: "", theme: "all", moment: "all", favorite: false, from: "", to: "" };
@@ -32086,38 +32459,40 @@ function bootPrototypeRuntime() {
       return;
     const action = document.getElementById("ws-top-action-btn");
     if (action) {
-      action.title = "\u624B\u52A8\u65B0\u589E\u4E00\u6761\u8363\u8A89\u6210\u5C31";
+      const collection = simpleHall.view === "collection";
+      action.title = collection ? "\u65B0\u5EFA\u4E00\u6761\u73CD\u85CF" : "\u624B\u52A8\u65B0\u589E\u4E00\u6761\u8363\u8A89\u6210\u5C31";
       action.removeAttribute("onclick");
-      action.onclick = () => openManualAchievementModal();
+      action.onclick = collection ? () => openRegisterAccidentalAchievementModal() : () => openManualAchievementModal();
       const label = action.querySelector(".a-my-island-graph-tool-label");
       if (label)
-        label.textContent = "\u65B0\u589E\u6210\u5C31";
+        label.textContent = collection ? "\u65B0\u5EFA\u73CD\u85CF" : "\u65B0\u589E\u6210\u5C31";
     }
     const crumb = document.getElementById("ws-crumb-view-leaf");
     if (crumb)
       crumb.textContent = simpleHall.view === "achievements" ? "\u8363\u8A89\u6210\u5C31\u9986" : "\u6211\u7684\u73CD\u85CF\u5939";
   };
+  function revealHallAchievement(key, message) {
+    if (currentWsPavilion !== "achieve")
+      enterSecondaryWorkspace("achieve", "specialized");
+    resetSimpleHall();
+    const index = simpleHallEntries().findIndex((e) => e.key === key);
+    if (index >= 0)
+      simpleHall.page = Math.floor(index / hallPageSize);
+    simpleHall.message = message;
+    updateAchieveWorkspaceLiveDOM();
+    requestAnimationFrame2(() => {
+      const row = [...document.querySelectorAll(".achievement-trophy-card")].find((e) => e.dataset.recordKey === key);
+      row?.classList.add("is-new");
+      row?.scrollIntoView({ block: "nearest" });
+    });
+  }
   const simpleHallSubmit = submitRegisterAccidentalAchievement;
   submitRegisterAccidentalAchievement = function(...args) {
     const item = simpleHallSubmit(...args);
     if (item) {
       item.createdAt = item.createdAt || (/* @__PURE__ */ new Date()).toISOString();
       notifyIslandStateChanged();
-      resetSimpleHall();
-      simpleHall.message = "\u{1F31F} \u5DF2\u6536\u5165\u751F\u6D3B\u9AD8\u5149\uFF1A" + item.title;
-      const entries = simpleHallEntries(), index = entries.findIndex((e) => e.key === "highlight:" + item.id);
-      if (index >= 0)
-        simpleHall.page = Math.floor(index / 12);
-      if (currentWsPavilion !== "achieve") {
-        saveGrowthJournalDraft();
-        simpleHallEnter("achieve", "specialized");
-      } else
-        updateAchieveWorkspaceLiveDOM();
-      requestAnimationFrame2(() => {
-        const row = [...document.querySelectorAll(".achievement-trophy-card")].find((e) => e.dataset.recordKey === "highlight:" + item.id);
-        row?.classList.add("is-new");
-        row?.scrollIntoView({ block: "nearest" });
-      });
+      revealHallAchievement("highlight:" + item.id, "\u5DF2\u6536\u5165\u751F\u6D3B\u9AD8\u5149\u300A" + item.title + "\u300B");
     }
     return item;
   };
@@ -34289,18 +34664,20 @@ function bootPrototypeRuntime() {
     window2.mailExecutionRecordLines = mailExecutionRecordLines;
   if (typeof mailReportMedia === "function")
     window2.mailReportMedia = mailReportMedia;
-  if (typeof normalizeMailCategory === "function")
-    window2.normalizeMailCategory = normalizeMailCategory;
+  if (typeof normalizeMailCategory2 === "function")
+    window2.normalizeMailCategory = normalizeMailCategory2;
   if (typeof stripQuotedEmailReply === "function")
     window2.stripQuotedEmailReply = stripQuotedEmailReply;
-  if (typeof normalizeMailbox === "function")
-    window2.normalizeMailbox = normalizeMailbox;
-  if (typeof extractMailTags === "function")
-    window2.extractMailTags = extractMailTags;
+  if (typeof normalizeMailbox2 === "function")
+    window2.normalizeMailbox = normalizeMailbox2;
+  if (typeof extractMailTags2 === "function")
+    window2.extractMailTags = extractMailTags2;
   if (typeof buildTaggedMailSubject === "function")
     window2.buildTaggedMailSubject = buildTaggedMailSubject;
-  if (typeof ensureMailboxOnState === "function")
-    window2.ensureMailboxOnState = ensureMailboxOnState;
+  if (typeof ensureMailboxOnState2 === "function")
+    window2.ensureMailboxOnState = ensureMailboxOnState2;
+  if (typeof recoverInterruptedMail2 === "function")
+    window2.recoverInterruptedMail = recoverInterruptedMail2;
   if (typeof mailDraftContent === "function")
     window2.mailDraftContent = mailDraftContent;
   if (typeof reviseQueuedMailMessage === "function")
@@ -34903,6 +35280,8 @@ function bootPrototypeRuntime() {
     window2.openGrowthProjectEnd = openGrowthProjectEnd;
   if (typeof setGrowthProjectStatus === "function")
     window2.setGrowthProjectStatus = setGrowthProjectStatus;
+  if (typeof flushFamilyMailBeforeClose === "function")
+    window2.flushFamilyMailBeforeClose = flushFamilyMailBeforeClose;
   if (typeof familyMailRelayBridge === "function")
     window2.familyMailRelayBridge = familyMailRelayBridge;
   if (typeof familyMailConfig === "function")
@@ -34929,8 +35308,12 @@ function bootPrototypeRuntime() {
     window2.buildRelayAttachmentPayloads = buildRelayAttachmentPayloads;
   if (typeof dispatchLocalMailMessage === "function")
     window2.dispatchLocalMailMessage = dispatchLocalMailMessage;
+  if (typeof deliverFamilyMail === "function")
+    window2.deliverFamilyMail = deliverFamilyMail;
   if (typeof syncFamilyMailboxInbox === "function")
     window2.syncFamilyMailboxInbox = syncFamilyMailboxInbox;
+  if (typeof fetchFamilyMailboxInbox === "function")
+    window2.fetchFamilyMailboxInbox = fetchFamilyMailboxInbox;
   if (typeof refreshOpenMailViews === "function")
     window2.refreshOpenMailViews = refreshOpenMailViews;
   if (typeof renderFamilyMailDraftMedia === "function")
@@ -34997,6 +35380,8 @@ function bootPrototypeRuntime() {
     window2.adoptParentReplyForBounty = adoptParentReplyForBounty;
   if (typeof adoptBountyProposalFromMail === "function")
     window2.adoptBountyProposalFromMail = adoptBountyProposalFromMail;
+  if (typeof isMailFromConfiguredParent === "function")
+    window2.isMailFromConfiguredParent = isMailFromConfiguredParent;
   if (typeof renderBountyMailPanel === "function")
     window2.renderBountyMailPanel = renderBountyMailPanel;
   if (typeof openShareItemByMail === "function")
@@ -35115,6 +35500,20 @@ function bootPrototypeRuntime() {
     window2.portfolioStatusText = portfolioStatusText;
   if (typeof portfolioSelect === "function")
     window2.portfolioSelect = portfolioSelect;
+  if (typeof hallMonthKey === "function")
+    window2.hallMonthKey = hallMonthKey;
+  if (typeof hallMonthLabel === "function")
+    window2.hallMonthLabel = hallMonthLabel;
+  if (typeof hallPageEntries === "function")
+    window2.hallPageEntries = hallPageEntries;
+  if (typeof renderHallTimeline === "function")
+    window2.renderHallTimeline = renderHallTimeline;
+  if (typeof hallImageTag === "function")
+    window2.hallImageTag = hallImageTag;
+  if (typeof loadHallPhotos === "function")
+    window2.loadHallPhotos = loadHallPhotos;
+  if (typeof hallCompactCard === "function")
+    window2.hallCompactCard = hallCompactCard;
   if (typeof portfolioCard === "function")
     window2.portfolioCard = portfolioCard;
   if (typeof portfolioMatches === "function")
@@ -35141,6 +35540,8 @@ function bootPrototypeRuntime() {
     window2.portfolioJournalSnapshot = portfolioJournalSnapshot;
   if (typeof portfolioSourceSnapshotHtml === "function")
     window2.portfolioSourceSnapshotHtml = portfolioSourceSnapshotHtml;
+  if (typeof portfolioDetailMedia === "function")
+    window2.portfolioDetailMedia = portfolioDetailMedia;
   if (typeof portfolioDetailHtml === "function")
     window2.portfolioDetailHtml = portfolioDetailHtml;
   if (typeof openPortfolioItem === "function")
@@ -35409,6 +35810,8 @@ function bootPrototypeRuntime() {
     window2.renderManualAchievementMediaList = renderManualAchievementMediaList;
   if (typeof submitManualAchievement === "function")
     window2.submitManualAchievement = submitManualAchievement;
+  if (typeof hallFilterSelect === "function")
+    window2.hallFilterSelect = hallFilterSelect;
   if (typeof renderAchievementTrophyCard === "function")
     window2.renderAchievementTrophyCard = renderAchievementTrophyCard;
   if (typeof renderSimpleHallRecords === "function")
@@ -35429,6 +35832,8 @@ function bootPrototypeRuntime() {
     window2.openSimpleHallRecord = openSimpleHallRecord;
   if (typeof resetSimpleHall === "function")
     window2.resetSimpleHall = resetSimpleHall;
+  if (typeof revealHallAchievement === "function")
+    window2.revealHallAchievement = revealHallAchievement;
   if (typeof independentFocusDraft === "function")
     window2.independentFocusDraft = independentFocusDraft;
   if (typeof independentFocusElapsed === "function")
@@ -35937,6 +36342,7 @@ var YouthIslandView = class extends import_obsidian3.ItemView {
     }
     try {
       await window.flushMediaBeforeClose?.();
+      await window.flushFamilyMailBeforeClose?.();
       window.checkpointIndependentFocus?.();
       window.saveExecutionDraft?.();
       await this.plugin.vaultStorage.syncRuntimeToVault();
@@ -35958,74 +36364,6 @@ var YouthIslandView = class extends import_obsidian3.ItemView {
 
 // src/settings/YouthIslandSettingTab.ts
 var import_obsidian4 = require("obsidian");
-
-// src/core/mail.mjs
-function buildParentMailFormatGuide(cfg = {}) {
-  const childName = String(cfg?.childName || "\u5C0F\u5C9B\u6C11").trim() || "\u5C0F\u5C9B\u6C11";
-  const parentName = String(cfg?.parentName || "\u7238\u7238\u5988\u5988").trim() || "\u7238\u7238\u5988\u5988";
-  const childEmail = String(cfg?.childEmail || "\uFF08\u5B69\u5B50\u90AE\u7BB1\uFF09").trim() || "\uFF08\u5B69\u5B50\u90AE\u7BB1\uFF09";
-  const parentEmail = String(cfg?.parentEmail || "\uFF08\u5BB6\u957F\u90AE\u7BB1\uFF09").trim() || "\uFF08\u5BB6\u957F\u90AE\u7BB1\uFF09";
-  const subject = "\u{1F4D8} \u7EC8\u8EAB\u5C9B\u6C11 \xB7 \u5BB6\u957F\u90AE\u4EF6\u4EA4\u4E92\u683C\u5F0F\u624B\u518C\uFF08\u5EFA\u8BAE\u661F\u6807\u6536\u85CF\uFF09";
-  const body = [
-    `${parentName}\u60A8\u597D\uFF01`,
-    "",
-    `\u8FD9\u662F\u4E00\u4EFD\u300A\u7EC8\u8EAB\u5C9B\u6C11\u300B\u4EB2\u5B50\u90AE\u4EF6\u4EA4\u4E92\u683C\u5F0F\u624B\u518C\uFF0C\u5EFA\u8BAE\u60A8\u5728\u90AE\u7BB1\u4E2D\u661F\u6807\u7F6E\u9876\u3002\u5E73\u65F6\u53EA\u9700\u7528\u60A8\u7684\u7ED1\u5B9A\u90AE\u7BB1\uFF08${parentEmail}\uFF09\u7ED9${childName}\u7684\u90AE\u7BB1\uFF08${childEmail}\uFF09\u53D1\u4FE1\u6216\u76F4\u63A5\u56DE\u590D\uFF0C\u7CFB\u7EDF\u5C31\u4F1A\u81EA\u52A8\u8BC6\u522B\u5E76\u8FDB\u5165\u5BF9\u5E94\u6210\u957F\u6D41\u7A0B\u3002`,
-    "",
-    "========================================",
-    "\u4E00\u3001\u{1F3EE} \u53D1\u9001\u300C\u5BB6\u98CE\u4F20\u627F / \u5BB6\u5EAD\u7EA6\u5B9A\u300D",
-    "========================================",
-    "\u3010\u7528\u9014\u3011\u53D1\u7ED9\u5B69\u5B50\u540E\u8FDB\u5165\u300C\u4E2A\u4EBA\u884C\u4E3A\u89C4\u8303 \u2192 \u7B2C9\u76EE \u5BB6\u98CE\u4F20\u627F\u300D\u8003\u5BDF\u671F\uFF0C\u7531\u5B69\u5B50\u5728\u4FEE\u8EAB\u9601\u5B89\u6392\u957F\u671F\u89C4\u8303\u9A8C\u8BC1\uFF08\u76EE\u6807 \u2192 \u957F\u671F\u8DF5\u884C \u2192 \u8FBE\u6807\u8BC4\u4F30 \u2192 \u590D\u76D8\uFF09\uFF0C\u8FBE\u6807\u540E\u6C89\u6DC0\u4E3A\u6B63\u5F0F\u884C\u4E3A\u89C4\u8303\u3002",
-    "\u3010\u4E3B\u9898\u524D\u7F00\u3011\u4EE5\u300C\u5BB6\u98CE\uFF1A\u300D\u300C\u5BB6\u98CE\u4F20\u627F\uFF1A\u300D\u300C\u5BB6\u5EAD\u7EA6\u5B9A\uFF1A\u300D\u6216\u300C\u7EA6\u5B9A\uFF1A\u300D\u5F00\u5934",
-    "\uFF08\u82E5\u5E0C\u671B\u5F52\u5165\u300A\u5927\u5B66\u300B\u516B\u76EE\u5176\u4ED6\u7EF4\u5EA6\uFF0C\u4E3B\u9898\u53EF\u7528\u300C\u89C4\u8303\uFF1A\u300D\uFF0C\u5E76\u5728\u6B63\u6587\u5199\u4E00\u884C\u300C\u7EF4\u5EA6\uFF1A\u683C\u7269 / \u81F4\u77E5 / \u8BDA\u610F / \u6B63\u5FC3 / \u4FEE\u8EAB / \u9F50\u5BB6 / \u6CBB\u56FD / \u5E73\u5929\u4E0B\u300D\uFF09",
-    "",
-    "\u3010\u76F4\u63A5\u590D\u5236\u6A21\u677F\u3011",
-    "\u4E3B\u9898\uFF1A\u5BB6\u98CE\uFF1A\u8BDA\u5B9E\u5B88\u4FE1\uFF0C\u7B54\u5E94\u7684\u4E8B\u8BA4\u771F\u505A\u5230",
-    "",
-    "\u5185\u5BB9\uFF1A\u7B54\u5E94\u7238\u7238\u5988\u5988\u548C\u540C\u5B66\u7684\u4E8B\u8BA4\u771F\u505A\u5230\uFF0C\u9047\u5230\u56F0\u96BE\u63D0\u524D\u6C9F\u901A\u3002",
-    "\u539F\u56E0\uFF1A\u8BDA\u5B9E\u5B88\u4FE1\u662F\u6211\u4EEC\u5BB6\u6700\u73CD\u8D35\u7684\u5BB6\u98CE\uFF0C\u5E0C\u671B\u4F60\u5728\u65E5\u5E38\u751F\u6D3B\u4E2D\u957F\u671F\u8DF5\u884C\u3002",
-    "",
-    "========================================",
-    "\u4E8C\u3001\u2694\uFE0F \u53D1\u5E03\u300C\u4EB2\u5B50\u60AC\u8D4F\u6311\u6218\u300D\u4E0E\u9A8C\u6536\u53D1\u5956",
-    "========================================",
-    "\u30101. \u5BB6\u957F\u53D1\u699C\u3011\u4E3B\u9898\u4EE5\u300C\u60AC\u8D4F\uFF1A\u300D\u6216\u300C\u4EB2\u5B50\u6311\u6218\uFF1A\u300D\u5F00\u5934",
-    "",
-    "\u3010\u76F4\u63A5\u590D\u5236\u6A21\u677F\u3011",
-    "\u4E3B\u9898\uFF1A\u60AC\u8D4F\uFF1A\u8FDE\u7EED7\u5929\u72EC\u7ACB\u6574\u7406\u4E66\u684C\u548C\u4E66\u5305",
-    "",
-    "\u9A8C\u6536\u6807\u51C6\uFF1A\u6BCF\u5929\u7761\u524D\u81EA\u5DF1\u6574\u7406\u4E66\u684C\u548C\u4E66\u5305\uFF0C\u5E76\u62CD\u7167\u7559\u75D5",
-    "\u5FC3\u613F\u5956\u52B1\uFF1A\u5468\u672B\u5168\u5BB6\u53BB\u81EA\u7136\u535A\u7269\u9986\u7814\u5B66",
-    "\u671F\u9650\uFF1A7\u5929",
-    "\u573A\u9986\uFF1A\u4FEE\u8EAB\u9601",
-    "",
-    "\uFF08\u8BF4\u660E\uFF1A\u573A\u9986\u53EF\u586B \u6821\u53F2\u9986 / \u6B66\u9053\u9986 / \u601D\u8FA8\u9986 / \u4FEE\u8EAB\u9601\uFF0C\u4E0D\u586B\u9ED8\u8BA4 \u4FEE\u8EAB\u9601\uFF1B\u671F\u9650\u4E0D\u586B\u9ED8\u8BA4 7\u5929\uFF09",
-    "",
-    "\u30102. \u5B69\u5B50\u9879\u76EE\u7ED3\u675F\u540E\u6C47\u603B\u53D1\u7ED9\u60A8\uFF0C\u8BF7\u76F4\u63A5\u300C\u56DE\u590D\u300D\u6838\u9A8C\u3011",
-    "\u5B69\u5B50\u4F1A\u5728\u5BF9\u5E94\u573A\u9986\u5B8C\u6210\u9879\u76EE\u89C4\u5212\u4E0E\u6267\u884C\uFF0C\u7ED3\u675F\u540E\u5C06\u9879\u76EE\u6267\u884C\u8BB0\u5F55\u4E0E\u76EE\u6807\u8FBE\u6210\u60C5\u51B5\u6C47\u603B\u53D1\u7ED9\u60A8\uFF0C\u8BF7\u5728\u539F\u90AE\u4EF6\u4E0A\u76F4\u63A5\u70B9\u300C\u56DE\u590D\u300D\uFF08\u8BF7\u4FDD\u7559\u539F\u4E3B\u9898\u4E2D\u7684 [YI-BOUNTY:...] \u6807\u8BC6\uFF09\uFF1A",
-    "",
-    "- \u6838\u9A8C\u5DF2\u8FBE\u6807\uFF1A\u8BF7\u660E\u786E\u5199\u300C\u5DF2\u8FBE\u6807\u300D\u6216\u300C\u6838\u9A8C\u901A\u8FC7\u300D\uFF0C\u53EF\u4EE5\u9644\u4E0A\u9F13\u52B1\u5BC4\u8BED\u3002\u5982\u9700\u8C03\u6574\u5956\u52B1\uFF0C\u53E6\u8D77\u4E00\u884C\u5199\u300C\u5956\u52B1\uFF1Axxx\u300D\u3002\u771F\u5B9E\u53D1\u653E\u5956\u52B1\u540E\uFF0C\u5B69\u5B50\u4F1A\u56DE\u4FE1\u786E\u8BA4\u6536\u5230\uFF1A",
-    "  \u5B9D\u8D1D\u505A\u5F97\u592A\u68D2\u5566\uFF01\u9879\u76EE\u6267\u884C\u975E\u5E38\u624E\u5B9E\uFF0C\u6838\u9A8C\u5DF2\u8FBE\u6807\uFF01",
-    "  \u5956\u52B1\uFF1A\u5468\u672B\u5168\u5BB6\u53BB\u81EA\u7136\u535A\u7269\u9986\u7814\u5B66",
-    "",
-    "- \u6838\u9A8C\u672A\u8FBE\u6807\uFF1A\u6B63\u6587\u4E2D\u5305\u542B\u300C\u672A\u8FBE\u6807\u300D\u300C\u672A\u5B8C\u6210\u300D\u6216\u300C\u672A\u901A\u8FC7\u300D\u5E76\u5199\u660E\u539F\u56E0\uFF0C\u5B69\u5B50\u7AEF\u5C06\u628A\u672C\u6B21\u60AC\u8D4F\u5951\u7EA6\u6807\u8BB0\u4E3A\u300C\u274C \u672A\u8FBE\u6807\u300D\u7ED3\u6848\uFF1A",
-    "  \u672C\u6B21\u76EE\u6807\u672A\u8FBE\u6807\uFF0C\u518D\u603B\u7ED3\u4E00\u4E0B\u539F\u56E0\uFF0C\u4E0B\u6B21\u6211\u4EEC\u91CD\u65B0\u7ACB\u7EA6\u6311\u6218\uFF01",
-    "",
-    "========================================",
-    "\u4E09\u3001\u{1F48C} \u65E5\u5E38\u4EB2\u5B50\u5BB6\u4E66\u4E0E\u56DE\u590D\u5B69\u5B50\u7684\u5206\u4EAB",
-    "========================================",
-    "- \u5199\u65E5\u5E38\u5BB6\u4E66\uFF1A\u76F4\u63A5\u7ED9\u5B69\u5B50\u90AE\u7BB1\u53D1\u4FE1\uFF0C\u4E0D\u52A0\u4E0A\u8FF0\u7279\u6B8A\u524D\u7F00\u5373\u53EF\uFF0C\u5B69\u5B50\u5728\u300C\u{1F4EE} \u4EB2\u5B50\u4FE1\u7BB1\u300D\u67E5\u6536\u9605\u8BFB\u3002",
-    "- \u56DE\u590D\u5B69\u5B50\u5206\u4EAB\uFF1A\u5B69\u5B50\u628A\u6210\u957F\u8BB0\u5F55\u3001\u884C\u4E3A\u89C4\u8303\u8FDB\u5C55\u6216\u9879\u76EE\u7ED3\u4E1A\u559C\u8BAF\u53D1\u7ED9\u60A8\u65F6\uFF0C\u76F4\u63A5\u70B9\u300C\u56DE\u590D\u300D\u5373\u53EF\u81EA\u52A8\u5F52\u5165\u540C\u4E00\u5BF9\u8BDD\u3002",
-    "",
-    "========================================",
-    "\u{1F4CC} \u4F7F\u7528\u5C0F\u8D34\u58EB",
-    "========================================",
-    `1. \u8BF7\u52A1\u5FC5\u4F7F\u7528\u7ED1\u5B9A\u5BB6\u957F\u90AE\u7BB1\uFF08${parentEmail}\uFF09\u53D1\u4FE1\u81F3\uFF08${childEmail}\uFF09\uFF0C\u4E2D\u7EE7\u670D\u52A1\u624D\u80FD\u51C6\u786E\u8BC6\u522B\u6536\u53D6\u3002`,
-    "2. \u56DE\u590D\u60AC\u8D4F\u4EA4\u5377\u90AE\u4EF6\u65F6\uFF0C\u8BF7\u4E0D\u8981\u5220\u6389\u4E3B\u9898\u672B\u5C3E\u7684 [YI-BOUNTY:...] \u6807\u7B7E\uFF1B\u666E\u901A\u5BB6\u4E66\u76F4\u63A5\u56DE\u590D\u5373\u53EF\u3002",
-    "3. \u5BB6\u957F\u6765\u4FE1\u4E2D\u7684\u6587\u5B57\u9F13\u52B1\u3001\u6838\u9A8C\u7ED3\u8BBA\u548C\u5BB6\u98CE\u5EFA\u8BAE\uFF0C\u5B69\u5B50\u5747\u53EF\u5728\u5E73\u677F\u7AEF\u76F4\u63A5\u67E5\u770B\uFF08\u5B69\u5B50\u53D1\u51FA\u7684\u7167\u7247\u3001\u8BED\u97F3\u4E0E\u89C6\u9891\u9644\u4EF6\u5BB6\u957F\u53EF\u5728\u90AE\u7BB1\u5185\u67E5\u6536\uFF09\u3002"
-  ].join("\n");
-  return { subject, body, category: "share" };
-}
-
-// src/settings/YouthIslandSettingTab.ts
 var YouthIslandSettingTab = class extends import_obsidian4.PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
@@ -60958,6 +61296,7 @@ var YouthGrowthIslandPlugin = class extends import_obsidian29.Plugin {
         return this.mailRelay.getPublicConfig();
       },
       testConnection: () => this.mailRelay.testConnection(),
+      saveOutbox: () => this.vaultStorage.syncRuntimeToVault(),
       send: (payload) => this.mailRelay.send(payload),
       fetchInbox: (since) => this.mailRelay.fetchInbox(since),
       openSettings: () => {
@@ -61175,6 +61514,7 @@ var YouthGrowthIslandPlugin = class extends import_obsidian29.Plugin {
   async onunload() {
     try {
       await window.flushMediaBeforeClose?.();
+      await window.flushFamilyMailBeforeClose?.();
       window.checkpointIndependentFocus?.();
       await this.vaultStorage.syncRuntimeToVault();
     } catch (error) {

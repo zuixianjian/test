@@ -80,7 +80,11 @@ export class MailRelayClient {
         return { ok: false, detail: `中继返回状态码 HTTP ${res.status}` };
       }
       const data = res.json || {};
-      if (data.ok === false) return { ok: false, detail: String(data.error || "中继健康检查返回失败") };
+      if (data.ok !== true) return { ok: false, detail: String(data.error || "地址未返回邮件中继健康检查结果") };
+      const config = this.getPublicConfig();
+      if (data.mailUser && config.childEmail && String(data.mailUser).toLowerCase() !== config.childEmail.toLowerCase()) {
+        return { ok: false, detail: "孩子邮箱与中继服务登录的邮箱不一致" };
+      }
       return {
         ok: true,
         detail: `连接成功${data.serverVersion ? `（v${data.serverVersion}）` : ""}`,
@@ -131,13 +135,13 @@ export class MailRelayClient {
         return { ok: false, messages: [], fetchedAt, error: `拉取收件箱失败：HTTP ${res.status}` };
       }
       const data = res.json || {};
-      if (data.ok === false) {
+      if (data.ok !== true || !Array.isArray(data.messages)) {
         return { ok: false, messages: [], fetchedAt, error: String(data.error || "中继返回拉取失败") };
       }
       return {
         ok: true,
-        messages: Array.isArray(data.messages) ? data.messages : [],
-        fetchedAt,
+        messages: data.messages,
+        fetchedAt: typeof data.fetchedAt === "string" && Number.isFinite(Date.parse(data.fetchedAt)) ? data.fetchedAt : fetchedAt,
       };
     } catch (error) {
       return {
