@@ -3,7 +3,6 @@
 #secondary-workspace-view,
 #ws-specialized-container,
 #ws-gantt-main-container,
-#tertiary-workspace-view,
 #tertiary-canvas-stage,
 #gallery-stage-view)[data-island-wallpaper] {
   background:var(--island-active-wallpaper,#f7f3e8)!important;
@@ -38,9 +37,15 @@
 }
 
 /* The illustration is the surround. Reading surfaces share one unbroken paper base. */
-.youth-island-plugin-root:is(body.youth-island-tablet-fullscreen *) :is(#secondary-workspace-view[data-wallpaper-presentation=workspace-shell],#tertiary-workspace-view[data-wallpaper-presentation=canvas-shell]),
-.youth-island-plugin-root:is(body) #ipad-wrapper:not(.in-frame-mode) :is(#secondary-workspace-view[data-wallpaper-presentation=workspace-shell],#tertiary-workspace-view[data-wallpaper-presentation=canvas-shell]) {
+.youth-island-plugin-root:is(body.youth-island-tablet-fullscreen *) #secondary-workspace-view[data-wallpaper-presentation=workspace-shell],
+.youth-island-plugin-root:is(body) #ipad-wrapper:not(.in-frame-mode) #secondary-workspace-view[data-wallpaper-presentation=workspace-shell] {
   --island-active-wallpaper:#f7f3e8;
+}
+.youth-island-plugin-root #tertiary-workspace-view {
+  background:#f7f3e8!important;
+}
+.youth-island-plugin-root #tertiary-unified-topbar {
+  background:var(--island-wallpaper-content-paper)!important;
 }
 .youth-island-plugin-root:is(body.youth-island-tablet-fullscreen *) :is(#exec-subview-week,#exec-subview-month).has-calendar-paper,
 .youth-island-plugin-root:is(body) #ipad-wrapper:not(.in-frame-mode) :is(#exec-subview-week,#exec-subview-month).has-calendar-paper {

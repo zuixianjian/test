@@ -17,11 +17,12 @@ export default async function({evaluate,send,designMode}){
   await evaluate(`(()=>{const s=window.getIslandSettings();s.wallpapers={};s.bgGlobal=true;const state=window.getDomainState(),today=window.domainDate(),p={id:'background-project',pavilion:'study',title:'网格背景验证',category:'学业攻坚',startDate:today,endDate:today,completedDays:[]},node=window.domainNode({id:'background-node',nodeType:'drill',title:'执行背景验证',plannedMinutes:0,evidenceType:'none',description:'尺寸和对比度验证'},p);state.projects.push(p);state.nodesByProject[p.id]=[node];window.PROJECT_CANVAS_STORE[p.id]={nodes:[node],edges:[]};PAVILION_META['custom-background']={name:'自定义背景验证',cat:'custom-background',hasGantt:true,hasTertiary:true};window.restoreBusinessViews();})()`);
   const grid=selector=>evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(selector)}),s=getComputedStyle(e);return s.backgroundImage.includes('linear-gradient')&&s.backgroundImage.includes('90deg')&&!s.backgroundImage.includes('url(')&&s.backgroundSize.startsWith('16px 16px')&&s.backgroundColor==='rgb(247, 243, 232)';})()`);
   const solid=selector=>evaluate(`getComputedStyle(document.querySelector(${JSON.stringify(selector)})).backgroundImage==='none'`);
+  const mindmapOnlyCanvas=()=>evaluate(`(()=>{const workspace=document.getElementById('tertiary-workspace-view'),toolbar=document.getElementById('tertiary-unified-topbar'),stage=document.getElementById('tertiary-canvas-stage');return !workspace.hasAttribute('data-island-wallpaper')&&[workspace,toolbar].every(el=>getComputedStyle(el).backgroundImage==='none'&&getComputedStyle(el).backgroundColor.startsWith('rgb('))&&stage.getBoundingClientRect().top>=toolbar.getBoundingClientRect().bottom-1;})()`);
   const paper=selector=>evaluate(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});return !!el?.getClientRects().length&&getComputedStyle(el).backgroundColor==='rgb(251, 247, 236)'&&getComputedStyle(el).backgroundImage==='none';})()`);
   for(const mode of ['day','week','month']){await evaluate(`window.switchMainSection('island');window.switchHomeGlobalView('exec');window.switchExecSubView('${mode}')`);check(await grid('#island-canvas-stage'),'unset '+mode+' execution page uses the default line grid');}
   await evaluate(`window.switchHomeGlobalView('plan')`);check(await grid('#island-canvas-stage'),'unset planning page uses the default line grid');
   for(const key of ['study','dojo','cognition','cultivation','treasury','tree','note','achieve','custom-background']){await evaluate(`window.enterSecondaryWorkspace('${key}','gantt')`);await pause();check(await grid('#secondary-workspace-view')&&await grid('#ws-specialized-container'),'unset '+key+' workspace falls back to the same grid');}
-  await evaluate(`window.enterTertiaryWorkspace('background-project')`);check(await grid('#tertiary-workspace-view')&&await grid('#tertiary-canvas-stage'),'mindmap background is a line grid instead of the old dotted scene');
+  await evaluate(`window.enterTertiaryWorkspace('background-project')`);check(await grid('#tertiary-canvas-stage')&&await mindmapOnlyCanvas(),'the mindmap grid starts below the solid toolbar strip and applies to the canvas only');
   await evaluate(`window.openDomainTask('background-node@'+window.domainDate())`);check(await solid('#exec-task-workspace')&&await solid('#exec-popup-task-view')&&await solid('#exec-popup-project-view'),'the inset task workspace and associated project use their original paper surfaces');
   check(await grid('#gallery-stage-view'),'component reference page also has a default grid');
   if(!designMode)check(await evaluate(`getComputedStyle(window.__backgroundLeaf.view.contentEl).getPropertyValue('--island-scene-plaza').includes('scene-plaza.png')`),'installed scene assets do not override an unset wallpaper');
@@ -64,7 +65,7 @@ export default async function({evaluate,send,designMode}){
   await pause();
   check(await evaluate(`(()=>{const s=window.getIslandSettings(),el=document.getElementById('secondary-workspace-view');return !s.bgGlobal&&s.wallpapers.study?.type==='image'&&el.dataset.islandWallpaper==='custom-image'&&getComputedStyle(el).backgroundImage.includes('url(')&&document.getElementById('bg-custom-preview').textContent.includes('study-bg.png');})()`),'uploaded custom background image applies to the selected pavilion and auto-enables per-pavilion mode');
   await evaluate(`window.enterTertiaryWorkspace('background-project')`);
-  check(await evaluate(`document.getElementById('tertiary-canvas-stage').dataset.islandWallpaper==='custom-image'`),'mindmap inherits the uploaded custom background image of its pavilion');
+  check(await evaluate(`const stage=document.getElementById('tertiary-canvas-stage');stage.dataset.islandWallpaper==='custom-image'&&getComputedStyle(stage).backgroundImage.includes('url(')`)&&await mindmapOnlyCanvas(),'uploaded pavilion wallpaper draws only on the mindmap canvas');
   await evaluate(`window.enterSecondaryWorkspace('dojo','gantt')`);await pause();
   check(await grid('#secondary-workspace-view'),'other pavilions without a custom image remain on the default fallback');
   await evaluate(`window.notifyIslandStateChanged()`);await reopen();
@@ -115,7 +116,7 @@ export default async function({evaluate,send,designMode}){
   check(await readable('.project-row-title p','.gantt-project-row')&&await readable('.project-row-status small','.gantt-project-row'),'project descriptions and status detail have solid backing and at least 4.5:1 contrast');
   await evaluate(`window.enterTertiaryWorkspace('background-project')`);
   check(await illustration('#tertiary-canvas-stage','mindmap'),'the mindmap uses a quieter illustrated backdrop');
-  check(await solid('#tertiary-workspace-view'),'the mind map displays its illustration once on the canvas');
+  check(await mindmapOnlyCanvas(),'the mindmap illustration draws only once below the toolbar');
   check(await readable('#background-node .node-card-status','#background-node')&&await readable('#background-node .node-card-subtitle','#background-node'),'mindmap card metadata remains readable over the wallpaper');
   await evaluate(`window.openDomainTask('background-node@'+window.domainDate())`);
   check(await solid('#exec-popup-task-view')&&await solid('#exec-popup-project-view'),'check-in and its associated project stay image-free with the illustration theme on');
@@ -224,6 +225,7 @@ export default async function({evaluate,send,designMode}){
   check(await illustration('#secondary-workspace-view','projects')&&await paper('#ws-gantt-main-container'),'the default set shows the timeline scene around one paper workbench despite the pavilion override');
   await evaluate(`window.enterTertiaryWorkspace('background-project')`);
   check(await illustration('#tertiary-canvas-stage','mindmap'),'the default set applies the project mindmap scene');
+  check(await mindmapOnlyCanvas(),'the default set keeps the toolbar and the strip behind it plain');
   await evaluate(`window.openDomainTask('background-node@'+window.domainDate())`);
   check(await solid('#exec-popup-task-view')&&await solid('#exec-popup-project-view'),'the default set leaves the entire inset execution workspace image-free');
   await evaluate(`window.closeExecCardPopupView();window.openFamilyMailbox()`);
