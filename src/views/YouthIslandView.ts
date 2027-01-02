@@ -14,6 +14,7 @@ export class YouthIslandView extends ItemView {
   private disposeRuntime: (() => void) | null = null;
   private bodyClasses = new Map<string, boolean>();
   private disposeGestureIsolation: (() => void) | null = null;
+  private disposeViewport: (() => void) | null = null;
 
   constructor(leaf: WorkspaceLeaf, plugin: YouthGrowthIslandPlugin) {
     super(leaf);
@@ -101,6 +102,7 @@ export class YouthIslandView extends ItemView {
       cls: "youth-island-plugin-root youth-island-obsidian-view-root",
     });
     this.disposeGestureIsolation = installMobileGestureIsolation(rootWrapper, [contentEl, this.containerEl]);
+    this.disposeViewport = this.observeVisibleViewport(rootWrapper);
     rootWrapper.innerHTML = ISLAND_UI_HTML;
 
     // Boot interactive runtime
@@ -112,6 +114,7 @@ export class YouthIslandView extends ItemView {
     } catch (error) {
       this.disposeRuntime?.(); this.disposeRuntime = null;
       this.disposeGestureIsolation?.(); this.disposeGestureIsolation = null;
+      this.disposeViewport?.(); this.disposeViewport = null;
       for (const [cls, present] of this.bodyClasses) document.body.classList.toggle(cls, present);
       rootWrapper.empty();
       rootWrapper.createEl("p", { text: String(error instanceof Error ? error.message : error) });
@@ -136,6 +139,32 @@ export class YouthIslandView extends ItemView {
 
     // Ensure initial Vault folder tree and files exist
     this.plugin.vaultStorage.scheduleSync(500);
+  }
+
+  private observeVisibleViewport(root: HTMLElement): () => void {
+    const viewport = window.visualViewport;
+    if (!viewport) return () => {};
+    const update = () => {
+      // The keyboard can resize only the visual viewport while fixed layers
+      // still use the full layout viewport. Leave pinch zoom to the browser.
+      const keyboardInset = Math.abs(viewport.scale - 1) < 0.01 && window.innerHeight - viewport.height > 1;
+      if (keyboardInset) {
+        root.style.setProperty("--island-visible-height", `${viewport.height}px`);
+        root.style.setProperty("--island-visible-top", `${viewport.offsetTop}px`);
+      } else {
+        root.style.removeProperty("--island-visible-height");
+        root.style.removeProperty("--island-visible-top");
+      }
+    };
+    viewport.addEventListener("resize", update);
+    viewport.addEventListener("scroll", update);
+    update();
+    return () => {
+      viewport.removeEventListener("resize", update);
+      viewport.removeEventListener("scroll", update);
+      root.style.removeProperty("--island-visible-height");
+      root.style.removeProperty("--island-visible-top");
+    };
   }
 
   /**
@@ -337,6 +366,7 @@ export class YouthIslandView extends ItemView {
     finally {
       this.disposeRuntime?.(); this.disposeRuntime = null;
       this.disposeGestureIsolation?.(); this.disposeGestureIsolation = null;
+      this.disposeViewport?.(); this.disposeViewport = null;
       this.hooksInstalled = false;
       for (const [cls, present] of this.bodyClasses) document.body.classList.toggle(cls, present);
       this.contentEl.empty();

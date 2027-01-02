@@ -1462,7 +1462,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.33 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.34 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -3940,9 +3940,9 @@ var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-pr
   <div class="workbench-modal-backdrop bounty-dialog" id="bounty-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="bounty-dialog-title" onclick="handleBountyBackdropClick(event)" onkeydown="handleBountyDialogKeydown(event)">
   <div class="bounty-dialog-window" onclick="event.stopPropagation()">
     <header class="bounty-dialog-header"><div class="bounty-heading"><span class="bounty-heading-mark" aria-hidden="true">\u{1F3C5}</span><div><h2 id="bounty-dialog-title">\u4EB2\u5B50\u60AC\u8D4F\u5951\u7EA6</h2><p>\u90AE\u4EF6\u53D1\u699C \xB7 \u573A\u9986\u7ACB\u9879\u89C4\u5212 \xB7 \u6C47\u603B\u6210\u679C\u6838\u9A8C \xB7 \u8FBE\u6807\u6536\u5956\u56DE\u4FE1\u5B8C\u7ED3</p></div></div><button type="button" class="bounty-close" aria-label="\u5173\u95ED\u60AC\u8D4F\u5951\u7EA6" onclick="closeBountyModal()">\u2715</button></header>
-    <div class="bounty-dialog-toolbar"><span id="bounty-modal-status-badge">\u7B49\u5F85\u5BB6\u957F\u53D1\u699C</span><div class="bounty-toolbar-mail-btns"><button type="button" class="modal-3d-btn parchment" onclick="syncFamilyMailboxInbox({reopenBounty:true})">\u{1F504} \u6536\u53D6\u5BB6\u957F\u60AC\u8D4F\u90AE\u4EF6</button><button type="button" class="modal-3d-btn parchment" onclick="openFamilyMailSettings()">\u2699\uFE0F \u914D\u7F6E\u4E2D\u7EE7\u90AE\u7BB1</button><button type="button" id="bounty-compose-toggle" onclick="toggleBountyPublishForm()" hidden>\uFF0B \u53D1\u5E03\u65B0\u5951\u7EA6</button></div></div>
-    <nav id="bounty-multi-switcher" class="bounty-multi-switcher" aria-label="\u5207\u6362\u60AC\u8D4F\u5951\u7EA6" hidden></nav>
     <div id="bounty-modal-body" class="bounty-dialog-body">
+      <div class="bounty-dialog-toolbar"><span id="bounty-modal-status-badge">\u7B49\u5F85\u5BB6\u957F\u53D1\u699C</span><div class="bounty-toolbar-mail-btns"><button type="button" class="modal-3d-btn parchment" onclick="syncFamilyMailboxInbox({reopenBounty:true})">\u{1F504} \u6536\u53D6\u5BB6\u957F\u60AC\u8D4F\u90AE\u4EF6</button><button type="button" class="modal-3d-btn parchment" onclick="openFamilyMailSettings()">\u2699\uFE0F \u914D\u7F6E\u4E2D\u7EE7\u90AE\u7BB1</button><button type="button" id="bounty-compose-toggle" onclick="toggleBountyPublishForm()" hidden>\uFF0B \u53D1\u5E03\u65B0\u5951\u7EA6</button></div></div>
+      <nav id="bounty-multi-switcher" class="bounty-multi-switcher" aria-label="\u5207\u6362\u60AC\u8D4F\u5951\u7EA6" hidden></nav>
       <section id="bounty-incoming-proposals" class="bounty-panel bounty-proposals" hidden></section>
       <section id="bounty-empty-email-guide" class="bounty-panel bounty-empty-guide" hidden></section>
       <section id="bounty-publish-form-box" class="bounty-panel bounty-publish" style="display:none" hidden><div class="bounty-section-heading"><h3>\u7EA6\u5B9A\u4E00\u4E2A\u65B0\u6311\u6218</h3><p>\u60AC\u8D4F\u5951\u7EA6\u7531\u5BB6\u957F\u901A\u8FC7\u90AE\u4EF6\u53D1\u5E03\u3002</p></div><label>\u6311\u6218\u4E3B\u9898<input id="bounty-new-title" maxlength="60"></label><div class="bounty-form-grid"><label>\u6210\u957F\u573A\u9986<select id="bounty-new-pavilion"><option>\u6821\u53F2\u9986 \xB7 \u5B66\u4E1A\u653B\u575A</option><option>\u6B66\u9053\u9986 \xB7 \u5174\u8DA3\u6210\u957F</option><option>\u601D\u8FA8\u9986 \xB7 \u601D\u8003\u63A2\u7D22</option><option>\u4FEE\u8EAB\u9601 \xB7 \u77E5\u884C\u5408\u4E00</option></select></label><label>\u6311\u6218\u671F\u9650\uFF08\u5929\uFF09<input id="bounty-new-days" type="number" min="1" max="366" value="7"></label></div><label>\u5171\u540C\u7EA6\u5B9A\u7684\u4F53\u9A8C\u5FC3\u613F<input id="bounty-new-reward"></label><label>\u9A8C\u6536\u6807\u51C6<textarea id="bounty-new-criteria" rows="3"></textarea></label><div class="bounty-publish-actions"><button type="button" class="bounty-primary" onclick="submitNewParentBounty()">\u53D1\u5E03\u5951\u7EA6</button></div></section>
@@ -3989,7 +3989,7 @@ var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-pr
     </div>
 
     <!-- \u4E2D\u90E8\u6EDA\u52A8\u533A\uFF1A\u4EFB\u52A1\u8BE6\u5C3D\u5185\u5BB9 -->
-    <div style="padding:18px; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:14px;">
+    <div id="td-modal-body" style="padding:18px; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:14px;">
       
       <!-- \u4EFB\u52A1\u5927\u6807\u9898 -->
       <div>
@@ -12047,7 +12047,7 @@ function bootPrototypeRuntime() {
     const lead = (base.getDay() + 6) % 7;
     const rows = Math.ceil((lead + daysInMonth) / 7);
     const todayKey = calDateKey(/* @__PURE__ */ new Date());
-    grid.style.gridTemplateRows = "28px repeat(" + rows + ", minmax(0, 1fr))";
+    grid.style.gridTemplateRows = "28px repeat(" + rows + ", minmax(64px, 1fr))";
     const weekdayHeaders = '<div class="cal-weekday-header">\u4E00</div><div class="cal-weekday-header">\u4E8C</div><div class="cal-weekday-header">\u4E09</div><div class="cal-weekday-header">\u56DB</div><div class="cal-weekday-header">\u4E94</div><div class="cal-weekday-header weekend">\u516D</div><div class="cal-weekday-header weekend">\u65E5</div>';
     let cellsHtml = "";
     let sumDone = 0, sumPending = 0, sumOverdue = 0;
@@ -18156,9 +18156,9 @@ function bootPrototypeRuntime() {
     const requiredIds = new Set(required.map((node) => node.id));
     const replacingFacts = /* @__PURE__ */ new Map();
     const acceptance = required.map((node) => {
-      const schedule2 = occurrenceDates(node, project);
+      const schedule = occurrenceDates(node, project);
       const saved = byNode.get(node.id) || /* @__PURE__ */ new Map();
-      const dates = [.../* @__PURE__ */ new Set([...schedule2, ...saved.keys()])].sort();
+      const dates = [.../* @__PURE__ */ new Set([...schedule, ...saved.keys()])].sort();
       const instances = dates.map((date) => {
         const fact = saved.get(date);
         const eligible = fact && !fact.passed && fact.goalId ? passedGoals.get(fact.goalId) || [] : [];
@@ -18552,9 +18552,9 @@ function bootPrototypeRuntime() {
     for (const node of active) {
       const versions = domainScheduleVersions(node);
       const schedules = versions.length ? versions : [node];
-      for (const [index, schedule2] of schedules.entries()) {
-        const next = schedules[index + 1], plan = { ...node, ...schedule2 };
-        const start = schedule2.effectiveFrom > plan.plannedDate ? schedule2.effectiveFrom : plan.plannedDate;
+      for (const [index, schedule] of schedules.entries()) {
+        const next = schedules[index + 1], plan = { ...node, ...schedule };
+        const start = schedule.effectiveFrom > plan.plannedDate ? schedule.effectiveFrom : plan.plannedDate;
         if (!domainValidDate2(start))
           continue;
         const end = domainNodeEndDate(plan, project);
@@ -29797,11 +29797,11 @@ function bootPrototypeRuntime() {
     s.page = 0;
     renderManagedHistoryRows();
   }
-  function managedHistoryMatches(refresh2 = false) {
+  function managedHistoryMatches(refresh = false) {
     const s = historyManagementSession;
     if (!s)
       return [];
-    if (refresh2 || !Array.isArray(s.entries))
+    if (refresh || !Array.isArray(s.entries))
       s.entries = currentHistoryEntries();
     const error = s.filter.from && s.filter.to && s.filter.from > s.filter.to ? "\u8D77\u59CB\u65E5\u671F\u4E0D\u80FD\u665A\u4E8E\u7ED3\u675F\u65E5\u671F\u3002" : "";
     const errEl = document.getElementById("history-filter-error");
@@ -31646,11 +31646,11 @@ function bootPrototypeRuntime() {
     principleActionSession = { id, revisionId: item.revisionId, requestId: domainId2("principle-practice") };
     const defaultTitle = String(item.title || "").trim().slice(0, 30);
     const defaultDays = 7, defaultReq = principleDefaultRequiredCount(defaultDays, "daily");
-    const schedule2 = '<div class="principle-preset-chips"><span>\u63A8\u8350\u5468\u671F\uFF1A</span>' + [7, 14, 21, 30].map((d) => '<button type="button" class="modal-3d-btn parchment principle-preset-chip" onclick="syncPrincipleActionPreset(' + d + ')">' + d + " \u5929</button>").join("") + '</div><div class="growth-two-col">' + growthInput("principle-action-date", "\u5F00\u59CB\u65E5\u671F", domainDate2(), "date") + growthInput("principle-action-days", "\u8003\u5BDF\u5468\u671F\uFF083\uFF5E90\u5929\uFF09", defaultDays, "number") + '</div><div class="growth-two-col"><label class="growth-field">\u8DF5\u884C\u9891\u7387<select id="principle-action-freq" onchange="syncPrincipleActionPreset()"><option value="daily">\u6BCF\u5929\u8DF5\u884C</option><option value="weekdays">\u5DE5\u4F5C\u65E5\u8DF5\u884C</option><option value="weekly">\u6BCF\u5468\u8DF5\u884C</option></select></label>' + growthInput("principle-action-required", "\u8FBE\u6807\u6700\u5C11\u8DF5\u884C\u6B21\u6570", defaultReq, "number") + "</div>";
+    const schedule = '<div class="principle-preset-chips"><span>\u63A8\u8350\u5468\u671F\uFF1A</span>' + [7, 14, 21, 30].map((d) => '<button type="button" class="modal-3d-btn parchment principle-preset-chip" onclick="syncPrincipleActionPreset(' + d + ')">' + d + " \u5929</button>").join("") + '</div><div class="growth-two-col">' + growthInput("principle-action-date", "\u5F00\u59CB\u65E5\u671F", domainDate2(), "date") + growthInput("principle-action-days", "\u8003\u5BDF\u5468\u671F\uFF083\uFF5E90\u5929\uFF09", defaultDays, "number") + '</div><div class="growth-two-col"><label class="growth-field">\u8DF5\u884C\u9891\u7387<select id="principle-action-freq" onchange="syncPrincipleActionPreset()"><option value="daily">\u6BCF\u5929\u8DF5\u884C</option><option value="weekdays">\u5DE5\u4F5C\u65E5\u8DF5\u884C</option><option value="weekly">\u6BCF\u5468\u8DF5\u884C</option></select></label>' + growthInput("principle-action-required", "\u8FBE\u6807\u6700\u5C11\u8DF5\u884C\u6B21\u6570", defaultReq, "number") + "</div>";
     principleDialog(
       "principle-action-dialog",
       principleStage(item) === "probation" ? "\u8BD5\u4E00\u8BD5\u8FD9\u6761\u89C4\u8303" : "\u5B89\u6392\u5DE9\u56FA\u7EC3\u4E60",
-      "<p>\u4FEE\u8EAB\u9601\u4F1A\u5EFA\u7ACB\u76EE\u6807\u3001\u6253\u5361\u3001\u8BC4\u4F30\u548C\u590D\u76D8\u56DB\u5F20\u5361\u7247\u3002</p>" + growthInput("principle-action-title", "\u60F3\u7EC3\u4E60\u4EC0\u4E48\uFF1F", defaultTitle, "text") + (isChildSimpleMode() ? childInputDetails("\u9ED8\u8BA4\u4ECE\u4ECA\u5929\u5F00\u59CB\uFF0C\u6BCF\u5929\u4E00\u6B21\uFF0C\u8BD5 " + defaultDays + " \u5929", schedule2) : schedule2) + '<p id="principle-action-error" class="batch-error" role="alert"></p>' + principleButton("\u653E\u8FDB\u4FEE\u8EAB\u9601\u8BA1\u5212", "submitPrincipleAction()", false)
+      "<p>\u4FEE\u8EAB\u9601\u4F1A\u5EFA\u7ACB\u76EE\u6807\u3001\u6253\u5361\u3001\u8BC4\u4F30\u548C\u590D\u76D8\u56DB\u5F20\u5361\u7247\u3002</p>" + growthInput("principle-action-title", "\u60F3\u7EC3\u4E60\u4EC0\u4E48\uFF1F", defaultTitle, "text") + (isChildSimpleMode() ? childInputDetails("\u9ED8\u8BA4\u4ECE\u4ECA\u5929\u5F00\u59CB\uFF0C\u6BCF\u5929\u4E00\u6B21\uFF0C\u8BD5 " + defaultDays + " \u5929", schedule) : schedule) + '<p id="principle-action-error" class="batch-error" role="alert"></p>' + principleButton("\u653E\u8FDB\u4FEE\u8EAB\u9601\u8BA1\u5212", "submitPrincipleAction()", false)
     );
     const titleInput = document.getElementById("principle-action-title");
     if (titleInput) {
@@ -32186,95 +32186,6 @@ function bootPrototypeRuntime() {
       renderGanttChart();
     return result;
   };
-  const compactDialogPages = /* @__PURE__ */ new Map();
-  let compactExecutionPages = [];
-  function createCompactPages(host, label) {
-    const viewport = document.createElement("div"), flow = document.createElement("div"), nav = document.createElement("nav");
-    viewport.className = "one-screen-viewport";
-    flow.className = "one-screen-flow";
-    nav.className = "one-screen-pagination";
-    nav.setAttribute("aria-label", label + "\u5206\u9875");
-    while (host.firstChild)
-      flow.appendChild(host.firstChild);
-    viewport.appendChild(flow);
-    host.classList.add("one-screen-paged");
-    host.append(viewport, nav);
-    const previous = document.createElement("button"), next = document.createElement("button"), counter = document.createElement("span");
-    for (const button of [previous, next]) {
-      button.type = "button";
-      button.className = "modal-3d-btn parchment";
-    }
-    previous.textContent = "\u4E0A\u4E00\u9875";
-    next.textContent = "\u4E0B\u4E00\u9875";
-    counter.setAttribute("aria-live", "polite");
-    nav.append(previous, counter, next);
-    let page = 0, count = 1, stride = 1, frame = 0, disposed = false;
-    function paint2() {
-      page = Math.max(0, Math.min(page, count - 1));
-      flow.style.transform = "translateX(" + -page * stride + "px)";
-      viewport.scrollLeft = 0;
-      previous.disabled = page === 0;
-      next.disabled = page === count - 1;
-      counter.textContent = label + " " + (page + 1) + " / " + count;
-    }
-    function refresh2() {
-      if (disposed || !viewport.clientWidth)
-        return;
-      stride = viewport.clientWidth + 20;
-      flow.style.columnWidth = viewport.clientWidth + "px";
-      count = Math.max(1, Math.ceil((flow.scrollWidth + 19) / stride));
-      paint2();
-    }
-    function schedule2() {
-      cancelAnimationFrame2(frame);
-      frame = requestAnimationFrame2(refresh2);
-    }
-    function reveal2(element) {
-      refresh2();
-      if (element && flow.contains(element) && viewport.clientWidth) {
-        page = Math.max(0, Math.floor((element.getBoundingClientRect().left - flow.getBoundingClientRect().left + 1) / stride));
-        paint2();
-      }
-    }
-    previous.onclick = () => {
-      page--;
-      paint2();
-    };
-    next.onclick = () => {
-      page++;
-      paint2();
-    };
-    const focus = (event) => {
-      reveal2(event.target);
-      requestAnimationFrame2(() => {
-        viewport.scrollLeft = 0;
-      });
-    };
-    flow.addEventListener("focusin", focus);
-    flow.addEventListener("toggle", schedule2, true);
-    const resize = new ResizeObserver(schedule2), changes = new MutationObserver(schedule2), additions = new MutationObserver(() => {
-      for (const node of [...host.childNodes])
-        if (node !== viewport && node !== nav)
-          flow.appendChild(node);
-      schedule2();
-    });
-    resize.observe(viewport);
-    changes.observe(flow, { childList: true, subtree: true, characterData: true });
-    additions.observe(host, { childList: true });
-    schedule2();
-    return { refresh: schedule2, reveal: reveal2, reset: () => {
-      page = 0;
-      schedule2();
-    }, dispose: () => {
-      disposed = true;
-      cancelAnimationFrame2(frame);
-      resize.disconnect();
-      changes.disconnect();
-      additions.disconnect();
-      flow.removeEventListener("focusin", focus);
-      flow.removeEventListener("toggle", schedule2, true);
-    } };
-  }
   function installCompactExecution(passedSaved = null) {
     const form = document.querySelector(".island-real-execution-form"), entry = form?.querySelector(".island-real-execution-entry"), standard = form?.querySelector("#island-execution-standard");
     if (!entry || !standard)
@@ -32305,7 +32216,6 @@ function bootPrototypeRuntime() {
         button.onclick = () => {
           form.dataset.compactView = key;
           tabs.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
-          compactExecutionPages.forEach((p) => p.refresh());
         };
         tabs.appendChild(button);
       }
@@ -32351,7 +32261,6 @@ function bootPrototypeRuntime() {
       hint.textContent = isEvaluate ? "\u586B\u597D\u5B9E\u6D4B\u7ED3\u679C\u540E\u63D0\u4EA4\u8BC4\u4F30\uFF1B\u65E0\u8BBA\u76EE\u6807\u8FBE\u6210\u8FD8\u662F\u672A\u8FBE\u6210\uFF0C\u90FD\u4F1A\u5982\u5B9E\u8BB0\u5F55\u5E76\u89E3\u9501\u540E\u7EED\u590D\u76D8\u3002" : "\u505A\u597D\u4E86\u5C31\u68C0\u67E5\u5E76\u6253\u5361\uFF1B\u8FD8\u6CA1\u505A\u5B8C\u4E5F\u80FD\u5148\u8BB0\u5F55\uFF0C\u4E0B\u6B21\u63A5\u7740\u505A\u3002";
       actions.prepend(hint);
     }
-    const errors = entry.querySelector("#domain-exec-errors");
     if (evidenceSession?.saved) {
       const banner = document.createElement("div");
       banner.className = "child-complete-banner";
@@ -32378,14 +32287,9 @@ function bootPrototypeRuntime() {
     }
     taskView.appendChild(actions);
     standard.classList.add("compact-planning-standard");
-    compactExecutionPages = [createCompactPages(standard, "\u89C4\u5212"), createCompactPages(body, "\u586B\u5199")];
-    if (errors?.textContent)
-      compactExecutionPages[1].reveal(errors);
   }
   const compactRenderExecution = renderDomainExecution;
   renderDomainExecution = function(...args) {
-    compactExecutionPages.forEach((p) => p.dispose());
-    compactExecutionPages = [];
     const result = compactRenderExecution(...args);
     installCompactExecution(args[1] || null);
     refreshExecutionDateAccess();
@@ -32399,52 +32303,20 @@ function bootPrototypeRuntime() {
         const error = document.getElementById("domain-exec-errors");
         if (!error?.textContent.trim())
           return;
-        const form = document.querySelector(".compact-execution");
-        if (form?.classList.contains("early-evaluation-form")) {
-          error.scrollIntoView({ block: "nearest" });
-          return;
-        }
-        if (form) {
+        const form = error.closest(".compact-execution");
+        if (form && !form.classList.contains("early-evaluation-form")) {
           form.dataset.compactView = "entry";
           form.querySelectorAll(".compact-execution-tabs button").forEach((button, index) => button.setAttribute("aria-pressed", String(index === 0)));
         }
-        compactExecutionPages[1]?.reveal(error);
+        error.scrollIntoView({ block: "nearest" });
       });
     return result;
   };
-  const compactCloseExecution = closeExecCardPopupView;
-  closeExecCardPopupView = function(...args) {
-    const result = compactCloseExecution(...args);
-    compactExecutionPages.forEach((p) => p.dispose());
-    compactExecutionPages = [];
-    return result;
-  };
-  const compactGrowthDialog = growthDialog, compactGrowthClose = closeGrowthDialog;
-  growthDialog = function(id, ...args) {
-    const modal = compactGrowthDialog(id, ...args);
-    if (["growth-record-dialog", "domain-day-records"].includes(id)) {
-      modal.classList.add("compact-record-dialog");
-      compactDialogPages.set(id, createCompactPages(modal.querySelector(".growth-sheet-body"), "\u8BB0\u5F55"));
-    }
-    return modal;
-  };
-  closeGrowthDialog = function(id, ...args) {
-    compactDialogPages.get(id)?.dispose();
-    compactDialogPages.delete(id);
-    return compactGrowthClose(id, ...args);
-  };
   const compactWeekDetail = showWeekTaskDetail;
   showWeekTaskDetail = function(...args) {
-    const result = compactWeekDetail(...args), modal = document.getElementById("task-detail-inspector-modal");
-    if (modal) {
-      modal.classList.add("compact-task-detail");
-      const body = modal.firstElementChild?.children[1];
-      if (body) {
-        if (!compactDialogPages.has(modal.id))
-          compactDialogPages.set(modal.id, createCompactPages(body, "\u8BE6\u60C5"));
-        compactDialogPages.get(modal.id).reset();
-      }
-    }
+    const result = compactWeekDetail(...args), body = document.getElementById("td-modal-body");
+    if (body)
+      body.scrollTop = 0;
     return result;
   };
   const simpleHallKindNames = { study: "\u{1F3EB} \u6821\u53F2\u9986", dojo: "\u{1F94B} \u6B66\u9053\u9986", cognition: "\u{1F9E0} \u601D\u8FA8\u9986", cultivation: "\u{1F3DB}\uFE0F \u4FEE\u8EAB\u9601", highlight: "\u{1F31F} \u751F\u6D3B\u9AD8\u5149" };
@@ -36159,16 +36031,6 @@ function bootPrototypeRuntime() {
     window2.openProjectTimelinePeriod = openProjectTimelinePeriod;
   if (typeof confirmGrowthProjectEnd === "function")
     window2.confirmGrowthProjectEnd = confirmGrowthProjectEnd;
-  if (typeof createCompactPages === "function")
-    window2.createCompactPages = createCompactPages;
-  if (typeof paint === "function")
-    window2.paint = paint;
-  if (typeof refresh === "function")
-    window2.refresh = refresh;
-  if (typeof schedule === "function")
-    window2.schedule = schedule;
-  if (typeof reveal === "function")
-    window2.reveal = reveal;
   if (typeof installCompactExecution === "function")
     window2.installCompactExecution = installCompactExecution;
   if (typeof achievementHallCategories === "function")
@@ -36457,6 +36319,7 @@ var YouthIslandView = class extends import_obsidian3.ItemView {
     this.disposeRuntime = null;
     this.bodyClasses = /* @__PURE__ */ new Map();
     this.disposeGestureIsolation = null;
+    this.disposeViewport = null;
     this.plugin = plugin;
   }
   getViewType() {
@@ -36528,6 +36391,7 @@ var YouthIslandView = class extends import_obsidian3.ItemView {
       cls: "youth-island-plugin-root youth-island-obsidian-view-root"
     });
     this.disposeGestureIsolation = installMobileGestureIsolation(rootWrapper, [contentEl, this.containerEl]);
+    this.disposeViewport = this.observeVisibleViewport(rootWrapper);
     rootWrapper.innerHTML = ISLAND_UI_HTML;
     this.disposeRuntime = bootPrototypeRuntime();
     try {
@@ -36537,6 +36401,8 @@ var YouthIslandView = class extends import_obsidian3.ItemView {
       this.disposeRuntime = null;
       this.disposeGestureIsolation?.();
       this.disposeGestureIsolation = null;
+      this.disposeViewport?.();
+      this.disposeViewport = null;
       for (const [cls, present] of this.bodyClasses)
         document.body.classList.toggle(cls, present);
       rootWrapper.empty();
@@ -36554,6 +36420,31 @@ var YouthIslandView = class extends import_obsidian3.ItemView {
     }
     this.installRuntimePersistenceHooks(rootWrapper);
     this.plugin.vaultStorage.scheduleSync(500);
+  }
+  observeVisibleViewport(root) {
+    const viewport = window.visualViewport;
+    if (!viewport)
+      return () => {
+      };
+    const update = () => {
+      const keyboardInset = Math.abs(viewport.scale - 1) < 0.01 && window.innerHeight - viewport.height > 1;
+      if (keyboardInset) {
+        root.style.setProperty("--island-visible-height", `${viewport.height}px`);
+        root.style.setProperty("--island-visible-top", `${viewport.offsetTop}px`);
+      } else {
+        root.style.removeProperty("--island-visible-height");
+        root.style.removeProperty("--island-visible-top");
+      }
+    };
+    viewport.addEventListener("resize", update);
+    viewport.addEventListener("scroll", update);
+    update();
+    return () => {
+      viewport.removeEventListener("resize", update);
+      viewport.removeEventListener("scroll", update);
+      root.style.removeProperty("--island-visible-height");
+      root.style.removeProperty("--island-visible-top");
+    };
   }
   /**
    * Android 平板触控桥接：将三级脑图画布与节点卡片上的单指拖拽映射为标准鼠标拖拽事件
@@ -36733,6 +36624,8 @@ var YouthIslandView = class extends import_obsidian3.ItemView {
       this.disposeRuntime = null;
       this.disposeGestureIsolation?.();
       this.disposeGestureIsolation = null;
+      this.disposeViewport?.();
+      this.disposeViewport = null;
       this.hooksInstalled = false;
       for (const [cls, present] of this.bodyClasses)
         document.body.classList.toggle(cls, present);

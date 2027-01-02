@@ -12716,7 +12716,8 @@ body.has-exec-fullscreen .a-my-island-work-minimap {
 .island-wallpaper-gallery-item[aria-pressed="true"] span::before { content:"✓ "; }
 @media(max-width:620px){
   #modal-bg-settings { width:calc(100% - 20px); }
-  #modal-bg-settings .a-my-island-background-settings-body { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); }
+  #modal-bg-settings .a-my-island-background-settings-body { grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto; max-height:none; }
+  #modal-bg-settings :is(.a-my-island-background-settings-editor,.a-my-island-background-settings-list) { overflow:visible; }
   #modal-bg-settings .a-my-island-background-settings-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; border-right:0; border-bottom:1px dashed #b99f74; padding:8px 12px; }
   .bg-page-picker,#bg-default-set { grid-column:1/-1; }
   #modal-bg-settings .a-my-island-background-settings-toggle { min-width:0; padding:5px 7px; font-size:11px; }
@@ -13413,6 +13414,7 @@ select.island-select-native { display:none!important; }
 #bounty-modal-backdrop .bounty-close { display:grid; place-items:center; width:38px; height:38px; min-width:38px; min-height:38px; flex:none; padding:0; margin:0; border:1px solid #dac9ab; border-radius:50%; background:#fffdf7; color:#8e7351; box-shadow:none; font-size:17px; cursor:pointer; }
 #bounty-modal-backdrop .bounty-dialog-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 24px; background:#fffdf7; border-bottom:1px solid #ece0cd; }
 #bounty-modal-backdrop .bounty-multi-switcher { display:flex; align-items:center; gap:8px; padding:10px 24px; background:#fbf5e6; border-bottom:1px solid #e7d8bc; overflow-x:auto; flex:none; box-sizing:border-box; }
+#bounty-modal-backdrop #bounty-modal-body > :is(.bounty-dialog-toolbar,.bounty-multi-switcher) { grid-column:1/-1; min-width:0; border:1px solid #e7d8bc; border-radius:12px; padding:8px 12px; }
 #bounty-modal-backdrop .bounty-multi-switcher-label { flex:none; font-size:12px; font-weight:800; color:#876134; white-space:nowrap; }
 #bounty-modal-backdrop .bounty-switch-pill { flex:none; min-height:34px!important; padding:5px 12px!important; border-radius:999px!important; border:1.5px solid #dec9a0!important; background:#fffdf7!important; color:#6d4a23!important; font-size:12px!important; font-weight:750!important; white-space:nowrap!important; box-shadow:none!important; }
 #bounty-modal-backdrop .bounty-switch-pill[aria-pressed="true"] { background:linear-gradient(135deg,#fff0c2,#f7d98b)!important; border-color:#c68524!important; color:#5a2f08!important; box-shadow:0 0 0 2px #f2d28280!important; }
@@ -13553,33 +13555,25 @@ select.island-select-native { display:none!important; }
 #exec-task-workspace .compact-execution-actions button { flex:0 1 160px; width:auto!important; min-width:0; margin:0!important; min-height:46px; padding:8px 16px; font-size:13px; background:var(--workbench-button-paper); border:1.5px solid var(--workbench-button-paper-border); color:var(--workbench-button-paper-ink); box-shadow:var(--workbench-button-paper-shadow)!important; }
 #exec-task-workspace .compact-execution-actions #island-real-submit { font-size:14px; font-weight:850; min-width:140px; background:var(--workbench-button-primary); border-color:var(--workbench-button-primary-border); color:var(--workbench-button-primary-ink); box-shadow:var(--workbench-button-primary-shadow)!important; }
 #exec-task-workspace .compact-execution-actions [hidden] { display:none!important; }
-.one-screen-paged { display:grid!important; grid-template-rows:minmax(0,1fr) 52px!important; gap:8px!important; min-height:0!important; min-width:0!important; overflow:hidden!important; }
-.one-screen-viewport { position:relative; width:100%; min-width:0; height:100%; min-height:0; overflow:hidden; }
-.one-screen-flow { display:block!important; width:100%; height:100%; min-width:0; max-height:none!important; max-width:none!important; margin:0!important; padding:0!important; column-gap:20px; column-fill:auto; overflow:visible!important; transform-origin:top left; box-sizing:border-box; }
-.one-screen-flow :is(h3,h4) { margin:0 0 8px!important; font-size:14px!important; line-height:1.5; color:#805c30; break-after:avoid; }
-.one-screen-flow :is(p,ul,ol) { margin:0 0 10px; font-size:13px; line-height:1.7; overflow-wrap:anywhere; }
-.one-screen-flow ul,.one-screen-flow ol { padding-left:20px; }
-.one-screen-flow li { margin-bottom:6px; }
-#exec-task-workspace .one-screen-flow label { display:block; font-size:12px; line-height:1.5; margin:0 0 10px; }
-#exec-task-workspace .one-screen-flow :is(input:not([type=checkbox]):not([type=file]),textarea) { box-sizing:border-box; width:100%; max-width:100%; min-height:40px; margin:5px 0 0; padding:7px 9px; font-size:14px; color:#674d2f; background:#fffefb; border:1px solid #d9ccb5; border-radius:8px; }
-#exec-task-workspace .one-screen-flow textarea { height:72px!important; min-height:72px!important; max-height:72px!important; resize:none; }
-#exec-task-workspace .one-screen-flow .domain-check-row { display:flex; flex-direction:row; min-height:36px; margin:0 0 6px; gap:8px; }
-#exec-task-workspace .one-screen-flow input[type=checkbox] { flex:none; width:18px; height:18px; margin:0 7px 0 0; vertical-align:middle; }
-.one-screen-flow :is(input,textarea,button,.island-media-source,.execution-metric-field) { break-inside:avoid; }
-.one-screen-flow .island-media-picker { gap:6px; margin:8px 0; }
-.one-screen-flow .island-media-source { min-height:40px; padding:7px 9px; font-size:11px; }
-.one-screen-flow #island-real-media-list button { display:inline-block; width:auto; max-width:100%; margin:0 5px 5px 0; overflow-wrap:anywhere; }
-.one-screen-pagination { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:8px; padding-top:6px; border-top:1px solid #e9dfcf; min-width:0; }
-.one-screen-pagination > span { text-align:center; color:#725335; font-size:13px; white-space:nowrap; }
-.one-screen-pagination > button { min-height:44px; height:44px; padding:6px 14px; font-size:13px; margin:0; }
+#exec-task-workspace .compact-execution:not(.early-evaluation-form) :is(.compact-planning-standard,.compact-execution-fields) {
+  min-width:0; min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior-y:contain; touch-action:pan-y; overflow-wrap:anywhere;
+}
+.compact-execution:not(.early-evaluation-form) :is(h3,h4) { margin:0 0 8px!important; font-size:14px!important; line-height:1.5; color:#805c30; }
+.compact-execution:not(.early-evaluation-form) :is(p,ul,ol) { margin:0 0 10px; font-size:13px; line-height:1.7; overflow-wrap:anywhere; }
+.compact-planning-standard :is(ul,ol) { padding-left:20px; }
+.compact-planning-standard li { margin-bottom:6px; }
+#exec-task-workspace .compact-execution:not(.early-evaluation-form) .compact-execution-fields label { display:block; font-size:12px; line-height:1.5; margin:0 0 10px; }
+#exec-task-workspace .compact-execution:not(.early-evaluation-form) .compact-execution-fields :is(input:not([type=checkbox]):not([type=file]),textarea) { box-sizing:border-box; width:100%; max-width:100%; min-height:40px; margin:5px 0 0; padding:7px 9px; font-size:16px; color:#674d2f; background:#fffefb; border:1px solid #d9ccb5; border-radius:8px; }
+#exec-task-workspace .compact-execution-fields .domain-check-row { display:flex; flex-direction:row; min-height:36px; margin:0 0 6px; gap:8px; }
+#exec-task-workspace .compact-execution-fields input[type=checkbox] { flex:none; width:18px; height:18px; margin:0 7px 0 0; vertical-align:middle; }
+.compact-execution-fields .island-media-picker { gap:6px; margin:8px 0; }
+.compact-execution-fields .island-media-source { min-height:40px; padding:7px 9px; font-size:11px; }
+.compact-execution-fields #island-real-media-list button { display:inline-block; width:auto; max-width:100%; margin:0 5px 5px 0; overflow-wrap:anywhere; }
 .compact-execution-tabs { display:none; gap:6px; min-width:0; padding:4px; border-radius:14px; background:#efe5cf; border:1px solid #dcc8a4; box-sizing:border-box; align-items:center; }
 .compact-execution-tabs button { flex:1 1 0; min-width:0; min-height:42px!important; height:42px!important; margin:0!important; padding:4px 12px!important; border-radius:10px!important; border:1.5px solid transparent!important; background:transparent!important; color:#785b3a!important; font-size:14px!important; font-weight:750!important; box-shadow:none!important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .compact-execution-tabs button[aria-pressed=true] { background:#fffdf6!important; border-color:#c69a55!important; color:#432810!important; font-weight:850!important; box-shadow:0 2px 6px #5a382422!important; }
-.compact-record-dialog .growth-sheet { width:min(860px,100%); height:min(620px,calc(100dvh - 40px)); max-height:calc(100dvh - 40px); }
-.compact-record-dialog .growth-sheet-body { flex:1; min-height:0; overflow:hidden; padding:16px 20px; }
-#task-detail-inspector-modal.compact-task-detail > div { width:min(860px,100%)!important; max-width:860px!important; height:min(640px,calc(100dvh - 32px)); max-height:calc(100dvh - 32px)!important; animation:none!important; }
-#task-detail-inspector-modal.compact-task-detail > div > div:nth-child(2) { flex:1; min-height:0; padding:14px!important; overflow:hidden!important; }
-.compact-task-detail .one-screen-flow > div { margin-bottom:12px; }
+#task-detail-inspector-modal > div { width:min(860px,100%); max-width:860px!important; }
+#td-modal-body { padding:14px!important; overflow-wrap:anywhere; }
 @media(max-width:720px){
   #exec-task-workspace { inset:6px!important; width:calc(100% - 12px)!important; height:calc(100% - 12px)!important; max-height:calc(100% - 12px)!important; border-radius:14px!important; }
   #exec-task-workspace > .exec-ws-topbar { padding:6px 8px!important; gap:6px!important; min-height:52px!important; }
@@ -13588,13 +13582,10 @@ select.island-select-native { display:none!important; }
   #exec-task-workspace .exec-ws-topbar .ws-nav-back-btn { padding:6px 9px!important; font-size:12px!important; }
   #exec-task-workspace #exec-popup-task-view { padding:8px!important; }
   #exec-task-workspace .compact-execution-actions button { flex:1 1 0; padding:8px 10px; }
-  #exec-task-workspace .compact-execution { grid-template-columns:minmax(0,1fr)!important; grid-template-rows:52px minmax(0,1fr)!important; gap:8px!important; }
+  #exec-task-workspace .compact-execution:not(.early-evaluation-form) { grid-template-columns:minmax(0,1fr)!important; grid-template-rows:52px minmax(0,1fr)!important; gap:8px!important; }
   .compact-execution-tabs { display:flex; }
-  #exec-task-workspace .compact-execution[data-compact-view=entry] .compact-planning-standard,#exec-task-workspace .compact-execution[data-compact-view=standard] .island-real-execution-entry { display:none!important; }
+  #exec-task-workspace .compact-execution:not(.early-evaluation-form)[data-compact-view=entry] .compact-planning-standard,#exec-task-workspace .compact-execution[data-compact-view=standard] .island-real-execution-entry { display:none!important; }
   #exec-task-workspace :is(.compact-planning-standard,.island-real-execution-entry) { padding:10px; }
-  .one-screen-pagination > button { height:44px; min-height:44px; }
-  .compact-record-dialog .growth-sheet { height:calc(100dvh - 24px); max-height:calc(100dvh - 24px); }
-  .compact-record-dialog .growth-sheet-body { padding:12px; }
 }
 
 .simple-achievement-hall {
@@ -13812,14 +13803,14 @@ select.island-select-native { display:none!important; }
 .child-simple-mode .module-project-workspace[data-project-view=list] .gantt-timeline-col,.child-simple-mode .module-project-workspace[data-project-view=timeline] .gantt-table-col { display:none; }
 .child-simple-mode .module-project-workspace .gantt-table-col { flex:1; width:100%; }
 .child-simple-mode .module-project-workspace[data-project-view=list] .gantt-project-row { height:auto; min-height:0; }
-.child-simple-mode #exec-task-workspace .compact-execution { grid-template-columns:minmax(0,1fr)!important; grid-template-rows:54px minmax(0,1fr)!important; }
+.child-simple-mode #exec-task-workspace .compact-execution:not(.early-evaluation-form) { grid-template-columns:minmax(0,1fr)!important; grid-template-rows:54px minmax(0,1fr)!important; }
 .child-simple-mode #exec-task-workspace .compact-execution-tabs { display:flex; }
 .child-simple-mode #exec-task-workspace .compact-execution-tabs button { flex:1; min-height:44px!important; height:44px!important; }
-.child-simple-mode #exec-task-workspace .compact-execution[data-compact-view=entry] .compact-planning-standard,.child-simple-mode #exec-task-workspace .compact-execution[data-compact-view=standard] .island-real-execution-entry { display:none!important; }
-.child-simple-mode #exec-task-workspace :is(.compact-planning-standard,.island-real-execution-entry) { grid-column:1; grid-row:2; }
+.child-simple-mode #exec-task-workspace .compact-execution:not(.early-evaluation-form)[data-compact-view=entry] .compact-planning-standard,.child-simple-mode #exec-task-workspace .compact-execution[data-compact-view=standard] .island-real-execution-entry { display:none!important; }
+.child-simple-mode #exec-task-workspace .compact-execution:not(.early-evaluation-form) :is(.compact-planning-standard,.island-real-execution-entry) { grid-column:1; grid-row:2; }
 .child-task-save-hint { flex-basis:100%; margin:0; font-size:12px; color:#705335; line-height:1.5; }
-.child-simple-mode #exec-task-workspace .one-screen-flow :is(label,p,li) { font-size:14px; }
-.child-simple-mode #exec-task-workspace .one-screen-flow .domain-check-row { min-height:44px; align-items:center; }
+.child-simple-mode #exec-task-workspace .compact-execution :is(label,p,li) { font-size:14px; }
+.child-simple-mode #exec-task-workspace .compact-execution-fields .domain-check-row { min-height:44px; align-items:center; }
 .node-creator-dependencies { border:1px solid #d9ccb5; border-radius:10px; padding:10px; margin:12px 0; }
 .node-creator-dependencies label { display:flex; align-items:center; gap:8px; min-height:44px; overflow-wrap:anywhere; }
 .node-creator-dependencies input[type=checkbox] { flex:none; width:20px; height:20px; }
@@ -14019,6 +14010,67 @@ select.island-select-native { display:none!important; }
 .indicator-library-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .domain-node-card button.node-library-button { background: var(--node-soft)!important; }
 
+/* Bound dialogs to the visible area, then let their content consume the space between controls. */
+:is(.growth-modal,.portfolio-modal,.domain-modal,.workbench-modal-backdrop,#inquiry-pool-modal,#task-detail-inspector-modal) {
+  top:var(--island-visible-top,0px)!important;
+  bottom:auto!important;
+  height:var(--island-visible-height,100dvh);
+  width:100%;
+  box-sizing:border-box;
+}
+.workbench-modal-backdrop { padding:12px; }
+:is(.growth-modal,.portfolio-modal,.domain-modal,.workbench-modal-backdrop) > :is(.growth-sheet,.portfolio-modal-sheet,.workbench-window,.note-card-box),
+:is(#inquiry-pool-modal,#task-detail-inspector-modal) > div,
+#bounty-modal-backdrop .bounty-dialog-window {
+  max-height:100%!important;
+  min-height:0;
+  box-sizing:border-box;
+}
+:is(.workbench-window,.growth-sheet,.portfolio-modal-sheet) > :is(header,footer,.workbench-header,.workbench-footer),
+:is(#inquiry-pool-modal,#task-detail-inspector-modal) > div > :is(div:first-child,div:last-child) {
+  flex-shrink:0;
+}
+:is(.growth-sheet-body,.portfolio-modal-body,.workbench-body,.node-creator-body,#td-modal-body,#inquiry-pool-modal > div > div:nth-child(2)) {
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior-y:contain;
+  touch-action:pan-y;
+}
+:is(.workbench-body,#td-modal-body,#inquiry-pool-modal > div > div:nth-child(2),#ws-specialized-container) > * { flex-shrink:0; }
+:is(#ws-specialized-container,#gallery-stage-view,.week-col-tasks,#month-calendar-grid,#exec-popup-project-view) {
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior-y:contain;
+}
+#week-board-columns-container { grid-template-rows:minmax(0,1fr); }
+.week-col-tasks > * { flex-shrink:0; }
+
+#modal-bg-settings {
+  bottom:max(12px,calc(100dvh - var(--island-visible-height,100dvh) - var(--island-visible-top,0px)),env(safe-area-inset-bottom,0px));
+  max-height:calc(var(--island-visible-height,100dvh) - 24px);
+  overscroll-behavior-y:contain;
+  touch-action:pan-y;
+}
+#exec-task-workspace {
+  max-height:calc(var(--island-visible-height,100%) - 20px)!important;
+  top:calc(var(--island-visible-top,0px) + 10px)!important;
+  bottom:auto!important;
+}
+@media(max-width:720px){
+  #exec-task-workspace {
+    max-height:calc(var(--island-visible-height,100%) - 12px)!important;
+    top:calc(var(--island-visible-top,0px) + 6px)!important;
+  }
+}
+@media(max-height:480px){
+  #bounty-modal-backdrop.bounty-dialog { padding:8px; }
+  #bounty-modal-backdrop :is(.bounty-dialog-header,.bounty-dialog-footer) { padding:6px 12px; }
+  #bounty-modal-backdrop :is(.bounty-dialog-header p,.bounty-dialog-footer > span) { display:none; }
+  #bounty-modal-backdrop #bounty-modal-body { padding:10px; }
+  #exec-task-workspace .child-task-save-hint { display:none; }
+}
+
 :root {
   --island-wallpaper-achieve: url("assets/wallpapers/achieve.webp");
   --island-wallpaper-bounty: url("assets/wallpapers/bounty.webp");
@@ -14188,7 +14240,7 @@ select.island-select-native { display:none!important; }
 </style>
 </head>
 <body>
-<div class="global-header product-contract-banner" data-product-contract="3">2.4.33 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
+<div class="global-header product-contract-banner" data-product-contract="3">2.4.34 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
   <!-- 顶部主控导航栏 (设备控制与主模态切换) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -16666,9 +16718,9 @@ select.island-select-native { display:none!important; }
   <div class="workbench-modal-backdrop bounty-dialog" id="bounty-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="bounty-dialog-title" onclick="handleBountyBackdropClick(event)" onkeydown="handleBountyDialogKeydown(event)">
   <div class="bounty-dialog-window" onclick="event.stopPropagation()">
     <header class="bounty-dialog-header"><div class="bounty-heading"><span class="bounty-heading-mark" aria-hidden="true">🏅</span><div><h2 id="bounty-dialog-title">亲子悬赏契约</h2><p>邮件发榜 · 场馆立项规划 · 汇总成果核验 · 达标收奖回信完结</p></div></div><button type="button" class="bounty-close" aria-label="关闭悬赏契约" onclick="closeBountyModal()">✕</button></header>
-    <div class="bounty-dialog-toolbar"><span id="bounty-modal-status-badge">等待家长发榜</span><div class="bounty-toolbar-mail-btns"><button type="button" class="modal-3d-btn parchment" onclick="syncFamilyMailboxInbox({reopenBounty:true})">🔄 收取家长悬赏邮件</button><button type="button" class="modal-3d-btn parchment" onclick="openFamilyMailSettings()">⚙️ 配置中继邮箱</button><button type="button" id="bounty-compose-toggle" onclick="toggleBountyPublishForm()" hidden>＋ 发布新契约</button></div></div>
-    <nav id="bounty-multi-switcher" class="bounty-multi-switcher" aria-label="切换悬赏契约" hidden></nav>
     <div id="bounty-modal-body" class="bounty-dialog-body">
+      <div class="bounty-dialog-toolbar"><span id="bounty-modal-status-badge">等待家长发榜</span><div class="bounty-toolbar-mail-btns"><button type="button" class="modal-3d-btn parchment" onclick="syncFamilyMailboxInbox({reopenBounty:true})">🔄 收取家长悬赏邮件</button><button type="button" class="modal-3d-btn parchment" onclick="openFamilyMailSettings()">⚙️ 配置中继邮箱</button><button type="button" id="bounty-compose-toggle" onclick="toggleBountyPublishForm()" hidden>＋ 发布新契约</button></div></div>
+      <nav id="bounty-multi-switcher" class="bounty-multi-switcher" aria-label="切换悬赏契约" hidden></nav>
       <section id="bounty-incoming-proposals" class="bounty-panel bounty-proposals" hidden></section>
       <section id="bounty-empty-email-guide" class="bounty-panel bounty-empty-guide" hidden></section>
       <section id="bounty-publish-form-box" class="bounty-panel bounty-publish" style="display:none" hidden><div class="bounty-section-heading"><h3>约定一个新挑战</h3><p>悬赏契约由家长通过邮件发布。</p></div><label>挑战主题<input id="bounty-new-title" maxlength="60"></label><div class="bounty-form-grid"><label>成长场馆<select id="bounty-new-pavilion"><option>校史馆 · 学业攻坚</option><option>武道馆 · 兴趣成长</option><option>思辨馆 · 思考探索</option><option>修身阁 · 知行合一</option></select></label><label>挑战期限（天）<input id="bounty-new-days" type="number" min="1" max="366" value="7"></label></div><label>共同约定的体验心愿<input id="bounty-new-reward"></label><label>验收标准<textarea id="bounty-new-criteria" rows="3"></textarea></label><div class="bounty-publish-actions"><button type="button" class="bounty-primary" onclick="submitNewParentBounty()">发布契约</button></div></section>
@@ -24335,7 +24387,7 @@ function renderMonthCalendar() {
   const rows = Math.ceil((lead + daysInMonth) / 7);
   const todayKey = calDateKey(new Date());
 
-  grid.style.gridTemplateRows = '28px repeat(' + rows + ', minmax(0, 1fr))';
+  grid.style.gridTemplateRows = '28px repeat(' + rows + ', minmax(64px, 1fr))';
 
   const weekdayHeaders =
     '<div class="cal-weekday-header">一</div><div class="cal-weekday-header">二</div>' +
@@ -37332,28 +37384,6 @@ function confirmGrowthProjectEnd(id){const modal=document.getElementById('growth
 const projectRefreshProjections=refreshDomainProjections;
 refreshDomainProjections=function(...args){const result=projectRefreshProjections(...args);if(document.getElementById('ws-gantt-main-container')?.getClientRects().length)renderGanttChart();return result;};
 
-// Keep original fields alive; horizontal pages replace tall, nested scroll areas.
-const compactDialogPages=new Map();
-let compactExecutionPages=[];
-function createCompactPages(host,label){
-  const viewport=document.createElement('div'),flow=document.createElement('div'),nav=document.createElement('nav');
-  viewport.className='one-screen-viewport';flow.className='one-screen-flow';nav.className='one-screen-pagination';nav.setAttribute('aria-label',label+'分页');
-  while(host.firstChild)flow.appendChild(host.firstChild);
-  viewport.appendChild(flow);host.classList.add('one-screen-paged');host.append(viewport,nav);
-  const previous=document.createElement('button'),next=document.createElement('button'),counter=document.createElement('span');
-  for(const button of [previous,next]){button.type='button';button.className='modal-3d-btn parchment';}
-  previous.textContent='上一页';next.textContent='下一页';counter.setAttribute('aria-live','polite');nav.append(previous,counter,next);
-  let page=0,count=1,stride=1,frame=0,disposed=false;
-  function paint(){page=Math.max(0,Math.min(page,count-1));flow.style.transform='translateX('+(-page*stride)+'px)';viewport.scrollLeft=0;previous.disabled=page===0;next.disabled=page===count-1;counter.textContent=label+' '+(page+1)+' / '+count;}
-  function refresh(){if(disposed||!viewport.clientWidth)return;stride=viewport.clientWidth+20;flow.style.columnWidth=viewport.clientWidth+'px';count=Math.max(1,Math.ceil((flow.scrollWidth+19)/stride));paint();}
-  function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(refresh);}
-  function reveal(element){refresh();if(element&&flow.contains(element)&&viewport.clientWidth){page=Math.max(0,Math.floor((element.getBoundingClientRect().left-flow.getBoundingClientRect().left+1)/stride));paint();}}
-  previous.onclick=()=>{page--;paint();};next.onclick=()=>{page++;paint();};
-  const focus=event=>{reveal(event.target);requestAnimationFrame(()=>{viewport.scrollLeft=0;});};flow.addEventListener('focusin',focus);
-  flow.addEventListener('toggle',schedule,true);
-  const resize=new ResizeObserver(schedule),changes=new MutationObserver(schedule),additions=new MutationObserver(()=>{for(const node of [...host.childNodes])if(node!==viewport&&node!==nav)flow.appendChild(node);schedule();});resize.observe(viewport);changes.observe(flow,{childList:true,subtree:true,characterData:true});additions.observe(host,{childList:true});schedule();
-  return {refresh:schedule,reveal,reset:()=>{page=0;schedule();},dispose:()=>{disposed=true;cancelAnimationFrame(frame);resize.disconnect();changes.disconnect();additions.disconnect();flow.removeEventListener('focusin',focus);flow.removeEventListener('toggle',schedule,true);}};
-}
 function installCompactExecution(passedSaved=null){
   const form=document.querySelector('.island-real-execution-form'),entry=form?.querySelector('.island-real-execution-entry'),standard=form?.querySelector('#island-execution-standard');if(!entry||!standard)return;
   const early=form.classList.contains('early-evaluation-form');
@@ -37363,7 +37393,7 @@ function installCompactExecution(passedSaved=null){
   const standardHeading=standard.querySelector('h4');if(standardHeading)standardHeading.textContent='这次要做什么 · '+(title?.textContent||'只读');
   if(!early){
     const tabs=document.createElement('div');tabs.className='compact-execution-tabs';tabs.setAttribute('role','group');tabs.setAttribute('aria-label','任务内容');
-    for(const [key,label]of [['entry','我来做'],['standard','要做什么']]){const button=document.createElement('button');button.type='button';button.className='modal-3d-btn parchment';button.textContent=label;button.setAttribute('aria-pressed',String(key==='entry'));button.onclick=()=>{form.dataset.compactView=key;tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));compactExecutionPages.forEach(p=>p.refresh());};tabs.appendChild(button);}
+    for(const [key,label]of [['entry','我来做'],['standard','要做什么']]){const button=document.createElement('button');button.type='button';button.className='modal-3d-btn parchment';button.textContent=label;button.setAttribute('aria-pressed',String(key==='entry'));button.onclick=()=>{form.dataset.compactView=key;tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));};tabs.appendChild(button);}
     form.prepend(tabs);
     const shortcuts=form.querySelector(':scope > .execution-card-shortcuts');
     if(shortcuts){entry.prepend(shortcuts);shortcuts.classList.add('compact-inline-shortcuts');}
@@ -37384,7 +37414,6 @@ function installCompactExecution(passedSaved=null){
     actions.appendChild(button);
   }
   if(!evidenceSession?.saved&&!early){const hint=document.createElement('p');hint.className='child-task-save-hint';hint.textContent=isEvaluate?'填好实测结果后提交评估；无论目标达成还是未达成，都会如实记录并解锁后续复盘。':'做好了就检查并打卡；还没做完也能先记录，下次接着做。';actions.prepend(hint);}
-  const errors=entry.querySelector('#domain-exec-errors');
   if(evidenceSession?.saved){const banner=document.createElement('div');banner.className='child-complete-banner';banner.setAttribute('role','status');banner.textContent=isEvaluate?(savedUnmet?'📋 目标评估已完成（结论：目标未达成）。已如实保存实测数据并解锁后续复盘，可以去「📝 前往项目复盘」总结原因啦。':'🎉 目标评估已完成（结论：目标已达成）！已安全存进成长记录。'):'🎉 做好啦！这次的记录已经安全存进你的成长记录里。';body.appendChild(banner);}
   for(const element of [...entry.childNodes])if(element!==timer)body.appendChild(element);
   entry.replaceChildren(...(timer?[timer]:[]),body);
@@ -37401,20 +37430,31 @@ function installCompactExecution(passedSaved=null){
     return;
   }
   taskView.appendChild(actions);
-  standard.classList.add('compact-planning-standard');compactExecutionPages=[createCompactPages(standard,'规划'),createCompactPages(body,'填写')];
-  if(errors?.textContent)compactExecutionPages[1].reveal(errors);
+  standard.classList.add('compact-planning-standard');
 }
 const compactRenderExecution=renderDomainExecution;
-renderDomainExecution=function(...args){compactExecutionPages.forEach(p=>p.dispose());compactExecutionPages=[];const result=compactRenderExecution(...args);installCompactExecution(args[1]||null);refreshExecutionDateAccess();return result;};
+renderDomainExecution=function(...args){const result=compactRenderExecution(...args);installCompactExecution(args[1]||null);refreshExecutionDateAccess();return result;};
 const compactSubmitExecution=submitRealExecution;
-submitRealExecution=function(...args){const result=compactSubmitExecution(...args);if(!result)requestAnimationFrame(()=>{const error=document.getElementById('domain-exec-errors');if(!error?.textContent.trim())return;const form=document.querySelector('.compact-execution');if(form?.classList.contains('early-evaluation-form')){error.scrollIntoView({block:'nearest'});return;}if(form){form.dataset.compactView='entry';form.querySelectorAll('.compact-execution-tabs button').forEach((button,index)=>button.setAttribute('aria-pressed',String(index===0)));}compactExecutionPages[1]?.reveal(error);});return result;};
-const compactCloseExecution=closeExecCardPopupView;
-closeExecCardPopupView=function(...args){const result=compactCloseExecution(...args);compactExecutionPages.forEach(p=>p.dispose());compactExecutionPages=[];return result;};
-const compactGrowthDialog=growthDialog,compactGrowthClose=closeGrowthDialog;
-growthDialog=function(id,...args){const modal=compactGrowthDialog(id,...args);if(['growth-record-dialog','domain-day-records'].includes(id)){modal.classList.add('compact-record-dialog');compactDialogPages.set(id,createCompactPages(modal.querySelector('.growth-sheet-body'),'记录'));}return modal;};
-closeGrowthDialog=function(id,...args){compactDialogPages.get(id)?.dispose();compactDialogPages.delete(id);return compactGrowthClose(id,...args);};
+submitRealExecution=function(...args){
+  const result=compactSubmitExecution(...args);
+  if(!result)requestAnimationFrame(()=>{
+    const error=document.getElementById('domain-exec-errors');
+    if(!error?.textContent.trim())return;
+    const form=error.closest('.compact-execution');
+    if(form&&!form.classList.contains('early-evaluation-form')){
+      form.dataset.compactView='entry';
+      form.querySelectorAll('.compact-execution-tabs button').forEach((button,index)=>button.setAttribute('aria-pressed',String(index===0)));
+    }
+    error.scrollIntoView({block:'nearest'});
+  });
+  return result;
+};
 const compactWeekDetail=showWeekTaskDetail;
-showWeekTaskDetail=function(...args){const result=compactWeekDetail(...args),modal=document.getElementById('task-detail-inspector-modal');if(modal){modal.classList.add('compact-task-detail');const body=modal.firstElementChild?.children[1];if(body){if(!compactDialogPages.has(modal.id))compactDialogPages.set(modal.id,createCompactPages(body,'详情'));compactDialogPages.get(modal.id).reset();}}return result;};
+showWeekTaskDetail=function(...args){
+  const result=compactWeekDetail(...args),body=document.getElementById('td-modal-body');
+  if(body)body.scrollTop=0;
+  return result;
+};
 
 // Achievement Hall: showcases only true achievements categorized by Pavilion names + Life Highlights.
 // Supports manual creation and explicit precipitation from achieved goal evaluation cards.
@@ -38943,7 +38983,7 @@ function removeCheckinDrawing(id){
     </div>
 
     <!-- 中部滚动区：任务详尽内容 -->
-    <div style="padding:18px; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:14px;">
+    <div id="td-modal-body" style="padding:18px; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:14px;">
       
       <!-- 任务大标题 -->
       <div>

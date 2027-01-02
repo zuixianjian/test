@@ -1,0 +1,60 @@
+/* Bound dialogs to the visible area, then let their content consume the space between controls. */
+:is(.growth-modal,.portfolio-modal,.domain-modal,.workbench-modal-backdrop,#inquiry-pool-modal,#task-detail-inspector-modal) {
+  top:var(--island-visible-top,0px)!important;
+  bottom:auto!important;
+  height:var(--island-visible-height,100dvh);
+  width:100%;
+  box-sizing:border-box;
+}
+.workbench-modal-backdrop { padding:12px; }
+:is(.growth-modal,.portfolio-modal,.domain-modal,.workbench-modal-backdrop) > :is(.growth-sheet,.portfolio-modal-sheet,.workbench-window,.note-card-box),
+:is(#inquiry-pool-modal,#task-detail-inspector-modal) > div,
+#bounty-modal-backdrop .bounty-dialog-window {
+  max-height:100%!important;
+  min-height:0;
+  box-sizing:border-box;
+}
+:is(.workbench-window,.growth-sheet,.portfolio-modal-sheet) > :is(header,footer,.workbench-header,.workbench-footer),
+:is(#inquiry-pool-modal,#task-detail-inspector-modal) > div > :is(div:first-child,div:last-child) {
+  flex-shrink:0;
+}
+:is(.growth-sheet-body,.portfolio-modal-body,.workbench-body,.node-creator-body,#td-modal-body,#inquiry-pool-modal > div > div:nth-child(2)) {
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior-y:contain;
+  touch-action:pan-y;
+}
+:is(.workbench-body,#td-modal-body,#inquiry-pool-modal > div > div:nth-child(2),#ws-specialized-container) > * { flex-shrink:0; }
+:is(#ws-specialized-container,#gallery-stage-view,.week-col-tasks,#month-calendar-grid,#exec-popup-project-view) {
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior-y:contain;
+}
+#week-board-columns-container { grid-template-rows:minmax(0,1fr); }
+.week-col-tasks > * { flex-shrink:0; }
+
+#modal-bg-settings {
+  bottom:max(12px,calc(100dvh - var(--island-visible-height,100dvh) - var(--island-visible-top,0px)),env(safe-area-inset-bottom,0px));
+  max-height:calc(var(--island-visible-height,100dvh) - 24px);
+  overscroll-behavior-y:contain;
+  touch-action:pan-y;
+}
+#exec-task-workspace {
+  max-height:calc(var(--island-visible-height,100%) - 20px)!important;
+  top:calc(var(--island-visible-top,0px) + 10px)!important;
+  bottom:auto!important;
+}
+@media(max-width:720px){
+  #exec-task-workspace {
+    max-height:calc(var(--island-visible-height,100%) - 12px)!important;
+    top:calc(var(--island-visible-top,0px) + 6px)!important;
+  }
+}
+@media(max-height:480px){
+  #bounty-modal-backdrop.bounty-dialog { padding:8px; }
+  #bounty-modal-backdrop :is(.bounty-dialog-header,.bounty-dialog-footer) { padding:6px 12px; }
+  #bounty-modal-backdrop :is(.bounty-dialog-header p,.bounty-dialog-footer > span) { display:none; }
+  #bounty-modal-backdrop #bounty-modal-body { padding:10px; }
+  #exec-task-workspace .child-task-save-hint { display:none; }
+}

@@ -185,7 +185,8 @@
 .island-wallpaper-gallery-item[aria-pressed="true"] span::before { content:"✓ "; }
 @media(max-width:620px){
   #modal-bg-settings { width:calc(100% - 20px); }
-  #modal-bg-settings .a-my-island-background-settings-body { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); }
+  #modal-bg-settings .a-my-island-background-settings-body { grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto; max-height:none; }
+  #modal-bg-settings :is(.a-my-island-background-settings-editor,.a-my-island-background-settings-list) { overflow:visible; }
   #modal-bg-settings .a-my-island-background-settings-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; border-right:0; border-bottom:1px dashed #b99f74; padding:8px 12px; }
   .bg-page-picker,#bg-default-set { grid-column:1/-1; }
   #modal-bg-settings .a-my-island-background-settings-toggle { min-width:0; padding:5px 7px; font-size:11px; }

@@ -29,14 +29,14 @@
 .child-simple-mode .module-project-workspace[data-project-view=list] .gantt-timeline-col,.child-simple-mode .module-project-workspace[data-project-view=timeline] .gantt-table-col { display:none; }
 .child-simple-mode .module-project-workspace .gantt-table-col { flex:1; width:100%; }
 .child-simple-mode .module-project-workspace[data-project-view=list] .gantt-project-row { height:auto; min-height:0; }
-.child-simple-mode #exec-task-workspace .compact-execution { grid-template-columns:minmax(0,1fr)!important; grid-template-rows:54px minmax(0,1fr)!important; }
+.child-simple-mode #exec-task-workspace .compact-execution:not(.early-evaluation-form) { grid-template-columns:minmax(0,1fr)!important; grid-template-rows:54px minmax(0,1fr)!important; }
 .child-simple-mode #exec-task-workspace .compact-execution-tabs { display:flex; }
 .child-simple-mode #exec-task-workspace .compact-execution-tabs button { flex:1; min-height:44px!important; height:44px!important; }
-.child-simple-mode #exec-task-workspace .compact-execution[data-compact-view=entry] .compact-planning-standard,.child-simple-mode #exec-task-workspace .compact-execution[data-compact-view=standard] .island-real-execution-entry { display:none!important; }
-.child-simple-mode #exec-task-workspace :is(.compact-planning-standard,.island-real-execution-entry) { grid-column:1; grid-row:2; }
+.child-simple-mode #exec-task-workspace .compact-execution:not(.early-evaluation-form)[data-compact-view=entry] .compact-planning-standard,.child-simple-mode #exec-task-workspace .compact-execution[data-compact-view=standard] .island-real-execution-entry { display:none!important; }
+.child-simple-mode #exec-task-workspace .compact-execution:not(.early-evaluation-form) :is(.compact-planning-standard,.island-real-execution-entry) { grid-column:1; grid-row:2; }
 .child-task-save-hint { flex-basis:100%; margin:0; font-size:12px; color:#705335; line-height:1.5; }
-.child-simple-mode #exec-task-workspace .one-screen-flow :is(label,p,li) { font-size:14px; }
-.child-simple-mode #exec-task-workspace .one-screen-flow .domain-check-row { min-height:44px; align-items:center; }
+.child-simple-mode #exec-task-workspace .compact-execution :is(label,p,li) { font-size:14px; }
+.child-simple-mode #exec-task-workspace .compact-execution-fields .domain-check-row { min-height:44px; align-items:center; }
 .node-creator-dependencies { border:1px solid #d9ccb5; border-radius:10px; padding:10px; margin:12px 0; }
 .node-creator-dependencies label { display:flex; align-items:center; gap:8px; min-height:44px; overflow-wrap:anywhere; }
 .node-creator-dependencies input[type=checkbox] { flex:none; width:20px; height:20px; }

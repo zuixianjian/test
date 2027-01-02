@@ -60,6 +60,56 @@ export default async function({evaluate,send}){
   check(await evaluate(`(async()=>{const old=window.__mobileView;window.__mobileFault.primary=1;let failed=false;try{await old.onClose();}catch{failed=true;}const cleaned=!window.__YOUTH_ISLAND_RUNTIME_BOOTED__&&!old.containerEl.hasAttribute('data-ignore-swipe');const leaf=old.leaf;old.releaseTestComponent();const next=new Harness.YouthIslandView(leaf,window.__mobilePlugin);leaf.view=next;window.__mobileView=next;await next.onOpen();return !failed&&cleaned&&document.querySelector('.youth-island-obsidian-view-root').dataset.ignoreSwipe==='true'&&window.getDomainState().projects.some(p=>p.id==='mobile-project');})()`),'save failure during view close is reported without rejecting cleanup, then the view reopens from its journal');await pause(750);
   await evaluate("window.enterTertiaryWorkspace('mobile-project');window.fitCanvasView();window.openEdgePopover('mobile-edge')");
   check(await evaluate("(()=>{const labels=Array.from(document.querySelectorAll('#tertiary-edge-labels-layer button')).filter(e=>!e.hidden).map(e=>e.getBoundingClientRect());return labels.every((a,i)=>labels.slice(0,i).every(b=>a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom));})()"),'parallel route labels avoid overlap and remain separate touch targets');
+  const scrollByTouch=async (selector,label)=>{
+    const target=JSON.stringify(selector);
+    const before=await evaluate(`(()=>{
+      const element=document.querySelector(${target}),r=element.getBoundingClientRect();
+      const x=Math.round(r.left+r.width*.42),y=Math.round(Math.min(r.bottom,innerHeight)-14);
+      return {x,y,distance:Math.min(145,y-Math.max(r.top,0)-10),top:element.scrollTop,
+        height:element.clientHeight,total:element.scrollHeight,hit:element.contains(document.elementFromPoint(x,y))};
+    })()`);
+    check(before.hit&&before.distance>=35&&before.total>before.height,label+' provides a reachable overflowing body '+JSON.stringify(before));
+    await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{id:9,x:before.x,y:before.y}]});
+    for(let i=1;i<=5;i++)await send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{id:9,x:before.x,y:before.y-Math.round(before.distance*i/5)}]});
+    await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await pause(240);
+    const after=await evaluate(`document.querySelector(${target}).scrollTop`);
+    check(after>before.top,label+' moves vertically on a real touch gesture');
+  };
+  await send('Emulation.setDeviceMetricsOverride',{width:640,height:390,deviceScaleFactor:1,mobile:false});
+  await evaluate(`document.getElementById('tertiary-edge-popover').classList.add('is-hidden');window.getDomainNode('mobile-a').cardPayload.description='这是需要完整阅读的长规划。'.repeat(200);window.openDomainTask('mobile-a@'+window.domainDate());`);await pause(350);
+  await scrollByTouch('.compact-execution-fields','a long check-in form');
+  await evaluate(`document.querySelector('.compact-execution-tabs button:last-child').click()`);
+  await scrollByTouch('.compact-planning-standard','the read-only check-in plan');
+  check(await evaluate(`(()=>{const submit=document.getElementById('island-real-submit').getBoundingClientRect();return submit.bottom<=innerHeight&&submit.height>=40&&window.__hostSwipes===0;})()`),'check-in submit stays accessible and scrolling does not activate either host sidebar');
+  await evaluate(`window.closeExecCardPopupView();window.showWeekTaskDetail({dataset:{id:'mobile-a@'+window.domainDate()}})`);await pause(350);
+  await scrollByTouch('#td-modal-body','the task details dialog');
+  await evaluate(`window.closeTaskDetailModal();
+    const state=window.getDomainState(),record={id:'mobile-long-record',title:'长篇打卡记录',date:window.domainDate(),reflection:'长篇打卡心得。'.repeat(700)};
+    state.records.push(record);window.openDomainRecord(record.id);state.records.splice(state.records.indexOf(record),1)`);await pause(350);
+  await scrollByTouch('#growth-record-dialog .growth-sheet-body','the original check-in record');
+  await evaluate(`window.closeGrowthDialog('growth-record-dialog');window.switchMainSection('island');window.switchHomeGlobalView('exec');window.switchExecSubView('month')`);await pause(350);
+  await scrollByTouch('#month-calendar-grid','the month calendar in landscape');
+  await evaluate(`window.enterSecondaryWorkspace('treasury','specialized')`);await pause(350);
+  await scrollByTouch('#ws-specialized-container','the treasury page');
+  await send('Emulation.setDeviceMetricsOverride',{width:390,height:430,deviceScaleFactor:1,mobile:false});
+  await evaluate(`window.switchMainSection('island');window.switchHomeGlobalView('exec');window.openInquiryModal();for(let i=0;i<8;i++)window.INQUIRY_POOL_STATE.push({id:'long-question-'+i,question:'我想弄清楚这个问题 '+i,followups:[]});window.renderInquiryPoolList()`);await pause(350);
+  await scrollByTouch('#inquiry-pool-modal > div > div:nth-child(2)','the question dialog');
+  check(await evaluate(`(()=>{
+    const old=Object.getOwnPropertyDescriptor(window.visualViewport,'height'),viewport=window.visualViewport,root=document.querySelector('.youth-island-plugin-root');
+    try{
+      Object.defineProperty(viewport,'height',{configurable:true,value:290});
+      viewport.dispatchEvent(new Event('resize'));
+      const r=document.getElementById('inquiry-pool-modal').getBoundingClientRect();
+      return root.style.getPropertyValue('--island-visible-height')==='290px'&&r.height===290;
+    }finally{
+      if(old)Object.defineProperty(viewport,'height',old);else delete viewport.height;
+      viewport.dispatchEvent(new Event('resize'));
+    }
+  })()`),'a keyboard-sized visual viewport bounds the open dialog even when the layout viewport is unchanged');
+  await evaluate(`window.closeInquiryModal();window.openOriginalSettingsPanel('bg')`);await pause(350);
+  await scrollByTouch('#modal-bg-settings','the wallpaper settings on a phone');
+  await evaluate(`window.closeOriginalSettingsPanel()`);
+  await send('Emulation.clearDeviceMetricsOverride');
   check(await evaluate(`(async()=>{let detached=0,disposed=0;const plugin=new Harness.YouthGrowthIslandPlugin();plugin.app={workspace:{detachLeavesOfType:()=>detached++}};plugin.vaultStorage={syncRuntimeToVault:async()=>{throw new Error('save failure during plugin unload');},dispose:async()=>disposed++};await plugin.onunload();return detached===1&&disposed===1;})()`),'actual plugin unload always detaches old views and disposes storage even when its save rejects');
   await send('Emulation.setDeviceMetricsOverride',{width:768,height:1024,deviceScaleFactor:1,mobile:false});await pause(250);
   check(await evaluate("(()=>{const r=document.getElementById('tertiary-edge-popover').getBoundingClientRect(),s=document.getElementById('tertiary-canvas-stage').getBoundingClientRect();return r.left>=s.left&&r.right<=s.right&&r.top>=s.top&&r.bottom<=s.bottom;})()"),'rotation to a portrait viewport reclamps the route editor and label overlay automatically');await send('Emulation.clearDeviceMetricsOverride');await pause();
