@@ -10,12 +10,15 @@ recordLiveTreasuryTransaction=function(){
   const amount=Number(amountEl.value),cents=Math.round(amount*100),treasury=window.TREASURY_STATE,type=treasury.currentRecordType||'income';
   if(!Number.isFinite(amount)||amount<=0||!Number.isSafeInteger(cents)||Math.abs(amount*100-cents)>1e-7){showIslandToast('金额必须为正数，最多保留两位小数');return false;}
   if(type==='expense'&&cents>Math.round(treasury.totalBalance*100)){showIslandToast('余额不足，不能透支');return false;}
-  const note=document.getElementById('treasury-tx-desc-input')?.value.trim()||'未填写说明',proof=document.getElementById('treasury-tx-proof-input')?.value.trim()||'未提供凭据说明';
+  const desc=document.getElementById('treasury-tx-desc-input'),proofInput=document.getElementById('treasury-tx-proof-input');
+  const note=desc?.value.trim()||'',proof=proofInput?.value.trim()||'';
   treasury.totalBalance=Math.round((treasury.totalBalance*100+(type==='income'?cents:-cents)))/100;
   const field=type==='income'?'totalIncome':'totalExpense';treasury[field]=Math.round(treasury[field]*100+cents)/100;
-  const record={id:domainId('transaction'),time:new Date().toISOString(),date:domainDate(),type,category:document.getElementById('treasury-tx-category-select')?.value||'其他',amount:type==='income'?amount:-amount,balanceAfter:treasury.totalBalance,note,proof,media:recordDraftBoards('treasury-record-boards')};
-  treasury.ledger.unshift(record);const boards=document.getElementById('treasury-record-boards');if(boards){boards.recordBoards=[];renderDraftBoards(boards);}amountEl.value='';const desc=document.getElementById('treasury-tx-desc-input');if(desc)desc.value='';updateTreasuryLiveDOM();
-  domainEvent('treasury.recorded',record.id,(type==='income'?'零用金收入':'零用金支出')+' ¥'+amount.toFixed(2)+' · '+note);showIslandToast('真实收支已记入账本');return record;
+  const category=document.getElementById('treasury-tx-category-select')?.value||(type==='income'?'其他所得':'其他日常');
+  const record={id:domainId('transaction'),time:new Date().toISOString(),date:domainDate(),type,category,amount:type==='income'?amount:-amount,balanceAfter:treasury.totalBalance,note,proof,media:recordDraftBoards('treasury-record-boards')};
+  treasury.ledger.unshift(record);const boards=document.getElementById('treasury-record-boards');if(boards){boards.recordBoards=[];renderDraftBoards(boards);}
+  amountEl.value='';if(desc)desc.value='';if(proofInput)proofInput.value='';updateTreasuryLiveDOM();
+  domainEvent('treasury.recorded',record.id,(type==='income'?'零用金收入':'零用金支出')+' ¥'+amount.toFixed(2)+(note?' · '+note:''));showIslandToast('真实收支已记入账本');return record;
 };
 function formatLocalLedgerTime(value){const s=String(value||'');if(!s)return '';const d=new Date(s);if(!Number.isFinite(d.getTime()))return s.replace('T',' ').slice(0,16);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
 renderTreasuryLedgerRows=function(rows){return rows.length?rows.map(r=>'<tr><td>'+escapeIslandText(formatLocalLedgerTime(r.time))+'</td><td>'+(r.type==='income'?'收到':'花了')+'</td><td>'+escapeIslandText(r.category)+'</td><td>¥'+Number(r.amount).toFixed(2)+'</td><td>¥'+Number(r.balanceAfter).toFixed(2)+'</td><td>'+escapeIslandText(r.note)+(r.proof?'<br>备注：'+escapeIslandText(r.proof):'')+growthReadOnlyMedia(r.media)+'</td></tr>').join(''):'<tr><td colspan="6">还没有记过零用钱</td></tr>';};

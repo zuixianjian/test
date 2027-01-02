@@ -68,7 +68,11 @@ function openGrowthObservationDetail(id){
 }
 function openGrowthFollowup(id){
   const item=growthData().observations.find(o=>o.id===id);if(!item)return false;
-  growthDialog('growth-followup-dialog','回看这件事','<blockquote>'+escapeIslandText(item.event||'之前的影像记录')+'</blockquote>'+growthInput('growth-result','后来发生了什么？')+growthInput('growth-understanding','以前我这样想，现在有什么变化？（选填）')+growthInput('growth-next-action','还想试什么，或者先放一放？（选填）')+recordDrawingControls('growth-followup-boards')+'<p id="growth-followup-error" role="alert"></p>'+growthAction('留下新的发现','saveGrowthFollowup('+JSON.stringify(id)+')'));
+  const extra=growthInput('growth-understanding','我的想法有什么变化？')+growthInput('growth-next-action','还想试什么？');
+  growthDialog('growth-followup-dialog','回看这件事','<blockquote>'+escapeIslandText(item.event||'之前的影像记录')+'</blockquote>'+
+    growthInput('growth-result','后来发生了什么？')+recordDrawingControls('growth-followup-boards')+
+    (isChildSimpleMode()?childInputDetails('补充想法或下一步（选填）',extra):extra)+
+    '<p id="growth-followup-error" role="alert"></p>'+growthAction('留下新的发现','saveGrowthFollowup('+JSON.stringify(id)+')'));
 }
 function saveGrowthFollowup(id){
   const item=growthData().observations.find(o=>o.id===id);if(!item)return false;

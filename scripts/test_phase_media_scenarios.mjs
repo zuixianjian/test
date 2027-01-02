@@ -408,6 +408,18 @@ export default async function({evaluate,send,designMode}){
   await click('#bounty-action-accept-btn');
   check(await evaluate(`window.BOUNTY_STATE.status==='accepted'&&document.querySelector('#bounty-action-redeem-btn').hidden&&document.getElementById('family-mail-body')?.value.includes('独立完成观察项目')`),'accepting the contract opens the reply to the parent and keeps verification with the parent');
   await evaluate(`window.closeGrowthDialog('family-mail-compose')`);
+  check(await evaluate(`(()=>{
+    const bounty=window.BOUNTY_STATE,state=window.getDomainState(),extra=document.getElementById('bounty-delivery-extra');
+    const record={id:'bounty-simple-report',date:window.domainDate(),title:'自己记下的观察',pavilionId:bounty.pavilionId,validated:true};
+    state.records.push(record);
+    try{
+      if(extra.closest('section').hidden||extra.open||!extra.querySelector('[data-media-source="recording"]')||!window.openBountySubmissionMail())return false;
+      return document.getElementById('family-mail-body')?.value.includes(record.title)&&!document.getElementById('bounty-child-summary-input').value;
+    }finally{
+      state.records.splice(state.records.indexOf(record),1);
+      window.closeGrowthDialog('family-mail-compose');
+    }
+  })()`),'a bounty report can use existing records only while keeping optional direct voice recording available');
   check(await evaluate(`(()=>{const b=window.BOUNTY_STATE,state=window.getDomainState();const reply=(id,text,receivedAt=new Date().toISOString(),inReplyTo='',references=[])=>window.ingestRemoteInboxMessages(state,[{remoteMessageId:'<'+id+'@example.test>',from:'parent@example.test',to:'child@example.test',subject:'Re: 悬赏成果汇总 [YI-BOUNTY:'+b.id+']',text,receivedAt,inReplyTo,references}])[0];
     const prior=reply('phase-prior','核验未达标',new Date(Date.now()-30000).toISOString());if(window.markBountyUnmetFromMail(prior.id))return false;
     b.submittedAt=new Date().toISOString();b.submittedMailId='<phase-current@example.test>';const lateOld=reply('phase-old-reply','核验已达标',new Date().toISOString(),'<phase-obsolete@example.test>');const neutral=reply('phase-neutral','收到，今晚再看。');window.renderBountyMailPanel();

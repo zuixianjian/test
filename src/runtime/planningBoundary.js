@@ -2,9 +2,10 @@
 function resolveEvaluateGoalSource(node){
   if(!node||node.nodeType!=='evaluate')return null;
   const nodes=getDomainState().nodesByProject?.[node.projectId]||[];
-  const explicit=node.cardPayload?.targetGoalId?nodes.find(n=>n.id===node.cardPayload.targetGoalId&&n.nodeType==='goal'&&n.status!=='archived'):null;
-  if(node.cardPayload?.inheritGoalMetrics)return explicit||null;
-  return explicit||nodes.find(n=>n.nodeType==='goal'&&n.status!=='archived')||null;
+  const payload=node.cardPayload;
+  if(payload?.targetGoalId)return nodes.find(n=>n.id===payload.targetGoalId&&n.nodeType==='goal'&&n.status!=='archived')||null;
+  if(payload?.inheritGoalMetrics!==undefined)return null;
+  return nodes.find(n=>n.nodeType==='goal'&&n.status!=='archived')||null;
 }
 function freezeExecutionPlanning(node,saved){
   if(!node&&!saved?.sourceSnapshot)return null;

@@ -11,7 +11,7 @@ openInquiryModal=function(){growthOpenInquiry();const modal=document.getElementB
   const heading=modal.querySelector('h2,h3,.inquiry-modal-title')||modal.querySelector('div > div > span:nth-of-type(2)')||modal.querySelector('span[style*="font-size:15px"]');
   if(heading)heading.textContent='我的问题 · 一起想想';
   const banner=modal.querySelector('div[style*="border-left:4px solid"]');
-  if(banner)banner.textContent='遇到不明白或拿不准的事，都可以先写在这里，也可以直接录语音或拍一张照片，和爸爸妈妈一起慢慢想。';
+  if(banner)banner.textContent='记下一个想和爸爸妈妈一起想的问题。';
   const submit=modal.querySelector('button[onclick*="submitNewInquiry"]');
   if(submit)submit.textContent='✨ 记下这个问题';
   const listHeading=Array.from(modal.querySelectorAll('div')).find(el=>el.children.length===0&&el.textContent.includes('问道池待化解困惑'));
@@ -20,16 +20,28 @@ openInquiryModal=function(){growthOpenInquiry();const modal=document.getElementB
   if(closeBtn&&closeBtn.textContent.trim()==='✕'){closeBtn.classList.add('modal-close-chip');closeBtn.removeAttribute('style');}
   const footerBtn=Array.from(modal.querySelectorAll('button[onclick="closeInquiryModal()"]')).find(b=>b.textContent.trim()!=='✕');
   if(footerBtn){footerBtn.textContent='收起';footerBtn.className='modal-3d-btn parchment';footerBtn.removeAttribute('style');}
-  const select=document.getElementById('inquiry-new-cat');if(select&&!select.querySelector('[value="观察世界"]'))for(const label of ['观察世界','辨别信息','选择与责任']){const option=document.createElement('option');option.value=label;option.textContent=label;select.appendChild(option);}
-  let hint=modal.querySelector('.growth-inquiry-hint');
-  if(!hint){hint=document.createElement('p');hint.className='growth-inquiry-hint growth-muted';hint.textContent='不会打字也没关系：可以直接录一段语音提问，或拍一张书本/题目的照片记下来。';const body=modal.querySelector('#inquiry-new-text')?.closest('div[style*="padding"]')||modal.firstElementChild?.children[1];if(body)body.prepend(hint);}
+  const select=document.getElementById('inquiry-new-cat');
+  if(select&&!select.querySelector('[value="观察世界"]')){
+    for(const label of ['观察世界','辨别信息','选择与责任']){
+      const option=document.createElement('option');option.value=label;option.textContent=label;select.appendChild(option);
+    }
+    select.value='观察世界';
+  }
+  if(select&&submit&&!select.closest('details')){
+    const details=document.createElement('details');details.className='child-input-details';
+    const summary=document.createElement('summary');summary.textContent='改分类（选填）';
+    const control=select.closest('.island-select-control')||select;
+    const label=document.createElement('label');label.className='growth-field';label.textContent='问题分类';label.append(control);
+    select.setAttribute('aria-label','问题分类');control.querySelector('.island-select-trigger')?.setAttribute('aria-label','问题分类');
+    details.append(summary,label);submit.parentElement.before(details);
+  }
   let mediaHost=document.getElementById('inquiry-voice-photo-box');
   const textArea=document.getElementById('inquiry-new-text');
   if(!mediaHost&&textArea){
     mediaHost=document.createElement('div');mediaHost.id='inquiry-voice-photo-box';mediaHost.className='mail-compose-media';
     textArea.insertAdjacentElement('afterend',mediaHost);
   }
-  if(mediaHost)mediaHost.innerHTML='<h4>🎙️ 语音提问或拍照记下问题（选填）</h4>'+mediaPickerControls('inquiry','image/*,video/*,audio/*')+'<div id="inquiry-draft-media-list"></div>';
+  if(mediaHost)mediaHost.innerHTML=childInputDetails('用照片、录音或画图记录',mediaPickerControls('inquiry','image/*,video/*,audio/*')+'<div id="inquiry-draft-media-list"></div>');
 };
 submitNewInquiry=function(){
   const rawText=document.getElementById('inquiry-new-text')?.value.trim()||'',category=document.getElementById('inquiry-new-cat')?.value||'观察世界',media=[...(window.__inquiryDraftMedia||[])];
@@ -71,11 +83,24 @@ function saveInquiryFeedback(id){
 const clauseActorNames={child:'孩子',guardian:'家长',together:'一起'};
 openFamilyProfile=function(){
   const family=getDomainState().family;
-  growthDialog('domain-family-editor','一起约定，各自负责',growthInput('domain-child','孩子姓名',family.childName,'text')+growthInput('domain-guardians','家长姓名',family.guardianNames,'text')+growthInput('domain-clauses','每行一条，前面可写“孩子：”“家长：”或“一起：”',family.clauses.map(c=>(clauseActorNames[c.actor]||'孩子')+'：'+c.text).join('\n'))+'<p class="growth-muted">例如：家长：先听完孩子的想法。一起：发生分歧时先休息再讨论。未写主体的旧条款按孩子保留。</p><label><input id="domain-family-signed" type="checkbox">双方都理解、自愿同意本次约定</label>'+growthAction('共同确认这个版本','saveFamilyProfile()'));
+  const people=growthInput('domain-child','孩子姓名',family.childName,'text')+growthInput('domain-guardians','家长姓名',family.guardianNames,'text');
+  growthDialog('domain-family-editor','一起约定，各自负责',
+    growthInput('domain-clauses','约定写在这里，一行一条',family.clauses.map(c=>(clauseActorNames[c.actor]||'孩子')+'：'+c.text).join('\n'))+
+    '<p class="growth-muted">例如「家长：先听完孩子的想法」或「一起：有分歧先休息」。直接写一句就记为孩子的约定。</p>'+
+    (family.childName&&family.guardianNames?childInputDetails('确认人 · '+family.childName+'、'+family.guardianNames,people):people)+
+    '<label><input id="domain-family-signed" type="checkbox">双方都理解、自愿同意本次约定</label><p id="domain-family-error" role="alert"></p>'+
+    growthAction('共同确认这个版本','saveFamilyProfile()'));
 };
 saveFamilyProfile=function(){
-  const child=document.getElementById('domain-child').value.trim(),guardians=document.getElementById('domain-guardians').value.trim(),lines=document.getElementById('domain-clauses').value.split('\n').map(s=>s.trim()).filter(Boolean),confirmed=document.getElementById('domain-family-signed').checked;
-  if(!child||!guardians||!lines.length||!confirmed){showIslandToast('请填写双方姓名、约定，并一起确认。');return false;}
+  const modal=document.getElementById('domain-family-editor');if(!modal)return false;
+  const childField=modal.querySelector('#domain-child'),guardianField=modal.querySelector('#domain-guardians'),clauseField=modal.querySelector('#domain-clauses'),confirmField=modal.querySelector('#domain-family-signed');
+  const child=childField.value.trim(),guardians=guardianField.value.trim(),lines=clauseField.value.split('\n').map(s=>s.trim()).filter(line=>line&&!/^(孩子|家长|一起)[:：]$/.test(line));
+  const invalid=!lines.length?[clauseField,'先写下一条约定。']:!child?[childField,'请填写孩子姓名。']:!guardians?[guardianField,'请填写家长姓名。']:!confirmField.checked?[confirmField,'请双方读过约定后一起确认。']:null;
+  if(invalid){
+    const [field,message]=invalid,details=field.closest('details');
+    if(details)details.open=true;
+    modal.querySelector('#domain-family-error').textContent=message;field.focus();return false;
+  }
   const old=getDomainState().family,clauses=lines.map(line=>{const match=line.match(/^(孩子|家长|一起)[:：]\s*(.+)$/),actor=match?({孩子:'child',家长:'guardian',一起:'together'}[match[1]]):'child',text=match?match[2]:line;return {id:old.clauses.find(c=>c.text===text&&(c.actor||'child')===actor)?.id||domainId('clause'),text,actor};});
   getDomainState().family={childName:child,guardianNames:guardians,version:(old.version||0)+1,signedAt:new Date().toISOString(),clauses,versions:[...(old.versions||[]),...(old.signedAt?[{...old,versions:undefined}]:[])]};closeGrowthDialog('domain-family-editor');domainEvent('family.signed',String(getDomainState().family.version),'共同确认了一个新的家庭约定版本');openFamilyPactModal();return true;
 };
@@ -83,7 +108,11 @@ openFamilyPactModal=function(){
   const modal=document.getElementById('family-pact-modal'),state=getDomainState(),f=state.family,violations=window.USER_PROFILE_STATE.violationRecords||[];if(!modal)return;
   const history=violations.map(v=>{
     const status=v.repairStatus||'planned',canClose=repairCanClose(v,state),closed=status==='confirmed';
-    return '<article class="growth-story-card"><p>'+escapeIslandText(v.date||v.time?.slice(0,10)||'历史日期')+' · '+escapeIslandText(v.reason)+'</p>'+growthReadOnlyMedia(v.media)+'<p>责任主体：'+escapeIslandText(clauseActorNames[v.actor]||'孩子')+' · '+(closed?'双方已确认修复':canClose?'行动已完成，等待一起回看':'还在沟通或尝试改善')+'</p>'+(v.remedyProjectId?growthAction('看看约定的改善行动','closeFamilyPactModal();enterTertiaryWorkspace('+JSON.stringify(v.remedyProjectId)+')',true):'')+(!closed?'<label><input type="checkbox" id="repair-child-'+v.id+'">孩子确认已一起回看</label><label><input type="checkbox" id="repair-guardian-'+v.id+'">家长确认已一起回看</label>'+growthInput('repair-note-'+v.id,'我们怎样修复了影响？')+recordDrawingControls('repair-boards-'+v.id)+growthAction('共同确认这次修复','confirmFamilyRepair('+JSON.stringify(v.id)+')',true):'<p>'+escapeIslandText(v.repairNote||'')+'</p>'+growthReadOnlyMedia(v.repairMedia))+'</article>';
+    const confirmation=closed?'<p>'+escapeIslandText(v.repairNote||'')+'</p>'+growthReadOnlyMedia(v.repairMedia):canClose?childInputDetails('一起回看这次行动',
+      growthInput('repair-note-'+v.id,'我们怎样修复了影响？')+recordDrawingControls('repair-boards-'+v.id)+
+      '<label><input type="checkbox" id="repair-child-'+v.id+'">孩子确认已一起回看</label><label><input type="checkbox" id="repair-guardian-'+v.id+'">家长确认已一起回看</label>'+
+      growthAction('共同确认这次修复','confirmFamilyRepair('+JSON.stringify(v.id)+')',true)):'';
+    return '<article class="growth-story-card"><p>'+escapeIslandText(v.date||v.time?.slice(0,10)||'历史日期')+' · '+escapeIslandText(v.reason)+'</p>'+growthReadOnlyMedia(v.media)+'<p>责任主体：'+escapeIslandText(clauseActorNames[v.actor]||'孩子')+' · '+(closed?'双方已确认修复':canClose?'行动已完成，等待一起回看':'还在沟通或尝试改善')+'</p>'+(v.remedyProjectId?growthAction('看看约定的改善行动','closeFamilyPactModal();enterTertiaryWorkspace('+JSON.stringify(v.remedyProjectId)+')',true):'')+confirmation+'</article>';
   }).join('');
   modal.innerHTML='<div class="growth-sheet"><header><h2>我们的家庭约定 · '+(f.signedAt?'第'+f.version+'版':'尚未确认')+'</h2>'+growthAction('关闭','closeFamilyPactModal()',true)+'</header><div class="growth-sheet-body"><p>'+escapeIslandText((f.childName||'孩子')+' 与 '+(f.guardianNames||'家长'))+'</p><ul>'+f.clauses.map(c=>'<li>'+escapeIslandText((clauseActorNames[c.actor]||'孩子')+'：'+c.text)+'</li>').join('')+'</ul>'+growthAction('一起修改约定','openFamilyProfile()',true)+growthAction('📮 寄邮件协商家庭约定','closeFamilyPactModal();openShareItemByMail('+JSON.stringify({category:'share',dialogTitle:'📮 给爸爸妈妈写信协商家庭约定',subject:'想和爸爸妈妈商量我们的家庭约定（第'+(f.version||0)+'版）',body:'爸爸妈妈好！我想一起商量我们的家庭约定：\n'+(f.clauses||[]).map((c,i)=>(i+1)+'. '+(clauseActorNames[c.actor]||'孩子')+'：'+c.text).join('\n')+'\n\n我的想法是：'})+')',true)+growthAction('导出约定','printFamilyPact()',true)+
     '<details><summary>有件事没有按约定做到，想一起商量</summary><p>记录具体事实和需要修复的影响，不评价谁是“好孩子”。</p><label class="growth-field">这次涉及的约定<select id="pact-violation-clause">'+f.clauses.map(c=>'<option value="'+c.id+'">'+escapeIslandText((clauseActorNames[c.actor]||'孩子')+'：'+c.text)+'</option>').join('')+'</select></label>'+growthInput('pact-violation-reason','发生了什么？','', 'text')+recordDrawingControls('repair-fact-boards')+growthInput('pact-remedy-action','我们商量愿意尝试的改善行动','', 'text')+growthInput('pact-remedy-days','尝试几天？（1～30天，可调整）',1,'number')+'<label><input id="pact-violation-confirm-chk" type="checkbox">双方已平静核实，并同意这个改善行动</label>'+growthAction('记录并试一试','submitPactViolationAdjudication()')+'</details><section id="pact-violation-history-list"><h3>以前的沟通与修复</h3>'+(history||'<p>还没有记录。</p>')+'</section><p class="growth-muted">这是本机共同记录，不提供家长身份认证，也不是法律签署。历史记录不会扣减今天的约定进度。</p></div></div>';

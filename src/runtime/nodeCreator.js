@@ -5,7 +5,7 @@ function freshNodeCreatorDraft(type,project){
   const goals=(getDomainState().nodesByProject?.[project.id]||[]).filter(n=>n.nodeType==='goal'&&n.status!=='archived');
   const plannedDate=domainDefaultNodeDate(project),frequency=type==='habit'?'daily':'once';
   const endDate=frequency==='once'?'':(domainValidDate(project.endDate)&&project.endDate>=plannedDate?project.endDate:domainShift(plannedDate,6));
-  return {id:domainId('node'),title:'',description:'',plannedDate,endDate,frequency,isCheckinNode:!['goal','text'].includes(type),evidenceType:type==='drill'?'photo':type==='review'?'text':'none',plannedMinutes:20,acceptanceCriteria:'',targetDeadline:'',targetGoalId:type==='evaluate'?(goals[0]?.id||''):'',textContent:'',dependencies:[],metrics:[],checklist:[],improvementList:[],customFieldsSchema:[]};
+  return {id:domainId('node'),title:'',description:'',plannedDate,endDate,frequency,isCheckinNode:!['goal','text'].includes(type),evidenceType:type==='drill'?'photo':type==='review'?'text':'none',plannedMinutes:20,acceptanceCriteria:'',targetDeadline:'',targetGoalId:type==='evaluate'&&goals.length===1?goals[0].id:'',textContent:'',dependencies:[],metrics:[],checklist:[],improvementList:[],customFieldsSchema:[]};
 }
 function nodeCreatorRow(key){
   if(key==='metrics')return {id:domainId('metric'),name:'',targetValue:''};
@@ -17,7 +17,7 @@ function nodeCreatorField(key,label,value,{type='text',placeholder='',area=false
   return '<label class="node-creator-field"><span>'+label+'</span>'+(area?'<textarea data-creator-field="'+key+'" rows="3" placeholder="'+escapeIslandText(placeholder)+'">'+escapeIslandText(value||'')+'</textarea>':'<input data-creator-field="'+key+'" type="'+type+'" value="'+escapeIslandText(value??'')+'" placeholder="'+escapeIslandText(placeholder)+'" '+extra+'>')+'</label>';
 }
 function nodeCreatorOptions(key,label,value,options,extra=''){
-  return '<label class="node-creator-field"><span>'+label+'</span><select data-creator-field="'+key+'" '+extra+'>'+Object.entries(options).map(([k,v])=>'<option value="'+k+'"'+(k===value?' selected':'')+'>'+v+'</option>').join('')+'</select></label>';
+  return '<label class="node-creator-field"><span>'+label+'</span><select data-creator-field="'+key+'" '+extra+'>'+Object.entries(options).map(([k,v])=>'<option value="'+escapeIslandText(k)+'"'+(k===value?' selected':'')+'>'+escapeIslandText(v)+'</option>').join('')+'</select></label>';
 }
 function handleNodeCreatorFrequencyChange(){
   if(!nodeCreatorSession)return;
@@ -34,6 +34,7 @@ function captureNodeCreatorDraft(){
   panel.querySelectorAll('[data-creator-field]').forEach(el=>d[el.dataset.creatorField]=el.multiple?Array.from(el.selectedOptions,o=>o.value):el.type==='checkbox'?el.checked:el.value);
   if(panel.querySelector('[data-creator-dependencies]'))d.dependencies=Array.from(panel.querySelectorAll('[data-creator-dependency]:checked'),el=>el.value);
   const settings=panel.querySelector('.node-creator-settings');d.settingsOpen=!!settings?.open;
+  d.descriptionOpen=Boolean(panel.querySelector('[data-creator-field="description"]')?.closest('details')?.open);
   const dateSpan=d.frequency!=='once'&&d.endDate?(d.plannedDate+'～'+d.endDate):(d.plannedDate||'未排期');
   if(settings)settings.querySelector('summary span').textContent=dateSpan+' · '+({once:'一次性',daily:'每日',weekdays:'工作日',weekly:'每周'}[d.frequency]||'一次性');
   const list=panel.querySelector('[data-creator-list]');
@@ -60,12 +61,16 @@ function renderNodeCreatorCard(){
   let html='<header class="node-creator-card-heading"><span>'+meta[0]+' '+meta[1]+'</span><p>'+meta[2]+'</p></header>';
   html+=nodeCreatorField('title','这件事叫什么？',d.title,{placeholder:'填写 2～30 字名称',extra:'maxlength="30" required'});
   if(type==='text')html+=nodeCreatorField('textContent','正文 · 支持 Markdown',d.textContent,{area:true,placeholder:'写下资料、想法或备忘…'});
-  else html+=nodeCreatorField('description',({goal:'目标说明',drill:'想练什么？',habit:'为什么想做？',evaluate:'评估说明',review:'想回看哪件事？',custom:'任务说明'})[type],d.description,{area:true,placeholder:'填写这张卡片的说明…'});
-  if(type==='goal')html+=renderNodeCreatorList('metrics','🎯 想做到什么',d.metrics)+nodeCreatorField('acceptanceCriteria','验收标准',d.acceptanceCriteria,{area:true,placeholder:'什么成果可以说明目标达成？'});
+  else {
+    const description=nodeCreatorField('description','想补充什么？（选填）',d.description,{area:true});
+    const criteria=type==='goal'?nodeCreatorField('acceptanceCriteria','怎样算做到？（选填）',d.acceptanceCriteria,{area:true}):'';
+    html+=isChildSimpleMode()?childInputDetails('补充说明（选填）',description+criteria,d.descriptionOpen??Boolean(d.description||d.acceptanceCriteria)):description+criteria;
+  }
+  if(type==='goal')html+=renderNodeCreatorList('metrics','🎯 想做到什么',d.metrics);
   if(type==='evaluate'){
     const goals=(getDomainState().nodesByProject?.[project.id]||[]).filter(n=>n.nodeType==='goal'&&n.status!=='archived');
-    const goalOpts=Object.fromEntries([['','自动读取本项目的目标卡片 / 使用下方独立指标'],...goals.map(g=>[g.id,'🎯 '+g.title])]);
-    html+=nodeCreatorOptions('targetGoalId','关联要评估的目标卡片',d.targetGoalId||'',goalOpts,'onchange="captureNodeCreatorDraft();renderNodeCreatorCard()"');
+    const goalOpts=Object.fromEntries([['','自己填写指标'],...goals.map(g=>[g.id,'🎯 '+g.title])]);
+    if(goals.length)html+=nodeCreatorOptions('targetGoalId','这次评估哪一个目标？',d.targetGoalId||'',goalOpts,'onchange="captureNodeCreatorDraft();renderNodeCreatorCard()"');
     const linked=goals.find(goal=>goal.id===d.targetGoalId);
     html+=linked
       ? '<p class="node-creator-empty">评估将使用「'+escapeIslandText(linked.title)+'」的指标与目标值。</p>'
@@ -146,7 +151,7 @@ function submitNodeCreator(continueAdding=false){
   const allowed=new Set((getDomainState().nodesByProject[project.id]||[]).filter(n=>n.isCheckinNode&&n.status!=='archived').map(n=>n.id));
   if(d.dependencies.some(id=>!allowed.has(id)))return fail('前置节点已变化，请重新选择。');
   const config={id:d.id,title:d.title.trim(),nodeType:session.type,plannedDate:d.plannedDate,endDate:d.frequency!=='once'?(d.endDate||domainShift(d.plannedDate,6)):'',frequency:d.frequency,isCheckinNode:d.isCheckinNode,dependencies:d.dependencies,cardPayload:{description:d.description,plannedMinutes:session.type==='drill'?Number(d.plannedMinutes):0,evidenceType:d.evidenceType,acceptanceCriteria:d.acceptanceCriteria,targetDeadline:d.targetDeadline||null,targetGoalId:session.type==='evaluate'?(d.targetGoalId||''):'',textContent:d.textContent,metrics:d.metrics.filter(m=>m.name.trim()).map(m=>({...m,name:m.name.trim(),targetValue:m.targetValue.trim()})),checklist:d.checklist.filter(i=>i.title.trim()),improvementList:d.improvementList.filter(i=>i.actionItem.trim()),customFieldsSchema:d.customFieldsSchema.filter(f=>f.label.trim())}};
-  if(inheritGoalMetrics)config.cardPayload.inheritGoalMetrics=true;
+  if(session.type==='evaluate')config.cardPayload.inheritGoalMetrics=inheritGoalMetrics;
   session.busy=true;document.getElementById('node-creator-submit').disabled=true;
   const card=createTertiaryCustomPlanningCard(config);
   if(!card){session.busy=false;document.getElementById('node-creator-submit').disabled=false;return fail('节点未能创建，请重试。');}

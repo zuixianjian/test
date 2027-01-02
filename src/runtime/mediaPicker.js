@@ -28,8 +28,8 @@ function mediaPickerControls(context,accept='image/*,video/*',disabled=false){
   const owner=mediaOwner(context),busy=mediaJobs.has(context+':'+owner),off=disabled||busy||mediaClosing;
   const input=(source,label,types,capture='')=>'<label class="island-media-source" aria-disabled="'+off+'">'+label+'<input class="island-native-media-input" type="file" accept="'+types+'" '+(capture?'capture="'+capture+'"':'multiple')+' data-media-context="'+context+'" data-media-owner="'+escapeIslandText(owner)+'" data-media-source="'+source+'" aria-label="'+label+'" onchange="handleNativeMediaFiles(this)"'+(off?' disabled':'')+'></label>';
   const audioOnly=context==='execution'&&accept==='audio/*';
-  const withVoice=['execution','journal','observation','achievement','manual-achievement','mail','inquiry','principle'].includes(context);
-  const directRec=['journal','observation','achievement','mail','inquiry','principle'].includes(context);
+  const directRec=['journal','observation','achievement','mail','inquiry','principle','bounty'].includes(context);
+  const withVoice=directRec||['execution','manual-achievement'].includes(context);
   // Android can route an image-only or video-only request to the system Photo Picker.
   const android=window.Capacitor?.getPlatform?.()==='android'||/\bAndroid\b/i.test(navigator.userAgent);
   const gallery=android?input('gallery-photo','🖼 从相册选照片','image/*')+input('gallery-video','🎞 从相册选视频','video/*'):

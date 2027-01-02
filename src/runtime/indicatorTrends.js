@@ -89,12 +89,13 @@ function openIndicatorDefinition(button, nodeId, indicatorId = '') {
   const current = indicatorId && growthData().indicators.find(item => item.id === indicatorId);
   if (indicatorId && !current) return false;
   const locked = current && indicatorUsed(indicatorId);
+  const contextFields=growthInput('indicator-subject', '学科或主题（选填）', current?.subject || '', 'text') +
+    growthInput('indicator-context', '考试类型或测量口径（选填）', current?.context || '', 'text') +
+    growthInput('indicator-unit', '数值单位（选填，例如 次、分钟）', current?.kind==='number'?current.unit:'', 'text');
   const modal = growthDialog('indicator-definition', current?'编辑指标':'新建可复用指标',
     growthInput('indicator-name', '测量什么', current?.name || '', 'text') +
-    growthInput('indicator-subject', '学科或主题（选填）', current?.subject || '', 'text') +
-    growthInput('indicator-context', '考试类型或测量口径（选填）', current?.context || '', 'text') +
     '<label class="growth-field">记录方式<select id="indicator-kind"'+(locked?' disabled':'')+'><option value="score">考试得分与满分（按得分率比较）</option><option value="percent">百分比</option><option value="number">其他数值</option></select></label>' +
-    growthInput('indicator-unit', '数值单位（选填，例如 次、分钟）', current?.kind==='number'?current.unit:'', 'text') +
+    (isChildSimpleMode()?childInputDetails('补充学科、考试类型或单位（选填）',contextFields,Boolean(current?.subject||current?.context||current?.kind==='number'&&current.unit)):contextFields)+
     (locked?'<p class="growth-muted">已有卡片或记录使用这个指标，记录方式和单位已固定。</p>':'')+
     '<p id="indicator-definition-error" role="alert"></p>' + growthAction('保存指标', 'saveIndicatorDefinition()'));
   modal.__indicatorSelect = select;
@@ -316,10 +317,11 @@ function renderIndicatorReviewHistory(indicatorId) {
     const links = growthReadOnlyMedia(review.media) + review.points.map(point => growthAction(point.date + ' · 查看评估', 'openDomainRecord(' + JSON.stringify(point.recordId) + ')', true)).join('');
     const node = getDomainNode(review.actionNodeId);
     const count = getDomainState().records.filter(record => record.nodeId === review.actionNodeId && record.validated).length;
-    const actionLabel = '行动 · ' + review.action + ' · ' + (count ? '已打卡 ' + count + ' 次' : node ? '尚未打卡' : '规划已移除');
+    const actionLabel = review.actionNodeId?'行动 · ' + review.action + ' · ' + (count ? '已打卡 ' + count + ' 次' : node ? '尚未打卡' : '规划已移除'):'';
     const actionLink = node ? growthAction('查看行动卡', 'closeGrowthDialog("indicator-trends");jumpToDomainSource(' + JSON.stringify(node.projectId) + ',' + JSON.stringify(node.id) + ')', true) : '';
     const recordLink = count ? growthAction('查看行动记录', 'openDomainRecord(' + JSON.stringify(getDomainState().records.find(record => record.nodeId === review.actionNodeId && record.validated).id) + ')', true) : '';
-    return `<article class="growth-story-card"><h4>${review.date} · ${escapeIslandText(review.noticed)}</h4><p>可能的原因 ${escapeIslandText(review.reason)}</p><p>${escapeIslandText(actionLabel)}</p>${links}${actionLink}${recordLink}</article>`;
+    const planLater=!review.actionNodeId?growthAction('安排下一步','openIndicatorReview('+JSON.stringify(indicatorId)+',"",'+JSON.stringify(review.id)+')',true):'';
+    return `<article class="growth-story-card"><h4>${review.date} · ${escapeIslandText(review.noticed||'评估回看')}</h4>${review.reason?'<p>可能的原因 '+escapeIslandText(review.reason)+'</p>':''}${actionLabel?'<p>'+escapeIslandText(actionLabel)+'</p>':''}${links}${actionLink}${recordLink}${planLater}</article>`;
   }).join('');
 }
 
@@ -327,24 +329,33 @@ function activeIndicatorReviewProjects() {
   return getDomainState().projects.filter(p => !p.isArchived && !p.moduleRemoved && !['archived', 'paused', 'ended', 'cancelled'].includes(p.status));
 }
 
-function openIndicatorReview(indicatorId, recordId = '') {
+function openIndicatorReview(indicatorId, recordId = '', reviewId='') {
+  const previous=reviewId&&growthData().indicatorReviews.find(review=>review.id===reviewId&&review.indicatorId===indicatorId&&!review.actionNodeId);
+  if(reviewId&&!previous)return false;
   const selected = recordId ? [recordId] : [...document.querySelectorAll('#indicator-trends [data-indicator-record]:checked')].map(input => input.dataset.indicatorRecord);
-  const points = collectIndicatorSeries(getDomainState(), indicatorId).points.filter(point => selected.includes(point.recordId));
+  const points = previous?.points||collectIndicatorSeries(getDomainState(), indicatorId).points.filter(point => selected.includes(point.recordId));
   if (points.length < 1 || points.length > 2) {
     const error = document.getElementById('indicator-trend-error');
     if (error) error.textContent = '请选择一到两次评估。';
     return false;
   }
   const projects = activeIndicatorReviewProjects(), preferred = points.at(-1).projectId;
+  const preferredProject=projects.find(project=>project.id===preferred);
+  const newProjectTitle=('继续练习 · '+points.at(-1).title).slice(0,30);
+  const planning=growthInput('indicator-review-action','下一次想试什么？', '')+
+    '<label class="growth-field">放在哪个项目？<select id="indicator-review-project" onchange="document.getElementById(\'indicator-review-new-project\').hidden=this.value!==\'new\'">' + projects.map(p =>
+      `<option value="${escapeIslandText(p.id)}"${p.id === preferredProject?.id ? ' selected' : ''}>${escapeIslandText(p.title)}</option>`).join('') + '<option value="new"'+(preferredProject?'':' selected')+'>新建学习项目</option></select></label>' +
+    '<div id="indicator-review-new-project"'+(preferredProject?' hidden':'')+'>'+growthInput('indicator-review-project-title','新项目名称',newProjectTitle,'text')+'</div>' +
+    growthInput('indicator-review-date','哪一天试？',domainDate(),'date');
   const modal = growthDialog('indicator-review', '用评估结果发起复盘',
     '<ul>' + points.map(point => '<li>' + escapeIslandText(point.date + ' · ' + point.title + ' · 实测 ' + indicatorNumber(point.value) + ' · 目标 ' + point.targetText) + '</li>').join('') + '</ul>' +
-    growthInput('indicator-review-noticed', '我看到了什么变化？', '') + growthInput('indicator-review-reason', '我觉得可能是什么原因？', '') +
-    growthInput('indicator-review-action', '下一次想试什么具体办法？', '') + recordDrawingControls('indicator-review-boards') +
-    '<label class="growth-field">把行动加入<select id="indicator-review-project" onchange="document.getElementById(\'indicator-review-new-project\').hidden=this.value!==\'new\'"><option value="">请选择项目</option>' + projects.map(p =>
-      `<option value="${escapeIslandText(p.id)}"${p.id === preferred ? ' selected' : ''}>${escapeIslandText(p.title)}</option>`).join('') + '<option value="new">新建学习项目</option></select></label>' +
-    '<div id="indicator-review-new-project" hidden>'+growthInput('indicator-review-project-title', '新项目名称', '', 'text')+'</div>' +
-    growthInput('indicator-review-date', '行动计划日', domainDate(), 'date') + '<p id="indicator-review-error" role="alert"></p>' + growthAction('保存复盘并加入脑图', 'saveIndicatorReview()'));
-  modal.__indicatorReview = {indicatorId, points};
+    growthInput('indicator-review-noticed','看到结果，你想记住什么？',previous?.noticed||'')+
+    childInputDetails('补充原因（选填）',growthInput('indicator-review-reason','你觉得为什么？',previous?.reason||''),Boolean(previous?.reason))+
+    growthReadOnlyMedia(previous?.media)+recordDrawingControls('indicator-review-boards')+
+    childInputDetails('安排下一步（选填）',planning,Boolean(previous))+
+    '<p id="indicator-review-error" role="alert"></p>'+growthAction('保存回看','saveIndicatorReview()'));
+  modal.__indicatorReview = {indicatorId,points,previous};
+  if(previous)modal.querySelector('#indicator-review-action').focus();
   return true;
 }
 
@@ -357,13 +368,29 @@ function saveIndicatorReview() {
   const selection=read('project'), newTitle=read('project-title'), creating=selection==='new';
   let project = activeIndicatorReviewProjects().find(p => p.id === selection);
   const error = modal.querySelector('#indicator-review-error');
+  const media=[...(draft.previous?.media||[]),...recordDraftBoards('indicator-review-boards')];
+  if(!noticed&&!reason&&!action&&!media.length){error.textContent='写下一句发现、画一张图，或记下一个想试的办法。';return false;}
+  const id=draft.previous?.id||domainId('indicator-review');
+  const review={id,indicatorId:draft.indicatorId,points:draft.points,noticed,reason,action,actionNodeId:'',projectId:'',date:draft.previous?.date||domainDate(),media};
+  const saveReview=()=>{
+    if(draft.previous)Object.assign(draft.previous,review);
+    else growthData().indicatorReviews.push(review);
+  };
+  if(!action){
+    saveReview();
+    domainEvent('indicator.review',id,'保存了一次指标回看');
+    closeGrowthDialog('indicator-review');
+    renderIndicatorReviewHistory(draft.indicatorId);
+    showIslandToast('已经记下这次回看。');
+    return true;
+  }
   const validProject=creating?newTitle.length>=2&&newTitle.length<=30:Boolean(project);
-  if (!noticed || !reason || action.length < 2 || !validProject || !domainValidDate(date) || date < domainDate()) {
-    error.textContent = '请填写发现、可能的原因和具体行动，选择项目及今天或以后的日期。新项目名称须为 2～30 字。';
+  if (action.length < 2 || !validProject || !domainValidDate(date) || date < domainDate()) {
+    error.textContent = action.length<2?'请把想试的办法写清楚。':!validProject?'请选择项目，或给新项目起一个 2～30 字的名字。':'请选择今天或以后的日期。';
     return false;
   }
   draft.saving = true;
-  const id = domainId('indicator-review'), actionNodeId = domainId('node');
+  const actionNodeId = domainId('node');
   const state=getDomainState();
   if(creating){
     project={id:domainId('project'),title:newTitle,pavilion:'study',category:PAVILION_META.study.cat,
@@ -375,7 +402,7 @@ function saveIndicatorReview() {
   enterTertiaryWorkspace(project.id);
   const card = createTertiaryCustomPlanningCard({id: actionNodeId, nodeType: 'habit', title: action.slice(0, 30),
     plannedDate: date, frequency: 'once', evidenceType: 'none', checklistItems: [action],
-    cardPayload: {description: noticed + '\n可能的原因 ' + reason, indicatorReviewId: id}});
+    cardPayload: {description: [noticed,reason&&'可能的原因：'+reason].filter(Boolean).join('\n'), indicatorReviewId: id}});
   if (!card) {
     if(creating){
       state.projects.splice(state.projects.indexOf(project),1);
@@ -388,8 +415,8 @@ function saveIndicatorReview() {
     error.textContent = '未能添加行动，请返回项目后重试。';
     return false;
   }
-  growthData().indicatorReviews.push({id, indicatorId: draft.indicatorId, points: draft.points,
-    noticed, reason, action, actionNodeId, projectId: project.id, date: domainDate(), media: recordDraftBoards('indicator-review-boards')});
+  Object.assign(review,{actionNodeId,projectId:project.id});
+  saveReview();
   domainEvent('indicator.review', id, '保存指标复盘并安排《' + action.slice(0, 30) + '》', {projectId: project.id, nodeId: actionNodeId});
   closeGrowthDialog('indicator-review');
   closeGrowthDialog('indicator-trends');

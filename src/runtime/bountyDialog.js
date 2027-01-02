@@ -9,8 +9,6 @@ renderBountyModalAndBillboard=function(){
   const current=window.BOUNTY_STATE,id=current?.id||null,comment=document.getElementById('bounty-parent-comment-input'),confirmation=document.getElementById('domain-parent-confirm');
   if(bountyDialogLastId&&bountyDialogLastId!==id)bountyGuardianDrafts.set(bountyDialogLastId,{comment:comment?.value||'',confirmed:confirmation?.checked||false});
   bountyDialogRender();const b=window.BOUNTY_STATE,modal=document.getElementById('bounty-modal-backdrop');if(!modal)return;
-  const cur=modal.querySelector('.bounty-current'),del=modal.querySelector('.bounty-delivery'),ver=modal.querySelector('.bounty-verification');
-  if(cur)cur.hidden=!b;if(del)del.hidden=true;if(ver)ver.hidden=true;
   if(b){
     const set=(id,prop,val)=>{const el=document.getElementById(id);if(el)el[prop]=val;};
     set('bounty-modal-criteria','textContent',b.criteria);
@@ -25,6 +23,8 @@ renderBountyModalAndBillboard=function(){
     set('bounty-media-list','innerHTML',(b.evidence||[]).map(m=>'<button type="button" class="bounty-media-item" onclick="openDomainMedia('+escapeIslandText(JSON.stringify(m.id))+')">'+(m.type==='video'?'🎥':m.type==='audio'?'🎙️':'📷')+' '+escapeIslandText(m.name)+'</button>').join('')||'<p class="bounty-muted">还没有上传成果照片、视频或语音</p>');
     const sumInput=document.getElementById('bounty-child-summary-input');
     if(sumInput){if(bountyDialogLastId!==id||document.activeElement!==sumInput)sumInput.value=b.childSummary||'';sumInput.disabled=b.status!=='accepted';}
+    const extra=document.getElementById('bounty-delivery-extra');
+    if(extra&&bountyDialogLastId!==id)extra.open=!isChildSimpleMode()||Boolean(b.childSummary||b.evidence?.length);
     if(bountyDialogLastId!==id){const draft=bountyGuardianDrafts.get(id);if(comment)comment.value=b.parentComment||draft?.comment||'';if(confirmation)confirmation.checked=!!draft?.confirmed;}
     if(comment)comment.disabled=b.status==='redeemed';if(confirmation)confirmation.disabled=b.status==='redeemed';
     if(b.status==='redeemed'){if(comment)comment.value=b.parentComment;if(confirmation)confirmation.checked=true;set('bounty-action-redeem-btn','disabled',true);}
@@ -64,7 +64,7 @@ function syncBountyDialogPresentation(){
   const cur=modal.querySelector('.bounty-current'),del=modal.querySelector('.bounty-delivery'),ver=modal.querySelector('.bounty-verification'),projGuide=document.getElementById('bounty-project-guide');
   if(cur)cur.hidden=!bounty;
   if(projGuide)projGuide.hidden=!bounty||bounty.status==='published';
-  if(del)del.hidden=true;
+  if(del)del.hidden=bounty?.status!=='accepted';
   if(ver)ver.hidden=true;
   const acceptBtn=document.getElementById('bounty-action-accept-btn');if(acceptBtn)acceptBtn.hidden=bounty?.status!=='published';
   const submitMailBtn=document.getElementById('bounty-action-submit-mail-btn');if(submitMailBtn)submitMailBtn.hidden=bounty?.status!=='accepted';

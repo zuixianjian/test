@@ -263,7 +263,34 @@ handleTertiaryDeleteNode=function(id,scope='node'){return deletePlanningNode(id,
 
 computeProjectProgressAndStatus=function(project){const state=getDomainState(),result=projectState(project,state.nodesByProject[project.id]||[],state.records,domainDate());Object.assign(project,{progressPercent:result.progress,completedNodesCount:result.completedNodesCount,totalNodesCount:result.totalNodesCount});return {...result,totalDays:result.totalNodesCount,completedCount:result.completedNodesCount};};
 const domainOldOpenProject=openAddProjectModal;
-openAddProjectModal=function(){domainOldOpenProject();handleProjDateChange();};
+function arrangeProjectEntry(){
+  const title=document.getElementById('input-proj-title'),description=document.getElementById('input-proj-desc');
+  const modal=title?.closest('#add-project-modal');
+  if(!modal)return;
+  const simple=isChildSimpleMode(),editing=Boolean(modal.querySelector('#input-proj-edit-id').value);
+  modal.querySelector('#proj-modal-main-title').textContent=editing?'修改项目':'新建项目';
+  modal.querySelector('#proj-modal-sub-title').textContent='先给项目起个名字，具体日期在脑图里安排。';
+  title.maxLength=30;title.placeholder='例如：练习分数计算';
+  const titleBlock=title.closest('.form-group-block'),category=modal.querySelector('#proj-category-picker').closest('.form-group-block');
+  const descBlock=description.closest('.form-group-block');
+  titleBlock.querySelector('label').textContent='项目名称（2～30字）';
+  descBlock.querySelector('label').textContent='项目说明（选填）';
+  description.placeholder='例如：先练通分，再做几道错题';
+  let extra=modal.querySelector('.project-entry-options');
+  if(!extra){
+    extra=document.createElement('details');extra.className='child-input-details project-entry-options';
+    const summary=document.createElement('summary');extra.append(summary);
+    titleBlock.after(extra);
+    extra.append(category,descBlock,modal.querySelector('#proj-auto-cycle-box'),modal.querySelector('.proj-status-preview-box'));
+  }
+  extra.firstElementChild.textContent='改分类或写说明 · '+selectedNewProjCategory;
+  extra.open=!simple||Boolean(editing&&description.value.trim());
+}
+openAddProjectModal=function(){domainOldOpenProject();handleProjDateChange();arrangeProjectEntry();};
+const domainOldEditProject=openEditProjectModal;
+openEditProjectModal=function(...args){const result=domainOldEditProject(...args);arrangeProjectEntry();return result;};
+const domainOldSelectProjectCategory=selectProjCategory;
+selectProjCategory=function(...args){const result=domainOldSelectProjectCategory(...args),summary=document.querySelector('.project-entry-options > summary');if(summary)summary.textContent='改分类或写说明 · '+selectedNewProjCategory;return result;};
 const domainOldConfirmProject=confirmAddNewProject;
 confirmAddNewProject=function(){const title=document.getElementById('input-proj-title')?.value.trim();if(!title||title.length<2||title.length>30){showIslandToast('请填写2～30字项目标题');return false;}const editId=document.getElementById('input-proj-edit-id')?.value;const idBefore=new Set(window.GANTT_PROJECTS.map(p=>p.id)),logsBefore=window.NOTE_STATE.todayAutoLogs?.length||0;domainOldConfirmProject();const state=getDomainState(),project=window.GANTT_PROJECTS.find(p=>p.id===editId)||window.GANTT_PROJECTS.find(p=>!idBefore.has(p.id));if(!project)return false;if(!editId&&/^proj_\d+$/.test(project.id)){const oldId=project.id,newId=domainId('project');project.id=newId;if(window.PROJECT_CANVAS_STORE[oldId]){window.PROJECT_CANVAS_STORE[newId]=window.PROJECT_CANVAS_STORE[oldId];delete window.PROJECT_CANVAS_STORE[oldId];}}const custom=Object.entries(PAVILION_META).find(([key,meta])=>key.startsWith('custom-')&&meta.cat===selectedNewProjCategory);if(custom)project.pavilion=custom[0];if(!state.nodesByProject[project.id])state.nodesByProject[project.id]=migrateCanvasNodes(window.PROJECT_CANVAS_STORE[project.id]||{},project);for(const node of state.nodesByProject[project.id]){node.projectId=project.id;node.pavilionId=project.pavilion;}syncProjectDerivedDates(project,state.nodesByProject[project.id]);window.PROJECT_CANVAS_STORE[project.id]={...(window.PROJECT_CANVAS_STORE[project.id]||{}),nodes:state.nodesByProject[project.id],edges:window.PROJECT_CANVAS_STORE[project.id]?.edges||[]};if((window.NOTE_STATE.todayAutoLogs?.length||0)>logsBefore)window.NOTE_STATE.todayAutoLogs.splice(0,(window.NOTE_STATE.todayAutoLogs.length-logsBefore));refreshDomainProjections();if(typeof renderGanttChart==='function')renderGanttChart();if(typeof updatePavilionBadges==='function')updatePavilionBadges();domainEvent(editId?'project.updated':'project.created',project.id,project.title,{projectId:project.id});return true;};
 toggleProjectArchive=function(id){const project=getDomainState().projects.find(p=>p.id===id);if(!project)return false;if(!project.isArchived&&!computeProjectProgressAndStatus(project).complete){showIslandToast('只有全部执行节点完成后才可归档；未完成任务请先调整规划');return false;}project.isArchived=!project.isArchived;project.archivedAt=project.isArchived?new Date().toISOString():null;refreshDomainProjections();renderGanttChart();domainEvent('project.archived',id,project.isArchived?'归档项目《'+project.title+'》':'恢复项目《'+project.title+'》');return true;};

@@ -646,13 +646,9 @@ function openPrincipleAction(id){
   if(!planningWriteAllowed())return false;
   const item=principleItem(id);if(!item||item.archived)return false;
   principleActionSession={id,revisionId:item.revisionId,requestId:domainId('principle-practice')};
-  const defaultTitle=String(item.title||'').trim().slice(0,26);
+  const defaultTitle=String(item.title||'').trim().slice(0,30);
   const defaultDays=7,defaultReq=principleDefaultRequiredCount(defaultDays,'daily');
-  principleDialog('principle-action-dialog',principleStage(item)==='probation'?'🧪 安排长期规范验证计划（四步脑图）':'安排巩固实践计划（四步脑图）',
-    '<p>来自行为规范：<strong>'+escapeIslandText(item.title)+'</strong></p>'
-    +'<p class="growth-muted">将在 <strong>修身阁</strong> 自动生成规范的四步验证脑图：<strong>🎯 验证目标 → 🔁 长期践行打卡 → 🏁 考察达标评估 → 📝 验证复盘沉淀</strong>，完成长期践行、评估达标并复盘后即可沉淀为正式行为规范。</p>'
-    +growthInput('principle-action-title','长期践行行动名称（2～30字）',defaultTitle,'text')
-    +'<div class="principle-preset-chips"><span>推荐周期：</span>'
+  const schedule='<div class="principle-preset-chips"><span>推荐周期：</span>'
     +[7,14,21,30].map(d=>'<button type="button" class="modal-3d-btn parchment principle-preset-chip" onclick="syncPrincipleActionPreset('+d+')">'+d+' 天</button>').join('')
     +'</div>'
     +'<div class="growth-two-col">'
@@ -662,9 +658,13 @@ function openPrincipleAction(id){
     +'<div class="growth-two-col">'
     +'<label class="growth-field">践行频率<select id="principle-action-freq" onchange="syncPrincipleActionPreset()"><option value="daily">每天践行</option><option value="weekdays">工作日践行</option><option value="weekly">每周践行</option></select></label>'
     +growthInput('principle-action-required','达标最少践行次数',defaultReq,'number')
-    +'</div>'
+    +'</div>';
+  principleDialog('principle-action-dialog',principleStage(item)==='probation'?'试一试这条规范':'安排巩固练习',
+    '<p>修身阁会建立目标、打卡、评估和复盘四张卡片。</p>'
+    +growthInput('principle-action-title','想练习什么？',defaultTitle,'text')
+    +(isChildSimpleMode()?childInputDetails('默认从今天开始，每天一次，试 '+defaultDays+' 天',schedule):schedule)
     +'<p id="principle-action-error" class="batch-error" role="alert"></p>'
-    +principleButton('放入修身阁计划（生成四步脑图）','submitPrincipleAction()',false));
+    +principleButton('放进修身阁计划','submitPrincipleAction()',false));
   const titleInput=document.getElementById('principle-action-title');if(titleInput){titleInput.maxLength=30;titleInput.placeholder='例如：每天按约定先完成作业再玩（2～30字）';titleInput.focus();}
   const dateInput=document.getElementById('principle-action-date');if(dateInput)dateInput.min=domainDate();
   const daysInput=document.getElementById('principle-action-days');if(daysInput){daysInput.min=3;daysInput.max=90;daysInput.addEventListener('change',()=>syncPrincipleActionPreset());}

@@ -16,7 +16,9 @@ export default async function({evaluate,send,designMode}){
   check(await evaluate(`document.querySelectorAll('#modal-tertiary-add-node [role="tab"]').length===7&&document.querySelectorAll('#modal-tertiary-add-node [role="tabpanel"]').length===1&&document.querySelectorAll('#modal-tertiary-add-node .node-picker-card').length===0`),'dialog has seven type tabs and exactly one form card, without the old catalogue');
   check(await evaluate(`document.querySelector('#node-creator-card').dataset.nodeType==='drill'&&document.querySelector('[data-creator-field="title"]').value===''&&!document.querySelector('#modal-tertiary-add-node #btn-confirm-batch-add')`),'initial drill card is empty and has one add action instead of batch selection');
   check(await evaluate(`(()=>{const t=document.querySelector('.node-creator-types').getBoundingClientRect(),c=document.querySelector('.node-creator-body').getBoundingClientRect();return t.bottom<=c.top+1&&document.activeElement.id==='node-creator-tab-drill';})()`),'type choices stay above the editable card and receive initial focus');
-  await fill(field('title'),'专注练习草稿');await fill(field('description'),'先写清楚步骤，再逐项练习。');await fill(field('plannedMinutes'),'25');await click('.node-creator-settings summary');await evaluate(`const frequency=document.querySelector('[data-creator-field="frequency"]');frequency.value='weekly';frequency.dispatchEvent(new Event('change',{bubbles:true}))`);await select('habit');
+  const descriptionToggle='#node-creator-card .child-input-details > summary';
+  check(await evaluate(`!document.querySelector('#node-creator-card .child-input-details').open`),'new planning cards keep additional explanations collapsed');
+  await fill(field('title'),'专注练习草稿');await click(descriptionToggle);await fill(field('description'),'先写清楚步骤，再逐项练习。');await fill(field('plannedMinutes'),'25');await click('.node-creator-settings summary');await evaluate(`const frequency=document.querySelector('[data-creator-field="frequency"]');frequency.value='weekly';frequency.dispatchEvent(new Event('change',{bubbles:true}))`);await select('habit');
   check(await evaluate(`document.querySelector('#node-creator-card').dataset.nodeType==='habit'&&!document.querySelector('[data-creator-field="plannedMinutes"]')&&document.querySelector('[data-creator-field="title"]').value===''`),'changing type replaces the form and does not mix fields from other types');
   await fill(field('title'),'习惯草稿');await click('.node-creator-add-row');await fill('[data-row-field="title"]','整理书桌');await select('drill');
   check(await evaluate(`document.querySelector('[data-creator-field="title"]').value==='专注练习草稿'&&document.querySelector('[data-creator-field="plannedMinutes"]').value==='25'&&document.querySelector('[data-creator-field="description"]').value.includes('步骤')&&document.querySelector('.node-creator-settings').open&&document.querySelector('.node-creator-settings summary span').textContent.includes('每周')`),'switching back preserves that type draft, settings and live schedule summary');
@@ -28,7 +30,7 @@ export default async function({evaluate,send,designMode}){
   check(await count()===1&&await evaluate(`document.getElementById('node-creator-error').textContent.includes('2～30')&&document.activeElement.dataset.creatorField==='title'`),'invalid title stays in the dialog with a focused error and no created node');
   await fill(field('title'),'通分专项实训');await fill(field('plannedMinutes'),'-1');await click('#node-creator-submit');
   check(await count()===1&&await evaluate(`document.getElementById('node-creator-error').textContent.includes('0～120')`),'invalid focus time is rejected before any transaction');
-  await select('goal');await fill(field('title'),'阶段目标验收');await fill(field('description'),'理解分数运算并说明关键步骤。');await click('.node-creator-add-row');await fill('[data-row-field="name"]','练习正确率');await click('#node-creator-submit');
+  await select('goal');await fill(field('title'),'阶段目标验收');await click(descriptionToggle);await fill(field('description'),'理解分数运算并说明关键步骤。');await click('.node-creator-add-row');await fill('[data-row-field="name"]','练习正确率');await click('#node-creator-submit');
   check(await count()===1&&await evaluate(`document.getElementById('node-creator-error').textContent.includes('同时填写')`),'partial goal metric is rejected while the draft remains editable');
   await fill('[data-row-field="targetValue"]','≥90%');await click('.node-creator-add-row');await click('.node-creator-list-row:last-child .node-creator-remove');
   check(await evaluate(`document.querySelectorAll('.node-creator-list-row').length===1&&document.querySelector('[data-row-field="name"]').value==='练习正确率'`),'adding and removing rows preserves the remaining structured metric');
@@ -38,7 +40,7 @@ export default async function({evaluate,send,designMode}){
   check(await evaluate(`(()=>{const n=window.getDomainState().nodesByProject['creator-project'].find(n=>n.title==='阶段目标验收');return n?.nodeType==='goal'&&n.isCheckinNode&&n.dependencies.includes('creator-pre')&&n.cardPayload.metrics[0].targetValue==='≥90%'&&n.plannedDate===window.domainDate()&&!document.getElementById('modal-tertiary-add-node').classList.contains('open')&&document.getElementById(n.id).classList.contains('is-selected');})()`),'goal submit saves the exact fields, closes once and selects the actual new card');
   await evaluate(`window.submitNodeCreator();window.submitNodeCreator()`);check(await count()===2,'repeated submit cannot duplicate a successfully created node');
   await evaluate(`window.handleTertiaryUndo()`);check(await count()===1,'new node participates in the project undo transaction');await evaluate(`window.handleTertiaryRedo()`);check(await count()===2,'redo restores the same canonical node');
-  await open();await select('drill');await fill(field('title'),'通分专项实训');await fill(field('description'),'逐题核验通分和约分结果。');await fill(field('plannedMinutes'),'25');await click('#node-creator-submit');
+  await open();await select('drill');await fill(field('title'),'通分专项实训');await click(descriptionToggle);await fill(field('description'),'逐题核验通分和约分结果。');await fill(field('plannedMinutes'),'25');await click('#node-creator-submit');
   check(await evaluate(`(()=>{const n=window.getDomainState().nodesByProject['creator-project'].find(n=>n.title==='通分专项实训');return n?.cardPayload.plannedMinutes===25&&n.cardPayload.evidenceType==='photo'&&window.domainTasks().some(t=>t.nodeId===n.id&&t.date===window.domainDate()&&t.status==='ready');})()`),'drill creates a ready task today with its real time and evidence requirement');
   await open();await select('habit');await fill(field('title'),'每日整理学习空间');await click('.node-creator-add-row');await fill('[data-row-field="title"]','收好文具');await click('.node-creator-add-row');await fill('.node-creator-list-row:last-child [data-row-field="title"]','记录一个问题');await click('.node-creator-list-row:last-child [data-row-field="required"]');await click('#node-creator-submit');
   check(await evaluate(`(()=>{const n=window.getDomainState().nodesByProject['creator-project'].find(n=>n.title==='每日整理学习空间');return n?.frequency==='daily'&&n.cardPayload.checklist.length===2&&n.cardPayload.checklist[1].required===false;})()`),'habit saves its daily plan and required versus optional actions');
@@ -65,7 +67,7 @@ export default async function({evaluate,send,designMode}){
   check(await evaluate(`document.activeElement.id==='node-creator-submit'`),'Shift Tab at the first action cycles back to the submit footer');
   await click(field('title'));await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape'});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape'});
   check(await evaluate(`!document.getElementById('modal-tertiary-add-node').classList.contains('open')`),'Escape closes the dialog even while editing an input');
-  await open();await select('goal');await fill(field('title'),'下一阶段目标');await fill(field('description'),'在一次清晰的验收中展示自己的进步。');await click('.node-creator-add-row');await fill('[data-row-field="name"]','独立练习正确率');await fill('[data-row-field="targetValue"]','≥90%');
+  await open();await select('goal');await fill(field('title'),'下一阶段目标');await click(descriptionToggle);await fill(field('description'),'在一次清晰的验收中展示自己的进步。');await click('.node-creator-add-row');await fill('[data-row-field="name"]','独立练习正确率');await fill('[data-row-field="targetValue"]','≥90%');
   await evaluate(`for(let i=0;i<10;i++)window.addNodeCreatorRow();document.querySelector('.node-creator-body').scrollTop=0`);
   const scroll=await evaluate(`(()=>{const b=document.querySelector('.node-creator-body'),r=b.getBoundingClientRect();return {x:r.left+6,y:r.top+r.height*.65,needed:b.scrollHeight>b.clientHeight,header:document.querySelector('.node-creator-types').getBoundingClientRect().top,footer:document.querySelector('.node-creator-footer').getBoundingClientRect().top};})()`);
   await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
@@ -78,5 +80,23 @@ export default async function({evaluate,send,designMode}){
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:false});await pause(200);
   check(await evaluate(`(()=>{const tabs=Array.from(document.querySelectorAll('.node-creator-types button'),b=>b.getBoundingClientRect()),m=document.querySelector('.node-creator-window');return tabs[3].top>tabs[0].top&&m.scrollWidth<=m.clientWidth;})()`),'narrow layout wraps type choices into two rows without horizontal overflow');
   await send('Emulation.clearDeviceMetricsOverride');
+  await select('evaluate');
+  check(await evaluate(`Boolean(document.querySelector('[data-creator-field="targetGoalId"]').value)&&!document.querySelector('[data-creator-list="metrics"]')`),'the only available goal is preselected and its metrics need no re-entry');
+  check(await evaluate(`(()=>{
+    window.closeNodeCreator();
+    const state=window.getDomainState(),project=state.projects.find(p=>p.id==='creator-project');
+    state.nodesByProject[project.id].push(window.domainNode({title:'第二个目标',nodeType:'goal'},project));
+    window.openTertiaryAddNodeModal();window.selectNodeCreatorType('evaluate');
+    const choice=document.querySelector('[data-creator-field="targetGoalId"]');
+    if(choice.value!=='')return false;
+    document.querySelector('[data-creator-field="title"]').value='独立评估';
+    window.addNodeCreatorRow();
+    document.querySelector('[data-row-field="name"]').value='尝试次数';
+    document.querySelector('[data-row-field="targetValue"]').value='3';
+    if(!window.submitNodeCreator())return false;
+    const node=state.nodesByProject[project.id].find(n=>n.title==='独立评估'),snapshot=window.freezeExecutionPlanning(node);
+    return snapshot?.cardPayload.targetGoalId===''&&snapshot.cardPayload.metrics[0].name==='尝试次数';
+  })()`),'an independent assessment keeps its own metrics and is never assigned to the first of multiple goals');
+  await evaluate(`window.openTertiaryAddNodeModal();window.selectNodeCreatorType('goal')`);
   return {version:'1.2.4',suite:'creator',checks,screenshot:true,portrait:true,capturePages:[{name:designMode?'creator-custom-design':'creator-custom-plugin',code:`window.selectNodeCreatorType('custom');new Promise(r=>setTimeout(r,100))`}]};
 }

@@ -168,7 +168,25 @@ export default async function ({evaluate, send, designMode}) {
   await check(`(()=>{const sheet=document.querySelector('#indicator-trends .growth-sheet'),chart=sheet.querySelector('canvas');return chart.width>0&&chart.getBoundingClientRect().right<=sheet.getBoundingClientRect().right+1})()`, 'chart remains inside the narrow trend dialog');
   await send('Emulation.clearDeviceMetricsOverride');
   await check(`(()=>{document.querySelectorAll('[data-indicator-record]').forEach(c=>c.checked=true);return window.openIndicatorReview(window.__indicatorId)})()`, 'two selected chart points open a contextual review');
-  await check(`(()=>{document.getElementById('indicator-review-noticed').value='得分提高了';document.getElementById('indicator-review-reason').value='这次先检查了题目条件';document.getElementById('indicator-review-action').value='每道应用题先圈条件';return window.saveIndicatorReview()})()`, 'confirmed review creates a real planned action in the selected project');
+  await check(`(()=>{
+    const notice=document.getElementById('indicator-review-noticed'),action=document.getElementById('indicator-review-action');
+    const projectCount=window.getDomainState().projects.length,taskCount=window.domainTasks().length;
+    if(action.closest('details').open)return false;
+    notice.value='得分提高了';
+    if(!window.saveIndicatorReview())return false;
+    const review=window.growthData().indicatorReviews[0];
+    return review?.noticed===notice.value&&!review.actionNodeId&&!review.projectId&&review.points.length===2&&
+      window.getDomainState().projects.length===projectCount&&window.domainTasks().length===taskCount&&
+      document.getElementById('indicator-past-reviews').textContent.includes('安排下一步');
+  })()`, 'a one-line review saves both selected points without requiring a next step or modifying the plan');
+  await check(`(()=>{
+    const first=window.growthData().indicatorReviews[0];
+    if(!window.openIndicatorReview(first.indicatorId,'',first.id))return false;
+    const action=document.getElementById('indicator-review-action');
+    if(!action.closest('details').open||document.getElementById('indicator-review-project').value!==first.points.at(-1).projectId)return false;
+    action.value='每道应用题先圈条件';
+    return window.saveIndicatorReview()&&window.growthData().indicatorReviews.length===1&&first.actionNodeId&&first.noticed==='得分提高了';
+  })()`, 'adding a next step later reuses the same review and defaults to its source project');
   await check(`(()=>{const r=window.growthData().indicatorReviews[0],node=window.getDomainNode(r.actionNodeId);return r.points.length===2&&node.cardPayload.indicatorReviewId===r.id&&window.domainTasks().some(t=>t.nodeId===node.id&&t.status==='ready')})()`, 'review and planned check-in retain both directions of the source connection');
   await check(`(()=>{const r=window.growthData().indicatorReviews[0],n=window.getDomainNode(r.actionNodeId),d=window.__indicatorDates;return window.triggerGlobalCheckinClosedLoop({taskInstanceId:n.id+'@'+d.today,checklistResults:{[n.cardPayload.checklist[0].id]:true}})?.validated===true&&!window.handleTertiaryUndo()&&!!window.getDomainNode(n.id)})()`, 'a completed generated action is protected from undo removing it');
   await check(`(()=>{window.openIndicatorTrends(window.__indicatorId);return document.getElementById('indicator-past-reviews').textContent.includes('已打卡 1 次')})()`, 'trend review history shows real follow-up check-in results');

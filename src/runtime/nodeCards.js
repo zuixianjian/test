@@ -131,7 +131,10 @@ function renderPlanningNodeCard(node,deleteProtection){
     const projGoals=(getDomainState().nodesByProject[node.projectId]||[]).filter(n=>n.nodeType==='goal'&&n.status!=='archived');
     const linkedGoal=resolveEvaluateGoalSource(node);
     const effectiveMetrics=linkedGoal&&(p.inheritGoalMetrics||!p.metrics?.length)?linkedGoal.cardPayload.metrics:(p.metrics||[]);
-    const goalSelect='<select data-node-field="targetGoalId"'+(locked?' disabled':'')+' onchange="'+planningCardAction('updateDomainNode('+JSON.stringify(node.id)+',"targetGoalId",this.value);renderDomainCanvas('+JSON.stringify(node.projectId)+')')+'"><option value="">自动读取本项目目标</option>'+projGoals.map(g=>'<option value="'+escapeIslandText(g.id)+'"'+(p.targetGoalId===g.id?' selected':'')+'>🎯 '+escapeIslandText(g.title)+'</option>').join('')+'</select>';
+    const legacyAuto=!p.targetGoalId&&p.inheritGoalMetrics===undefined;
+    const goalSelect='<select data-node-field="targetGoalId"'+(locked?' disabled':'')+' onchange="'+planningCardAction('updateDomainNode('+JSON.stringify(node.id)+',"targetGoalId",this.value);renderDomainCanvas('+JSON.stringify(node.projectId)+')')+'">'+
+      (legacyAuto?'<option value="" selected disabled>沿用原有项目目标</option>':'')+
+      '<option value="">自己填写指标</option>'+projGoals.map(g=>'<option value="'+escapeIslandText(g.id)+'"'+(p.targetGoalId===g.id?' selected':'')+'>🎯 '+escapeIslandText(g.title)+'</option>').join('')+'</select>';
     body+=planningCardSection('🎯 对应目标卡片',projGoals.length?goalSelect:'<p class="node-card-empty">项目里还没有目标卡片，可先创建「🎯 目标分解」或直接在下方维护指标。</p>','','node-card-goal-link');
     const metrics=effectiveMetrics.map(m=>'<div class="node-metric-row"><span>'+escapeIslandText(m.name)+'</span><strong>'+escapeIslandText(m.targetValue||'待设标准')+'</strong></div>').join('')||'<p class="node-card-empty">请先在左侧目标卡片或下方维护量化指标。</p>';
     const inherited=effectiveMetrics===linkedGoal?.cardPayload?.metrics;

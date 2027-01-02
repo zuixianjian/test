@@ -334,6 +334,45 @@ depositGoalToAchievement=function(id,event){
 };
 
 const oldTreasuryRecord=recordLiveTreasuryTransaction;
+const treasuryWorkspaceBase=renderTreasurySpecializedWorkspace;
+renderTreasurySpecializedWorkspace=function(){
+  const template=document.createElement('template');
+  template.innerHTML=treasuryWorkspaceBase();
+  const root=template.content,amount=root.querySelector('#treasury-tx-amount-input');
+  const category=root.querySelector('#treasury-tx-category-select'),note=root.querySelector('#treasury-tx-desc-input'),proof=root.querySelector('#treasury-tx-proof-input');
+  if(!amount||!category||!note||!proof)return template.innerHTML;
+  amount.step='0.01';amount.min='0.01';amount.inputMode='decimal';
+  root.querySelector('#treasury-type-btn-income').textContent='收到钱';
+  root.querySelector('#treasury-type-btn-expense').textContent='花了钱';
+  const income=window.TREASURY_STATE.currentRecordType!=='expense';
+  root.querySelector('#treasury-type-btn-income').setAttribute('aria-pressed',String(income));
+  root.querySelector('#treasury-type-btn-expense').setAttribute('aria-pressed',String(!income));
+  category.lastElementChild?.setAttribute('selected','');
+  category.parentElement.querySelector('label').htmlFor=category.id;
+  category.parentElement.querySelector('label').textContent='分类（选填）';
+  note.parentElement.querySelector('label').htmlFor=note.id;
+  note.parentElement.querySelector('label').textContent='来源或用途（选填）';
+  const amountBlock=amount.parentElement.parentElement,grid=amountBlock.parentElement;
+  amountBlock.querySelector('label').htmlFor=amount.id;
+  const details=document.createElement('details');details.className='child-input-details treasury-entry-extra';
+  const summary=document.createElement('summary');summary.textContent='加分类、备注或凭据（选填）';
+  const drawing=root.querySelector('#treasury-record-boards'),drawingButton=drawing?.nextElementSibling;
+  const proofLabel=document.createElement('label');proofLabel.className='growth-field';proofLabel.textContent='凭据说明（选填）';proofLabel.append(proof);
+  details.append(summary,category.parentElement,note.parentElement,proofLabel);
+  if(drawing&&drawingButton?.tagName==='BUTTON')details.append(drawing,drawingButton);
+  grid.style.gridTemplateColumns='minmax(0,1fr)';
+  grid.after(details);
+  if(!isChildSimpleMode())details.open=true;
+  return template.innerHTML;
+};
+const treasurySwitchTypeBase=switchTreasuryRecordType;
+switchTreasuryRecordType=function(type){
+  treasurySwitchTypeBase(type);
+  const category=document.getElementById('treasury-tx-category-select');
+  if(category)category.selectedIndex=category.options.length-1;
+  document.getElementById('treasury-type-btn-income')?.setAttribute('aria-pressed',String(type==='income'));
+  document.getElementById('treasury-type-btn-expense')?.setAttribute('aria-pressed',String(type==='expense'));
+};
 recordLiveTreasuryTransaction=function(){
   const amount=document.getElementById('treasury-tx-amount-input');if(!amount)return;
   const raw=Number(amount.value);if(!Number.isFinite(raw)||raw<=0||!Number.isSafeInteger(Math.round(raw*100))||Math.abs(raw*100-Math.round(raw*100))>1e-7){showIslandToast('金额必须为正数，最多保留两位小数');return;}
