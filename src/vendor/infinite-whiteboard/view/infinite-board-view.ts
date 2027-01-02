@@ -122,6 +122,7 @@ interface BoardEditorHost {
   isActiveLeaf(leaf: WorkspaceLeaf | null): boolean;
   titleContainer?: HTMLElement;
   startInAnnotateMode?: boolean;
+  pickImageFiles?(): Promise<File[]>;
 }
 
 export class InfiniteBoardEditor extends Component {
@@ -3308,6 +3309,14 @@ export class InfiniteBoardEditor extends Component {
   }
 
   private openImagePicker(): void {
+    if (this.host.pickImageFiles) {
+      const session = this.file ? this.boardSession.currentForFile(this.file) : null;
+      if (!session) return;
+      void this.host.pickImageFiles().then(files => {
+        if (files.length && this.boardSession.isCurrent(session)) return this.importImages(files, undefined, session);
+      }).catch(error => new Notice(error instanceof Error ? error.message : "无法读取相册图片。"));
+      return;
+    }
     this.imageInput.value = "";
     try {
       if (typeof this.imageInput.showPicker === "function") this.imageInput.showPicker();

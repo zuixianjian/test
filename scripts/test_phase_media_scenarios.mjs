@@ -99,23 +99,46 @@ export default async function({evaluate,send,designMode}){
   await evaluate(`document.getElementById('note-media-preview-modal').style.display='none'`);
   await evaluate(`window.closeExecCardPopupView();Object.defineProperty(navigator,'userAgent',{value:'Mozilla/5.0 (Linux; Android 14; Tablet) AppleWebKit/537.36',configurable:true});window.openManualAchievementModal()`);
   const androidMedia='#manual-achievement-dialog .island-media-picker';
+  await evaluate(`(()=>{
+    const previousFetch=window.fetch;
+    window.__albumCalls=[];window.__albumFetched=[];window.__albumFiles=[];window.__albumInputClicks=0;
+    const listener=event=>{if(event.target.matches?.('input[type=file]'))window.__albumInputClicks++;};
+    document.addEventListener('click',listener,true);
+    window.__restoreAlbumTest=()=>{window.fetch=previousFetch;delete window.Capacitor;document.removeEventListener('click',listener,true);};
+    window.Capacitor={getPlatform:()=> 'android',convertFileSrc:url=>String(url).replace('file:///','http://localhost/_capacitor_file_/'),
+      Plugins:{Keyboard:{pickPhotos:async options=>{window.__albumCalls.push(options);return {files:window.__albumFiles};}}}};
+    window.fetch=async(url,...args)=>{
+      if(!String(url).startsWith('http://localhost/_capacitor_file_/'))return previousFetch(url,...args);
+      const name=String(url).split('/').at(-1);window.__albumFetched.push(name);
+      const data=name.endsWith('.png')?${JSON.stringify(fs.readFileSync(png).toString('base64'))}:${JSON.stringify(fs.readFileSync(video).toString('base64'))};
+      return new Response(Uint8Array.from(atob(data),char=>char.charCodeAt(0)),{headers:{'Content-Type':'application/octet-stream'}});
+    };
+  })()`);
   check(await evaluate(`(()=>{
     const picker=document.querySelector('${androidMedia}');
     const photo=picker.querySelector('[data-media-source="gallery-photo"]'),video=picker.querySelector('[data-media-source="gallery-video"]');
-    return photo?.accept==='image/*'&&video?.accept==='video/*'&&photo.multiple&&video.multiple&&!photo.hasAttribute('capture')&&!video.hasAttribute('capture')
+    return photo?.tagName==='BUTTON'&&video?.tagName==='BUTTON'&&!picker.querySelector('input[data-media-source^="gallery"]')
       &&!picker.querySelector('[data-media-source="gallery"]')&&picker.querySelector('[data-media-source="photo"]').getAttribute('capture')==='environment'
       &&picker.querySelector('[data-media-source="video"]').getAttribute('capture')==='environment'&&picker.querySelector('[data-media-source="audio"]').accept==='audio/*';
-  })()`),'Android requests photos and videos through separate single-MIME inputs while keeping the capture and audio inputs');
-  await choose(androidMedia+' [data-media-source="gallery-photo"]',[png]);await settled();
-  await choose(androidMedia+' [data-media-source="gallery-video"]',[video]);await settled();
+  })()`),'Android photo and video buttons use the album while keeping separate camera and audio inputs');
+  await evaluate(`window.__albumFiles=[{name:'camera-photo.png',url:'file:///camera-photo.png'},{name:'camera-video.mp4',url:'file:///camera-video.mp4'}]`);
+  await click(androidMedia+' [data-media-source="gallery-photo"]');await settled();
+  await click(androidMedia+' [data-media-source="gallery-video"]');await settled();
   check(await evaluate(`(()=>{
     const list=document.getElementById('manual-ach-media-list');
     return list.textContent.includes('camera-photo.png')&&list.textContent.includes('camera-video.mp4')&&
-      window.__trustedMediaClicks.some(click=>click.source==='gallery-photo'&&click.trusted)&&window.__trustedMediaClicks.some(click=>click.source==='gallery-video'&&click.trusted);
-  })()`),'both Android album inputs are activated by user clicks and retain the selected originals');
-  await choose(androidMedia+' [data-media-source="gallery-photo"]',[video]);await settled();
-  check(await evaluate(`document.querySelectorAll('#manual-ach-media-list .manual-ach-media-chip').length===2`),'a photo-only Android input rejects a video without adding it to the draft');
-  await evaluate(`window.closeGrowthDialog('manual-achievement-dialog');delete navigator.userAgent`);
+      window.__albumCalls.length===2&&window.__albumFetched.join(',')==='camera-photo.png,camera-video.mp4'&&window.__albumInputClicks===0;
+  })()`),'both Android buttons use the same host album and import only the requested originals');
+  await evaluate(`window.__albumFiles=[]`);
+  await click(androidMedia+' [data-media-source="gallery-video"]');await settled();
+  await evaluate(`window.Capacitor.PluginHeaders=[{name:'Keyboard',methods:[]}]`);
+  await click(androidMedia+' [data-media-source="gallery-photo"]');await settled();
+  check(await evaluate(`document.querySelectorAll('#manual-ach-media-list .manual-ach-media-chip').length===2&&window.__albumCalls.length===3&&window.__albumInputClicks===0`),'cancelling or an unsupported host does not add media or invoke a file input');
+  await evaluate(`delete window.Capacitor.PluginHeaders;window.closeGrowthDialog('manual-achievement-dialog');window.openOriginalSettingsPanel('bg');window.selectBgTarget('page:today');window.__albumFiles=[{name:'camera-photo.png',url:'file:///camera-photo.png'}]`);
+  await click('#bg-custom-upload-btn');
+  for(let i=0;i<30&&await evaluate(`document.getElementById('bg-custom-upload-btn').disabled`);i++)await pause();
+  check(await evaluate(`window.getIslandSettings().wallpapers['page:today']?.name==='camera-photo.png'&&window.__albumCalls.length===4&&window.__albumInputClicks===0`),'Android wallpaper selection uses the same host album without invoking the legacy file input');
+  await evaluate(`window.applyWallpaper('reset');window.closeOriginalSettingsPanel();window.__restoreAlbumTest();delete navigator.userAgent`);
   const scopedDrawings=await evaluate(`(async()=>{
     let index=0;
     window.__openCheckinBoardEditor=async attach=>{
@@ -213,6 +236,13 @@ export default async function({evaluate,send,designMode}){
     check(await evaluate(`document.querySelector('.island-drawing-status').textContent.includes('请先在画板上添加内容')`),'empty native boards stay open and show an inline status');
     await click(nativeDialog+' .island-drawing-back');
     check(await evaluate(`!document.querySelector('${nativeDialog}')&&document.activeElement.matches('${nativeButton}')&&document.querySelector('#island-real-reflection')===window.__originalCheckinForm&&window.__originalCheckinForm.value==='草稿和原表单应保留'&&!window.__originalCheckinForm.closest('[inert]')`),'return restores focus and the same live form with its draft intact');
+    await evaluate(`window.__boardAlbumCalls=0;window.Capacitor={getPlatform:()=> 'android',Plugins:{Keyboard:{pickPhotos:async()=>{window.__boardAlbumCalls++;return {files:[]};}}}};`);
+    await click(nativeButton);
+    await click(nativeDialog+' [data-action-key="insert"]');
+    await click(nativeDialog+' [data-insert="image"]');
+    check(await evaluate(`window.__boardAlbumCalls===1&&!!document.querySelector('${nativeDialog}')`),'the embedded Android canvas uses the same host album and stays open on cancellation');
+    await click(nativeDialog+' .island-drawing-back');
+    await evaluate(`delete window.Capacitor`);
     await click(nativeButton);
     await click(nativeDialog+' .infinite-board-toolbar [data-tool="hand"]');
     await click(nativeDialog+' .island-drawing-back');

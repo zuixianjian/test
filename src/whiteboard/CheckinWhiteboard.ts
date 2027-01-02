@@ -11,9 +11,17 @@ import { InfiniteBoardEditor } from "../vendor/infinite-whiteboard/view/infinite
 import type { VaultStorageAdapter } from "../storage/VaultStorageAdapter";
 import type { YouthIslandPluginSettings } from "../types/models";
 import { mountBoardReader } from "./BoardReader";
+import { importFromAndroidAlbum, isAndroidAlbumHost } from "../core/AndroidAlbum";
 
 const EDITOR = "youth-island-infinite-board";
 const MIME = "application/vnd.infinite-whiteboard+json";
+
+async function pickBoardImages(): Promise<File[]> {
+  const files: File[] = [];
+  const result = await importFromAndroidAlbum("image", file => { files.push(file); });
+  if (result.skipped) new Notice(result.imported ? "已选择照片，其他文件已跳过。" : "没有选到可读取的照片。");
+  return files;
+}
 
 export function registerCheckinWhiteboard(plugin: Plugin & { vaultStorage: VaultStorageAdapter; settings: YouthIslandPluginSettings; saveSettings(): Promise<void> }): void {
   const { app, vaultStorage } = plugin;
@@ -44,6 +52,7 @@ export function registerCheckinWhiteboard(plugin: Plugin & { vaultStorage: Vault
       super(leaf);
       this.editor = this.addChild(new InfiniteBoardEditor(app, this.contentEl, boardHost, {
         viewType: EDITOR,
+        pickImageFiles: isAndroidAlbumHost() ? pickBoardImages : undefined,
         ownerView: this,
         addHeaderAction: (icon, label, action) => this.addAction(icon, label, action),
         isActiveLeaf: active => active === leaf,
@@ -135,6 +144,7 @@ export function registerCheckinWhiteboard(plugin: Plugin & { vaultStorage: Vault
     const surface = sheet.createDiv({ cls: "island-drawing-surface" });
     const editor = new InfiniteBoardEditor(app, surface, boardHost, {
       viewType: EDITOR,
+      pickImageFiles: isAndroidAlbumHost() ? pickBoardImages : undefined,
       addHeaderAction(icon, title, action) {
         const button = actions.createEl("button", {
           cls: "clickable-icon view-action", attr: { type: "button", title, "aria-label": title }

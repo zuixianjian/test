@@ -1462,7 +1462,7 @@ var MailRelayClient = class {
 var import_obsidian3 = require("obsidian");
 
 // src/ui/template.ts
-var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.35 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
+var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-product-contract="3">2.4.36 \u95ED\u73AF\u4EA4\u4E92\u9884\u89C8 \xB7 \u6309\u9879\u76EE/\u8282\u70B9/\u6BCF\u65E5\u4EFB\u52A1\u5B9E\u4F8B\u5173\u8054 \xB7 \u672C\u9884\u89C8\u6570\u636E\u4FDD\u5B58\u5728\u5F53\u524D\u6D4F\u89C8\u5668\uFF0C\u7EC4\u4EF6\u753B\u677F\u6837\u4F8B\u4E0D\u8BA1\u4E3A\u5B9E\u9645\u6267\u884C</div>
   <!-- \u9876\u90E8\u4E3B\u63A7\u5BFC\u822A\u680F (\u8BBE\u5907\u63A7\u5236\u4E0E\u4E3B\u6A21\u6001\u5207\u6362) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -2237,7 +2237,7 @@ var ISLAND_UI_HTML = `<div class="global-header product-contract-banner" data-pr
         </div>
         <input type="file" id="bg-custom-image-input" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/avif" hidden onchange="uploadCustomWallpaper(this)" />
         <div class="bg-custom-upload-row">
-          <button type="button" class="settings-tab-btn bg-custom-upload-btn" id="bg-custom-upload-btn" onclick="document.getElementById('bg-custom-image-input').click()">\u4E0A\u4F20\u80CC\u666F\u56FE</button>
+          <button type="button" class="settings-tab-btn bg-custom-upload-btn" id="bg-custom-upload-btn" onclick="chooseCustomWallpaper()">\u4E0A\u4F20\u80CC\u666F\u56FE</button>
           <button type="button" class="a-my-island-background-settings-mode a-my-island-background-settings-reset" id="bg-wallpaper-reset" onclick="applyWallpaper('reset')">\u6062\u590D\u9ED8\u8BA4</button>
         </div>
         <div class="a-my-island-background-settings-editor-group">
@@ -17864,6 +17864,100 @@ function bootPrototypeRuntime() {
     }
     return __toCommonJS2(stdin_exports);
   })();
+  function capacitorAlbumHost2() {
+    return window2.Capacitor;
+  }
+  function isAndroidAlbumHost2() {
+    return capacitorAlbumHost2()?.getPlatform?.() === "android" || /\bAndroid\b/i.test(navigator.userAgent);
+  }
+  const albumMediaTypes2 = {
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    png: "image/png",
+    webp: "image/webp",
+    gif: "image/gif",
+    heic: "image/heic",
+    heif: "image/heif",
+    bmp: "image/bmp",
+    avif: "image/avif",
+    mp4: "video/mp4",
+    mov: "video/quicktime",
+    webm: "video/webm",
+    m4v: "video/mp4",
+    "3gp": "video/3gpp",
+    mkv: "video/x-matroska",
+    mp3: "audio/mpeg",
+    m4a: "audio/mp4",
+    wav: "audio/wav",
+    ogg: "audio/ogg",
+    aac: "audio/aac",
+    amr: "audio/amr",
+    opus: "audio/opus",
+    flac: "audio/flac",
+    "3ga": "audio/3gpp"
+  };
+  function normalizePickedMediaFile2(file) {
+    const mime = albumMediaTypes2[file.name.split(".").pop()?.toLowerCase() ?? ""];
+    return mime && (!file.type || file.type === "application/octet-stream") ? new File([file], file.name, { type: mime, lastModified: file.lastModified }) : file;
+  }
+  async function importFromAndroidAlbum2(kind, importFile, { maxSize = 200 * 1024 * 1024, limit = Infinity, active = () => true } = {}) {
+    const host = capacitorAlbumHost2();
+    const keyboardHeader = host?.PluginHeaders?.find((plugin) => plugin.name === "Keyboard");
+    const unavailable = "\u5F53\u524D Obsidian \u7248\u672C\u6CA1\u6709\u76F8\u518C\u5165\u53E3\uFF0C\u8BF7\u66F4\u65B0 Obsidian \u5E94\u7528\u540E\u518D\u8BD5\u3002";
+    if (keyboardHeader && !keyboardHeader.methods?.some((method) => method.name === "pickPhotos"))
+      throw new Error(unavailable);
+    const keyboard = host?.Plugins?.Keyboard?.pickPhotos ? host.Plugins.Keyboard : host?.registerPlugin?.("Keyboard");
+    if (typeof keyboard?.pickPhotos !== "function")
+      throw new Error(unavailable);
+    let result;
+    try {
+      result = await keyboard.pickPhotos({ titles: { importing: "\u6B63\u5728\u8BFB\u53D6\u76F8\u518C\u539F\u4EF6\u2026" }, dark: document.body.classList.contains("theme-dark") });
+    } catch (error) {
+      const reason = error;
+      if (/cancel/i.test(reason?.code ?? "") || /cancelled|canceled/i.test(reason?.message ?? ""))
+        return { imported: 0, skipped: 0 };
+      if (/unimplemented|unavailable/i.test(reason?.code ?? "") || /not implemented/i.test(reason?.message ?? ""))
+        throw new Error(unavailable);
+      throw new Error("\u65E0\u6CD5\u6253\u5F00\u7CFB\u7EDF\u76F8\u518C\uFF0C\u8BF7\u91CD\u8BD5\u3002");
+    }
+    let imported = 0;
+    let skipped = result?.failed?.length ?? 0;
+    const localOrigin = new URL(host.convertFileSrc?.("file:///") ?? window2.location.href).origin;
+    for (const item of result?.files ?? []) {
+      if (!active() || imported >= limit)
+        break;
+      const name = item.name?.split(/[\\/]/).pop() ?? "";
+      const hintedType = albumMediaTypes2[name.split(".").pop()?.toLowerCase() ?? ""];
+      if (!name || !item.url || hintedType && !hintedType.startsWith(kind + "/")) {
+        skipped++;
+        continue;
+      }
+      const resource = new URL(host.convertFileSrc?.(item.url) ?? item.url, window2.location.href);
+      if (!/^https?:$/.test(resource.protocol) || resource.origin !== localOrigin || !/^\/_capacitor_(file|content)_\//.test(resource.pathname)) {
+        skipped++;
+        continue;
+      }
+      const response = await fetch(resource.href);
+      if (!response.ok)
+        throw new Error("\u65E0\u6CD5\u8BFB\u53D6\u9009\u4E2D\u7684\u76F8\u518C\u539F\u4EF6\uFF0C\u8BF7\u91CD\u9009\u3002");
+      const length = Number(response.headers.get("content-length"));
+      if (length > maxSize)
+        throw new Error(`\u76F8\u518C\u539F\u4EF6\u8D85\u8FC7 ${maxSize / (1024 * 1024)} MB\uFF0C\u8BF7\u9009\u62E9\u8F83\u5C0F\u7684\u6587\u4EF6\u3002`);
+      const blob = await response.blob();
+      if (!active())
+        break;
+      if (blob.size > maxSize)
+        throw new Error(`\u76F8\u518C\u539F\u4EF6\u8D85\u8FC7 ${maxSize / (1024 * 1024)} MB\uFF0C\u8BF7\u9009\u62E9\u8F83\u5C0F\u7684\u6587\u4EF6\u3002`);
+      const file = normalizePickedMediaFile2(new File([blob], name, { type: blob.type }));
+      if (!file.type.startsWith(kind + "/")) {
+        skipped++;
+        continue;
+      }
+      await importFile(file);
+      imported++;
+    }
+    return { imported, skipped };
+  }
   function localDateKey2(date = /* @__PURE__ */ new Date()) {
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
   }
@@ -24056,10 +24150,18 @@ function bootPrototypeRuntime() {
   function handleNativeMediaFiles(input) {
     if (mediaClosing)
       return Promise.resolve(false);
-    const job = processNativeMediaFiles(input);
+    return trackMediaJob(processNativeMediaFiles(input));
+  }
+  function trackMediaJob(job) {
     mediaPromises.add(job);
     job.then(() => mediaPromises.delete(job), () => mediaPromises.delete(job));
     return job;
+  }
+  function chooseAndroidRecordMedia(button) {
+    if (mediaClosing || button.disabled)
+      return Promise.resolve(false);
+    const kind = button.dataset.mediaSource === "gallery-video" ? "video" : "image";
+    return trackMediaJob(processNativeMediaFiles(button, kind));
   }
   async function flushMediaBeforeClose() {
     mediaClosing = true;
@@ -24091,20 +24193,17 @@ function bootPrototypeRuntime() {
   function mediaPickerControls(context, accept = "image/*,video/*", disabled = false) {
     const owner = mediaOwner(context), busy = mediaJobs.has(context + ":" + owner), off = disabled || busy || mediaClosing;
     const input = (source, label, types, capture = "") => '<label class="island-media-source" aria-disabled="' + off + '">' + label + '<input class="island-native-media-input" type="file" accept="' + types + '" ' + (capture ? 'capture="' + capture + '"' : "multiple") + ' data-media-context="' + context + '" data-media-owner="' + escapeIslandText(owner) + '" data-media-source="' + source + '" aria-label="' + label + '" onchange="handleNativeMediaFiles(this)"' + (off ? " disabled" : "") + "></label>";
+    const album = (source, label) => '<button type="button" class="island-media-source" data-media-context="' + context + '" data-media-owner="' + escapeIslandText(owner) + '" data-media-source="' + source + '" onclick="chooseAndroidRecordMedia(this)"' + (off ? " disabled" : "") + ">" + label + "</button>";
     const audioOnly = context === "execution" && accept === "audio/*";
     const directRec = ["journal", "observation", "achievement", "mail", "inquiry", "principle", "bounty"].includes(context);
     const withVoice = directRec || ["execution", "manual-achievement"].includes(context);
-    const android = window2.Capacitor?.getPlatform?.() === "android" || /\bAndroid\b/i.test(navigator.userAgent);
-    const gallery = android ? input("gallery-photo", "\u{1F5BC} \u4ECE\u76F8\u518C\u9009\u7167\u7247", "image/*") + input("gallery-video", "\u{1F39E} \u4ECE\u76F8\u518C\u9009\u89C6\u9891", "video/*") : input("gallery", "\u{1F5BC} \u9009\u62E9\u7167\u7247/\u89C6\u9891", accept.replace(",audio/*", ""));
+    const gallery = isAndroidAlbumHost2() ? album("gallery-photo", "\u{1F5BC} \u4ECE\u76F8\u518C\u9009\u7167\u7247") + album("gallery-video", "\u{1F39E} \u4ECE\u76F8\u518C\u9009\u89C6\u9891") : input("gallery", "\u{1F5BC} \u9009\u62E9\u7167\u7247/\u89C6\u9891", accept.replace(",audio/*", ""));
     const sources = audioOnly ? input("audio", "\u{1F3B5} \u9009\u62E9\u5F55\u97F3", "audio/*") + input("recording", "\u{1F399} \u5F55\u5236\u97F3\u9891", "audio/*", "user") : gallery + input("photo", "\u{1F4F7} \u62CD\u6444\u7167\u7247", "image/*", "environment") + input("video", "\u{1F3A5} \u62CD\u6444\u89C6\u9891", "video/*", "environment") + (withVoice ? input("audio", "\u{1F399} \u9009\u62E9\u5F55\u97F3", "audio/*") + (directRec ? input("recording", "\u{1F399} \u5F55\u5236\u97F3\u9891", "audio/*", "user") : "") : "");
     const drawing = !disabled ? '<button type="button" class="island-media-source" data-checkin-drawing data-drawing-owner="' + escapeIslandText(owner) + '" onclick="' + escapeIslandText("openCheckinDrawing(" + JSON.stringify(context) + ',"",this)') + '"' + (off ? " disabled" : "") + ">\u270F\uFE0F \u753B\u56FE</button>" : "";
     return '<div class="island-media-picker" data-picker-context="' + context + '" aria-busy="' + busy + '">' + (accept === "board" ? "" : sources) + drawing + '<span class="island-media-status" role="status">' + (busy ? "\u6B63\u5728\u4FDD\u5B58\u539F\u4EF6\u2026" : audioOnly ? "\u539F\u4EF6\u4FDD\u5B58\u5230\u5F53\u524D\u77E5\u8BC6\u5E93\uFF1B\u7CFB\u7EDF\u4E0D\u652F\u6301\u76F4\u63A5\u5F55\u5236\u65F6\uFF0C\u53EF\u5148\u5F55\u97F3\u518D\u9009\u62E9\u6587\u4EF6" : "\u539F\u4EF6\u4FDD\u5B58\u5230\u5F53\u524D\u77E5\u8BC6\u5E93") + "</span></div>";
   }
   function mediaFileWithType(file) {
-    if (file.type)
-      return file;
-    const extension = file.name.split(".").pop().toLowerCase(), mime = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", heic: "image/heic", heif: "image/heif", mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm", m4v: "video/mp4", "3gp": "video/3gpp", mp3: "audio/mpeg", m4a: "audio/mp4", wav: "audio/wav", ogg: "audio/ogg", aac: "audio/aac", amr: "audio/amr", opus: "audio/ogg", flac: "audio/flac", "3ga": "audio/3gpp" }[extension];
-    return mime ? new File([file], file.name, { type: mime, lastModified: file.lastModified }) : file;
+    return normalizePickedMediaFile2(file);
   }
   function getHighlightDraftMedia() {
     const list = window2.__accidentalDomainMediaList;
@@ -24144,13 +24243,15 @@ function bootPrototypeRuntime() {
       if (button.dataset.drawingOwner === owner && button.closest(".island-media-picker")?.dataset.pickerContext === context)
         button.disabled = busy || expired;
     });
-    document.querySelectorAll(".island-native-media-input").forEach((input) => {
-      if (input.dataset.mediaContext === context && input.dataset.mediaOwner === owner) {
-        input.disabled = busy || expired || context === "execution" && !!evidenceSession?.saved;
-        input.parentElement.setAttribute("aria-disabled", String(input.disabled));
-        input.closest(".island-media-picker").setAttribute("aria-busy", String(busy));
-        input.closest(".island-media-picker").querySelector(".island-media-status").textContent = busy ? "\u6B63\u5728\u4FDD\u5B58\u539F\u4EF6\u2026" : expired ? "\u8BA1\u5212\u65E5\u5DF2\u8FC7\u671F\uFF0C\u4E0D\u80FD\u65B0\u589E\u6253\u5361\u7269\u8BC1" : "\u539F\u4EF6\u4FDD\u5B58\u5230\u5F53\u524D\u77E5\u8BC6\u5E93";
-      }
+    document.querySelectorAll(".island-media-picker [data-media-context]").forEach((control) => {
+      if (control.dataset.mediaContext !== context || control.dataset.mediaOwner !== owner)
+        return;
+      control.disabled = busy || expired || context === "execution" && !!evidenceSession?.saved || context === "bounty" && window2.BOUNTY_STATE?.status !== "accepted";
+      if (control instanceof HTMLInputElement)
+        control.parentElement.setAttribute("aria-disabled", String(control.disabled));
+      const picker = control.closest(".island-media-picker");
+      picker.setAttribute("aria-busy", String(busy));
+      picker.querySelector(".island-media-status").textContent = busy ? "\u6B63\u5728\u8BFB\u53D6\u6216\u4FDD\u5B58\u539F\u4EF6\u2026" : expired ? "\u8BA1\u5212\u65E5\u5DF2\u8FC7\u671F\uFF0C\u4E0D\u80FD\u65B0\u589E\u6253\u5361\u7269\u8BC1" : "\u539F\u4EF6\u4FDD\u5B58\u5230\u5F53\u524D\u77E5\u8BC6\u5E93";
     });
     if (context === "execution" && evidenceSession?.taskId === owner) {
       const submit = document.getElementById("island-real-submit");
@@ -24175,9 +24276,9 @@ function bootPrototypeRuntime() {
         button.disabled = busy;
     }
   }
-  async function processNativeMediaFiles(input) {
-    const files = Array.from(input.files || []), context = input.dataset.mediaContext, owner = input.dataset.mediaOwner, key = context + ":" + owner;
-    if (!files.length || mediaJobs.has(key))
+  async function processNativeMediaFiles(control, albumKind) {
+    const files = Array.from(control.files || []), context = control.dataset.mediaContext, owner = control.dataset.mediaOwner, key = context + ":" + owner;
+    if (!albumKind && !files.length || mediaJobs.has(key))
       return false;
     const session = context === "execution" ? evidenceSession : null, bounty = context === "bounty" ? getDomainState().bounties.find((b) => b.id === owner) : null;
     if (context === "execution" && (!session || session.taskId !== owner || session.saved))
@@ -24202,20 +24303,32 @@ function bootPrototypeRuntime() {
       return false;
     mediaJobs.add(key);
     refreshMediaBusy(context, owner);
+    const save = async (file) => {
+      const media = await persistDomainMedia(file);
+      storeRecordMedia(context, owner, media, session, bounty);
+    };
     try {
+      if (albumKind) {
+        const active = () => !mediaClosing && mediaOwner(context) === owner && (context === "execution" ? evidenceSession === session && !session.saved && !domainTaskExpired({ ...session.task, date: session.date }) : context === "bounty" ? bounty.status === "accepted" : true);
+        const result = await importFromAndroidAlbum2(albumKind, save, { active });
+        if (result.skipped && active())
+          showIslandToast(result.imported ? "\u5DF2\u4FDD\u5B58\u7B26\u5408\u7C7B\u578B\u7684\u539F\u4EF6\uFF0C\u8DF3\u8FC7\u4E86\u5176\u4ED6\u6587\u4EF6\u3002" : albumKind === "video" ? "\u6CA1\u6709\u9009\u5230\u53EF\u8BFB\u53D6\u7684\u89C6\u9891\u3002\u82E5\u76F8\u518C\u53EA\u663E\u793A\u7167\u7247\uFF0C\u8BF7\u66F4\u65B0 Obsidian \u5E94\u7528\u3002" : "\u6CA1\u6709\u9009\u5230\u53EF\u8BFB\u53D6\u7684\u7167\u7247\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9\u3002");
+        return result.imported > 0;
+      }
       for (const original of files) {
-        const file = mediaFileWithType(original), accept = input.accept.split(",");
+        const file = mediaFileWithType(original), accept = control.accept.split(",");
         if (!accept.some((a) => a.endsWith("/*") ? file.type.startsWith(a.slice(0, -1)) : file.type === a))
           throw new Error("\u8BF7\u9009\u62E9\u6B64\u5165\u53E3\u652F\u6301\u7684\u7167\u7247\u3001\u89C6\u9891\u6216\u5F55\u97F3");
-        const media = await persistDomainMedia(file);
-        storeRecordMedia(context, owner, media, session, bounty);
+        await save(file);
       }
       return true;
     } catch (error) {
-      showIslandToast("\u9644\u4EF6\u4FDD\u5B58\u5931\u8D25\uFF1A" + error.message);
+      if (!mediaClosing)
+        showIslandToast(albumKind ? error.message : "\u9644\u4EF6\u4FDD\u5B58\u5931\u8D25\uFF1A" + error.message);
       return false;
     } finally {
-      input.value = "";
+      if (!albumKind)
+        control.value = "";
       mediaJobs.delete(key);
       refreshMediaBusy(context, owner);
     }
@@ -26265,23 +26378,59 @@ function bootPrototypeRuntime() {
     showIslandToast(on ? "\u5DF2\u5F00\u542F\u5168\u5C40\u8986\u76D6" : "\u5DF2\u5F00\u542F\u6309\u9875\u9762\u8BBE\u7F6E");
   };
   let wallpaperUploadPending = false;
+  let wallpaperAlbumPending = false;
+  async function chooseCustomWallpaper() {
+    if (!isAndroidAlbumHost2()) {
+      document.getElementById("bg-custom-image-input")?.click();
+      return;
+    }
+    if (wallpaperAlbumPending || wallpaperUploadPending || mediaClosing)
+      return;
+    const target = selectedBgTarget || "all", panel = document.getElementById("modal-bg-settings"), button = document.getElementById("bg-custom-upload-btn");
+    wallpaperAlbumPending = true;
+    button.disabled = true;
+    const active = () => panel?.isConnected && panel.style.display !== "none" && target === selectedBgTarget && !mediaClosing;
+    const job = (async () => {
+      try {
+        const result = await importFromAndroidAlbum2("image", async (file) => {
+          await saveCustomWallpaperFile(file, target);
+        }, { maxSize: 20 * 1024 * 1024, limit: 1, active });
+        if (!result.imported && result.skipped && active())
+          showIslandToast("\u6CA1\u6709\u9009\u5230\u53EF\u8BFB\u53D6\u7684\u7167\u7247\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9\u3002");
+      } catch (error) {
+        if (active())
+          showIslandToast(error.message);
+      } finally {
+        wallpaperAlbumPending = false;
+        if (panel?.isConnected)
+          syncBgEditor();
+      }
+    })();
+    return trackMediaJob(job);
+  }
   async function uploadCustomWallpaper(input) {
     const file = input?.files?.[0];
-    if (!file || wallpaperUploadPending)
+    if (!file)
+      return false;
+    try {
+      return await saveCustomWallpaperFile(file, selectedBgTarget || "all");
+    } finally {
+      input.value = "";
+    }
+  }
+  async function saveCustomWallpaperFile(file, target) {
+    if (wallpaperUploadPending)
       return false;
     const supported = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", bmp: "image/bmp", avif: "image/avif" };
     const mime = supported[file.name.split(".").at(-1)?.toLowerCase()];
     if (!mime || file.type && !Object.values(supported).includes(file.type)) {
       showIslandToast("\u8BF7\u9009\u62E9 JPG / PNG / WebP \u7B49\u56FE\u7247\u6587\u4EF6\u4F5C\u4E3A\u80CC\u666F\u56FE");
-      input.value = "";
       return false;
     }
     if (file.size > 20 * 1024 * 1024) {
       showIslandToast("\u80CC\u666F\u56FE\u7247\u8D85\u8FC7 20 MB\uFF0C\u8BF7\u6362\u4E00\u5F20\u5C0F\u4E00\u70B9\u7684\u56FE\u7247");
-      input.value = "";
       return false;
     }
-    const target = selectedBgTarget || "all";
     wallpaperUploadPending = true;
     syncBgEditor();
     try {
@@ -26317,7 +26466,6 @@ function bootPrototypeRuntime() {
       return false;
     } finally {
       wallpaperUploadPending = false;
-      input.value = "";
       syncBgEditor();
     }
   }
@@ -26419,8 +26567,8 @@ function bootPrototypeRuntime() {
     }
     const reset = document.getElementById("bg-wallpaper-reset"), upload = document.getElementById("bg-custom-upload-btn");
     reset.disabled = !Object.hasOwn(s.wallpapers, selectedBgTarget) || wallpaperUploadPending;
-    upload.disabled = wallpaperUploadPending;
-    upload.textContent = wallpaperUploadPending ? "\u6B63\u5728\u4FDD\u5B58\u56FE\u7247\u2026" : "\u4E0A\u4F20\u80CC\u666F\u56FE";
+    upload.disabled = wallpaperUploadPending || wallpaperAlbumPending;
+    upload.textContent = wallpaperUploadPending ? "\u6B63\u5728\u4FDD\u5B58\u56FE\u7247\u2026" : isAndroidAlbumHost2() ? "\u4ECE\u76F8\u518C\u9009\u80CC\u666F\u56FE" : "\u4E0A\u4F20\u80CC\u666F\u56FE";
     const preview = document.getElementById("bg-custom-preview");
     if (preview) {
       const configured = activeScene || resolveWallpaperCss(cur);
@@ -34797,6 +34945,14 @@ function bootPrototypeRuntime() {
     window2.incrementDojoReps = incrementDojoReps;
   if (typeof recordTreeTestDemo === "function")
     window2.recordTreeTestDemo = recordTreeTestDemo;
+  if (typeof capacitorAlbumHost2 === "function")
+    window2.capacitorAlbumHost = capacitorAlbumHost2;
+  if (typeof isAndroidAlbumHost2 === "function")
+    window2.isAndroidAlbumHost = isAndroidAlbumHost2;
+  if (typeof normalizePickedMediaFile2 === "function")
+    window2.normalizePickedMediaFile = normalizePickedMediaFile2;
+  if (typeof importFromAndroidAlbum2 === "function")
+    window2.importFromAndroidAlbum = importFromAndroidAlbum2;
   if (typeof localDateKey2 === "function")
     window2.localDateKey = localDateKey2;
   if (typeof shiftDate === "function")
@@ -35275,6 +35431,10 @@ function bootPrototypeRuntime() {
     window2.planningNodeEditable = planningNodeEditable;
   if (typeof handleNativeMediaFiles === "function")
     window2.handleNativeMediaFiles = handleNativeMediaFiles;
+  if (typeof trackMediaJob === "function")
+    window2.trackMediaJob = trackMediaJob;
+  if (typeof chooseAndroidRecordMedia === "function")
+    window2.chooseAndroidRecordMedia = chooseAndroidRecordMedia;
   if (typeof flushMediaBeforeClose === "function")
     window2.flushMediaBeforeClose = flushMediaBeforeClose;
   if (typeof mediaOwner === "function")
@@ -35405,8 +35565,12 @@ function bootPrototypeRuntime() {
     window2.applyHomeWallpaper = applyHomeWallpaper;
   if (typeof saveWallpaperChoice === "function")
     window2.saveWallpaperChoice = saveWallpaperChoice;
+  if (typeof chooseCustomWallpaper === "function")
+    window2.chooseCustomWallpaper = chooseCustomWallpaper;
   if (typeof uploadCustomWallpaper === "function")
     window2.uploadCustomWallpaper = uploadCustomWallpaper;
+  if (typeof saveCustomWallpaperFile === "function")
+    window2.saveCustomWallpaperFile = saveCustomWallpaperFile;
   if (typeof clearCustomWallpaper === "function")
     window2.clearCustomWallpaper = clearCustomWallpaper;
   if (typeof syncIslandSelect === "function")
@@ -60683,6 +60847,16 @@ var InfiniteBoardEditor = class extends import_obsidian27.Component {
     });
   }
   openImagePicker() {
+    if (this.host.pickImageFiles) {
+      const session = this.file ? this.boardSession.currentForFile(this.file) : null;
+      if (!session)
+        return;
+      void this.host.pickImageFiles().then((files) => {
+        if (files.length && this.boardSession.isCurrent(session))
+          return this.importImages(files, void 0, session);
+      }).catch((error) => new import_obsidian26.Notice(error instanceof Error ? error.message : "\u65E0\u6CD5\u8BFB\u53D6\u76F8\u518C\u56FE\u7247\u3002"));
+      return;
+    }
     this.imageInput.value = "";
     try {
       if (typeof this.imageInput.showPicker === "function")
@@ -61230,9 +61404,114 @@ function mountBoardReader(host, raw, resources = {}) {
   };
 }
 
+// src/core/AndroidAlbum.ts
+function capacitorAlbumHost() {
+  return window.Capacitor;
+}
+function isAndroidAlbumHost() {
+  return capacitorAlbumHost()?.getPlatform?.() === "android" || /\bAndroid\b/i.test(navigator.userAgent);
+}
+var albumMediaTypes = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  gif: "image/gif",
+  heic: "image/heic",
+  heif: "image/heif",
+  bmp: "image/bmp",
+  avif: "image/avif",
+  mp4: "video/mp4",
+  mov: "video/quicktime",
+  webm: "video/webm",
+  m4v: "video/mp4",
+  "3gp": "video/3gpp",
+  mkv: "video/x-matroska",
+  mp3: "audio/mpeg",
+  m4a: "audio/mp4",
+  wav: "audio/wav",
+  ogg: "audio/ogg",
+  aac: "audio/aac",
+  amr: "audio/amr",
+  opus: "audio/opus",
+  flac: "audio/flac",
+  "3ga": "audio/3gpp"
+};
+function normalizePickedMediaFile(file) {
+  const mime = albumMediaTypes[file.name.split(".").pop()?.toLowerCase() ?? ""];
+  return mime && (!file.type || file.type === "application/octet-stream") ? new File([file], file.name, { type: mime, lastModified: file.lastModified }) : file;
+}
+async function importFromAndroidAlbum(kind, importFile, { maxSize = 200 * 1024 * 1024, limit = Infinity, active = () => true } = {}) {
+  const host = capacitorAlbumHost();
+  const keyboardHeader = host?.PluginHeaders?.find((plugin) => plugin.name === "Keyboard");
+  const unavailable = "\u5F53\u524D Obsidian \u7248\u672C\u6CA1\u6709\u76F8\u518C\u5165\u53E3\uFF0C\u8BF7\u66F4\u65B0 Obsidian \u5E94\u7528\u540E\u518D\u8BD5\u3002";
+  if (keyboardHeader && !keyboardHeader.methods?.some((method) => method.name === "pickPhotos"))
+    throw new Error(unavailable);
+  const keyboard = host?.Plugins?.Keyboard?.pickPhotos ? host.Plugins.Keyboard : host?.registerPlugin?.("Keyboard");
+  if (typeof keyboard?.pickPhotos !== "function")
+    throw new Error(unavailable);
+  let result;
+  try {
+    result = await keyboard.pickPhotos({ titles: { importing: "\u6B63\u5728\u8BFB\u53D6\u76F8\u518C\u539F\u4EF6\u2026" }, dark: document.body.classList.contains("theme-dark") });
+  } catch (error) {
+    const reason = error;
+    if (/cancel/i.test(reason?.code ?? "") || /cancelled|canceled/i.test(reason?.message ?? ""))
+      return { imported: 0, skipped: 0 };
+    if (/unimplemented|unavailable/i.test(reason?.code ?? "") || /not implemented/i.test(reason?.message ?? ""))
+      throw new Error(unavailable);
+    throw new Error("\u65E0\u6CD5\u6253\u5F00\u7CFB\u7EDF\u76F8\u518C\uFF0C\u8BF7\u91CD\u8BD5\u3002");
+  }
+  let imported = 0;
+  let skipped = result?.failed?.length ?? 0;
+  const localOrigin = new URL(host.convertFileSrc?.("file:///") ?? window.location.href).origin;
+  for (const item of result?.files ?? []) {
+    if (!active() || imported >= limit)
+      break;
+    const name = item.name?.split(/[\\/]/).pop() ?? "";
+    const hintedType = albumMediaTypes[name.split(".").pop()?.toLowerCase() ?? ""];
+    if (!name || !item.url || hintedType && !hintedType.startsWith(kind + "/")) {
+      skipped++;
+      continue;
+    }
+    const resource = new URL(host.convertFileSrc?.(item.url) ?? item.url, window.location.href);
+    if (!/^https?:$/.test(resource.protocol) || resource.origin !== localOrigin || !/^\/_capacitor_(file|content)_\//.test(resource.pathname)) {
+      skipped++;
+      continue;
+    }
+    const response = await fetch(resource.href);
+    if (!response.ok)
+      throw new Error("\u65E0\u6CD5\u8BFB\u53D6\u9009\u4E2D\u7684\u76F8\u518C\u539F\u4EF6\uFF0C\u8BF7\u91CD\u9009\u3002");
+    const length = Number(response.headers.get("content-length"));
+    if (length > maxSize)
+      throw new Error(`\u76F8\u518C\u539F\u4EF6\u8D85\u8FC7 ${maxSize / (1024 * 1024)} MB\uFF0C\u8BF7\u9009\u62E9\u8F83\u5C0F\u7684\u6587\u4EF6\u3002`);
+    const blob = await response.blob();
+    if (!active())
+      break;
+    if (blob.size > maxSize)
+      throw new Error(`\u76F8\u518C\u539F\u4EF6\u8D85\u8FC7 ${maxSize / (1024 * 1024)} MB\uFF0C\u8BF7\u9009\u62E9\u8F83\u5C0F\u7684\u6587\u4EF6\u3002`);
+    const file = normalizePickedMediaFile(new File([blob], name, { type: blob.type }));
+    if (!file.type.startsWith(kind + "/")) {
+      skipped++;
+      continue;
+    }
+    await importFile(file);
+    imported++;
+  }
+  return { imported, skipped };
+}
+
 // src/whiteboard/CheckinWhiteboard.ts
 var EDITOR = "youth-island-infinite-board";
 var MIME = "application/vnd.infinite-whiteboard+json";
+async function pickBoardImages() {
+  const files = [];
+  const result = await importFromAndroidAlbum("image", (file) => {
+    files.push(file);
+  });
+  if (result.skipped)
+    new import_obsidian28.Notice(result.imported ? "\u5DF2\u9009\u62E9\u7167\u7247\uFF0C\u5176\u4ED6\u6587\u4EF6\u5DF2\u8DF3\u8FC7\u3002" : "\u6CA1\u6709\u9009\u5230\u53EF\u8BFB\u53D6\u7684\u7167\u7247\u3002");
+  return files;
+}
 function registerCheckinWhiteboard(plugin) {
   const { app, vaultStorage } = plugin;
   const win = window;
@@ -61261,6 +61540,7 @@ function registerCheckinWhiteboard(plugin) {
       super(leaf);
       this.editor = this.addChild(new InfiniteBoardEditor(app, this.contentEl, boardHost, {
         viewType: EDITOR,
+        pickImageFiles: isAndroidAlbumHost() ? pickBoardImages : void 0,
         ownerView: this,
         addHeaderAction: (icon, label, action) => this.addAction(icon, label, action),
         isActiveLeaf: (active) => active === leaf,
@@ -61365,6 +61645,7 @@ function registerCheckinWhiteboard(plugin) {
     const surface = sheet.createDiv({ cls: "island-drawing-surface" });
     const editor = new InfiniteBoardEditor(app, surface, boardHost, {
       viewType: EDITOR,
+      pickImageFiles: isAndroidAlbumHost() ? pickBoardImages : void 0,
       addHeaderAction(icon, title, action) {
         const button = actions.createEl("button", {
           cls: "clickable-icon view-action",

@@ -183,15 +183,39 @@ toggleGlobalBg=function(on){
   showIslandToast(on?'已开启全局覆盖':'已开启按页面设置');
 };
 let wallpaperUploadPending=false;
+let wallpaperAlbumPending=false;
+async function chooseCustomWallpaper(){
+  if(!isAndroidAlbumHost()){
+    document.getElementById('bg-custom-image-input')?.click();
+    return;
+  }
+  if(wallpaperAlbumPending||wallpaperUploadPending||mediaClosing)return;
+  const target=selectedBgTarget||'all',panel=document.getElementById('modal-bg-settings'),button=document.getElementById('bg-custom-upload-btn');
+  wallpaperAlbumPending=true;
+  button.disabled=true;
+  const active=()=>panel?.isConnected&&panel.style.display!=='none'&&target===selectedBgTarget&&!mediaClosing;
+  const job=(async()=>{
+    try{
+      const result=await importFromAndroidAlbum('image',async file=>{await saveCustomWallpaperFile(file,target);},{maxSize:20*1024*1024,limit:1,active});
+      if(!result.imported&&result.skipped&&active())showIslandToast('没有选到可读取的照片，请重新选择。');
+    }catch(error){if(active())showIslandToast(error.message);}
+    finally{wallpaperAlbumPending=false;if(panel?.isConnected)syncBgEditor();}
+  })();
+  return trackMediaJob(job);
+}
 async function uploadCustomWallpaper(input){
-  const file=input?.files?.[0];if(!file||wallpaperUploadPending)return false;
+  const file=input?.files?.[0];if(!file)return false;
+  try{return await saveCustomWallpaperFile(file,selectedBgTarget||'all');}
+  finally{input.value='';}
+}
+async function saveCustomWallpaperFile(file,target){
+  if(wallpaperUploadPending)return false;
   const supported={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',gif:'image/gif',bmp:'image/bmp',avif:'image/avif'};
   const mime=supported[file.name.split('.').at(-1)?.toLowerCase()];
   if(!mime||(file.type&&!Object.values(supported).includes(file.type))){
-    showIslandToast('请选择 JPG / PNG / WebP 等图片文件作为背景图');input.value='';return false;
+    showIslandToast('请选择 JPG / PNG / WebP 等图片文件作为背景图');return false;
   }
-  if(file.size>20*1024*1024){showIslandToast('背景图片超过 20 MB，请换一张小一点的图片');input.value='';return false;}
-  const target=selectedBgTarget||'all';
+  if(file.size>20*1024*1024){showIslandToast('背景图片超过 20 MB，请换一张小一点的图片');return false;}
   wallpaperUploadPending=true;
   syncBgEditor();
   try{
@@ -216,7 +240,6 @@ async function uploadCustomWallpaper(input){
     return false;
   }finally{
     wallpaperUploadPending=false;
-    input.value='';
     syncBgEditor();
   }
 }
@@ -292,8 +315,8 @@ syncBgEditor=function(){
   }
   const reset=document.getElementById('bg-wallpaper-reset'),upload=document.getElementById('bg-custom-upload-btn');
   reset.disabled=!Object.hasOwn(s.wallpapers,selectedBgTarget)||wallpaperUploadPending;
-  upload.disabled=wallpaperUploadPending;
-  upload.textContent=wallpaperUploadPending?'正在保存图片…':'上传背景图';
+  upload.disabled=wallpaperUploadPending||wallpaperAlbumPending;
+  upload.textContent=wallpaperUploadPending?'正在保存图片…':isAndroidAlbumHost()?'从相册选背景图':'上传背景图';
   const preview=document.getElementById('bg-custom-preview');
   if(preview){
     const configured=activeScene||resolveWallpaperCss(cur);

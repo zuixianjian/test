@@ -4,8 +4,16 @@ const mediaPromises=new Set();
 let mediaClosing=false;
 function handleNativeMediaFiles(input){
   if(mediaClosing)return Promise.resolve(false);
-  const job=processNativeMediaFiles(input);mediaPromises.add(job);
+  return trackMediaJob(processNativeMediaFiles(input));
+}
+function trackMediaJob(job){
+  mediaPromises.add(job);
   job.then(()=>mediaPromises.delete(job),()=>mediaPromises.delete(job));return job;
+}
+function chooseAndroidRecordMedia(button){
+  if(mediaClosing||button.disabled)return Promise.resolve(false);
+  const kind=button.dataset.mediaSource==='gallery-video'?'video':'image';
+  return trackMediaJob(processNativeMediaFiles(button,kind));
 }
 async function flushMediaBeforeClose(){
   mediaClosing=true;
@@ -27,12 +35,11 @@ function mediaOwner(context){
 function mediaPickerControls(context,accept='image/*,video/*',disabled=false){
   const owner=mediaOwner(context),busy=mediaJobs.has(context+':'+owner),off=disabled||busy||mediaClosing;
   const input=(source,label,types,capture='')=>'<label class="island-media-source" aria-disabled="'+off+'">'+label+'<input class="island-native-media-input" type="file" accept="'+types+'" '+(capture?'capture="'+capture+'"':'multiple')+' data-media-context="'+context+'" data-media-owner="'+escapeIslandText(owner)+'" data-media-source="'+source+'" aria-label="'+label+'" onchange="handleNativeMediaFiles(this)"'+(off?' disabled':'')+'></label>';
+  const album=(source,label)=>'<button type="button" class="island-media-source" data-media-context="'+context+'" data-media-owner="'+escapeIslandText(owner)+'" data-media-source="'+source+'" onclick="chooseAndroidRecordMedia(this)"'+(off?' disabled':'')+'>'+label+'</button>';
   const audioOnly=context==='execution'&&accept==='audio/*';
   const directRec=['journal','observation','achievement','mail','inquiry','principle','bounty'].includes(context);
   const withVoice=directRec||['execution','manual-achievement'].includes(context);
-  // Android can route an image-only or video-only request to the system Photo Picker.
-  const android=window.Capacitor?.getPlatform?.()==='android'||/\bAndroid\b/i.test(navigator.userAgent);
-  const gallery=android?input('gallery-photo','🖼 从相册选照片','image/*')+input('gallery-video','🎞 从相册选视频','video/*'):
+  const gallery=isAndroidAlbumHost()?album('gallery-photo','🖼 从相册选照片')+album('gallery-video','🎞 从相册选视频'):
     input('gallery','🖼 选择照片/视频',accept.replace(',audio/*',''));
   const sources=audioOnly?input('audio','🎵 选择录音','audio/*')+input('recording','🎙 录制音频','audio/*','user'):
     gallery+input('photo','📷 拍摄照片','image/*','environment')+input('video','🎥 拍摄视频','video/*','environment')+
@@ -41,9 +48,7 @@ function mediaPickerControls(context,accept='image/*,video/*',disabled=false){
   return '<div class="island-media-picker" data-picker-context="'+context+'" aria-busy="'+busy+'">'+(accept==='board'?'':sources)+drawing+'<span class="island-media-status" role="status">'+(busy?'正在保存原件…':audioOnly?'原件保存到当前知识库；系统不支持直接录制时，可先录音再选择文件':'原件保存到当前知识库')+'</span></div>';
 }
 function mediaFileWithType(file){
-  if(file.type)return file;
-  const extension=file.name.split('.').pop().toLowerCase(),mime={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',heic:'image/heic',heif:'image/heif',mp4:'video/mp4',mov:'video/quicktime',webm:'video/webm',m4v:'video/mp4','3gp':'video/3gpp',mp3:'audio/mpeg',m4a:'audio/mp4',wav:'audio/wav',ogg:'audio/ogg',aac:'audio/aac',amr:'audio/amr',opus:'audio/ogg',flac:'audio/flac','3ga':'audio/3gpp'}[extension];
-  return mime?new File([file],file.name,{type:mime,lastModified:file.lastModified}):file;
+  return normalizePickedMediaFile(file);
 }
 function getHighlightDraftMedia(){
   const list=window.__accidentalDomainMediaList;
@@ -62,7 +67,14 @@ function refreshMediaBusy(context,owner){
     if(button.dataset.drawingOwner===owner&&button.closest('.island-media-picker')?.dataset.pickerContext===context)
       button.disabled=busy||expired;
   });
-  document.querySelectorAll('.island-native-media-input').forEach(input=>{if(input.dataset.mediaContext===context&&input.dataset.mediaOwner===owner){input.disabled=busy||expired||(context==='execution'&&!!evidenceSession?.saved);input.parentElement.setAttribute('aria-disabled',String(input.disabled));input.closest('.island-media-picker').setAttribute('aria-busy',String(busy));input.closest('.island-media-picker').querySelector('.island-media-status').textContent=busy?'正在保存原件…':expired?'计划日已过期，不能新增打卡物证':'原件保存到当前知识库';}});
+  document.querySelectorAll('.island-media-picker [data-media-context]').forEach(control=>{
+    if(control.dataset.mediaContext!==context||control.dataset.mediaOwner!==owner)return;
+    control.disabled=busy||expired||(context==='execution'&&!!evidenceSession?.saved)||(context==='bounty'&&window.BOUNTY_STATE?.status!=='accepted');
+    if(control instanceof HTMLInputElement)control.parentElement.setAttribute('aria-disabled',String(control.disabled));
+    const picker=control.closest('.island-media-picker');
+    picker.setAttribute('aria-busy',String(busy));
+    picker.querySelector('.island-media-status').textContent=busy?'正在读取或保存原件…':expired?'计划日已过期，不能新增打卡物证':'原件保存到当前知识库';
+  });
   if(context==='execution'&&evidenceSession?.taskId===owner){
     const submit=document.getElementById('island-real-submit');if(submit)submit.disabled=busy||expired||evidenceSession.saved;
     if(expired)refreshExecutionDateAccess();
@@ -71,9 +83,9 @@ function refreshMediaBusy(context,owner){
   if(context==='achievement'&&window.__accidentalUploadToken===owner){const button=document.querySelector('#register-accidental-achievement-modal [onclick="submitRegisterAccidentalAchievement()"]');if(button)button.disabled=busy;}
   if(context==='manual-achievement'&&mediaOwner(context)===owner){const button=document.querySelector('#manual-achievement-dialog [onclick="submitManualAchievement()"]');if(button)button.disabled=busy;}
 }
-async function processNativeMediaFiles(input){
-  const files=Array.from(input.files||[]),context=input.dataset.mediaContext,owner=input.dataset.mediaOwner,key=context+':'+owner;
-  if(!files.length||mediaJobs.has(key))return false;
+async function processNativeMediaFiles(control,albumKind){
+  const files=Array.from(control.files||[]),context=control.dataset.mediaContext,owner=control.dataset.mediaOwner,key=context+':'+owner;
+  if((!albumKind&&!files.length)||mediaJobs.has(key))return false;
   const session=context==='execution'?evidenceSession:null,bounty=context==='bounty'?getDomainState().bounties.find(b=>b.id===owner):null;
   if(context==='execution'&&(!session||session.taskId!==owner||session.saved))return false;
   if(context==='execution'&&!requireExecutionDate({...session.task,date:session.date}))return false;
@@ -86,16 +98,28 @@ async function processNativeMediaFiles(input){
   if(context==='inquiry'&&window.__inquiryDraftToken!==owner)return false;
   if(context==='principle'&&(!principleEditorSession||(principleEditorSession.id||'new-principle')!==owner))return false;
   mediaJobs.add(key);refreshMediaBusy(context,owner);
+  const save=async file=>{
+    const media=await persistDomainMedia(file);
+    storeRecordMedia(context,owner,media,session,bounty);
+  };
   try{
+    if(albumKind){
+      const active=()=>!mediaClosing&&mediaOwner(context)===owner&&(
+        context==='execution'?evidenceSession===session&&!session.saved&&!domainTaskExpired({...session.task,date:session.date}):
+        context==='bounty'?bounty.status==='accepted':true
+      );
+      const result=await importFromAndroidAlbum(albumKind,save,{active});
+      if(result.skipped&&active())showIslandToast(result.imported?'已保存符合类型的原件，跳过了其他文件。':albumKind==='video'?'没有选到可读取的视频。若相册只显示照片，请更新 Obsidian 应用。':'没有选到可读取的照片，请重新选择。');
+      return result.imported>0;
+    }
     for(const original of files){
-      const file=mediaFileWithType(original),accept=input.accept.split(',');
+      const file=mediaFileWithType(original),accept=control.accept.split(',');
       if(!accept.some(a=>a.endsWith('/*')?file.type.startsWith(a.slice(0,-1)):file.type===a))throw new Error('请选择此入口支持的照片、视频或录音');
-      const media=await persistDomainMedia(file);
-      storeRecordMedia(context,owner,media,session,bounty);
+      await save(file);
     }
     return true;
-  }catch(error){showIslandToast('附件保存失败：'+error.message);return false;}
-  finally{input.value='';mediaJobs.delete(key);refreshMediaBusy(context,owner);}
+  }catch(error){if(!mediaClosing)showIslandToast(albumKind?error.message:'附件保存失败：'+error.message);return false;}
+  finally{if(!albumKind)control.value='';mediaJobs.delete(key);refreshMediaBusy(context,owner);}
 }
 function storeRecordMedia(context,owner,media,session,bounty){
   if(context==='execution'){
