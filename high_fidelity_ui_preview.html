@@ -12534,7 +12534,7 @@ body.has-exec-fullscreen .a-my-island-work-minimap {
 #secondary-workspace-view,
 #ws-specialized-container,
 #ws-gantt-main-container,
-#tertiary-canvas-stage,
+#tertiary-workspace-view,
 #gallery-stage-view)[data-island-wallpaper] {
   background:var(--island-active-wallpaper,#f7f3e8)!important;
 }
@@ -12572,11 +12572,8 @@ body.has-exec-fullscreen .a-my-island-work-minimap {
 .youth-island-plugin-root:is(body) #ipad-wrapper:not(.in-frame-mode) #secondary-workspace-view[data-wallpaper-presentation=workspace-shell] {
   --island-active-wallpaper:#f7f3e8;
 }
-.youth-island-plugin-root #tertiary-workspace-view {
-  background:#f7f3e8!important;
-}
-.youth-island-plugin-root #tertiary-unified-topbar {
-  background:var(--island-wallpaper-content-paper)!important;
+.youth-island-plugin-root #tertiary-canvas-stage {
+  background:transparent!important;
 }
 .youth-island-plugin-root:is(body.youth-island-tablet-fullscreen *) :is(#exec-subview-week,#exec-subview-month).has-calendar-paper,
 .youth-island-plugin-root:is(body) #ipad-wrapper:not(.in-frame-mode) :is(#exec-subview-week,#exec-subview-month).has-calendar-paper {
@@ -12630,6 +12627,15 @@ body.has-exec-fullscreen .a-my-island-work-minimap {
 
 .youth-island-plugin-root :is(#home-unified-topbar,#ws-unified-topbar,#tertiary-unified-topbar,#home-island-launcher,#gallery-stage-view .gallery-subnav) {
   background-color:var(--island-wallpaper-content-paper)!important;
+}
+.youth-island-plugin-root #tertiary-unified-topbar {
+  background:var(--island-wallpaper-content-paper)!important;
+}
+.youth-island-plugin-root:is(body.youth-island-tablet-fullscreen *) #tertiary-workspace-view[data-wallpaper-presentation=canvas] #tertiary-unified-topbar,
+.youth-island-plugin-root:is(body) #ipad-wrapper:not(.in-frame-mode) #tertiary-workspace-view[data-wallpaper-presentation=canvas] #tertiary-unified-topbar {
+  background:rgba(255,253,244,.86)!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
 }
 [data-wallpaper-presentation=canvas] .home-execution-card {
   background-color:var(--island-wallpaper-content-paper)!important;
@@ -14240,7 +14246,7 @@ select.island-select-native { display:none!important; }
 </style>
 </head>
 <body>
-<div class="global-header product-contract-banner" data-product-contract="3">2.4.34 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
+<div class="global-header product-contract-banner" data-product-contract="3">2.4.35 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
   <!-- 顶部主控导航栏 (设备控制与主模态切换) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -33333,7 +33339,7 @@ function setPageWallpaper(ids,page,pavilion,presentation=''){
 }
 function applyMindmapWallpaper(){
   const project=getDomainState().projects.find(p=>p.id===window.currentTertiaryProjId);
-  setPageWallpaper(['tertiary-canvas-stage'],'mindmap',project?.pavilion,'canvas');
+  setPageWallpaper(['tertiary-workspace-view'],'mindmap',project?.pavilion,'canvas');
 }
 applyPavilionWallpaper=function(){
   const target=currentWsPavilion||'study';

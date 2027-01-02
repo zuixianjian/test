@@ -118,7 +118,7 @@ function setPageWallpaper(ids,page,pavilion,presentation=''){
 }
 function applyMindmapWallpaper(){
   const project=getDomainState().projects.find(p=>p.id===window.currentTertiaryProjId);
-  setPageWallpaper(['tertiary-canvas-stage'],'mindmap',project?.pavilion,'canvas');
+  setPageWallpaper(['tertiary-workspace-view'],'mindmap',project?.pavilion,'canvas');
 }
 applyPavilionWallpaper=function(){
   const target=currentWsPavilion||'study';
