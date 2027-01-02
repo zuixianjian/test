@@ -9,6 +9,10 @@
 .child-simple-mode #growth-home-actions { flex-shrink:0; }
 .child-home-hint { text-align:center; margin:0 0 8px; font-size:14px; color:#705335; }
 .child-optional { margin-top:10px; }
+.child-input-details { margin:6px 0; padding:0 10px; border:1px solid #e2d5bd; border-radius:10px; background:#fffcf4; min-width:0; }
+.child-input-details > summary { min-height:44px; padding:8px 2px; align-content:center; box-sizing:border-box; cursor:pointer; color:#5a4329; font-size:14px; font-weight:700; }
+.child-input-details[open] { padding-bottom:8px; }
+.child-input-details > label { display:block; }
 .child-optional>summary,.child-simple-mode :is(.growth-sheet,.growth-journal,.principles-workspace,.node-creator-card) summary { cursor:pointer; min-height:44px; display:list-item; align-content:center; padding:8px 4px; box-sizing:border-box; font-size:15px; }
 .child-tool-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
 .child-tool-grid .growth-button { margin:0; min-height:48px; }

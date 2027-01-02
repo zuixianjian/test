@@ -118,7 +118,7 @@
   const good=files.get(primaryPath);files.set(primaryPath,'{broken domain');let blocked=false;try{await storage.hydrateRuntimeFromVault();}catch{blocked=true;}await storage.syncRuntimeToVault();check(blocked&&files.get(primaryPath)==='{broken domain','corrupt primary blocks destructive automatic overwrites');files.set(primaryPath,good);await storage.hydrateRuntimeFromVault();window.restoreBusinessViews();
   await storage.dispose();dispose();check(!window.__YOUTH_ISLAND_RUNTIME_BOOTED__,'runtime disposal still removes globals');
   root.innerHTML=Harness.ISLAND_UI_HTML;Harness.bootPrototypeRuntime();const reload=new Harness.VaultStorageAdapter(app,()=>settings);await reload.hydrateRuntimeFromVault();window.restoreBusinessViews();window.openDomainTask(window.domainTasks().find(t=>t.nodeId===drill.id).id);
-  check(document.getElementById('island-real-reflection').getBoundingClientRect().width>0,'reopened saved execution is visible after a full runtime restart');
+  check(document.getElementById('island-real-submit').getBoundingClientRect().width>0,'reopened saved execution is visible after a full runtime restart');
   const capturePages=[
     {name:'week',code:"window.closeExecCardPopupView();window.switchExecSubView('week');"},
     {name:'month',code:"window.switchExecSubView('month');"},

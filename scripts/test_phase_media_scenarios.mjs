@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 export default async function({evaluate,send,designMode}){
   const checks=[],check=(ok,label)=>{if(!ok)throw new Error(label);checks.push(label);},pause=(ms=100)=>new Promise(r=>setTimeout(r,ms));
-  const click=async selector=>{await evaluate(`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:'nearest',inline:'nearest'})`);const r=await evaluate(`(()=>{const r=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();if(!r.width)throw Error('Hidden '+${JSON.stringify(selector)});return {x:r.left+r.width/2,y:r.top+r.height/2};})()`);await send('Input.dispatchMouseEvent',{type:'mousePressed',...r,button:'left',clickCount:1});await send('Input.dispatchMouseEvent',{type:'mouseReleased',...r,button:'left',clickCount:1});await pause();};
+  const click=async selector=>{await evaluate(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});el.closest('.child-input-details:not([open])')?.querySelector('summary').click();el.scrollIntoView({block:'nearest',inline:'nearest'});})()`);const r=await evaluate(`(()=>{const r=document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();if(!r.width)throw Error('Hidden '+${JSON.stringify(selector)});return {x:r.left+r.width/2,y:r.top+r.height/2};})()`);await send('Input.dispatchMouseEvent',{type:'mousePressed',...r,button:'left',clickCount:1});await send('Input.dispatchMouseEvent',{type:'mouseReleased',...r,button:'left',clickCount:1});await pause();};
   const fill=async(selector,text)=>{await click(selector);await send('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'a',code:'KeyA',modifiers:2,windowsVirtualKeyCode:65,commands:['selectAll']});await send('Input.dispatchKeyEvent',{type:'keyUp',key:'a',code:'KeyA',windowsVirtualKeyCode:65});await send('Input.insertText',{text});};
   const fixture=path.resolve('scratch/phase-media-fixtures');fs.mkdirSync(fixture,{recursive:true});
   const png=path.join(fixture,'camera-photo.png'),video=path.join(fixture,'camera-video.mp4'),wrong=path.join(fixture,'wrong.txt');
@@ -223,11 +223,11 @@ export default async function({evaluate,send,designMode}){
     check(nativeLayout.width>700&&nativeLayout.height>750&&nativeLayout.clear,'the Android tablet layout has an unobstructed portrait drawing surface below the integrated header '+JSON.stringify(nativeLayout));
     const nativeSurface=nativeDialog+' canvas.infinite-board-canvas',fullButton=nativeDialog+' .island-drawing-fullscreen';
     await evaluate(`window.selectBgTarget('page:whiteboard');window.applyWallpaper('illustrated-whiteboard')`);
-    const drawingBackground=()=>evaluate(`getComputedStyle(document.querySelector('${nativeDialog} .island-drawing-header')).backgroundImage`);
+    const drawingBackground=()=>evaluate(`getComputedStyle(document.querySelector('${nativeDialog} .island-drawing-header'),'::before').backgroundImage`);
     check(!(await drawingBackground()).includes('url('),'a saved drawing illustration stays hidden in the inset editor');
     await evaluate(`window.__fullscreenCanvas=document.querySelector('${nativeSurface}')`);
     await click(fullButton);
-    check((await drawingBackground()).includes('data:image/webp;base64,'),'entering real drawing fullscreen applies the saved header illustration');
+    check((await drawingBackground()).includes('data:image/webp;base64,')&&await evaluate(`getComputedStyle(document.querySelector('${nativeDialog} .island-drawing-header')).backgroundImage==='none'`),'drawing fullscreen shows the selected illustration as an accent above its solid header');
     const fullLayout=await evaluate(`(()=>{const r=window.__fullscreenCanvas.getBoundingClientRect(),sheet=document.querySelector('${nativeDialog} .island-drawing-sheet'),bar=document.querySelector('${nativeDialog} header').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,width:r.width,height:r.height,shape:r.left<=1&&r.right>=innerWidth-1&&r.bottom>=innerHeight-1&&r.top>=bar.bottom-1&&getComputedStyle(sheet).borderRadius==='0px'};})()`);
     check(fullLayout.shape&&fullLayout.width>nativeLayout.width&&fullLayout.height>nativeLayout.height&&await evaluate(`getComputedStyle(document.querySelector('.island-drawing-fullscreen-leaf')).contain==='none'`),'fullscreen expands the same canvas beyond the contained Obsidian leaf and leaves the header accessible '+JSON.stringify(fullLayout));
     await click(fullButton);

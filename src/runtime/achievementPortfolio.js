@@ -256,7 +256,21 @@ function confirmPortfolioRemoval(key){const e=currentPortfolioEntries().find(e=>
 function removePortfolioItem(key){const p=portfolioData(),item=p.items.find(i=>'collection:'+i.id===key);if(!item)return false;p.lastRemoved={item:JSON.parse(JSON.stringify(item)),note:p.notes[key]?JSON.parse(JSON.stringify(p.notes[key])):null};p.items=p.items.filter(i=>i.id!==item.id);delete p.notes[key];closeGrowthDialog('portfolio-remove-dialog');closeGrowthDialog('portfolio-entry-dialog');portfolioSession?.selected.delete(key);notifyIslandStateChanged();updateAchieveWorkspaceLiveDOM();return true;}
 function undoPortfolioRemoval(){const p=portfolioData(),removed=p.lastRemoved;if(!removed)return false;if(p.items.some(i=>i.id===removed.item.id||i.sourceRef?.kind===removed.item.sourceRef?.kind&&i.sourceRef?.id===removed.item.sourceRef?.id)){showIslandToast('这段经历已经重新收藏，未重复恢复。');return false;}p.items.unshift(removed.item);if(removed.note)p.notes['collection:'+removed.item.id]=removed.note;delete p.lastRemoved;notifyIslandStateChanged();updateAchieveWorkspaceLiveDOM();return true;}
 const portfolioOpenHighlight=openRegisterAccidentalAchievementModal;
-openRegisterAccidentalAchievementModal=function(){portfolioOpenHighlight();const date=document.getElementById('achieve-acc-date');date.max=domainDate();if(portfolioSession?.filter.theme&&portfolioSession.filter.theme!=='all'&&portfolioSession.filter.theme!=='other')document.getElementById('achieve-acc-category').value=portfolioSession.filter.theme;document.getElementById('portfolio-highlight-moment').value='remember';document.getElementById('portfolio-highlight-meaning').value='';document.getElementById('portfolio-highlight-interest').value='';document.querySelector('#register-accidental-achievement-modal section>label').textContent='照片、视频或录音（选填）';installPortfolioModalKeys('register-accidental-achievement-modal',closeRegisterAccidentalAchievementModal);document.getElementById('achieve-acc-title').focus();};
+openRegisterAccidentalAchievementModal=function(){
+  portfolioOpenHighlight();
+  const date=document.getElementById('achieve-acc-date'),simple=isChildSimpleMode();
+  if(!date.value)date.value=domainDate();
+  date.max=domainDate();
+  if(portfolioSession?.filter.theme&&portfolioSession.filter.theme!=='all'&&portfolioSession.filter.theme!=='other')document.getElementById('achieve-acc-category').value=portfolioSession.filter.theme;
+  document.getElementById('portfolio-highlight-moment').value='remember';
+  document.getElementById('portfolio-highlight-meaning').value='';
+  document.getElementById('portfolio-highlight-interest').value='';
+  document.getElementById('portfolio-highlight-basics').open=!simple;
+  document.getElementById('portfolio-highlight-media').open=!simple;
+  document.querySelector('#register-accidental-achievement-modal section>label').textContent='照片、视频或录音（选填）';
+  installPortfolioModalKeys('register-accidental-achievement-modal',closeRegisterAccidentalAchievementModal);
+  document.getElementById(simple?'achieve-acc-desc':'achieve-acc-title').focus();
+};
 const portfolioSubmitHighlight=submitRegisterAccidentalAchievement;
 submitRegisterAccidentalAchievement=function(){const values={theme:document.getElementById('achieve-acc-category').value,moment:document.getElementById('portfolio-highlight-moment').value,meaning:document.getElementById('portfolio-highlight-meaning').value,interest:document.getElementById('portfolio-highlight-interest').value};if(!portfolioThemes[values.theme]||!portfolioMoments[values.moment]||values.meaning.length>1000||values.interest.trim().length>24){showIslandToast('请检查主题、收藏理由和选填文字长度。');return false;}const item=portfolioSubmitHighlight();if(item){annotatePortfolio(window.ACHIEVEMENT_STATE,getDomainState(),['highlight:'+item.id],values);notifyIslandStateChanged();updateAchieveWorkspaceLiveDOM();}return item;};
 function installPortfolioModalKeys(id,close){const modal=document.getElementById(id);modal.__returnFocus=document.activeElement;modal.onkeydown=event=>{event.stopPropagation();if(event.key==='Escape'){event.preventDefault();close();return;}if(event.key==='Tab'){const controls=Array.from(modal.querySelectorAll('button,input,select,textarea,summary')).filter(e=>!e.disabled&&e.getClientRects().length),first=controls[0],last=controls.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}}};}

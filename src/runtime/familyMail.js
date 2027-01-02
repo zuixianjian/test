@@ -405,35 +405,40 @@ function openComposeFamilyMail(preset = {}) {
     action: preset.action || '',
     category: preset.category || (preset.bountyId ? 'bounty' : 'share'),
     to: preset.to || cfg.parentEmail || '',
-    subject: preset.subject || '',
+    subject: preset.subject || '给爸爸妈妈的一封信',
     body: preset.body || '',
     media: Array.isArray(preset.media) ? [...preset.media] : [],
     sourceRefs: Array.isArray(preset.sourceRefs) ? [...preset.sourceRefs] : []
   };
+  const simple=isChildSimpleMode();
   const cfgBanner = cfg.configured
-    ? '<p class="mail-relay-pill is-ready">🟢 将经自建中继从 <strong>' + escapeIslandText(cfg.childEmail) + '</strong> 发往 <strong>' + escapeIslandText(cfg.parentEmail) + '</strong></p>'
-    : '<p class="mail-relay-pill is-warn">🟡 尚未配置自建邮件中继：现在写好的信会安全暂存本地，配置好后可一键重试发送。' + growthAction('⚙️ 去配置中继', 'openFamilyMailSettings()', true) + '</p>';
-  growthDialog('family-mail-compose', preset.dialogTitle || '✍️ 给爸爸妈妈写一封信',
-    cfgBanner
-    + '<div class="growth-two-col">'
+    ? '<p class="mail-relay-pill is-ready">寄给 ' + escapeIslandText(cfg.parentName||'爸爸妈妈') + '（' + escapeIslandText(cfg.parentEmail) + '）</p>'
+    : '<p class="mail-relay-pill is-warn">邮箱还没设置好。可以先存草稿，请家长一起设置。' + growthAction('设置邮箱', 'openFamilyMailSettings()', true) + '</p>';
+  const mailDetails='<div class="growth-two-col">'
     + '<label class="growth-field">信件主题<input id="family-mail-subject" type="text" maxlength="120" value="' + escapeIslandText(familyMailDraft.subject) + '" placeholder="例如：今天学会的新本领 / 悬赏交卷啦"></label>'
-    + '<label class="growth-field">信件分类<select id="family-mail-category"'+(familyMailDraft.existingMessageId?' disabled':'')+'>' + Object.entries(mailCategoryMeta).map(([k, v]) => '<option value="' + k + '"' + (familyMailDraft.category === k ? ' selected' : '') + '>' + escapeIslandText(v.icon + ' ' + v.label) + '</option>').join('') + '</select></label>'
-    + '</div>'
-    + growthInput('family-mail-body', '想和爸爸妈妈说的话（不会打字可以直接在下面录语音或拍照片）', familyMailDraft.body)
-    + '<section class="mail-compose-media"><h4>🎙️ 附带照片、视频或语音（选填）</h4><p class="growth-muted">单个附件最多 15 MB，每封合计最多 22 MB。可在下方查看和调整随信发送的文件。</p>' + mediaPickerControls('mail', 'image/*,video/*,audio/*') + '<div id="family-mail-draft-media"></div></section>'
+    + '<label class="growth-field">信件分类<select id="family-mail-category"'+(familyMailDraft.existingMessageId||familyMailDraft.threadId||familyMailDraft.bountyId?' disabled':'')+'>' + Object.entries(mailCategoryMeta).map(([k, v]) => '<option value="' + k + '"' + (familyMailDraft.category === k ? ' selected' : '') + '>' + escapeIslandText(v.icon + ' ' + v.label) + '</option>').join('') + '</select></label>'
+    + '</div>';
+  const mailMedia='<p class="growth-muted">单个文件最多 15 MB，一封信最多 22 MB。</p>'+mediaPickerControls('mail','image/*,video/*,audio/*')+'<div id="family-mail-draft-media"></div>';
+  const dialog=growthDialog('family-mail-compose', preset.dialogTitle || '✍️ 给爸爸妈妈写一封信',
+    cfgBanner
+    + (simple?'':mailDetails)
+    + growthInput('family-mail-body','想和爸爸妈妈说什么？',familyMailDraft.body)
+    + (simple?childInputDetails('加照片、录音或画图',mailMedia,Boolean(familyMailDraft.media.length))
+      +childInputDetails('改主题或分类',mailDetails):'<section class="mail-compose-media"><h4>加附件（选填）</h4>'+mailMedia+'</section>')
     + '<p id="family-mail-error" role="alert"></p>'
     + '<div class="mail-compose-actions">'
-    + growthAction('📮 经邮件中继真实发送', 'submitComposeFamilyMail()')
-    + growthAction('先存本地暂不发', 'submitComposeFamilyMail(true)', true)
+    + growthAction('发送给爸爸妈妈', 'submitComposeFamilyMail()')
+    + growthAction('先存草稿', 'submitComposeFamilyMail(true)', true)
     + '</div>');
   renderFamilyMailDraftMedia();
+  if(simple)dialog.querySelector('#family-mail-body')?.focus();
   return true;
 }
 async function submitComposeFamilyMail(saveOnly = false) {
   if (!familyMailDraft) return false;
   if (mediaJobs.has('mail:' + familyMailDraft.id)) { showIslandToast('附件还在保存，请稍等。'); return false; }
   const cfg = familyMailConfig();
-  const subject = document.getElementById('family-mail-subject')?.value || '';
+  const subject = document.getElementById('family-mail-subject')?.value.trim() || familyMailDraft.subject;
   const category = document.getElementById('family-mail-category')?.value || familyMailDraft.category;
   const body = document.getElementById('family-mail-body')?.value || '';
   let created;

@@ -97,8 +97,10 @@ export default async function ({evaluate, send, designMode}) {
       details.open=true;
       const readable=details.querySelector('#island-execution-standard').getBoundingClientRect().height>0;
       details.open=false;
+      scroll.querySelectorAll('.child-input-details').forEach(el=>el.open=true);
       scroll.scrollTop=scroll.scrollHeight;
-      const visible=Array.from(scroll.querySelectorAll('#island-real-reflection,.island-media-source'),e=>e.getBoundingClientRect()).every(r=>r.left>=panelBounds.left&&r.right<=panelBounds.right&&r.bottom<=scroll.getBoundingClientRect().bottom+1);
+      const visible=Array.from(scroll.querySelectorAll('#island-real-reflection,.island-media-source'),e=>e.getBoundingClientRect()).every(r=>r.width>0&&r.left>=panelBounds.left&&r.right<=panelBounds.right&&r.bottom<=scroll.getBoundingClientRect().bottom+1);
+      scroll.querySelectorAll('.child-input-details').forEach(el=>el.open=false);
       scroll.scrollTop=0;
       return readable&&visible;
     })()`,'early assessment layout stays usable at '+width+'×'+height);

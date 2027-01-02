@@ -124,22 +124,21 @@ function openManualAchievementModal(presetCategory=''){
   const selectedCat=presetCategory||(simpleHall.category!=='all'&&cats.some(c=>c.id===simpleHall.category)?simpleHall.category:cats[0]?.id||'study');
   manualAchievementMedia=[];
   const catOptions=cats.map(c=>'<option value="'+escapeIslandText(c.id)+'"'+(c.id===selectedCat?' selected':'')+'>'+escapeIslandText(c.label)+'</option>').join('');
-  const modal=growthDialog('manual-achievement-dialog','🏆 新增荣誉成就',
-    '<p class="growth-muted">记录一份真正值得纪念的荣誉成就，可归类到对应场馆或「生活高光」。</p>'
-    +growthInput('manual-ach-title','成就名称（2～30字）','','text')
-    +'<div class="growth-two-col">'
-    +'<label class="growth-field" for="manual-ach-category">所属分类<select id="manual-ach-category">'+catOptions+'</select></label>'
-    +growthInput('manual-ach-date','达成日期',domainDate(),'date')
-    +'</div>'
-    +growthInput('manual-ach-issuer','来源 / 颁发方 / 见证人（选填，如：学校竞赛、爸爸妈妈见证）','','text')
-    +growthInput('manual-ach-desc','成就描述与收获（选填）','','textarea')
-    +'<div class="manual-ach-media-box"><label class="growth-field">照片、视频、录音或画板（选填）</label>'
-    +'<div id="manual-ach-media-controls"></div><div id="manual-ach-media-list" class="manual-ach-media-list"></div></div>'
+  const context='<div class="growth-two-col"><label class="growth-field" for="manual-ach-category">分类<select id="manual-ach-category">'+catOptions+'</select></label>'
+    +growthInput('manual-ach-date','哪一天做到的？',domainDate(),'date')+'</div>'
+    +growthInput('manual-ach-issuer','谁给的奖？（选填）','','text')
+    +growthInput('manual-ach-desc','还想记下什么？（选填）','','textarea');
+  const media='<div class="manual-ach-media-box"><div id="manual-ach-media-controls"></div><div id="manual-ach-media-list" class="manual-ach-media-list"></div></div>';
+  const simple=isChildSimpleMode();
+  const modal=growthDialog('manual-achievement-dialog','新增成就',
+    growthInput('manual-ach-title','你做到了什么？','','text')
+    +(simple?childInputDetails('加照片、录音或画图',media)
+      +childInputDetails('改日期、分类或补一句话',context):context+media)
     +'<p id="manual-ach-error" class="batch-error" role="alert"></p>'
     +growthAction('🏆 保存到成就馆','submitManualAchievement()'));
   modal.dataset.mediaOwner=domainId('manual-achievement-draft');
   modal.querySelector('#manual-ach-media-controls').innerHTML=mediaPickerControls('manual-achievement','image/*,video/*,audio/*');
-  const titleEl=document.getElementById('manual-ach-title');if(titleEl){titleEl.maxLength=30;titleEl.placeholder='例如：独立背完二十首古诗、少儿绘画获奖';titleEl.focus();}
+  const titleEl=document.getElementById('manual-ach-title');if(titleEl){titleEl.maxLength=30;titleEl.placeholder='例如：第一次游完 200 米';titleEl.focus();}
   const dateEl=document.getElementById('manual-ach-date');if(dateEl)dateEl.max=domainDate();
   return true;
 }

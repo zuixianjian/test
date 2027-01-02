@@ -23,6 +23,9 @@ function closeGrowthDialog(id){
   modal.remove();modal.__returnFocus?.isConnected&&modal.__returnFocus.focus({preventScroll:true});
 }
 function growthData(){const state=getDomainState();if(!state.growth||state.growth.schemaVersion!==1)state.growth=normalizeGrowthState(state.growth);return state.growth;}
+function childInputDetails(label,content,open=false){
+  return '<details class="child-input-details"'+(open?' open':'')+'><summary>'+escapeIslandText(label)+'</summary>'+content+'</details>';
+}
 function openGrowthObservation(kind='self'){
   const data=growthData(),draft=data.draft||{id:domainId('observation'),date:domainDate(),kind,event:'',sourceKind:'',media:[]};data.draft=draft;
   const simple=isChildSimpleMode(),mode=data.mode,visible=simple?[]:mode==='simple'?[]:mode==='guided'?['feeling','interpretation','action']:Object.keys(growthFields);
@@ -32,7 +35,7 @@ function openGrowthObservation(kind='self'){
   const media=mediaPickerControls('observation','image/*,video/*,audio/*')+'<div id="growth-observation-media">'+renderGrowthDraftMedia()+'</div>';
   const modal=growthDialog('growth-observation-dialog','记一件事',
     '<p class="growth-muted">写一句话，或加一张照片、一段录音，就能保存。</p>'+growthInput('growth-event','发生了什么？',draft.event)+
-    (simple?'<section aria-label="照片与录音">'+media+'</section><details><summary>改日期或分类（选填）</summary>'+context+'</details>':context)+fields(visible)+
+    (simple?childInputDetails('加照片、录音或画图',media,Boolean(draft.media?.length))+childInputDetails('改日期或分类',context):context)+fields(visible)+
     (extra.length?'<details><summary>还想说说我的感受（选填）</summary>'+fields(extra)+'</details>':'')+
     (simple?'':'<details><summary>加照片、视频或录音（选填）</summary>'+media+'</details>')+'<p id="growth-observation-error" role="alert"></p>'+growthAction('保存这件事','saveGrowthObservation()'));
   modal.addEventListener('input',captureGrowthObservationDraft);modal.addEventListener('change',captureGrowthObservationDraft);
@@ -77,7 +80,13 @@ function saveGrowthFollowup(id){
 function openGrowthReview(){
   saveGrowthJournalDraft();const data=growthData(),sources=growthWeekSources(getDomainState(),window.NOTE_STATE,domainDate(),window.ACHIEVEMENT_STATE),weekStart=growthWeekStart(),previous=data.weeklyReviews.find(r=>r.weekStart===weekStart);
   const rows=sources.map(s=>'<article class="growth-story-card"><small>'+escapeIslandText(s.date)+'</small><p>'+escapeIslandText(s.title.slice(0,160))+'</p>'+growthAction('看看这条记录','openManagedHistoryItem('+JSON.stringify(s.kind+':'+s.id)+')',true)+'</article>').join('');
-  growthDialog('growth-week-dialog','回看这一周','<p>从 '+weekStart+' 到今天。写一句想记住的发现就好，不需要每周交作业。</p><details><summary>看看这一周的记录（'+sources.length+'条）</summary><div class="growth-source-list">'+(rows||'<p>这一周还没有记录。可以先去记一件事。</p>')+'</div><p class="growth-muted">保存时会保留这些记录的索引，方便以后找回，不表示逐条评价过。</p></details>'+growthInput('growth-week-noticed','我发现自己或世界有什么特点？（选填）',previous?.noticed||'')+growthInput('growth-week-changed','哪个想法变了？是什么让我改变？（选填）',previous?.changed||'')+growthInput('growth-week-next','接下来想试什么，或需要谁帮忙？（选填）',previous?.next||'')+growthReadOnlyMedia(previous?.media)+recordDrawingControls('growth-week-boards')+'<p id="growth-week-error" role="alert"></p>'+growthAction('保存这次回看','saveGrowthWeekReview()'));
+  const extra=growthInput('growth-week-changed','哪个想法变了？（选填）',previous?.changed||'')
+    +growthInput('growth-week-next','接下来想试什么？（选填）',previous?.next||'');
+  growthDialog('growth-week-dialog','回看这一周','<p>从 '+weekStart+' 到今天。写一句话或画张图就好。</p>'
+    +growthInput('growth-week-noticed','这一周，你想记住什么？',previous?.noticed||'')
+    +childInputDetails('看看这一周的记录（'+sources.length+' 条）','<div class="growth-source-list">'+(rows||'<p>这一周还没有记录。可以先去记一件事。</p>')+'</div>')
+    +(isChildSimpleMode()?childInputDetails('再想一想（选填）',extra,Boolean(previous?.changed||previous?.next)):extra)
+    +growthReadOnlyMedia(previous?.media)+recordDrawingControls('growth-week-boards')+'<p id="growth-week-error" role="alert"></p>'+growthAction('保存这次回看','saveGrowthWeekReview()'));
 }
 function saveGrowthWeekReview(){
   const values=Object.fromEntries(['noticed','changed','next'].map(key=>[key,document.getElementById('growth-week-'+key).value.trim()]));

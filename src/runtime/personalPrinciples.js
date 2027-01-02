@@ -499,22 +499,25 @@ function openPrincipleEditor(id='',sourceKey='',step='xiushen',formationOrigin='
 
   const pavilions=principlePlanningPavilions();
   const originMeta=principleOriginMeta[principleEditorSession.formationOrigin]||principleOriginMeta.module_summary;
-  const modal=principleDialog('principle-editor',item?'修订我的行为规范':'沉淀一条行为规范（进入考察期）',
-    '<p class="mail-relay-pill is-warn">'+(item?'当前状态：'+(principleStage(item)==='formal'?'📜 正式行为规范':'🔍 考察期（需实践验证后转正）'):'🔍 初次沉淀将先进入「考察期」，完成真实实践打卡验证后方可收入正式行为规范目录。')+'</p>'
-    +'<div class="growth-two-col">'
+  const simple=isChildSimpleMode();
+  const context='<div class="growth-two-col">'
     +'<label class="growth-field">形成来源<input id="principle-origin-display" type="text" value="'+escapeIslandText(originMeta.icon+' '+originMeta.label)+'" disabled><input id="principle-origin" type="hidden" value="'+escapeIslandText(principleEditorSession.formationOrigin)+'"></label>'
     +'<label class="growth-field">归入哪个分类维度？<select id="principle-step" onchange="refreshPrinciplePrompt()">'+principleStepKeys.map(key=>{const s=principleSteps[key];return '<option value="'+key+'"'+(draft.step===key?' selected':'')+'>'+s.icon+' '+s.order+'.'+s.name+' · '+s.label+'</option>';}).join('')+'</select></label>'
     +'</div>'
     +'<p id="principle-prompt" class="growth-prompt"></p>'
     +'<label id="principle-pavilion-wrap" class="growth-field"'+(principleEditorSession.formationOrigin==='module_summary'?'':' hidden')+'>来自哪个规划模块？（选填）<select id="principle-pavilion" onchange="capturePrincipleDraft()"><option value="">综合多个模块 / 先不选</option>'+pavilions.map(p=>'<option value="'+escapeIslandText(p.id)+'"'+(principleEditorSession.sourcePavilion===p.id?' selected':'')+'>'+escapeIslandText(p.meta.icon+' '+p.meta.name)+'</option>').join('')+'</select></label>'
-    +growthInput('principle-title','给这条规范起个名字（选填，留空自动取名）',draft.title,'text')
-    +growthInput('principle-statement','我想守住的行为规范 / 家风做法（或直接录一段语音/拍照片）：',draft.statement)
-    +'<section class="mail-compose-media"><h4>🎙️ 语音说出规范或拍一张手写/画作卡片（选填）</h4>'+mediaPickerControls('principle','image/*,video/*,audio/*')+'<div id="principle-draft-media"></div></section>'
+    +growthInput('principle-title','给它起个名字（选填）',draft.title,'text');
+  const media=mediaPickerControls('principle','image/*,video/*,audio/*')+'<div id="principle-draft-media"></div>';
+  const modal=principleDialog('principle-editor',item?'修改我的行为规范':'记一条我的行为规范',
+    (simple?'':context)
+    +growthInput('principle-statement','我想试着做到什么？',draft.statement)
+    +(simple?childInputDetails('加照片、录音或画图',media,Boolean(draft.media.length))
+      +childInputDetails('改名称或分类',context):'<section class="mail-compose-media"><h4>加附件（选填）</h4>'+media+'</section>')
     +'<details><summary>💭 为什么这样定？还有什么疑问？（选填）</summary>'+growthInput('principle-reason','为什么这样定？',draft.reason)+growthInput('principle-question','还想继续了解什么？',draft.question)+'</details>'
     +'<details'+(principleEditorSession.sourceKeys.length?' open':'')+'><summary>🔗 关联规划经历（已选 '+principleEditorSession.sourceKeys.length+' 条）</summary><label class="growth-field">找一条经历<input id="principle-source-query" type="search" oninput="filterPrincipleSources()"></label><div id="principle-sources"></div><div id="principle-source-pages" class="batch-pagination"></div></details>'
-    +'<p class="growth-muted">修改会保留之前的版本；关闭保留草稿。这是你自己的行为规范，不会自动改写家庭共同约定。</p>'
+    +'<p class="growth-muted">'+(item?'关闭会保留草稿。':'先记下来，之后可以用行动试一试。')+'</p>'
     +'<p id="principle-error" role="alert"></p>'
-    +principleButton(item?'💾 保存修订':'🔍 存入考察期（待实践验证）','submitPersonalPrinciple()',false));
+    +principleButton(item?'保存修改':'保存这条规范','submitPersonalPrinciple()',false));
   modal.addEventListener('input',capturePrincipleDraft);modal.addEventListener('change',capturePrincipleDraft);
   refreshPrinciplePrompt();renderPrincipleSources();renderPrincipleDraftMedia();capturePrincipleDraft();
   if(item&&draft.expected!==JSON.stringify(item)){

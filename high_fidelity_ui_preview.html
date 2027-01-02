@@ -13792,6 +13792,10 @@ select.island-select-native { display:none!important; }
 .child-simple-mode #growth-home-actions { flex-shrink:0; }
 .child-home-hint { text-align:center; margin:0 0 8px; font-size:14px; color:#705335; }
 .child-optional { margin-top:10px; }
+.child-input-details { margin:6px 0; padding:0 10px; border:1px solid #e2d5bd; border-radius:10px; background:#fffcf4; min-width:0; }
+.child-input-details > summary { min-height:44px; padding:8px 2px; align-content:center; box-sizing:border-box; cursor:pointer; color:#5a4329; font-size:14px; font-weight:700; }
+.child-input-details[open] { padding-bottom:8px; }
+.child-input-details > label { display:block; }
 .child-optional>summary,.child-simple-mode :is(.growth-sheet,.growth-journal,.principles-workspace,.node-creator-card) summary { cursor:pointer; min-height:44px; display:list-item; align-content:center; padding:8px 4px; box-sizing:border-box; font-size:15px; }
 .child-tool-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
 .child-tool-grid .growth-button { margin:0; min-height:48px; }
@@ -14184,7 +14188,7 @@ select.island-select-native { display:none!important; }
 </style>
 </head>
 <body>
-<div class="global-header product-contract-banner" data-product-contract="3">2.4.31 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
+<div class="global-header product-contract-banner" data-product-contract="3">2.4.32 闭环交互预览 · 按项目/节点/每日任务实例关联 · 本预览数据保存在当前浏览器，组件画板样例不计为实际执行</div>
   <!-- 顶部主控导航栏 (设备控制与主模态切换) -->
   <header class="global-header">
     <div class="system-title-group">
@@ -31359,6 +31363,8 @@ function renderDomainExecution(node,saved,draft={}) {
   node=evidenceSession?.planningNode||node;
   const p=node?.cardPayload||{},container=document.getElementById('exec-popup-task-view');delete container.dataset.activeCheckinType;
   const early=Boolean(evidenceSession.task.earlySourceId);
+  const simple=isChildSimpleMode();
+  const type=p.evidenceType;
   let fields='';
   const isGoalEval=['goal','evaluate'].includes(node?.nodeType),isEvaluate=node?.nodeType==='evaluate';
   if(isGoalEval&&!p.metrics.length)fields+='<p>尚无验收指标，请先回到目标规划维护标准。</p><button class="ui-btn" onclick="jumpToDomainSource(\''+node.projectId+'\',\''+(p.targetGoalId||node.id)+'\');editDomainList(\''+(p.targetGoalId||node.id)+'\',\'metrics\')">完善目标指标</button>';
@@ -31372,10 +31378,19 @@ function renderDomainExecution(node,saved,draft={}) {
   }).join('');
   if(node?.nodeType==='habit')fields+='<h4>做完一项勾一项</h4>'+p.checklist.map(c=>'<label class="domain-check-row"><input class="domain-check-result" data-key="'+c.id+'" type="checkbox"'+(saved?.checklistResults?.[c.id]||draft.checklistResults?.[c.id]?' checked':'')+'>'+escapeIslandText(c.title)+(c.required!==false?' *':'')+'</label>').join('');
   if(node?.nodeType==='review')fields+='<label>下次想试的小办法（每行一条）<textarea id="domain-review-improvements">'+escapeIslandText((saved?.improvementList||draft.improvementList||p.improvementList).map(x=>x.actionItem).join('\n'))+'</textarea></label>';
-  if(node?.nodeType==='custom')fields+='<h4>填一填这次的结果</h4>'+p.customFieldsSchema.map(f=>'<label>'+escapeIslandText(f.label)+(f.required?' *':'')+(f.type==='boolean'?'<input class="domain-custom-value" data-key="'+escapeIslandText(f.key)+'" type="checkbox">':'<input class="domain-custom-value" data-key="'+escapeIslandText(f.key)+'" type="'+(f.type==='number'?'number':f.type==='date'?'date':'text')+'" value="'+escapeIslandText(saved?.customFieldValues?.[f.key]??draft.customFieldValues?.[f.key]??'')+'">')+'</label>').join('');
+  if(node?.nodeType==='custom'){
+    const values=saved?.customFieldValues||draft.customFieldValues||{};
+    const renderField=f=>'<label>'+escapeIslandText(f.label)+(f.required?' *':'')+(f.type==='boolean'?'<input class="domain-custom-value" data-key="'+escapeIslandText(f.key)+'" type="checkbox">':'<input class="domain-custom-value" data-key="'+escapeIslandText(f.key)+'" type="'+(f.type==='number'?'number':f.type==='date'?'date':'text')+'" value="'+escapeIslandText(values[f.key]??'')+'">')+'</label>';
+    const optional=p.customFieldsSchema.filter(f=>!f.required);
+    fields+='<h4>填一填这次的结果</h4>'+(simple
+      ?p.customFieldsSchema.filter(f=>f.required).map(renderField).join('')
+        +(optional.length?childInputDetails('多记一点（选填）',optional.map(renderField).join(''),optional.some(f=>values[f.key]!==undefined&&values[f.key]!==''&&values[f.key]!==false)):'')
+      :p.customFieldsSchema.map(renderField).join(''));
+  }
   if(isGoalEval&&p.metrics.some(m=>m.indicatorId)){
-    const date=escapeIslandText(saved?.measurementDate||draft.measurementDate||domainDate());
-    fields='<label>实际测量日期<input id="island-measurement-date" type="date" value="'+date+'" max="'+domainDate()+'"></label>'+fields;
+    const date=saved?.measurementDate||draft.measurementDate||domainDate();
+    const dateField='<label>哪一天测的？<input id="island-measurement-date" type="date" value="'+escapeIslandText(date)+'" max="'+domainDate()+'"></label>';
+    fields=simple?fields+childInputDetails('改测量日期 · '+date,dateField,date!==domainDate()):dateField+fields;
   }
   const bounty=evidenceSession.task.bountyId?getDomainState().bounties.find(b=>b.id===evidenceSession.task.bountyId):null;
   const projectSummaryHtml=renderProjectExecutionSummaryHtml(evidenceSession.projectId,node);
@@ -31385,11 +31400,18 @@ function renderDomainExecution(node,saved,draft={}) {
   const executionShortcut=(isGoalEval?growthAction('📈 指标趋势','openNodeIndicatorTrends('+JSON.stringify(node.id)+')',true):'')+
     earlyEvaluationButton(node?.id,'ui-btn');
   const savedUnmet=Boolean(saved&&(saved.goalAchieved===false||saved.outcome==='unmet'));
-  const submitLabel=saved?(isEvaluate?(savedUnmet?'📋 已记录：目标未达成':'✓ 已记录：目标已达成'):'✓ 已记录'):(isEvaluate?'提交评估结果':'提交并校验');
+  const submitLabel=saved?(isEvaluate?(savedUnmet?'📋 已记录：目标未达成':'✓ 已记录：目标已达成'):'✓ 已记录'):(isEvaluate?'保存评估':'提交打卡');
   const showFocusTimer=Number(p.plannedMinutes||0)>0||Number(saved?.focusSeconds||0)>0;
   const timerRowHtml=showFocusTimer?'<div class="domain-planning-row"><strong id="island-real-elapsed">00:00</strong><button class="ui-btn" id="island-real-timer" onclick="toggleEvidenceTimer()">▶ 开始/继续专注</button></div>':'';
   const alreadyDeposited=Boolean(node?.achievementId&&window.ACHIEVEMENT_STATE?.cultivationItems?.some(a=>a.id===node.achievementId));
-  container.innerHTML='<div class="note-card-box island-real-execution-form"><h3>'+escapeIslandText(evidenceSession.title)+'</h3>'+executionPlanningHtml(node,bounty,projectSummaryHtml)+'<section class="island-real-execution-entry'+(showFocusTimer?'':' is-no-timer')+'" oninput="saveExecutionDraft()">'+timerRowHtml+fields+'<label>'+(node?.nodeType==='review'?'说说这次的发现（至少15字）':isEvaluate?'写一句评估说明或感受（选填）':'写一句感受或经过（选填）')+'<textarea id="island-real-reflection">'+escapeIslandText(saved?.reflection||draft.reflection||'')+'</textarea></label>'+mediaPickerControls('execution',p.evidenceType==='drawing'?'board':p.evidenceType==='audio'?'audio/*':'image/*,video/*',!!saved)+'<div id="island-real-media-list"></div><div id="domain-exec-errors" role="alert"></div><button class="ui-btn primary" id="island-real-submit" onclick="submitRealExecution()">'+submitLabel+'</button>'+(isGoalEval&&!savedUnmet?'<button class="ui-btn" onclick="depositGoalToAchievement(\''+node.id+'\',event)">'+(alreadyDeposited?'🏆 已沉淀 · 查看成就':'🏆 沉淀到成就馆')+'</button>':'')+evalToReviewBtn+reviewBridgeBtn+'</section></div>';
+  const reflection=saved?.reflection||draft.reflection||'';
+  const needsWriting=node?.nodeType==='review'||type==='text';
+  const reflectionField='<label>'+(needsWriting?'说说这次做了什么或发现了什么（至少15字）':'这次有什么想记下的？')+'<textarea id="island-real-reflection" rows="2">'+escapeIslandText(reflection)+'</textarea></label>';
+  const writing=simple&&!needsWriting&&!saved?childInputDetails('写一句感受（选填）',reflectionField,Boolean(reflection)):reflectionField;
+  const attachments=mediaPickerControls('execution',type==='drawing'?'board':type==='audio'?'audio/*':'image/*,video/*',!!saved)+'<div id="island-real-media-list"></div>';
+  const media=simple&&!saved&&!['photo','video','audio','drawing'].includes(type)
+    ?childInputDetails('加照片、录音或画图',attachments,Boolean(evidenceSession.media?.length)):attachments;
+  container.innerHTML='<div class="note-card-box island-real-execution-form"><h3>'+escapeIslandText(evidenceSession.title)+'</h3>'+executionPlanningHtml(node,bounty,projectSummaryHtml)+'<section class="island-real-execution-entry'+(showFocusTimer?'':' is-no-timer')+'" oninput="saveExecutionDraft()">'+timerRowHtml+fields+writing+media+'<div id="domain-exec-errors" role="alert"></div><button class="ui-btn primary" id="island-real-submit" onclick="submitRealExecution()">'+submitLabel+'</button>'+(isGoalEval&&!savedUnmet?'<button class="ui-btn" onclick="depositGoalToAchievement(\''+node.id+'\',event)">'+(alreadyDeposited?'🏆 已沉淀 · 查看成就':'🏆 沉淀到成就馆')+'</button>':'')+evalToReviewBtn+reviewBridgeBtn+'</section></div>';
   if(early){
     container.firstElementChild.classList.add('early-evaluation-form');
     container.prepend(Object.assign(document.createElement('div'),{className:'early-evaluation-header',
@@ -33530,6 +33552,9 @@ function closeGrowthDialog(id){
   modal.remove();modal.__returnFocus?.isConnected&&modal.__returnFocus.focus({preventScroll:true});
 }
 function growthData(){const state=getDomainState();if(!state.growth||state.growth.schemaVersion!==1)state.growth=normalizeGrowthState(state.growth);return state.growth;}
+function childInputDetails(label,content,open=false){
+  return '<details class="child-input-details"'+(open?' open':'')+'><summary>'+escapeIslandText(label)+'</summary>'+content+'</details>';
+}
 function openGrowthObservation(kind='self'){
   const data=growthData(),draft=data.draft||{id:domainId('observation'),date:domainDate(),kind,event:'',sourceKind:'',media:[]};data.draft=draft;
   const simple=isChildSimpleMode(),mode=data.mode,visible=simple?[]:mode==='simple'?[]:mode==='guided'?['feeling','interpretation','action']:Object.keys(growthFields);
@@ -33539,7 +33564,7 @@ function openGrowthObservation(kind='self'){
   const media=mediaPickerControls('observation','image/*,video/*,audio/*')+'<div id="growth-observation-media">'+renderGrowthDraftMedia()+'</div>';
   const modal=growthDialog('growth-observation-dialog','记一件事',
     '<p class="growth-muted">写一句话，或加一张照片、一段录音，就能保存。</p>'+growthInput('growth-event','发生了什么？',draft.event)+
-    (simple?'<section aria-label="照片与录音">'+media+'</section><details><summary>改日期或分类（选填）</summary>'+context+'</details>':context)+fields(visible)+
+    (simple?childInputDetails('加照片、录音或画图',media,Boolean(draft.media?.length))+childInputDetails('改日期或分类',context):context)+fields(visible)+
     (extra.length?'<details><summary>还想说说我的感受（选填）</summary>'+fields(extra)+'</details>':'')+
     (simple?'':'<details><summary>加照片、视频或录音（选填）</summary>'+media+'</details>')+'<p id="growth-observation-error" role="alert"></p>'+growthAction('保存这件事','saveGrowthObservation()'));
   modal.addEventListener('input',captureGrowthObservationDraft);modal.addEventListener('change',captureGrowthObservationDraft);
@@ -33584,7 +33609,13 @@ function saveGrowthFollowup(id){
 function openGrowthReview(){
   saveGrowthJournalDraft();const data=growthData(),sources=growthWeekSources(getDomainState(),window.NOTE_STATE,domainDate(),window.ACHIEVEMENT_STATE),weekStart=growthWeekStart(),previous=data.weeklyReviews.find(r=>r.weekStart===weekStart);
   const rows=sources.map(s=>'<article class="growth-story-card"><small>'+escapeIslandText(s.date)+'</small><p>'+escapeIslandText(s.title.slice(0,160))+'</p>'+growthAction('看看这条记录','openManagedHistoryItem('+JSON.stringify(s.kind+':'+s.id)+')',true)+'</article>').join('');
-  growthDialog('growth-week-dialog','回看这一周','<p>从 '+weekStart+' 到今天。写一句想记住的发现就好，不需要每周交作业。</p><details><summary>看看这一周的记录（'+sources.length+'条）</summary><div class="growth-source-list">'+(rows||'<p>这一周还没有记录。可以先去记一件事。</p>')+'</div><p class="growth-muted">保存时会保留这些记录的索引，方便以后找回，不表示逐条评价过。</p></details>'+growthInput('growth-week-noticed','我发现自己或世界有什么特点？（选填）',previous?.noticed||'')+growthInput('growth-week-changed','哪个想法变了？是什么让我改变？（选填）',previous?.changed||'')+growthInput('growth-week-next','接下来想试什么，或需要谁帮忙？（选填）',previous?.next||'')+growthReadOnlyMedia(previous?.media)+recordDrawingControls('growth-week-boards')+'<p id="growth-week-error" role="alert"></p>'+growthAction('保存这次回看','saveGrowthWeekReview()'));
+  const extra=growthInput('growth-week-changed','哪个想法变了？（选填）',previous?.changed||'')
+    +growthInput('growth-week-next','接下来想试什么？（选填）',previous?.next||'');
+  growthDialog('growth-week-dialog','回看这一周','<p>从 '+weekStart+' 到今天。写一句话或画张图就好。</p>'
+    +growthInput('growth-week-noticed','这一周，你想记住什么？',previous?.noticed||'')
+    +childInputDetails('看看这一周的记录（'+sources.length+' 条）','<div class="growth-source-list">'+(rows||'<p>这一周还没有记录。可以先去记一件事。</p>')+'</div>')
+    +(isChildSimpleMode()?childInputDetails('再想一想（选填）',extra,Boolean(previous?.changed||previous?.next)):extra)
+    +growthReadOnlyMedia(previous?.media)+recordDrawingControls('growth-week-boards')+'<p id="growth-week-error" role="alert"></p>'+growthAction('保存这次回看','saveGrowthWeekReview()'));
 }
 function saveGrowthWeekReview(){
   const values=Object.fromEntries(['noticed','changed','next'].map(key=>[key,document.getElementById('growth-week-'+key).value.trim()]));
@@ -33854,7 +33885,7 @@ renderNoteSpecializedWorkspace=function(){
     (history?'<div id="note-history-list">'+renderNoteHistoryEntriesHtml()+'</div>':
     '<div class="growth-journal-card">'+(isChildSimpleMode()?'<details><summary>改日期和提问方式（选填）</summary>':'')+'<div class="growth-two-col"><label class="growth-field">正在记录哪一天？<input id="growth-journal-date" type="date" value="'+escapeIslandText(date)+'" max="'+domainDate()+'" onchange="openGrowthJournalDate(this.value)"></label><label class="growth-field">提问方式<select id="growth-mode" onchange="setGrowthMode(this.value)">'+Object.entries(growthModes).map(([key,label])=>'<option value="'+key+'"'+(data.mode===key?' selected':'')+'>'+label+'</option>').join('')+'</select></label></div>'+(isChildSimpleMode()?'</details>':'')+
     '<p class="growth-muted">正在记录：'+escapeIslandText(date)+'</p><p class="growth-prompt">'+escapeIslandText(data.mode==='simple'?'今天想记住哪件小事？':data.mode==='reflective'?'今天你观察到什么？哪些是事实，哪些还只是猜测？':'今天发生了什么？你当时有什么感受？')+'</p><label class="growth-field">我的随记<textarea id="note-journal-textarea" data-journal-date="'+escapeIslandText(date)+'" rows="5" oninput="updateNoteTextCounter()" placeholder="一句话也可以，或者加一段录音。">'+escapeIslandText(entry.text||'')+'</textarea></label><p id="note-text-counter" class="growth-muted">'+(entry.text||'').length+' 字 · 一句话也能正式保存</p>'+
-    (isChildSimpleMode()?'<section aria-label="拍照或录音">'+mediaPickerControls('journal','image/*,video/*,audio/*')+'<div id="note-media-gallery">'+renderGrowthJournalMedia(date)+'</div></section>':'')+
+    (isChildSimpleMode()?childInputDetails('加照片、录音或画图',mediaPickerControls('journal','image/*,video/*,audio/*')+'<div id="note-media-gallery">'+renderGrowthJournalMedia(date)+'</div>',Boolean(entry.media?.length)):'')+
     (isChildSimpleMode()?'<details'+(entry.mood!=null||entry.energy!=null?' open':'')+'><summary>😊 选个心情和精力（选填）</summary>':'')+'<fieldset class="growth-moods"><legend>我现在的感受（选填，没有好坏之分）</legend>'+growthMoods.map(m=>'<button type="button" aria-pressed="'+(entry.mood===m)+'" onclick="switchNoteMood('+escapeIslandText(JSON.stringify(m))+')">'+escapeIslandText((growthMoodIcons[m]||'')+m)+'</button>').join('')+growthAction('暂不填写',"switchNoteMood('')",true)+'</fieldset><label class="growth-field">精力怎么样？（选填）<select id="growth-journal-energy" onchange="switchNoteEnergy(this.value)"><option value="">尚未填写</option>'+[1,2,3,4,5].map(n=>'<option value="'+n+'"'+(entry.energy===n?' selected':'')+'>'+({1:'有点累',2:'不太有精神',3:'还可以',4:'有精神',5:'很有精神'}[n])+'</option>').join('')+'</select></label>'+(isChildSimpleMode()?'</details>':'')+
     (isChildSimpleMode()?'':'<details><summary>加照片、视频或录音（选填）</summary>'+mediaPickerControls('journal','image/*,video/*,audio/*')+'<div id="note-media-gallery">'+renderGrowthJournalMedia(date)+'</div></details>')+'<div class="growth-form-footer">'+growthAction('保存这一天的随记','saveNoteDailyEntry()')+(isChildSimpleMode()?'':growthAction('把一件事接着想一想',"openGrowthObservation('self')",true))+'</div></div><details class="growth-journal-card"><summary>系统帮我记下的活动 · '+(entry.autoLogs||[]).length+' 条</summary><ul class="growth-auto-logs">'+(logs||'<li>还没有自动归集的活动。</li>')+'</ul></details>')+'</section>';
 };
@@ -34401,35 +34432,40 @@ function openComposeFamilyMail(preset = {}) {
     action: preset.action || '',
     category: preset.category || (preset.bountyId ? 'bounty' : 'share'),
     to: preset.to || cfg.parentEmail || '',
-    subject: preset.subject || '',
+    subject: preset.subject || '给爸爸妈妈的一封信',
     body: preset.body || '',
     media: Array.isArray(preset.media) ? [...preset.media] : [],
     sourceRefs: Array.isArray(preset.sourceRefs) ? [...preset.sourceRefs] : []
   };
+  const simple=isChildSimpleMode();
   const cfgBanner = cfg.configured
-    ? '<p class="mail-relay-pill is-ready">🟢 将经自建中继从 <strong>' + escapeIslandText(cfg.childEmail) + '</strong> 发往 <strong>' + escapeIslandText(cfg.parentEmail) + '</strong></p>'
-    : '<p class="mail-relay-pill is-warn">🟡 尚未配置自建邮件中继：现在写好的信会安全暂存本地，配置好后可一键重试发送。' + growthAction('⚙️ 去配置中继', 'openFamilyMailSettings()', true) + '</p>';
-  growthDialog('family-mail-compose', preset.dialogTitle || '✍️ 给爸爸妈妈写一封信',
-    cfgBanner
-    + '<div class="growth-two-col">'
+    ? '<p class="mail-relay-pill is-ready">寄给 ' + escapeIslandText(cfg.parentName||'爸爸妈妈') + '（' + escapeIslandText(cfg.parentEmail) + '）</p>'
+    : '<p class="mail-relay-pill is-warn">邮箱还没设置好。可以先存草稿，请家长一起设置。' + growthAction('设置邮箱', 'openFamilyMailSettings()', true) + '</p>';
+  const mailDetails='<div class="growth-two-col">'
     + '<label class="growth-field">信件主题<input id="family-mail-subject" type="text" maxlength="120" value="' + escapeIslandText(familyMailDraft.subject) + '" placeholder="例如：今天学会的新本领 / 悬赏交卷啦"></label>'
-    + '<label class="growth-field">信件分类<select id="family-mail-category"'+(familyMailDraft.existingMessageId?' disabled':'')+'>' + Object.entries(mailCategoryMeta).map(([k, v]) => '<option value="' + k + '"' + (familyMailDraft.category === k ? ' selected' : '') + '>' + escapeIslandText(v.icon + ' ' + v.label) + '</option>').join('') + '</select></label>'
-    + '</div>'
-    + growthInput('family-mail-body', '想和爸爸妈妈说的话（不会打字可以直接在下面录语音或拍照片）', familyMailDraft.body)
-    + '<section class="mail-compose-media"><h4>🎙️ 附带照片、视频或语音（选填）</h4><p class="growth-muted">单个附件最多 15 MB，每封合计最多 22 MB。可在下方查看和调整随信发送的文件。</p>' + mediaPickerControls('mail', 'image/*,video/*,audio/*') + '<div id="family-mail-draft-media"></div></section>'
+    + '<label class="growth-field">信件分类<select id="family-mail-category"'+(familyMailDraft.existingMessageId||familyMailDraft.threadId||familyMailDraft.bountyId?' disabled':'')+'>' + Object.entries(mailCategoryMeta).map(([k, v]) => '<option value="' + k + '"' + (familyMailDraft.category === k ? ' selected' : '') + '>' + escapeIslandText(v.icon + ' ' + v.label) + '</option>').join('') + '</select></label>'
+    + '</div>';
+  const mailMedia='<p class="growth-muted">单个文件最多 15 MB，一封信最多 22 MB。</p>'+mediaPickerControls('mail','image/*,video/*,audio/*')+'<div id="family-mail-draft-media"></div>';
+  const dialog=growthDialog('family-mail-compose', preset.dialogTitle || '✍️ 给爸爸妈妈写一封信',
+    cfgBanner
+    + (simple?'':mailDetails)
+    + growthInput('family-mail-body','想和爸爸妈妈说什么？',familyMailDraft.body)
+    + (simple?childInputDetails('加照片、录音或画图',mailMedia,Boolean(familyMailDraft.media.length))
+      +childInputDetails('改主题或分类',mailDetails):'<section class="mail-compose-media"><h4>加附件（选填）</h4>'+mailMedia+'</section>')
     + '<p id="family-mail-error" role="alert"></p>'
     + '<div class="mail-compose-actions">'
-    + growthAction('📮 经邮件中继真实发送', 'submitComposeFamilyMail()')
-    + growthAction('先存本地暂不发', 'submitComposeFamilyMail(true)', true)
+    + growthAction('发送给爸爸妈妈', 'submitComposeFamilyMail()')
+    + growthAction('先存草稿', 'submitComposeFamilyMail(true)', true)
     + '</div>');
   renderFamilyMailDraftMedia();
+  if(simple)dialog.querySelector('#family-mail-body')?.focus();
   return true;
 }
 async function submitComposeFamilyMail(saveOnly = false) {
   if (!familyMailDraft) return false;
   if (mediaJobs.has('mail:' + familyMailDraft.id)) { showIslandToast('附件还在保存，请稍等。'); return false; }
   const cfg = familyMailConfig();
-  const subject = document.getElementById('family-mail-subject')?.value || '';
+  const subject = document.getElementById('family-mail-subject')?.value.trim() || familyMailDraft.subject;
   const category = document.getElementById('family-mail-category')?.value || familyMailDraft.category;
   const body = document.getElementById('family-mail-body')?.value || '';
   let created;
@@ -36101,7 +36137,21 @@ function confirmPortfolioRemoval(key){const e=currentPortfolioEntries().find(e=>
 function removePortfolioItem(key){const p=portfolioData(),item=p.items.find(i=>'collection:'+i.id===key);if(!item)return false;p.lastRemoved={item:JSON.parse(JSON.stringify(item)),note:p.notes[key]?JSON.parse(JSON.stringify(p.notes[key])):null};p.items=p.items.filter(i=>i.id!==item.id);delete p.notes[key];closeGrowthDialog('portfolio-remove-dialog');closeGrowthDialog('portfolio-entry-dialog');portfolioSession?.selected.delete(key);notifyIslandStateChanged();updateAchieveWorkspaceLiveDOM();return true;}
 function undoPortfolioRemoval(){const p=portfolioData(),removed=p.lastRemoved;if(!removed)return false;if(p.items.some(i=>i.id===removed.item.id||i.sourceRef?.kind===removed.item.sourceRef?.kind&&i.sourceRef?.id===removed.item.sourceRef?.id)){showIslandToast('这段经历已经重新收藏，未重复恢复。');return false;}p.items.unshift(removed.item);if(removed.note)p.notes['collection:'+removed.item.id]=removed.note;delete p.lastRemoved;notifyIslandStateChanged();updateAchieveWorkspaceLiveDOM();return true;}
 const portfolioOpenHighlight=openRegisterAccidentalAchievementModal;
-openRegisterAccidentalAchievementModal=function(){portfolioOpenHighlight();const date=document.getElementById('achieve-acc-date');date.max=domainDate();if(portfolioSession?.filter.theme&&portfolioSession.filter.theme!=='all'&&portfolioSession.filter.theme!=='other')document.getElementById('achieve-acc-category').value=portfolioSession.filter.theme;document.getElementById('portfolio-highlight-moment').value='remember';document.getElementById('portfolio-highlight-meaning').value='';document.getElementById('portfolio-highlight-interest').value='';document.querySelector('#register-accidental-achievement-modal section>label').textContent='照片、视频或录音（选填）';installPortfolioModalKeys('register-accidental-achievement-modal',closeRegisterAccidentalAchievementModal);document.getElementById('achieve-acc-title').focus();};
+openRegisterAccidentalAchievementModal=function(){
+  portfolioOpenHighlight();
+  const date=document.getElementById('achieve-acc-date'),simple=isChildSimpleMode();
+  if(!date.value)date.value=domainDate();
+  date.max=domainDate();
+  if(portfolioSession?.filter.theme&&portfolioSession.filter.theme!=='all'&&portfolioSession.filter.theme!=='other')document.getElementById('achieve-acc-category').value=portfolioSession.filter.theme;
+  document.getElementById('portfolio-highlight-moment').value='remember';
+  document.getElementById('portfolio-highlight-meaning').value='';
+  document.getElementById('portfolio-highlight-interest').value='';
+  document.getElementById('portfolio-highlight-basics').open=!simple;
+  document.getElementById('portfolio-highlight-media').open=!simple;
+  document.querySelector('#register-accidental-achievement-modal section>label').textContent='照片、视频或录音（选填）';
+  installPortfolioModalKeys('register-accidental-achievement-modal',closeRegisterAccidentalAchievementModal);
+  document.getElementById(simple?'achieve-acc-desc':'achieve-acc-title').focus();
+};
 const portfolioSubmitHighlight=submitRegisterAccidentalAchievement;
 submitRegisterAccidentalAchievement=function(){const values={theme:document.getElementById('achieve-acc-category').value,moment:document.getElementById('portfolio-highlight-moment').value,meaning:document.getElementById('portfolio-highlight-meaning').value,interest:document.getElementById('portfolio-highlight-interest').value};if(!portfolioThemes[values.theme]||!portfolioMoments[values.moment]||values.meaning.length>1000||values.interest.trim().length>24){showIslandToast('请检查主题、收藏理由和选填文字长度。');return false;}const item=portfolioSubmitHighlight();if(item){annotatePortfolio(window.ACHIEVEMENT_STATE,getDomainState(),['highlight:'+item.id],values);notifyIslandStateChanged();updateAchieveWorkspaceLiveDOM();}return item;};
 function installPortfolioModalKeys(id,close){const modal=document.getElementById(id);modal.__returnFocus=document.activeElement;modal.onkeydown=event=>{event.stopPropagation();if(event.key==='Escape'){event.preventDefault();close();return;}if(event.key==='Tab'){const controls=Array.from(modal.querySelectorAll('button,input,select,textarea,summary')).filter(e=>!e.disabled&&e.getClientRects().length),first=controls[0],last=controls.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}}};}
@@ -36679,22 +36729,25 @@ function openPrincipleEditor(id='',sourceKey='',step='xiushen',formationOrigin='
 
   const pavilions=principlePlanningPavilions();
   const originMeta=principleOriginMeta[principleEditorSession.formationOrigin]||principleOriginMeta.module_summary;
-  const modal=principleDialog('principle-editor',item?'修订我的行为规范':'沉淀一条行为规范（进入考察期）',
-    '<p class="mail-relay-pill is-warn">'+(item?'当前状态：'+(principleStage(item)==='formal'?'📜 正式行为规范':'🔍 考察期（需实践验证后转正）'):'🔍 初次沉淀将先进入「考察期」，完成真实实践打卡验证后方可收入正式行为规范目录。')+'</p>'
-    +'<div class="growth-two-col">'
+  const simple=isChildSimpleMode();
+  const context='<div class="growth-two-col">'
     +'<label class="growth-field">形成来源<input id="principle-origin-display" type="text" value="'+escapeIslandText(originMeta.icon+' '+originMeta.label)+'" disabled><input id="principle-origin" type="hidden" value="'+escapeIslandText(principleEditorSession.formationOrigin)+'"></label>'
     +'<label class="growth-field">归入哪个分类维度？<select id="principle-step" onchange="refreshPrinciplePrompt()">'+principleStepKeys.map(key=>{const s=principleSteps[key];return '<option value="'+key+'"'+(draft.step===key?' selected':'')+'>'+s.icon+' '+s.order+'.'+s.name+' · '+s.label+'</option>';}).join('')+'</select></label>'
     +'</div>'
     +'<p id="principle-prompt" class="growth-prompt"></p>'
     +'<label id="principle-pavilion-wrap" class="growth-field"'+(principleEditorSession.formationOrigin==='module_summary'?'':' hidden')+'>来自哪个规划模块？（选填）<select id="principle-pavilion" onchange="capturePrincipleDraft()"><option value="">综合多个模块 / 先不选</option>'+pavilions.map(p=>'<option value="'+escapeIslandText(p.id)+'"'+(principleEditorSession.sourcePavilion===p.id?' selected':'')+'>'+escapeIslandText(p.meta.icon+' '+p.meta.name)+'</option>').join('')+'</select></label>'
-    +growthInput('principle-title','给这条规范起个名字（选填，留空自动取名）',draft.title,'text')
-    +growthInput('principle-statement','我想守住的行为规范 / 家风做法（或直接录一段语音/拍照片）：',draft.statement)
-    +'<section class="mail-compose-media"><h4>🎙️ 语音说出规范或拍一张手写/画作卡片（选填）</h4>'+mediaPickerControls('principle','image/*,video/*,audio/*')+'<div id="principle-draft-media"></div></section>'
+    +growthInput('principle-title','给它起个名字（选填）',draft.title,'text');
+  const media=mediaPickerControls('principle','image/*,video/*,audio/*')+'<div id="principle-draft-media"></div>';
+  const modal=principleDialog('principle-editor',item?'修改我的行为规范':'记一条我的行为规范',
+    (simple?'':context)
+    +growthInput('principle-statement','我想试着做到什么？',draft.statement)
+    +(simple?childInputDetails('加照片、录音或画图',media,Boolean(draft.media.length))
+      +childInputDetails('改名称或分类',context):'<section class="mail-compose-media"><h4>加附件（选填）</h4>'+media+'</section>')
     +'<details><summary>💭 为什么这样定？还有什么疑问？（选填）</summary>'+growthInput('principle-reason','为什么这样定？',draft.reason)+growthInput('principle-question','还想继续了解什么？',draft.question)+'</details>'
     +'<details'+(principleEditorSession.sourceKeys.length?' open':'')+'><summary>🔗 关联规划经历（已选 '+principleEditorSession.sourceKeys.length+' 条）</summary><label class="growth-field">找一条经历<input id="principle-source-query" type="search" oninput="filterPrincipleSources()"></label><div id="principle-sources"></div><div id="principle-source-pages" class="batch-pagination"></div></details>'
-    +'<p class="growth-muted">修改会保留之前的版本；关闭保留草稿。这是你自己的行为规范，不会自动改写家庭共同约定。</p>'
+    +'<p class="growth-muted">'+(item?'关闭会保留草稿。':'先记下来，之后可以用行动试一试。')+'</p>'
     +'<p id="principle-error" role="alert"></p>'
-    +principleButton(item?'💾 保存修订':'🔍 存入考察期（待实践验证）','submitPersonalPrinciple()',false));
+    +principleButton(item?'保存修改':'保存这条规范','submitPersonalPrinciple()',false));
   modal.addEventListener('input',capturePrincipleDraft);modal.addEventListener('change',capturePrincipleDraft);
   refreshPrinciplePrompt();renderPrincipleSources();renderPrincipleDraftMedia();capturePrincipleDraft();
   if(item&&draft.expected!==JSON.stringify(item)){
@@ -37176,8 +37229,9 @@ function createCompactPages(host,label){
   function reveal(element){refresh();if(element&&flow.contains(element)&&viewport.clientWidth){page=Math.max(0,Math.floor((element.getBoundingClientRect().left-flow.getBoundingClientRect().left+1)/stride));paint();}}
   previous.onclick=()=>{page--;paint();};next.onclick=()=>{page++;paint();};
   const focus=event=>{reveal(event.target);requestAnimationFrame(()=>{viewport.scrollLeft=0;});};flow.addEventListener('focusin',focus);
+  flow.addEventListener('toggle',schedule,true);
   const resize=new ResizeObserver(schedule),changes=new MutationObserver(schedule),additions=new MutationObserver(()=>{for(const node of [...host.childNodes])if(node!==viewport&&node!==nav)flow.appendChild(node);schedule();});resize.observe(viewport);changes.observe(flow,{childList:true,subtree:true,characterData:true});additions.observe(host,{childList:true});schedule();
-  return {refresh:schedule,reveal,reset:()=>{page=0;schedule();},dispose:()=>{disposed=true;cancelAnimationFrame(frame);resize.disconnect();changes.disconnect();additions.disconnect();flow.removeEventListener('focusin',focus);}};
+  return {refresh:schedule,reveal,reset:()=>{page=0;schedule();},dispose:()=>{disposed=true;cancelAnimationFrame(frame);resize.disconnect();changes.disconnect();additions.disconnect();flow.removeEventListener('focusin',focus);flow.removeEventListener('toggle',schedule,true);}};
 }
 function installCompactExecution(passedSaved=null){
   const form=document.querySelector('.island-real-execution-form'),entry=form?.querySelector('.island-real-execution-entry'),standard=form?.querySelector('#island-execution-standard');if(!entry||!standard)return;
@@ -37367,22 +37421,21 @@ function openManualAchievementModal(presetCategory=''){
   const selectedCat=presetCategory||(simpleHall.category!=='all'&&cats.some(c=>c.id===simpleHall.category)?simpleHall.category:cats[0]?.id||'study');
   manualAchievementMedia=[];
   const catOptions=cats.map(c=>'<option value="'+escapeIslandText(c.id)+'"'+(c.id===selectedCat?' selected':'')+'>'+escapeIslandText(c.label)+'</option>').join('');
-  const modal=growthDialog('manual-achievement-dialog','🏆 新增荣誉成就',
-    '<p class="growth-muted">记录一份真正值得纪念的荣誉成就，可归类到对应场馆或「生活高光」。</p>'
-    +growthInput('manual-ach-title','成就名称（2～30字）','','text')
-    +'<div class="growth-two-col">'
-    +'<label class="growth-field" for="manual-ach-category">所属分类<select id="manual-ach-category">'+catOptions+'</select></label>'
-    +growthInput('manual-ach-date','达成日期',domainDate(),'date')
-    +'</div>'
-    +growthInput('manual-ach-issuer','来源 / 颁发方 / 见证人（选填，如：学校竞赛、爸爸妈妈见证）','','text')
-    +growthInput('manual-ach-desc','成就描述与收获（选填）','','textarea')
-    +'<div class="manual-ach-media-box"><label class="growth-field">照片、视频、录音或画板（选填）</label>'
-    +'<div id="manual-ach-media-controls"></div><div id="manual-ach-media-list" class="manual-ach-media-list"></div></div>'
+  const context='<div class="growth-two-col"><label class="growth-field" for="manual-ach-category">分类<select id="manual-ach-category">'+catOptions+'</select></label>'
+    +growthInput('manual-ach-date','哪一天做到的？',domainDate(),'date')+'</div>'
+    +growthInput('manual-ach-issuer','谁给的奖？（选填）','','text')
+    +growthInput('manual-ach-desc','还想记下什么？（选填）','','textarea');
+  const media='<div class="manual-ach-media-box"><div id="manual-ach-media-controls"></div><div id="manual-ach-media-list" class="manual-ach-media-list"></div></div>';
+  const simple=isChildSimpleMode();
+  const modal=growthDialog('manual-achievement-dialog','新增成就',
+    growthInput('manual-ach-title','你做到了什么？','','text')
+    +(simple?childInputDetails('加照片、录音或画图',media)
+      +childInputDetails('改日期、分类或补一句话',context):context+media)
     +'<p id="manual-ach-error" class="batch-error" role="alert"></p>'
     +growthAction('🏆 保存到成就馆','submitManualAchievement()'));
   modal.dataset.mediaOwner=domainId('manual-achievement-draft');
   modal.querySelector('#manual-ach-media-controls').innerHTML=mediaPickerControls('manual-achievement','image/*,video/*,audio/*');
-  const titleEl=document.getElementById('manual-ach-title');if(titleEl){titleEl.maxLength=30;titleEl.placeholder='例如：独立背完二十首古诗、少儿绘画获奖';titleEl.focus();}
+  const titleEl=document.getElementById('manual-ach-title');if(titleEl){titleEl.maxLength=30;titleEl.placeholder='例如：第一次游完 200 米';titleEl.focus();}
   const dateEl=document.getElementById('manual-ach-date');if(dateEl)dateEl.max=domainDate();
   return true;
 }
@@ -38913,11 +38966,12 @@ function removeCheckinDrawing(id){
   <div class="portfolio-modal-sheet">
     <header><div><small>成就馆 · 成长记录</small><h2 id="portfolio-highlight-title">记一件事</h2><p>学会了、试过了、有发现，或只是想记住。</p></div><button type="button" class="growth-button is-secondary" aria-label="关闭收藏录入" onclick="closeRegisterAccidentalAchievementModal()">关闭</button></header>
     <div class="portfolio-modal-body">
-      <label class="growth-field" for="achieve-acc-title">给这件事起个名字（选填）<input id="achieve-acc-title" maxlength="30" placeholder="不填也可以，会从内容里取一个名字"></label>
-      <label class="growth-field" for="achieve-acc-date">发生在哪一天？<input type="date" id="achieve-acc-date"></label>
-
       <label class="growth-field" for="achieve-acc-desc">发生了什么？<textarea id="achieve-acc-desc" rows="3" placeholder="一句话也可以，也可以放照片、视频或录音。"></textarea></label>
-      <section><label>加照片或视频（选填）</label><div><input type="file" id="accidental-image-file" accept="image/*,video/*" multiple onchange="handleAccidentalImageUpload(this)"></div><div id="achieve-acc-image-preview" style="display:none;"></div></section>
+      <details class="child-input-details" id="portfolio-highlight-media"><summary>加照片、录音或画图</summary><section><label>加照片或视频（选填）</label><div><input type="file" id="accidental-image-file" accept="image/*,video/*" multiple onchange="handleAccidentalImageUpload(this)"></div><div id="achieve-acc-image-preview" style="display:none;"></div></section></details>
+      <details class="child-input-details" id="portfolio-highlight-basics"><summary>改名称或日期（今天）</summary>
+        <label class="growth-field" for="achieve-acc-title">给这件事起个名字（选填）<input id="achieve-acc-title" maxlength="30" placeholder="会从内容里取一个名字"></label>
+        <label class="growth-field" for="achieve-acc-date">发生在哪一天？<input type="date" id="achieve-acc-date"></label>
+      </details>
       <details><summary>分类与补充（选填）</summary><label class="growth-field" for="achieve-acc-category">它属于哪方面？<select id="achieve-acc-category"><option value="other" selected>暂不分类</option><option value="learning">学习与方法</option><option value="life">生活与自立</option><option value="interest">兴趣与创造</option><option value="health">运动与健康</option><option value="relationships">相处与责任</option><option value="discovery">探索与发现</option></select></label><label class="growth-field" for="portfolio-highlight-moment">我想这样记住它<select id="portfolio-highlight-moment"><option value="remember">值得记住</option><option value="achieved">我做到了</option><option value="progress">我有进步</option><option value="trying">我愿意尝试</option><option value="discovered">我有新发现</option></select></label><label class="growth-field">这对我有什么意义？<textarea id="portfolio-highlight-meaning" maxlength="1000" rows="2"></textarea></label><label class="growth-field">和哪个兴趣有关？<input id="portfolio-highlight-interest" maxlength="24" placeholder="用自己的名字，比如画画、昆虫或篮球"></label><label class="growth-field">一起经历的人或地点<input id="achieve-acc-issuer" placeholder="可以留空"></label></details>
     </div>
     <footer><span>留下一句话或一份原件就可以。</span><button type="button" class="growth-button" onclick="submitRegisterAccidentalAchievement()">保存记录</button></footer>

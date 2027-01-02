@@ -16,8 +16,9 @@ function createCompactPages(host,label){
   function reveal(element){refresh();if(element&&flow.contains(element)&&viewport.clientWidth){page=Math.max(0,Math.floor((element.getBoundingClientRect().left-flow.getBoundingClientRect().left+1)/stride));paint();}}
   previous.onclick=()=>{page--;paint();};next.onclick=()=>{page++;paint();};
   const focus=event=>{reveal(event.target);requestAnimationFrame(()=>{viewport.scrollLeft=0;});};flow.addEventListener('focusin',focus);
+  flow.addEventListener('toggle',schedule,true);
   const resize=new ResizeObserver(schedule),changes=new MutationObserver(schedule),additions=new MutationObserver(()=>{for(const node of [...host.childNodes])if(node!==viewport&&node!==nav)flow.appendChild(node);schedule();});resize.observe(viewport);changes.observe(flow,{childList:true,subtree:true,characterData:true});additions.observe(host,{childList:true});schedule();
-  return {refresh:schedule,reveal,reset:()=>{page=0;schedule();},dispose:()=>{disposed=true;cancelAnimationFrame(frame);resize.disconnect();changes.disconnect();additions.disconnect();flow.removeEventListener('focusin',focus);}};
+  return {refresh:schedule,reveal,reset:()=>{page=0;schedule();},dispose:()=>{disposed=true;cancelAnimationFrame(frame);resize.disconnect();changes.disconnect();additions.disconnect();flow.removeEventListener('focusin',focus);flow.removeEventListener('toggle',schedule,true);}};
 }
 function installCompactExecution(passedSaved=null){
   const form=document.querySelector('.island-real-execution-form'),entry=form?.querySelector('.island-real-execution-entry'),standard=form?.querySelector('#island-execution-standard');if(!entry||!standard)return;
